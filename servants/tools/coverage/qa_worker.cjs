@@ -4,7 +4,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const {field}=require('./field.cjs');
 function hooks(){
- if(Object.keys(window.LAST_DRAW_BAKED_SFX||{}).length!==78||
+ if(Object.keys(window.LAST_DRAW_BAKED_SFX||{}).length!==82||
     Object.keys(window.LAST_DRAW_BAKED_EXTRAS32||{}).length!==4)throw Error('Private cues missing');
  const draw=drawHumanCombatant,blit=castFrame,cue=audio.play.bind(audio),impact=makeImpact;
  let r,active=false;

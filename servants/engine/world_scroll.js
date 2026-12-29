@@ -31,6 +31,21 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   window.isPointOnExit2274 = function isPointOnExit2274(pt) {
     return !!window.exitAtPoint2274(pt);
   };
+  // Authentic Fallout 2 exit grid click-to-walk helper: resolve the nearest walkable cell inside the exit grid
+  window.nearestExitCell2274 = function nearestExitCell2274(ex, pt) {
+    if (!ex) return null;
+    const grid = typeof activeGrid === 'function' ? activeGrid() : cells;
+    if (!grid?.length) return null;
+    const tx = Number.isFinite(pt?.x) ? pt.x : ex.x;
+    const ty = Number.isFinite(pt?.y) ? pt.y : ex.y;
+    let best = null, bestD = Infinity;
+    for (const c of grid) {
+      if (!onExitPt(ex, c.x, c.y)) continue;
+      const d = Math.hypot(c.x - tx, c.y - ty);
+      if (d < bestD) { bestD = d; best = c; }
+    }
+    return best;
+  };
   let pendingZoneAction = null;
   const zoneMarkers = [];
   const scenePieces = [];
@@ -281,6 +296,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (atkCursor && ct) return attackTarget(false, ct);
       if (ct?.hostile) {
         if (inBattle()) return warn('Switch to Attack cursor (Right-click or weapon slot) to target ' + ct.name + '.');
+        provokeNpc(ct);
         return startCombat(true, ct);
       }
       if (inBattle()) return warn('Switch to Attack cursor (Right-click or weapon slot) to target ' + (ct?.name || item.name) + ', or press Enter to end combat.');
@@ -563,6 +579,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       dtWeaponTimer = 0;
     }
   }
+  let idleWatchTimer = 0;
   const origAdvance = advance;
   advance = function (dt) {
     if (exitCooldown > 0) exitCooldown = Math.max(0, exitCooldown - dt);
@@ -574,6 +591,16 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (typeof tickCompanionFollow2274 === 'function') tickCompanionFollow2274(dt);
     if(currentZone()?.mapper?.tick)currentZone().mapper.tick(dt);
     else tickAmbientCrowds2274(dt);
+    // Authentic Fallout 2 perception check for immediately hostile critters & patrolling hostiles
+    if (dt > 0 && ready && player && !inBattle() && !modal.open && !gate18 && state.hp > 0 && !state.ending) {
+      idleWatchTimer += dt;
+      if (idleWatchTimer >= 0.28) {
+        idleWatchTimer = 0;
+        if (typeof resumeWatch === 'function' && !resumeWatch()) {
+          if (typeof checkHostileRange === 'function') checkHostileRange();
+        }
+      }
+    }
     // Authentic Fallout 2 free camera: viewport stays wherever the player panned it (Home centers on hero).
     // Resolve pending zone prop/NPC action upon arrival
     if (pendingZoneAction && (!player.moving || pendingZoneAction.path !== route)) {
@@ -581,8 +608,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       pendingZoneAction = null;
       if (route === path && !route.length && player.cell === dest) faceAndUse(item);
     }
-    // Check Fallout 2 Exit Grids (continuous poly carpets or radius, when not in combat)
-    if (player && !inBattle() && !modal.open && exitCooldown <= 0) {
+    // Check Fallout 2 Exit Grids (object.cc:1421 — triggers on stepping onto an exit hex, including escaping combat on player turn!)
+    const canExitNow = player && !modal.open && exitCooldown <= 0 &&
+      (!inBattle() || (state.combat.turn === 'player' && !state.combat.action));
+    if (canExitNow) {
       const z = currentZone();
       if (z?.exits?.length) {
         for (const ex of z.exits) {
@@ -599,6 +628,21 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
               if (!onExitPt(ex, stop.x, stop.y)) continue;
             }
             window.clearHexCursor2274?.();
+            const escapingCombat = inBattle();
+            if (escapingCombat) {
+              if (ex.requireAccess && !window.checkZoneExitAccess(ex)) {
+                exitCooldown = 2;
+                route = []; player.moving = false;
+                if (ex.pushBack) {
+                  const back = nearest(...ex.pushBack);
+                  if (back) Object.assign(player, {cell:back, x:back.x, y:back.y});
+                }
+                if (typeof renderScene16 === 'function') renderScene16(0);
+                break;
+              }
+              for (const h of getLivingHostiles()) if (h.isNpc) h.watch = true;
+              leaveBattle('Escaped via exit grid.');
+            }
             // Travel owns district entry. Avoid challenging a crossing twice.
             const allowed = ex.kind === 'world'
               ? window.checkZoneExitAccess(ex)
@@ -632,130 +676,119 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
   }, true);
 
-  // 3. Draw Authentic Fallout 2 Ground-Tinted Exit Grids
-  // Muted olive-green semi-transparent floor tiles for in-town exits; warm matte umber-brown
-  // border band for World Map exits. Static (no neon strobe), zero floating text clutter.
+  // 3. Draw Authentic Fallout 2 Hex-Tiled Exit Grids (object.cc:442-447 EXITG green / EXITB brown hex tiles)
+  // Translucent shaded hexagonal floor tiles aligned to the map hex grid: muted green for local/town exits,
+  // warm russet-brown for World Map exits. Static (no neon strobe), visible in combat for tactical escape.
   window.EXIT_GRID_STYLE_2274 = Object.freeze({
     pulsing: false,
     permanentText: false,
     townPalette: 'olive-moss',
-    worldPalette: 'umber-brown'
+    worldPalette: 'umber-brown',
+    hexTiled: true,
+    combatEscape: true
   });
+  function exitHexPoints2274(ex) {
+    if (ex.hexes?.length) return ex.hexes;
+    const grid = typeof activeGrid === 'function' ? activeGrid() : cells;
+    const pts = [];
+    if (grid?.length) {
+      for (const c of grid) {
+        if (onExitPt(ex, c.x, c.y)) pts.push([c.x, c.y]);
+      }
+    }
+    if (pts.length >= 2) return pts;
+    // Synthesize regular Fallout 2 hex-grid cluster inside ex.poly or around ex.x/ex.y
+    const stepX = HEX_W || 84, stepY = HEX_H || 32;
+    let minX = ex.x - (ex.radius || 64), maxX = ex.x + (ex.radius || 64);
+    let minY = ex.y - (ex.radius || 48), maxY = ex.y + (ex.radius || 48);
+    if (ex.poly?.length >= 3) {
+      const xs = ex.poly.map(p => p[0]), ys = ex.poly.map(p => p[1]);
+      minX = Math.min(...xs); maxX = Math.max(...xs);
+      minY = Math.min(...ys); maxY = Math.max(...ys);
+    }
+    const r0 = Math.floor(minY / stepY), r1 = Math.ceil(maxY / stepY);
+    const c0 = Math.floor(minX / stepX) - 1, c1 = Math.ceil(maxX / stepX) + 1;
+    for (let row = r0; row <= r1; row++) {
+      const y = row * stepY;
+      const ox = (row & 1) ? stepX * 0.5 : 0;
+      for (let col = c0; col <= c1; col++) {
+        const x = col * stepX + ox;
+        if (onExitPt(ex, x, y)) pts.push([x, y]);
+      }
+    }
+    return pts.length ? pts : [[ex.x - 42, ex.y], [ex.x, ex.y - 16], [ex.x + 42, ex.y], [ex.x, ex.y + 16]];
+  }
   function renderExitCarpetCache(ex, hovered) {
     const isWorld = ex.kind === 'world';
-    const baseAlpha = isWorld ? (hovered ? 0.50 : 0.41) : (hovered ? 0.42 : 0.33);
-    const washRgb = isWorld ? '114, 62, 28' : '44, 92, 38';
-    const lineLight = isWorld
-      ? `rgba(180, 120, 68, ${hovered ? 0.32 : 0.22})`
-      : `rgba(116, 168, 96, ${hovered ? 0.32 : 0.22})`;
-    const lineDark = isWorld
-      ? `rgba(42, 20, 8, ${hovered ? 0.38 : 0.30})`
-      : `rgba(16, 36, 14, ${hovered ? 0.38 : 0.30})`;
-    const seamCol = isWorld
-      ? `rgba(54, 26, 10, ${hovered ? 0.52 : 0.38})`
-      : `rgba(22, 48, 18, ${hovered ? 0.50 : 0.36})`;
-
-    let bx0, by0, bx1, by1;
-    if (ex.poly && ex.poly.length === 4) {
-      const xs = ex.poly.map(p => p[0]), ys = ex.poly.map(p => p[1]);
-      bx0 = Math.floor(Math.min(...xs)) - 4; by0 = Math.floor(Math.min(...ys)) - 4;
-      bx1 = Math.ceil(Math.max(...xs)) + 4; by1 = Math.ceil(Math.max(...ys)) + 4;
-    } else {
-      const pts = ex.hexes || [[ex.x - 42, ex.y], [ex.x, ex.y - 16], [ex.x + 42, ex.y], [ex.x, ex.y + 16]];
-      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-      bx0 = Math.floor(Math.min(...xs) - HEX_RX) - 4; by0 = Math.floor(Math.min(...ys) - HEX_RY) - 4;
-      bx1 = Math.ceil(Math.max(...xs) + HEX_RX) + 4; by1 = Math.ceil(Math.max(...ys) + HEX_RY) + 4;
-    }
+    const pts = exitHexPoints2274(ex);
+    const hs = Math.min(1, (typeof armorSize === 'number' ? armorSize : 148) / 148);
+    const rx = HEX_RX * hs * 0.96, ry = HEX_RY * hs * 0.96;
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const bx0 = Math.floor(Math.min(...xs) - rx) - 6;
+    const by0 = Math.floor(Math.min(...ys) - ry) - 6;
+    const bx1 = Math.ceil(Math.max(...xs) + rx) + 6;
+    const by1 = Math.ceil(Math.max(...ys) + ry) + 6;
     const cv = document.createElement('canvas');
     cv.width = Math.max(1, bx1 - bx0); cv.height = Math.max(1, by1 - by0);
     const g = cv.getContext('2d');
     g.translate(-bx0, -by0);
 
-    if (ex.poly && ex.poly.length === 4) {
-      const [p0, p1, p2, p3] = ex.poly;
-      const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-      const mid01 = lerp(p0, p1, 0.5), mid23 = lerp(p3, p2, 0.5);
-      const dist01 = Math.hypot(mid01[0] - window.WORLD_W / 2, mid01[1] - window.WORLD_H / 2);
-      const dist23 = Math.hypot(mid23[0] - window.WORLD_W / 2, mid23[1] - window.WORLD_H / 2);
-      const [inPt, outPt] = dist01 < dist23 ? [mid01, mid23] : [mid23, mid01];
+    // Authentic Fallout 2 EXITG (green local) / EXITB (brown world map) translucent shaded hex tiles
+    const coreRgb = isWorld ? '152, 84, 40' : '64, 152, 56';
+    const edgeRgb = isWorld ? '84, 42, 18' : '28, 76, 24';
+    const rimCol = isWorld
+      ? `rgba(182, 114, 62, ${hovered ? 0.56 : 0.36})`
+      : `rgba(118, 206, 98, ${hovered ? 0.56 : 0.36})`;
+    const darkRim = isWorld
+      ? `rgba(38, 16, 6, ${hovered ? 0.52 : 0.38})`
+      : `rgba(12, 34, 10, ${hovered ? 0.52 : 0.38})`;
+    const coreAlpha = hovered ? 0.50 : 0.38;
+    const edgeAlpha = hovered ? 0.24 : 0.16;
 
+    for (const [hx, hy] of pts) {
       g.save();
       g.beginPath();
-      g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]);
-      g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]);
-      g.closePath();
-      g.clip();
-
-      const grad = g.createLinearGradient(inPt[0], inPt[1], outPt[0], outPt[1]);
-      grad.addColorStop(0, `rgba(${washRgb}, ${(baseAlpha * 0.28).toFixed(3)})`);
-      grad.addColorStop(0.24, `rgba(${washRgb}, ${(baseAlpha * 0.88).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(${washRgb}, ${(baseAlpha * 1.08).toFixed(3)})`);
-      g.fillStyle = grad;
-      g.fill();
-
-      const minX = Math.min(p0[0], p1[0], p2[0], p3[0]) - 64;
-      const maxX = Math.max(p0[0], p1[0], p2[0], p3[0]) + 64;
-      const minY = Math.min(p0[1], p1[1], p2[1], p3[1]) - 64;
-      const maxY = Math.max(p0[1], p1[1], p2[1], p3[1]) + 64;
-      const drawIsoLines = (dxOff, dyOff) => {
-        g.beginPath();
-        const stepA = 30;
-        const aMin = Math.floor((minY - 0.25 * maxX) / stepA) * stepA;
-        const aMax = Math.ceil((maxY - 0.25 * minX) / stepA) * stepA;
-        for (let c0 = aMin; c0 <= aMax; c0 += stepA) {
-          g.moveTo(minX + dxOff, 0.25 * minX + c0 + dyOff);
-          g.lineTo(maxX + dxOff, 0.25 * maxX + c0 + dyOff);
-        }
-        const stepB = 42;
-        const bMin = Math.floor((minY + 0.75 * minX) / stepB) * stepB;
-        const bMax = Math.ceil((maxY + 0.75 * maxX) / stepB) * stepB;
-        for (let c1 = bMin; c1 <= bMax; c1 += stepB) {
-          g.moveTo(minX + dxOff, -0.75 * minX + c1 + dyOff);
-          g.lineTo(maxX + dxOff, -0.75 * maxX + c1 + dyOff);
-        }
-        g.stroke();
-      };
-      g.lineWidth = 1;
-      g.strokeStyle = lineDark;
-      drawIsoLines(0, 0);
-      g.strokeStyle = lineLight;
-      drawIsoLines(1, 1);
-      g.restore();
-
-      g.beginPath();
-      g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]);
-      g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]);
-      g.closePath();
-      g.lineWidth = hovered ? 1.5 : 1.0;
-      g.strokeStyle = seamCol;
-      g.stroke();
-    } else {
-      const pts = ex.hexes || [[ex.x - 42, ex.y], [ex.x, ex.y - 16], [ex.x + 42, ex.y], [ex.x, ex.y + 16]];
-      for (const [hx, hy] of pts) {
-        g.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const a = Math.PI * (0.5 + i / 3);
-          g.lineTo(hx + HEX_RX * Math.cos(a), hy + HEX_RY * Math.sin(a));
-        }
-        g.closePath();
-        g.fillStyle = `rgba(${washRgb}, ${baseAlpha.toFixed(3)})`;
-        g.fill();
-        g.lineWidth = 1.1;
-        g.strokeStyle = seamCol;
-        g.stroke();
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI * (0.5 + i / 3);
+        const px = hx + rx * Math.cos(a), py = hy + ry * Math.sin(a);
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
       }
+      g.closePath();
+      const rg = g.createRadialGradient(hx, hy - ry * 0.12, rx * 0.12, hx, hy, rx * 1.05);
+      rg.addColorStop(0, `rgba(${coreRgb}, ${coreAlpha.toFixed(3)})`);
+      rg.addColorStop(0.72, `rgba(${edgeRgb}, ${(coreAlpha * 0.72).toFixed(3)})`);
+      rg.addColorStop(1, `rgba(${edgeRgb}, ${edgeAlpha.toFixed(3)})`);
+      g.fillStyle = rg;
+      g.fill();
+      g.lineWidth = hovered ? 1.5 : 1.1;
+      g.strokeStyle = darkRim;
+      g.stroke();
+      // Subtle Fallout 2 inner translucent bevel highlight on top half of each exit hex
+      g.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI * (0.5 + i / 3);
+        const px = hx + rx * 0.84 * Math.cos(a), py = hy + ry * 0.84 * Math.sin(a);
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.closePath();
+      g.lineWidth = 0.9;
+      g.strokeStyle = rimCol;
+      g.stroke();
+      g.restore();
     }
-    return { cv, x: bx0, y: by0, w: window.WORLD_W, h: window.WORLD_H };
+    return { cv, x: bx0, y: by0, w: window.WORLD_W, h: window.WORLD_H, n: pts.length };
   }
   function drawExitGrids(z) {
-    if (!z?.exits?.length || inBattle()) return;
+    if (!z?.exits?.length) return;
     const hoverPt = field.classList.contains('pointing') && worldMouse16 ? worldMouse16 : null;
     for (const ex of z.exits) {
       const hovered = !!(hoverPt && onExitPt(ex, hoverPt.x, hoverPt.y));
       const slot = hovered ? '_cache1' : '_cache0';
       let c = ex[slot];
-      if (!c || c.w !== window.WORLD_W || c.h !== window.WORLD_H) {
+      const gridLen = (typeof activeGrid === 'function' ? activeGrid()?.length : cells?.length) || 0;
+      if (!c || c.w !== window.WORLD_W || c.h !== window.WORLD_H || c.gridLen !== gridLen) {
         c = ex[slot] = renderExitCarpetCache(ex, hovered);
+        c.gridLen = gridLen;
       }
       ctx.drawImage(c.cv, c.x, c.y);
     }

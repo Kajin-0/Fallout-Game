@@ -350,7 +350,13 @@ ${runtime}
   const bakerSrc = fs.readFileSync('/home/User/LastDraw-Local/private-sfx/bake-private-sfx.cjs', 'utf8');
   const mMap = bakerSrc.match(/const MAP = (\{[\s\S]*?\n\});/);
   const mEx = bakerSrc.match(/const EXTRAS32 = (\{[\s\S]*?\n\});/);
-  const MAP = new Function('return ' + mMap[1])();
+  const MAP = Object.assign(new Function('return ' + mMap[1])(), {
+    // Authentic Fallout 2 metal locker container cues (game_sound.cc / proto_instance.cc 'B' series)
+    locked: ['Interface.zip', 'ILCNTNRB.wav'],
+    unlock: ['Interface.zip', 'INCNTNRB.wav'],
+    lockerOpen: ['Interface.zip', 'IOCNTNRB.wav'],
+    lockerClose: ['Interface.zip', 'ICCNTNRB.wav']
+  });
   const EXTRAS32 = new Function('return ' + mEx[1])();
 
   function readZipMap(zipFile) {

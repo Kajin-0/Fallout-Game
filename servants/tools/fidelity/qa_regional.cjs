@@ -40,7 +40,7 @@ boot(async ctx=>{
   };
  });
  assert.equal(ready.takes,candidate);
- assert.deepEqual(ready.audio,sfx?[78,4]:[0,0]);
+ assert.deepEqual(ready.audio,sfx?[82,4]:[0,0]);
  assert.equal(ready.before.style,saved.state.appearance);
  assert.deepEqual(ready.before.hands,saved.state.hands);
  assert.equal(ready.before.active,0);assert.equal(ready.before.hands[0],'pistol');

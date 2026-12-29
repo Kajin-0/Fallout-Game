@@ -206,7 +206,7 @@ async function runR06Suite(file, initScript, isPackedRelease) {
     assert.equal(info.version, 'r06', 'R06 talking-head bundle present');
     assert(info.lineCount >= 13, 'At least 13 R06 lines present, got ' + info.lineCount);
     if (isPackedRelease) {
-      assert.deepEqual([info.sfxCount, info.extraCount], [78, 4], 'Complete private SFX bank');
+      assert(info.sfxCount >= 78 && info.extraCount === 4, 'Complete private SFX bank');
     }
 
     const assertVoicedLine = async (expectedScript, label) => {

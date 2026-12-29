@@ -84,7 +84,7 @@ const packed=!file.endsWith('index.html');
      localStorage.setItem(SAVE_PREFIX21+1,JSON.stringify(old));
      loadSlot21(1);
      const t=getNpcCombatant('ragRat');
-     const legacy=player.cell===cells[old.player.cellIdx]&&t.hp===8&&!t.hostile;
+     const legacy=player.cell===cells[old.player.cellIdx]&&t.hp===8&&(!t.hostile||t.watch);
      const put=(ob,c)=>Object.assign(ob,{x:c.x,y:c.y,cell:c});
      put(player,t.cell.near[0]);startCombat(false,t);provokeNpc(t);
      const c=state.combat;
