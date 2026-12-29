@@ -4,6 +4,12 @@
 export const identity={
   'shirt-pole':['Impaled body on stake','restricted','STAKE02','Reno outskirts'],
   'empty-box':['Upright coffin','restricted','COFFIN03','Redding saloon'],
+  'receipt':['Desk','standalone','ENCL48'],
+  'book':['Science book','surface','BOOK'],
+  'sacks':['Packing bundles','standalone','TBLTOP04'],
+  'vent-stack':['Metal crate','standalone','BOX01'],
+  'blanket':['Bed','standalone','BED4'],
+  'rotary-pump':['Water pump','standalone','PUMPNEC'],
   'half-washstand':['Urinal • side','wall','URINAL2'],
   basin:['Urinal • front','wall','URINAL1'],
   'ceramic-sinks':['Broken toilet','wall','TOILET4'],

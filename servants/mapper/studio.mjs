@@ -402,7 +402,7 @@ export function workspace(api){
   }
   function build(){
     const {root,kit}=state()
-    const stock=[...(kit.reg.has('pump')?B.library(kit.reg):[]),...Fit.extended(kit.reg),...collection(kit.reg)]
+    const stock=[...(kit.reg.has('pump')?B.library(kit.reg):[]),...Fit.extended(kit.reg),...collection(kit.reg).map(d=>({...d,objects:d.objects.filter(o=>recommended(o.proto))}))]
     const saved=root.assemblies||[]
     const local=kit.reg.has('sv-s287-37')
     const sources=recovered?.sets.filter(a=>!saved.some(d=>d.id===a.id))||[]
