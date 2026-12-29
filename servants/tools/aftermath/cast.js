@@ -47,6 +47,13 @@ function registeredCast(data){
    const promise=loadImage('Cast '+take.src,take.src,45000,{lowPriority:true}).then(img=>{
     if(img.naturalWidth!==take.size[0]||img.naturalHeight!==take.size[1])throw Error('Mismatched cast page');
     images.set(take,img);
+    // onload can leave the first step paying for the entire WebP
+    // decode. Share the district's native crop cache for just these
+    // two cycles. A cold or evicted page still uses its original blit.
+    if(take===bank(issue)?.['free/Walk']||take===bank(issue)?.['free/Run']){
+     const pages=window.mapperSession?.bitmaps||window.mapperDistrict?.pages;
+     pages?.warm([[img]],()=>images.has(take)&&current()===issue).catch(()=>{});
+    }
     pixels+=take.size[0]*take.size[1];
     while(pixels>104857600&&images.size>1){
      const old=[...images.keys()].find(page=>!pinned.has(page)&&page!==issueIdle);
