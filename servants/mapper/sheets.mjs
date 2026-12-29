@@ -197,6 +197,8 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
   function draw(t,x,y,ctx,pose){
     const f=sample(t,pose)
     if(!f)return false
+    const d=((t.dead||t.prone||t.ko||t.downed)?t.downDir:null)??t.dir??2
+    if(globalThis.restoredCast?.draw(t,f.group,f.name,d,f.key,f.k,x,y,ctx))return true
     const smooth=ctx.imageSmoothingEnabled
     ctx.imageSmoothingEnabled=false
     ctx.drawImage(f.image,f.sx,f.sy,f.w,f.h,Math.round(x+f.left),Math.round(y+f.top),

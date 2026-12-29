@@ -686,7 +686,11 @@
   async function enterRegion(zone,blob,initial=false,escape) {
     const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
     const crew=zone.mapper.scene.map.actors||[];
-    let landed, models;
+    let landed, models, restored;
+    if(window.restoredCast||crew.some(t=>['SuperMutant','Ghoul','Deathclaw','Brahmin'].includes(t.skin))){
+      if(!window.restoredCast)window.restoredCast=(await import('./restored.mjs')).restoredCast();
+      restored=window.restoredCast.prepare(crew);
+    }
     if(window.roadModels||crew.some(t=>t.skin==='Gecko'||t.skin==='Dog'||t.skin==='Rat')){
       if(!window.roadModels)window.roadModels=(await import('./road_models.mjs')).roadPages();
       models=window.roadModels.prepare(crew,true);
@@ -702,7 +706,7 @@
       }
       landed=await sheetCast.prepare(crew,true);
     }
-    const commitModels=await models;
+    const [commitModels,commitRestored]=await Promise.all([models,restored]);
     if(!initial)await window.mapperBanks?.ensure(state,crew);
     if(!zone.mapper.ground){
       zone.plate=URL.createObjectURL(blob);
@@ -772,6 +776,7 @@
     window.mapperSession?.arrive(zone);
     landed?.();
     commitModels?.();
+    commitRestored?.();
     if(!initial && old?.id!==zone.id)window.Travellers?.witness('arrival');
     if(appearances.size&&visible()!==arriving)window.refreshZoneMarkers();
     await window.mapperBanks?.ensure(state,crew,true);

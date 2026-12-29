@@ -320,6 +320,8 @@ const roadFauna=(()=>{
   function draw(t,x,y,g){
     const f=sample(t,true);
     if(!f||!page.naturalWidth)return;
+    if(t.skin==='Deathclaw'&&window.restoredCast?.draw(t,'Body',f.name,
+      ((t.dead||t.prone)?t.downDir:null)??t.dir??1,f.i,f.k,x,y,g))return;
     if(t.skin==='Gecko'&&window.roadModels?.draw(t,f.name,f.i,f.k,x,y,g,state.combat.action))return;
     g.drawImage(page,f.u,f.v,f.w,f.h,Math.round(x+f.left),Math.round(y+f.top),f.w*f.k,f.h*f.k);
   }
