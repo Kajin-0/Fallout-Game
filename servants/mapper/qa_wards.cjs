@@ -204,6 +204,12 @@ boot(async ctx=>{
         await n.show('public-gallery')
         pass('The public arcade is still in the plaza. No summons issued.')
       }
+      // Test the return in a previously cleared ward. The live brood
+      // forces combat on arrival and intentionally suppresses exit controls.
+      if(to==='vcOverflowCistern')await a.ev(()=>{
+        state.npcCombat??={}
+        for(const i of [1,2,3])state.npcCombat['vcOverflowCistern:cisternScorp'+i]={dead:true,hp:0}
+      })
       await a.visit(id)
       if(choice)await a.pick(choice)
       await a.wait(to=>!modal.open&&ACTIVE_ZONE_ID===to&&!player.moving,to)

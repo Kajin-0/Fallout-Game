@@ -17,7 +17,8 @@ boot(async({p,engine,snap,pass,assert})=>{
   const place=async(id,x,y)=>{
     const sel='[data-proto="'+id+'"]'
     await click(sel)
-    await p.locator(sel+' img').evaluate(im=>im.decode())
+    await p.locator(sel+' img').evaluate(im=>{im.loading='eager'})
+    await p.waitForFunction(sel=>document.querySelector(sel+' img')?.naturalWidth,sel)
     await point(x,y)
     await ready()
   }
