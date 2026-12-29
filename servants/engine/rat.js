@@ -266,7 +266,8 @@ const roadFauna=(()=>{
     const a=state.combat.action;
     const clips=bank[t.skin],form=forms[t.skin];
     if(!clips||!form)return;
-    const d=t.dir??1;
+    const grounded=paint&&(t.dead||t.prone);
+    const d=(grounded?t.downDir:null)??t.dir??1;
     let name='idle',phase=0;
     if(t.dead||t.prone){
       const age=t.fallT??1;
@@ -285,22 +286,28 @@ const roadFauna=(()=>{
     }
     // Additional view strips are presentation only. The original C01
     // sample still controls hover, aim, projectile and silhouette bounds.
-    if(paint&&!reduced&&!t.dead&&t.skin==='Gecko'){
+    if(grounded&&t.faceDown&&clips.downFront){
+      name=name==='fall'&&clips.fallFront?'fallFront':'downFront';
+    }
+    if(paint&&!reduced&&!t.dead&&(t.skin==='Gecko'||t.skin==='Deathclaw')){
       const acting=a?.attacker===t;
       if(acting&&a.kind==='npcStand'&&clips.rise){
-        name='rise';phase=a.t/a.span;
+        name=t.faceDown&&clips.riseFront?'riseFront':'rise';phase=a.t/a.span;
       }else if(!t.prone&&name==='walk'&&t.breaking&&clips.run){
         name='run';phase=acting?a.t/a.span:((t.movingPose-1)%8)/8;
       }else if(name==='idle'&&(a?.target===t||a?.mark===t)&&a.pending?.hit===false&&clips.dodge){
         name='dodge';phase=a.t/a.span;
-      }else if(name==='hit'&&clips.rear&&counterReaction(true,d,toward(player.x-t.x,player.y-t.y))==='hit2'){
+      }else if(name==='hit'&&clips.rear&&roadImpact.rear(t)){
         name='rear';
       }
     }
     const keys=clips[name],n=(keys?.length||0)/6;
     const i=Math.min(n-1,Math.max(0,Math.floor(phase*n)));
     // A missing direction or a shorter bank may hold a native pose only.
-    const rest=t.dead||t.prone;
+    // Rising keys share the standing foot registration. Key zero is
+    // still the grounded pose. The unpainted target box stays unchanged.
+    const rising=name==='riseFront'||name==='rise';
+    const rest=(t.dead||t.prone)&&!(rising&&i>0);
     const cell=keys?.[d*n+i]||(rest&&clips.down?.[d])||clips.idle?.[d*(clips.idle.length/6)]||clips.idle?.[0];
     if(!cell)return;
     const [u,v,w,h,c,b]=cell;

@@ -33,7 +33,17 @@ SHEETS = {
 }
 
 
-def private_bank(*,defence=False):
+# The older inventories still require the original byte-for-byte layout.
+RECOVERY = {
+    'Deathclaw': dict(dodge=(0, 1452, 107, 75, 7), rear=(0, 2534, 107, 77, 6),
+                      riseFront=(0, 3718, 119, 81, 8), rise=(0, 4214, 107, 85, 9),
+                      downFront=(0, 4794, 121, 57, 1)),
+    'Gecko': dict(fallFront=(2638, 668, 76, 42, 3), riseFront=(1104, 2760, 75, 50, 12),
+                  downFront=(0, 3082, 76, 35, 1))
+}
+
+
+def private_bank(*,defence=False,recovery=False):
     from PIL import Image
     page = Image.new('RGBA', (2048, 2048))
     left = top = row = 0
@@ -47,6 +57,8 @@ def private_bank(*,defence=False):
             sheet = Image.open(BytesIO(data))
             if sheet.mode != 'P' or sheet.getpalette()[:6] != [11, 0, 11, 255, 0, 255]:
                 raise ValueError('Unexpected key colors for ' + species)
+            if recovery:
+                clips = {**clips, **RECOVERY.get(species, {})}
             bank[species] = {}
             for clip, (x, y, w, h, count) in clips.items():
                 # Legacy C01 manifests must reproduce byte for byte.
@@ -55,7 +67,7 @@ def private_bank(*,defence=False):
                 keys = bank[species][clip] = []
                 for d in range(6):
                     for i in range(count):
-                        u, v = (x + w*d, y) if clip == 'down' else (x + w*i, y + h*d)
+                        u, v = (x + w*d, y) if clip in ('down', 'downFront') else (x + w*i, y + h*d)
                         tile = sheet.crop((u, v, u+w, v+h))
                         mask = tile.point(lambda k: 0 if k < 2 else 255, mode='L')
                         box = mask.getbbox()

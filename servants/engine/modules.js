@@ -3615,7 +3615,7 @@ function counterReaction(hit,look,incoming){
 // turn or leave. Tracking it does not confer knowledge of an attacker.
 const roadImpact=(()=>{
   const blows=new WeakMap();
-  const paired=new Set(['SuperMutant','MutantLeather','Ghoul','GlowingGhoul','Brahmin']);
+  const paired=new Set(['SuperMutant','MutantLeather','Ghoul','GlowingGhoul','Brahmin','Gecko','Deathclaw']);
   function behind(t,source){
     const x=source.x-t.x,y=source.y-t.y;
     return !!(x||y)&&counterReaction(true,t.dir??2,toward(x,y))==='hit2';

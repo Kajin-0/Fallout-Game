@@ -10,7 +10,7 @@ let calls=0
 const hit=runInNewContext(contact+'\nroadImpact',{
   player:observer,toward:x=>x-1,maleMotion:{settle:()=>calls++}
 })
-const pairs=['SuperMutant','MutantLeather','Ghoul','GlowingGhoul','Brahmin']
+const pairs=['SuperMutant','MutantLeather','Ghoul','GlowingGhoul','Brahmin','Gecko','Deathclaw']
 for(const skin of pairs)for(let dir=0;dir<6;dir++)for(let rel=0;rel<6;rel++){
   const other={x:(dir+rel)%6+1,y:0},t={skin,dir,x:0,y:0}
   const rear=[2,3,4].includes(rel)
