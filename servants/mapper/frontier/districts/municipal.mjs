@@ -1,6 +1,7 @@
 // Runs in Servants' own same-origin frame. No copy of the claimant, the
 // clock or an NPC record is stored in the editor document.
 import {cityEdges,sections,inside,localPath} from '../../borders.mjs'
+import {staffPosts,workStep} from './duty.mjs'
 import {openStreets} from './arrivals.mjs'
 import * as W from '../../world.mjs'
 import * as R from '../../render.mjs'
@@ -208,6 +209,8 @@ function configure(table,z,reg,art,regional){
         free(live.cells,cell,clear)||cell
     }
     fixPosts(z,live,scene)
+    live.workStep=a=>workStep(a,live,state.clockMin,
+      {x:player.x,y:player.y,nextCell:route[0]},window.isPointOnExit2274)
     live.use=(key,item)=>runDesk(z,live,key,item)
     return live
   }
@@ -220,6 +223,10 @@ function configure(table,z,reg,art,regional){
     const live=!old||altered?prepare():old
     live.reveal.clear()
     migrateLot(state,z.id,live.scene,live.cells,z.zoneActors)
+    for(const a of z.zoneActors||[])if(a.duty){
+      a._foot=null
+      if(a._patrolIdx==null)a._job=null
+    }
     return live
   }
   z.width=m.width;z.height=m.height;z.gridYStart=m.hexY
@@ -272,6 +279,7 @@ function configure(table,z,reg,art,regional){
   let tree
   const near=point=>W.approach(s,point,s.start,busy,tree??=W.paths(s.start,{occupied:busy}))
   cast(z,table,near)
+  staffPosts(z,table)
   counters(z,table,near)
   if(m.district==='processingGate')clearance(s,z,0,SERVANTS_NPCS)
 }

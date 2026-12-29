@@ -35,13 +35,21 @@ boot(async({p,pass,assert,snap})=>{
   pass('Three figures, rotation and edit preview',signatures)
   const start=await create(d,{name:'Reed',special:[6,5,5,6,7,6,5],
     traits:['goodNatured'],tags:['speech','repair','science'],appearance:1})
-  await d.cross(195,745,'stacksTenements')
+  // X01 moved the two old lane mouths out of pedestrian circulation.
+  const cross=async id=>{
+    const xy=await d.ev(id=>{
+      const e=SERVANTS_ZONES[ACTIVE_ZONE_ID].exits.find(t=>t.to===id)
+      return [e.x,e.y]
+    },id)
+    await d.cross(...xy,id)
+  }
+  await cross('stacksTenements')
   await d.click([1965,735])
   await d.frames(4)
   await d.still()
   assert(await d.ev(()=>ACTIVE_ZONE_ID==='stacksTenements'&&player.x>1700))
-  await d.cross(1495,745,'processingGate')
-  await d.cross(615,874,'outerCourtyard')
+  await cross('processingGate')
+  await cross('outerCourtyard')
   assert.deepEqual(await d.ev(()=>[state.profile.name,state.appearance]),['Reed',start.appearance])
   pass('Cross the Stacks exit to reach housing, then deliberately return and enter the Courtyard')
   // Optional import from a real Annex save. Working hotspots alone

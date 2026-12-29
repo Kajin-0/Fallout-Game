@@ -540,7 +540,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (a.showWhen && !a.showWhen()) continue;
       const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(a.id, zId) : null;
       if (ct?.dead || ct?.hostile) { a._movingPose = 0; if (ct && !ct.moved) ct.movingPose = 0; continue; }
-      if (a.patrol?.length >= 2) {
+      if (a.duty && (ct?.moved || ct?.prone)) {
+        a._movingPose = 0;
+        a._foot = null;
+      } else if (a.patrol?.length >= 2 || a.duty) {
         if (a._patrolIdx == null) { a._patrolIdx = 1; a._pauseT = 1.2 + Math.random() * 2.5; }
         const hoveredOrTalking = tracked === 'zactor:' + a.id || pendingZoneAction?.item?.id === a.id || now < (a._holdUntil || 0);
         const usesEightPose = (typeof cityCast === 'object' && cityCast.has(a.skin)) || (ct && maleMotion.equipped(ct));
@@ -556,14 +559,24 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           a._movingPose = 0;
           if (ct && !ct.moved) ct.movingPose = 0;
         } else {
-          const [tx, ty] = a.patrol[a._patrolIdx];
+          // Resolve a single clear step on the live door graph. A held
+          // post still participates in the ordinary guard checks below.
+          const to = a.duty ? (a._foot ??= z.mapper.workStep(a)) : a.patrol[a._patrolIdx];
+          const [tx, ty] = to || [a.x,a.y];
           const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
           if (d < 8) {
             a.x = tx; a.y = ty;
-            a._movingPose = 0;
-            if (ct && !ct.moved) ct.movingPose = 0;
-            a._patrolIdx = (a._patrolIdx + 1) % a.patrol.length;
-            a._pauseT = 2.6 + Math.random() * 3.4;
+            if (!a.duty || !to) {
+              a._movingPose = 0;
+              if (ct && !ct.moved) ct.movingPose = 0;
+            }
+            if (a.duty) {
+              a._foot = null;
+              if (!to && !(a._pauseT > 0)) a._pauseT = 1;
+            } else {
+              a._patrolIdx = (a._patrolIdx + 1) % a.patrol.length;
+              a._pauseT = 2.6 + Math.random() * 3.4;
+            }
           } else {
             const spd = a.ambientRole === 'guard' ? 62 : 50;
             const step = Math.min(d, spd * dt);
@@ -1117,7 +1130,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (z.mapper?.animating?.()) return true;
     if (z.buildings?.some(b => b.roofAlpha > 0.01 && b.roofAlpha < 0.99)) return true;
     if (z.zoneActors?.some(a => {
-      if (!a.patrol || a.patrol.length < 2) return false;
+      if (!a.duty && (!a.patrol || a.patrol.length < 2)) return false;
       if (a.hiddenWhen && a.hiddenWhen()) return false;
       if (a.showWhen && !a.showWhen()) return false;
       if (isNpcDead(a.id, z.id)) return false;
@@ -1436,7 +1449,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           for (const a of z.zoneActors) {
             if (a.hiddenWhen && a.hiddenWhen()) continue;
             if (a.showWhen && !a.showWhen()) continue;
-            if (a.patrol?.length || a.skin === 'Rat') continue; // Moving actors use dynamic occupancy.
+            if (a.duty || a.patrol?.length || a.skin === 'Rat') continue; // Moving actors use dynamic occupancy.
             if (typeof isNpcDead === 'function' && isNpcDead(a.id, zoneId)) continue;
             if (dist(x - a.x, y - a.y) < (z.actorClearance ?? 58)) { blocked = true; break; }
           }
