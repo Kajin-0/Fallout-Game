@@ -171,6 +171,12 @@ DEFENCE = {
         (31,34,62,-9,6,-.055,-.039), (13,11,18,1,1,-.023,-.008),
         (6,6,4,6,-2,-.011,-.004), (2,2,1,4,-2,0,0),
         (-4,-2,-5,1,0,.008,-.006), (-2,0,-2,0,0,0,0)],
+    # 115/6 folds forward on impact. The tail lifts as the neck goes low.
+    'RearHit':[
+        (-16,-9,-13,4,-3,.024,-.012),(-34,-23,-24,11,-5,.049,-.053),
+        (-35,-21,-16,13,-6,.052,-.048),(-24,-12,-7,8,-4,.039,-.025),
+        (-15,-6,0,4,-3,.028,-.015),(-7,2,3,1,0,.013,-.004),
+        (-3,1,2,0,0,.005,-.002),(1,0,0,0,0,0,0)],
     'Dodge':[
         (1,0,1,0,0,0,0), (10,8,2,-8,0,-.018,-.025),
         (16,8,-5,-16,-3,-.04,-.062), (17,6,-16,-23,-6,-.056,-.09),
@@ -196,6 +202,9 @@ def recoil(rig,action,i):
         body.add(link,rot(pitch,bank*mix,yaw*mix))
     for j in range(8):
         # Fold the tail away from the duck, close to the ground.
+        if action=='RearHit':
+            body.add('tail'+str(j),rot(lean*(.46+j*.07),0,-yaw*.7))
+            continue
         body.add('tail'+str(j),rot(dz*49+max(0,j-3)*(-dz)*16,0,-yaw*j/9))
     body.feet(action,i,{})
     for side,s in [('.L',-1),('.R',1)]:

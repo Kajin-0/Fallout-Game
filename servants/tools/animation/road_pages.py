@@ -14,7 +14,7 @@ GROUPS={
     'Gecko':(115,31/186,[
         [('idle','Idle',0,16),('walk','Walk',1,15)],
         [('attack','Bite',8,12),('run','Run',9,11),('fall','Back',10,3)],
-        [('hit','Hit',5,8),('dodge','Dodge',4,16),('rise','Rise',22,12)]
+        [('hit','Hit',5,8),('rear','RearHit',6,8),('dodge','Dodge',4,16),('rise','Rise',22,12)]
     ])
 }
 

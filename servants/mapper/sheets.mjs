@@ -164,7 +164,9 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
   function sample(t,pose){
     const groups=manifests.get(t.skin)
     if(!groups)return
-    const [group,clip,phase]=pose||selectPose(t,clock.action(),groups,clock.time(),clock.reduced())
+    const [group,requested,phase]=pose||selectPose(t,clock.action(),groups,clock.time(),clock.reduced())
+    const clip=!pose&&requested==='Hit'&&groups.Body.clips.RearHit&&clock.rear?.(t)
+      ?'RearHit':requested
     const rest=t.dead||t.prone||t.ko||t.downed
     const d=(rest?t.downDir:null)??t.dir??2
     for(const [g,name,u] of [[group,clip,phase],[group,'Idle',0],['Body',rest?'Down':'Idle',0],['Body','Idle',0]]){

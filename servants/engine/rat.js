@@ -262,7 +262,7 @@ const roadFauna=(()=>{
   const has=skin=>Object.hasOwn(forms,skin);
   const damage=t=>t.young?[3,6]:forms[t.skin].damage;
   const scale=t=>armorSize/62*(t.scale||1);
-  function sample(t){
+  function sample(t,paint=false){
     const a=state.combat.action;
     const clips=bank[t.skin],form=forms[t.skin];
     if(!clips||!form)return;
@@ -283,6 +283,20 @@ const roadFauna=(()=>{
       }else if(t.movingPose){name='walk';phase=(t.movingPose-1)/8}
       else phase=(now/1.9)%1;
     }
+    // Additional view strips are presentation only. The original C01
+    // sample still controls hover, aim, projectile and silhouette bounds.
+    if(paint&&!reduced&&!t.dead&&t.skin==='Gecko'){
+      const acting=a?.attacker===t;
+      if(acting&&a.kind==='npcStand'&&clips.rise){
+        name='rise';phase=a.t/a.span;
+      }else if(!t.prone&&name==='walk'&&t.breaking&&clips.run){
+        name='run';phase=acting?a.t/a.span:((t.movingPose-1)%8)/8;
+      }else if(name==='idle'&&(a?.target===t||a?.mark===t)&&a.pending?.hit===false&&clips.dodge){
+        name='dodge';phase=a.t/a.span;
+      }else if(name==='hit'&&clips.rear&&counterReaction(true,d,toward(player.x-t.x,player.y-t.y))==='hit2'){
+        name='rear';
+      }
+    }
     const keys=clips[name],n=(keys?.length||0)/6;
     const i=Math.min(n-1,Math.max(0,Math.floor(phase*n)));
     // A missing direction or a shorter bank may hold a native pose only.
@@ -295,9 +309,9 @@ const roadFauna=(()=>{
     return {name,i,u,v,w,h,k,left:-(c+dx)*k,top:-(rest?h*.55:b-form.foot)*k};
   }
   function draw(t,x,y,g){
-    const f=sample(t);
+    const f=sample(t,true);
     if(!f||!page.naturalWidth)return;
-    if(t.skin==='Gecko'&&window.roadModels?.gecko(t,f,x,y,g,state.combat.action,reduced))return;
+    if(t.skin==='Gecko'&&window.roadModels?.draw(t,f.name,f.i,f.k,x,y,g,state.combat.action))return;
     g.drawImage(page,f.u,f.v,f.w,f.h,Math.round(x+f.left),Math.round(y+f.top),f.w*f.k,f.h*f.k);
   }
   function box(t){

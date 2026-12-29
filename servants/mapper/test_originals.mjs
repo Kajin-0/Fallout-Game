@@ -31,6 +31,13 @@ globalThis.fetch=async()=>({ok:true,json:()=>({groups,id:1,order:facing})})
 globalThis.Image=class{naturalWidth=1;naturalHeight=1;async decode(){}}
 await cast.prepare([t])
 assert.equal(cast.sample(t).key,5)
+body.clips.Hit=gen(4)
+body.clips.RearHit=gen(5)
+clock.rear=actor=>actor.dir===5
+assert.equal(cast.sample({...t,hitT:.2}).name,'Hit')
+assert.equal(cast.sample({...t,dir:5,hitT:.2}).name,'RearHit')
+delete body.clips.RearHit
+assert.equal(cast.sample({...t,dir:5,hitT:.2}).name,'Hit')
 delete body.clips.Punch
 assert.equal(cast.sample(t).name,'Idle')
 assert.equal(cast.sample({...t,dead:true,fallT:.1}).name,'Down')

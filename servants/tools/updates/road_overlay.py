@@ -13,10 +13,11 @@ import tempfile
 
 from complete import ROOT, SUMS, digest, inventory, require, source
 from encounters import git
+from fauna import private_bank
 
 BASE='37996c56f8a413aac35bdf2672133ad84913fd30'
 HOOK='servants/mapper/road_models.mjs'
-FILES={HOOK,'servants/mapper/runtime.js','servants/engine/dog.js','servants/engine/rat.js'}
+FILES={HOOK,'servants/mapper/sheets.mjs','servants/mapper/runtime.js','servants/engine/dog.js','servants/engine/rat.js'}
 MARK=b'/* local road pages */ null'
 
 
@@ -57,6 +58,12 @@ def overlay(base,target,pages,revision):
                     before.write_bytes(original)
                     after.write_bytes(data)
                     data=subprocess.check_output(['git','merge-file','-p',base/name,before,after])
+        if name=='servants/engine/rat.js':
+            # Replace exactly the terminal inline plate, preserving the packed
+            # rat and all independently installed engine changes above it.
+            prefix,tag,end=data.rpartition(b'\nroadFauna.install(')
+            require(tag and end.strip().endswith(b'");') and b'\n' not in end.strip(),name)
+            data=prefix+private_bank()
         delta[name]=data
     require((previous.keys()-rows.keys())<=delta.keys(),'Check additional local files')
     for name,data in delta.items():

@@ -3,7 +3,7 @@
 const installed = /* local road pages */ null
 const blocks = {
   Dog: [104, { bite: [5,11] }],
-  Gecko: [115, { idle:[0,16], walk:[1,15], hit:[5,8], attack:[8,12],
+  Gecko: [115, { idle:[0,16], walk:[1,15], hit:[5,8], rear:[6,8], attack:[8,12],
     run:[9,11], fall:[10,3], down:[24,1], dodge:[4,16], rise:[22,12] }]
 }
 
@@ -90,28 +90,11 @@ export function roadPages(banks=installed, load=decode) {
     blit(cells[0],k)
     return true
   }
-  function gecko(t,f,x,y,g,a,reduced) {
-    let clip=f.name, key=f.i
-    if (!reduced && !t.dead) {
-      const acting=a?.attacker===t
-      const move=(name,phase)=>{
-        clip=name
-        key=Math.max(0,Math.min(blocks.Gecko[1][name][1]-1,
-          Math.floor(phase*blocks.Gecko[1][name][1])))
-      }
-      if (acting && a.kind==='npcStand') move('rise',a.t/a.span)
-      else if (!t.prone && f.name==='walk' && t.breaking)
-        move('run',acting?a.t/a.span:((t.movingPose-1)%8)/8)
-      else if (f.name==='idle' && (a?.target===t || a?.mark===t) && a.pending?.hit===false)
-        move('dodge',a.t/a.span)
-    }
-    return draw(t,clip,key,f.k,x,y,g,a)
-  }
   function stats() {
     const rows = [...active.values()], pages = rows.flatMap(b=>b.images).filter(Boolean)
     return {actors:[...active.keys()], clips:rows.flatMap(b=>[...b.clips.keys()]),
       residentBytes:[...new Set([...warm.values(),...rows])].reduce((n,v)=>n+memory(v),0),
       pages:pages.length, bytes:pages.reduce((n,i)=>n+4*i.naturalWidth*i.naturalHeight,0)}
   }
-  return {prepare,draw,gecko,stats}
+  return {prepare,draw,stats}
 }
