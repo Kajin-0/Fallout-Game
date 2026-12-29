@@ -1,6 +1,7 @@
 // Tie the small map under the player's feet to the prepaid overland ticket.
 // Arrival and examination are separate. F2, the signposts and the field log
 // all present the same way out, including after a browser restart.
+import {validNotice} from './detection.mjs'
 import {enabled,roadCard} from './range.mjs'
 import {$,esc} from '../forms.mjs'
 import {refreshChanges} from './amendments.mjs'
@@ -18,7 +19,7 @@ export function inspectStops(root,record){
   let due=0,live=false
   for(const c of t.calls){
     const item=find(root,c)
-    ensure(item&&!ids.has(c.id)&&typeof c.bypass==='boolean'&&typeof c.east==='boolean'&&
+    ensure(item&&validNotice(r,c)&&!ids.has(c.id)&&typeof c.bypass==='boolean'&&typeof c.east==='boolean'&&
       typeof c.reason==='boolean'&&c.due>due&&
       (c.read===undefined||t.walk&&(c.read==='circle'||c.read==='blind'&&c.state==='past'&&!c.reason))&&
       (c.state==='ahead'?c.due>t.done:c.state==='past'?c.due<=t.done:c.due===t.done)&&

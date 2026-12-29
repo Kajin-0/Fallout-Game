@@ -1,5 +1,6 @@
 // Ordinary traffic occupies a single local slot. Its card and resident IDs
 // identify a layout. The stamp identifies this particular passing party.
+import {reserve,bestTracker} from './detection.mjs'
 import {hash,mix} from './author.mjs'
 import {lay} from './wilds.mjs'
 import {paths,compile,hex,HEX} from '../world.mjs'
@@ -56,7 +57,7 @@ export function roadCard(root,c){
   const field=options.get(c.id).find(o=>o.company===c.company)
   return field&&{...field,id:card.id}
 }
-export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak){
+export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={}){
   const stamp=r.seed+'/'+(leg?'leg':'mile')+'/'+(leg||r.survey.walked)
   const dice=mix(hash('traffic/'+stamp+'/'+bearing))
   // The existing exposure roll has already succeeded. Partition it instead
@@ -75,11 +76,11 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak){
   const f=wild<extra.length?extra[Math.floor(wild)]:pool[Math.floor(pick*pool.length)]
   if(!f)return
   const card=f.variants[Math.floor(dice()*f.variants.length)]
-  const bypass=!!(mode==='freight'||r.events.scout||skill>=40||sneak||dice()<.55)
-  const ticket={id:card.id,family:f.id,variant:card.variant,stamp,east:dice()<.5,bypass,reason:false}
+  if(mode!=='freight'&&!r.events.scout&&skill<40&&!sneak)dice() // preserve approach
+  const ticket={id:card.id,family:f.id,variant:card.variant,stamp,east:dice()<.5,reason:false}
   const company=bookCompany(options.get(card.id),bearing,stamp)
   if(company)ticket.company=company
-  return ticket
+  return reserve(ticket,stamp,bestTracker(s,skill))
 }
 
 export function terrainFor(id,reg){

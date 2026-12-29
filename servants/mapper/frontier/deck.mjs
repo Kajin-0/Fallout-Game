@@ -1,3 +1,4 @@
+import {reserve,bestTracker} from './detection.mjs'
 import {ordinary} from './range.mjs'
 import {ensure,page} from '../project.mjs'
 import {validId} from '../world.mjs'
@@ -75,9 +76,11 @@ export function deal(deck,t,r,s,outdoorsman=0,repeat=false){
   const calls=[]
   const add=(id,fraction,reason=false)=>{
     const c=deck.find(k=>k.id===id)
-    // Tag and freeze the approach at booking. No new roll after a reload.
-    const bypass=!c.danger||t.mode==='freight'||r.events.scout||outdoorsman>=40||s.sneak||rng()<.32
-    calls.push({id,state:'ahead',due:Math.floor(t.minutes*fraction),east:rng()>=.5,bypass:!!bypass,reason})
+    // Advance the old stream only where it used to consume the avoidance
+    // draw. Approach, second slot and due minute must keep their exact keys.
+    if(c.danger&&t.mode!=='freight'&&!r.events.scout&&outdoorsman<40&&!s.sneak)rng()
+    const call={id,state:'ahead',due:Math.floor(t.minutes*fraction),east:rng()>=.5,reason}
+    calls.push(reserve(call,r.seed+'/leg/'+t.id,bestTracker(s,outdoorsman)))
   }
   if(pending)add(first,.26,true)
   if(rng()*100>=t.risk)return calls
@@ -96,7 +99,7 @@ export function deal(deck,t,r,s,outdoorsman=0,repeat=false){
   const draw=rng()*n
   const row=pool.find(([,end])=>draw<end)
   if(repeat){
-    const stop=ordinary(r,t.kind,t.id,t.from+'/'+t.to,!!row,t.mode,outdoorsman,s.sneak)
+    const stop=ordinary(r,t.kind,t.id,t.from+'/'+t.to,!!row,t.mode,outdoorsman,s.sneak,s)
     if(stop)return [...calls,{...stop,state:'ahead',due:Math.floor(t.minutes*((pending?.63:.34)+rng()*.16))}]
   }
   if(row)add(row[0].id,(pending ? .63 : .34)+rng()*.16)
