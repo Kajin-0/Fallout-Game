@@ -102,6 +102,13 @@ export function terrainFor(id,reg){
     const spot=homes.sort((a,b)=>score(a)-score(b)).find(p=>safe(p)&&m.actors.every(a=>a.x!==p.x||a.y!==p.y))
     m.actors.push({id:card.id+'-'+i,role:card.title,x:spot.x,y:spot.y,dir:spot.x<1000?1:4,...spec})
   }
+  // Use the resident schedule and ordinary collision reservations.
+  // Workers put the tools away at night. Never schedule an exit tile.
+  for(const a of m.actors.filter(t=>t.job)){
+    const p=grid.at(a),q=p.near.find(v=>!m.actors.some(t=>v===grid.at(t))&&homes.includes(v))
+    if(q)a.shifts=[{at:360,kind:'work',cell:[p.col,p.row],dir:2},
+      {at:1080,kind:'home',cell:[q.col,q.row],dir:1}]
+  }
   m.range=card.family
   return m
 }

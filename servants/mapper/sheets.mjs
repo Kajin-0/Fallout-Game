@@ -55,9 +55,17 @@ export function selectPose(t,a,groups,time,reduced){
         return ['Heavy',...strike(t,a,'Heavy',groups.Heavy.clips)]
       return [group,...strike(t,a,group,groups[group].clips)]
     }
-    if(acting&&a.kind==='npcMove')return [group,'Walk',a.t/a.span]
+    if(acting&&a.kind==='npcMove'){
+      if(t.breaking&&body.Run)return ['Body','Run',a.t/a.span]
+      return [group,'Walk',a.t/a.span]
+    }
+    if(t.movingPose&&t.breaking&&body.Run)
+      return ['Body','Run',((t.movingPose-1)%8)/8]
     if(t.movingPose)return [group,'Walk',((t.movingPose-1)%8)/8]
   }
+  // A brief work pose at the assigned post. Never manufacture a use
+  // event, inventory change or action timer from this ambient gesture.
+  if(!reduced&&!a&&t.atPost&&body.Use&&(time%8)<1.2)return ['Body','Use',time%8/1.2]
   return [group,'Idle',reduced?0:(time/1.9)%1]
 }
 

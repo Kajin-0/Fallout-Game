@@ -66,6 +66,10 @@ export function fieldSides(session){
   }
   function talk(t){
     if(!spec(t)||t.hostile||t.dead||t.faction==='creature')return false
+    if(spec(t).bystander){
+      api.show(map.title,t.name,spec(t).examine,[['Step away.',()=>api.hide()]],'dialogue',undefined,t)
+      return true
+    }
     const enemies=roster().filter(u=>rivals(t,u))
     const guarded=spec(t).charge
     const line=t.withdrawn&&!guarded?'“I’m through. Let me walk.”':enemies.some(able)?

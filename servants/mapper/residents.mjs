@@ -190,6 +190,11 @@ export function residents(session){
       if(!active(a))continue
       const rec=api.actor(a.id)
       if(!rec||rec.dead||rec.ko||rec.prone||rec.escape||!mobile(a,rec))continue
+      if(a.job){
+        const slot=currentShift(a,api.state.clockMin,session)
+        rec.atPost=!rec.hostile&&slot?.kind==='work'&&
+          session.zone.mapper.scene.at(rec)===session.zone.mapper.scene.at(W.hex(session.map,...slot.cell))
+      }
       const step=steps.get(a.id)
       if(step){
         step.t=Math.min(1,step.t+dt/.41)

@@ -69,3 +69,34 @@ allow('pods','ford',[...both('wells','modoc'),...both('modoc','den')],.3,
   'The weeds at the ford grow teeth. There is room on the bank to skirt the roots.')
 allow('shaft','claim',mines,.26,replace(wildlife('Wanamingo','Wanamingo',44,5,34,'predator',60),1),
   'A long black feeler slides out of an old prospect hole. The tools are still outside.')
+
+// Passers-by do not join either side merely because a skirmish is nearby.
+// The civilian profile spends turns getting clear if the party provokes it.
+function passer(skin,name,description,job=false){
+  return {skin,name,examine:description,bystander:true,job,side:'passers',profile:'civilian',
+    ai:job?'idle':'wander',reach:2,faction:'neutral',scale:.94,xp:0,caps:0,hp:20}
+}
+const hands=[
+  passer('FieldHand','Wagon hand','He checks the knots on a torn freight sling.',true),
+  passer('Homesteader','Grower','She keeps counting the sacks, even with grain pouring out of one.'),
+  passer('Child','Child','A child stands well back, holding an empty grain scoop.')
+]
+const aid=[
+  passer('Physician','Traveling doctor','The doctor snaps a brass catch on a weathered case.',true),
+  passer('RoadLocal','Passenger','He has rolled one sleeve carefully above a fresh dressing.'),
+  passer('RaggedRobe','Orderly','A strip of clean cloth peeks out of a frayed cuff.')
+]
+const relay=[
+  passer('VaultWorker','Pump hand','The blue cloth is worn thin where the wrench hangs.',true),
+  passer('Settler','Water carrier','Two slings, one empty. She steadies the other with a hand.')
+]
+const market=[
+  passer('StreetLocal','Market runner','She taps a column of figures on a badly folded bill.',true),
+  passer('Farmer','Teamster','There is a spare yoke under his arm. It has seen better days.')
+]
+const beside=(group,...positions)=>cast=>[...cast,...group.map((a,i)=>[a,...positions[i]])]
+const layBy=group=>beside(group,[619,703],[871,869],[714,821])
+allow('graincart','grain',[...both('city','modoc'),...both('wells','modoc')],.72,layBy(hands))
+allow('dressings','ford',[...both('city','wells'),...both('den','redding')],.48,layBy(aid))
+allow('relay','steam',citySteam,.54,layBy(relay))
+allow('market','rooters',[...both('modoc','den'),...both('city','wells')],.67,layBy(market))
