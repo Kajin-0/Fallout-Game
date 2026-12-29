@@ -58,7 +58,7 @@ export function recordChanges(r,session,update){
     if(r.events.fitchRest==='bought'){
       r.events.scout=true
       announce(r,s.clockMin,'Fitch took your bribe and called his runners off your next stretch — though your original death claim is still on file.')
-    }else announce(r,s.clockMin,'Fitch gave a sworn deposition admitting he faked your deaths. Keep him alive if you want him to testify at a hearing.')
+    }else announce(r,s.clockMin,'Fitch signed a confession admitting he faked your death. Keep him alive if you want him to testify at a hearing.')
   }
   if(update['new-cause']||update['fitch-copy']||update['fitch-rest']||update['fitch-dead']){
     const documents=sheets.filter(key=>v.tokens[key])

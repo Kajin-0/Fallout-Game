@@ -11,8 +11,8 @@ window.SERVANTS_ITEMS = {
     value: 0,
     equippable: false,
     art: 'art/items/bondReceipt.webp',
-    description: 'Vault City Emergency Labor Statute, Section 9. Subject: Vault 13-born. Manner of Acquisition: UNVERIFIED. Lot #09. Yard detail until re-auction. Read the signed shift order.',
-    transcript: 'VAULT CITY ACQUISITION FILE — LOT #09\nSubject: Vault 13-born. No Vault 8 citizenship. No NCR registry.\nFormer Patron: Citizen Calloway (deceased — estate liquidated).\nSHIFT ORDER / Clerk Lindner • Lot #09\nCarry laundry tallies between the Stacks, Processing yard and Courtyard barracks. Report back to the gate for count. Missing tags go to Corrections. Allocation holds unassigned lots behind the grille pending sale.\nNo authority for the Annex, service shafts or Inner City.\nManner of Acquisition: UNVERIFIED.\nNote: Garment classified as Vault-Precedence Salvage; alteration prohibited.'
+    description: 'Your stamped Vault City servant tag and brass collar plate: Lot #09, UNVERIFIED. Yard runner until the auction in three days.',
+    transcript: 'VAULT CITY ACQUISITION FILE — LOT #09\nOrigin: Vault 13-born. No Vault 8 citizenship. Status: UNVERIFIED.\nFormer Owner: Citizen Calloway (dead). Up for re-auction in 3 days.\nWORK DETAIL (Clerk Lindner): Run supply and laundry errands between the Stacks, yard, and Courtyard barracks. Show up for roll call or end up in Corrections.\nOff-Limits: Processing Annex, service tunnels, and the Inner City.\nWarning: Do not alter or deface your Vault jumpsuit.'
   },
   connarKey: {
     name: "Connar's Locker Key",
@@ -44,8 +44,8 @@ window.SERVANTS_ITEMS = {
     value: 0,
     equippable: false,
     art: 'art/items/raidLedger.webp',
-    description: 'Stolen Vault City Acquisition schedules proving patrols raid outside villages and stamp captives “voluntary.”',
-    transcript: 'ACQUISITION OFFICE — OFF-BOOK INTAKE LOG\n• Modoc Outskirts Sweep: 3 laborers seized before dawn (incl. Della — stamped VOLUNTARY, held Corrections Cell B).\n• Klamath Trail Patrol: 2 drifters detained, collar-tagged Section 9.\n• Directive (C. Halvorsen): Maintain labor headcount prior to NCR Annexation Census.'
+    description: 'Stolen Vault City patrol logs proving guards raid outside settlements and stamp captives “voluntary.”',
+    transcript: 'VAULT CITY PATROL LOG — OFF THE BOOKS\n• Modoc Road Sweep: 3 settlers grabbed before dawn (including Della — stamped VOLUNTARY, locked in Corrections Cell B).\n• Klamath Trail Patrol: 2 drifters collared and tagged as servants.\n• Order (C. Halvorsen): Keep servant numbers up before the NCR counts heads.'
   },
   annexCard: {
     name: 'Annex Clearance Card',
@@ -244,7 +244,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 120,
     equippable: false,
-    description: 'Heavy brass Acquisition Office embosser lifted from the Outer Courtyard Field Post. Stamps official Vault City pass and manumission seals.',
+    description: 'Heavy brass Vault City stamp lifted from the Outer Courtyard Field Post. Good for forging travel passes—or signing off a servant’s freedom.',
     art: 'art/items/notarySeal.webp'
   },
   tunnelMap: {
@@ -272,8 +272,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 0,
     equippable: false,
-    description: 'Your late patron’s sealed legal brief invoking Charter Art. IV to void Lot #09.',
-    transcript: 'ESTATE OF CITIZEN CALLOWAY — ARTICLE IV BRIEF\n“Vault City Charter Article IV bars re-auctioning any Vault-born subject whose Acquisition Intake lacks a notarized Vault 8 witness. Should my estate be liquidated prior to appeal, Lot #09 is legally entitled to immediate Constitutional Manumission.”',
+    description: 'Citizen Calloway’s sealed Charter paper invoking Article IV to break your bond at auction.',
+    transcript: 'CITIZEN CALLOWAY’S ESTATE PAPER — ARTICLE IV\n“Under Article IV of Vault City’s own Charter, nobody born in a Vault can be resold as a servant without a Vault 8 witness on record. If I’m dead before the vote, Lot #09 walks free.”',
     art: 'art/items/patronCharter.webp'
   },
   autoDocMeds: {
@@ -380,7 +380,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 95,
     equippable: false,
-    description: 'Clean Vault-Tec field triage handbook stamped with Citizen Calloway’s probate clerk initials. Permanently raises First Aid by +8% when read.',
+    description: 'Clean Vault-Tec field triage handbook stamped with Guthrie’s initials. Permanently raises First Aid by +8% when read.',
     art: 'art/items/bookFirstAid.webp'
   },
   connarHolotape: {
@@ -412,8 +412,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 0,
     equippable: false,
-    description: 'A numbered Vault City Inner Park gate badge found clutched beneath the dead probate clerk Guthrie’s collar.',
-    transcript: 'PROBATE EVIDENCE TAG — GUTHRIE (CITIZEN CALLOWAY’S CLERK)\n• Brass keycard stamped: COUNCIL AIDE PASS #04 — ACCESS 02:15.\n• A rusted Stacks utility knife was left beside the body, yet the fatal wound is clean and barely bled — check Vault 8 Medical (Dr. Troy), the Maintenance Center logs, and Courtyard gossip at The Spittoon.',
+    description: 'A numbered Vault City Inner Park gate keycard pulled from beneath Guthrie’s collar.',
+    transcript: 'COUNCIL DOOR KEY — GUTHRIE (CALLOWAY’S CLERK)\n• Brass keycard stamped: COUNCIL AIDE PASS #04 — ACCESS 02:15.\n• A rusted Stacks kitchen knife was planted beside the body, yet the stab wound barely bled — check Vault 8 Medical (Dr. Troy), the Maintenance Center terminal, and Courtyard gossip at The Spittoon.',
     art: 'art/items/probateBadge.webp'
   },
   molotov: {
