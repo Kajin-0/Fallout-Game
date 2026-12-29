@@ -273,7 +273,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         hiddenWhen: () => typeof window.isNight2274 === 'function' && window.isNight2274(),
         x: 1585, y: 310, dir: 3, scale: 0.91,
         label: 'Talk to Clerk Taggart inside the Field Post',
-        examine: 'A crisp Vault City bureaucrat tallying NCR caravan levies behind the Field Post counter. He goes off-duty after 20:00. He is uninjured.',
+        examine: 'A stiff Vault City clerk tracking caravan fees behind the Field Post counter. He knocks off after 20:00. He is uninjured.',
         anchor: [1510, 340]
       },
       {
@@ -283,7 +283,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         showWhen: () => (state?.story?.heat ?? 0) >= 4 && !state?.story?.loyaltyTestDone,
         x: 1215, y: 545, dir: 3, scale: 0.93,
         label: 'Confront Acquisition Inspector Krell',
-        examine: 'An Acquisition Security inspector waving an emergency "Enclave Salvage Search" warrant outside the Field Post. He is uninjured.',
+        examine: 'A Vault City security inspector waving an emergency search warrant outside the Field Post, itching for an excuse to arrest someone. He is uninjured.',
         anchor: [1135, 560]
       },
       {
@@ -432,7 +432,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         buildingId: 'fieldPost',
         name: 'Official Stamp Press & Bond Desk',
         label: 'Inspect Acquisition Stamp Press',
-        examine: 'A heavy brass Vault City notary press sitting beside blank travel passes and an active green CRT terminal.',
+        examine: 'A heavy brass Vault City stamp press sitting beside blank travel passes and a humming green terminal.',
         x: 1455, y: 248,
         anchor: [1455, 345]
       },
@@ -812,7 +812,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         skin: 'Leather',
         x: 845, y: 765, dir: 3, scale: 0.92,
         label: 'Talk to Deputy Commissioner Frank Castellano (NCR)',
-        examine: 'An NCR annexation commissioner in travel-worn gear clutching a thick brass clipboard of census tallies. He is uninjured.',
+        examine: 'An NCR envoy in travel-worn gear carrying a battered satchel of dispatches. He is uninjured.',
         anchor: [770, 790]
       },
       {
@@ -896,7 +896,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         skin: 'Peasant', appearance: 'B',
         x: 685, y: 695, dir: 2, scale: 0.88,
         label: 'Servant',
-        examine: 'A quiet municipal servant sweeping dust off the Downtown curb with practiced invisibility. He is uninjured.',
+        examine: 'A quiet servant sweeping dust off the Downtown curb, keeping his head down. He is uninjured.',
         anchor: [735, 715]
       },
       {
@@ -981,7 +981,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
       patronRegistry: {
         name: 'Vault 8 Estate Registry Kiosk',
         label: 'Inspect Estate Registry Kiosk (Citizen Calloway File)',
-        examine: 'A recessed brass-and-steel Vault City probate terminal set into the retaining wall beside the Vault 8 portal. Citizen Calloway’s estate seal is etched on Drawer 09.',
+        examine: 'A recessed brass-and-steel Vault City records terminal set into the wall beside Vault 8. Citizen Calloway’s name is etched on Drawer 09.',
         x: 1445, y: 345,
         anchor: [1435, 435]
       },
@@ -1202,7 +1202,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         skin: 'Skirt', fixedTargetHeight: true,
         x: 562, y: 345, dir: 2, scale: 0.89,
         label: 'Speak with Councilor Adeline Marsh at the dais',
-        examine: 'Reformist Councilwoman holding Citizen Calloway’s estate docket beside the left council dais. She watches the gavel intently. She is uninjured.',
+        examine: 'Reformist Councilwoman holding Citizen Calloway’s file beside the left council dais. She watches the gavel intently. She is uninjured.',
         anchor: [635, 455]
       },
       {
