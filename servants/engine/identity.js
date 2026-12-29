@@ -27,10 +27,10 @@ const Appearance=(()=>{
   if(g.canvas.width<w||g.canvas.height<h){g.canvas.width=w;g.canvas.height=h}
   g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h);
  }
- function create(id,skin,angle,at,img,sx,sy,w,h){
+ function create(id,skin,angle,at,img,sx,sy,w,h,blit){
   const i=ids.indexOf(id)-1, pad=12;
   const g=make(),cv=g.canvas;cv.width=w+2*pad;cv.height=h+2*pad;
-  g.translate(pad,pad);combatPages.blit(g,img,sx,sy,w,h,0,0,w,h);
+  g.translate(pad,pad);blit(g,img,sx,sy,w,h,0,0,w,h);
   const next=()=>{const n=spans.getUint16(at,true);at+=2;return n};
   const x=next()/16,y=next()/16,size=next()/800;
   function mask(){
@@ -42,7 +42,7 @@ const Appearance=(()=>{
   // Multiply or lift the individual color channels without replacing the
   // original fingers, highlights or arm musculature by a flat color.
   clear(tint,w,h);
-  combatPages.blit(tint,img,sx,sy,w,h,0,0,w,h);
+  blit(tint,img,sx,sy,w,h,0,0,w,h);
   const ratio=tones[i].map((c,j)=>c/donor[skin][j]);
   for(const op of ['multiply','screen']){
    tint.globalCompositeOperation=op;
@@ -58,14 +58,14 @@ const Appearance=(()=>{
    const [u,v,a,b,ax,ay]=identityRects[i][angle];
    clear(layer,cv.width,cv.height);
    layer.save();layer.translate(pad,pad);
-   combatPages.blit(layer,pages[angle>terminalHeadStart?identitySources.length:i],u,v,a,b,x-ax*size,y-ay*size,a*size,b*size);
+   blit(layer,pages[angle>terminalHeadStart?identitySources.length:i],u,v,a,b,x-ax*size,y-ay*size,a*size,b*size);
    layer.globalCompositeOperation='destination-out';layer.fill(near);layer.restore();
    g.globalCompositeOperation='source-over';
    g.drawImage(layer.canvas,0,0,cv.width,cv.height,-pad,-pad,cv.width,cv.height);
   }
   return {cv,pad};
  }
- function target(g,id,skin,row,pose){
+ function target(g,id,skin,row,pose,blit=combatPages.blit){
   if(!id||skin==='T51b'||!spans)return g;
   // Old armor punch banks start and finish on the standing cell.
   if(skin!=='Vault'&&(pose===109||pose===118))pose=0;
@@ -73,10 +73,10 @@ const Appearance=(()=>{
   if(!record)return g;
   const angle=record[row*2],at=record[row*2+1];
   return {drawImage(img,sx,sy,w,h,x,y,dw,dh){
-   const token=id+':'+skin+':'+row+':'+pose+':'+(armorSize>164);
+   const token=id+':'+skin+':'+row+':'+pose+':'+(blit===combatPages.blit?armorSize>164:'intake');
    let entry=cache.get(token);
    if(!entry){
-    entry=create(id,skin,angle,at,img,sx,sy,w,h);
+    entry=create(id,skin,angle,at,img,sx,sy,w,h,blit);
     if(cache.size>=36)cache.delete(cache.keys().next().value);
     cache.set(token,entry);
    }
