@@ -14,6 +14,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   // restoring, pursuit and forced motion all replace that array. Standing
   // on a tile, including a saved endpoint, is never an order to leave.
   const crossings = new WeakMap();
+  window.cancelCrossing2274 = () => crossings.delete(route);
   function onExitPt(ex, x, y) {
     if (ex.hexes) return ex.hexes.some(([u,v]) => {
       // The same point-up Voronoi hex as Mapper.hexAt and drawExitGrids.
@@ -43,7 +44,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (!freeGround(c,null)) continue;
       const path=accessiblePath(start,c);
       if (!path.length) continue;
-      if (path.length<=steps) return c;
+      if (!distance(c) || path.length<=steps) return c;
       partial??=c;
     }
     return partial;
@@ -67,7 +68,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         !canManage() || modal.open || state.story?.imprisoned || state.combat.queue ||
         state.combat.pendingLoot || window.mapperSession?.busy) return false;
     window.clearHexCursor2274?.();
-    if (ex.link) return zone.mapper.crossBorder(ex.link,leaveGridCombat);
+    if (ex.link) {
+      if (combat && !ex.side) { warn('Finish combat first.'); return false; }
+      return zone.mapper.crossBorder(ex.link,leaveGridCombat);
+    }
     if (ex.kind==='world') {
       if (window.frontierExit?.border) return window.frontierExit.border(ex,leaveGridCombat);
       if (!combat) window.checkZoneExitAccess(ex);
@@ -292,11 +296,18 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   function triggerZoneInteraction(item, event) {
     if (!ready || modal.open || gate18 || motion20 || !player || state.hp <= 0 || state.ending) return;
+    window.cancelCrossing2274();
     if(selectedSkill()||window.selectedFieldItem2274?.()){
       if(item.kind==='actor'&&window.unseenActor(item))return;
       return tryFieldSkill(item.id,item);
     }
     if (item.look) return lookAtSurface(item);
+    if (item.border) {
+      const dest=window.nearestExitCell2274(item.border,item);
+      if (!dest) return warn('No clear route to that crossing.');
+      player.running=wantsRun16(event.shiftKey || event.detail>1);
+      return navigate(dest,'',item.border);
+    }
     // The desk and emitter can be reached through the Cell B barrier.
     if (state.story?.imprisoned) return faceAndUse(item);
     if (item.kind === 'actor') {
@@ -402,6 +413,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       } else {
         const [w,h] = item.hit || [92,92];
         Object.assign(btn.style, {width:w+'px',height:h+'px',marginLeft:-w/2+'px',marginTop:-h/2+'px'});
+        if (item.border) btn.style.clipPath='polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)';
         item.scenery?.forEach(stageScenery);
       }
       // Look-only coordinates have no entry in zoneProps. Keep them out
@@ -617,9 +629,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   let idleWatchTimer = 0;
   const origAdvance = advance;
   advance = function (dt) {
+    if (crossings.has(route) && (!player?.moving || modal.open || state.ending || state.hp<=0 ||
+        inBattle() && (state.combat.turn!=='player'||state.combat.action))) crossings.delete(route);
     const wasMoving = player?.moving;
     origAdvance(dt);
     if(wasMoving&&dt>0&&!inBattle()&&!modal.open)window.tickDistrictClock?.(dt);
+    if (window.frontierExit?.paused()) return;
     yardDog.tick(dt);
     if(yardDog.here())yardDog.marker(zoneMarkers.find(m=>m.id==='yardDog')?.el);
     if (typeof tickCompanionFollow2274 === 'function') tickCompanionFollow2274(dt);
@@ -1470,7 +1485,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     clearFieldSkill();
     const z = window.SERVANTS_ZONES?.[zoneId];
     if (!z || !player) return false;
+    window.cancelCrossing2274();
     if (crossing && inBattle()) {
+      if (crossing.tiles && !crossing.side) { warn('Finish combat first.'); return false; }
       const reason=window.combatGateBlock2274?.(zoneId);
       if (reason) { warn(reason); return false; }
     }

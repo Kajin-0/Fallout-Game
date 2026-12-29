@@ -22,6 +22,12 @@ boot(async ({p,snap,pass,assert})=>{
   }
  })
  await d.cross(195,745,'stacksTenements')
+ // The east landing is outside both residents' draw bounds. Walk back
+ // along the housing lane so the real camera includes their posts.
+ if(await d.ev(()=>player.x>1900)){
+   await d.click([999,831]);await d.still();await d.key('Home');await d.frames(4)
+   await d.click([747,639]);await d.still();await d.key('Home');await d.frames(4)
+ }
  await d.wait(()=>['Primitive','LongHair'].every(name=>
     [...stacksDraws].some(x=>x.startsWith(name+'/free-Idle-'))))
  await d.wait(()=>SERVANTS_ZONES[ACTIVE_ZONE_ID].zoneActors.some(a=>a._patrolIdx!=null))

@@ -683,7 +683,7 @@
     }
     await enterRegion(zone,blob,true);
   };
-  async function enterRegion(zone,blob,initial=false) {
+  async function enterRegion(zone,blob,initial=false,escape) {
     const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
     const crew=zone.mapper.scene.map.actors||[];
     if(!initial)await window.mapperBanks?.ensure(state,crew);
@@ -741,6 +741,7 @@
     const visible=()=>zone.zoneActors.filter(a=>!a.hiddenWhen?.()&&(!a.showWhen||a.showWhen())).map(a=>a.id).join(',');
     const arriving=appearances.size?visible():'';
     hide();
+    if(escape)escape();
     if (!window.travelToZone(zone.id,zone.start,true)) throw Error('Servants rejected the playtest zone.');
     // A modular intake is still an Act I district. Its plate stays live.
     if(old?.mapper&&old.id?.startsWith('mapper-')&&old!==zone){

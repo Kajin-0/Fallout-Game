@@ -2408,6 +2408,7 @@ function wireYardControls16() {
       field.classList.remove('dragging27');suppressEnemyClick16=true;setTimeout(()=>{suppressEnemyClick16=false},0);return;
     }
     if (e.target.closest('button:not(#enemy)') || e.target.closest('#yardMenu16')) return;
+    window.cancelCrossing2274?.();
     const hit = locate(e);
     const nowMs = performance.now();
     const dbl = (nowMs - lastClick16.t < 360) && Math.hypot(e.clientX - lastClick16.x, e.clientY - lastClick16.y) < 34;
@@ -2470,7 +2471,7 @@ function wireYardControls16() {
     cycleYardMode16();
   });
 
-  field.addEventListener('pointercancel', () => { clearTimeout(yardHold16); swipe = null; clearSight(); });
+  field.addEventListener('pointercancel', () => { window.cancelCrossing2274?.(); clearTimeout(yardHold16); swipe = null; clearSight(); });
   field.addEventListener('pointerleave', () => { clearTimeout(yardHold16); swipe = null; pointer = null; worldMouse16 = null; previewAP16(0); hint(''); clearSight(); });
   window.clearHexCursor2274 = function clearHexCursor2274() {
     pointer = null;

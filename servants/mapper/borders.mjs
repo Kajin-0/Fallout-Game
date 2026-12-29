@@ -1,0 +1,233 @@
+// Runtime plans for M01. Keep editor links, original anchor cells, save
+// addresses and survey ports intact. No implicit edge ever creates a link.
+import * as W from './world.mjs'
+
+const opposite={N:'S',S:'N',E:'W',W:'E'}
+const vertical=side=>side==='E'||side==='W'
+const sign=side=>side==='E'||side==='S'?1:-1
+const sideways=(p,v)=>v?p.row:p.col
+const along=(p,v)=>v?p.col:p.row
+const pair=c=>[c.x,c.y]
+const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
+const at=(s,p)=>s.byHex.get(p.join(','))
+const gap=(a,b)=>(a.col-b.col)**2+.42*(a.row-b.row)**2
+
+// Source port IDs from the bound surveys. The outer yard faces south,
+// with the intake spur and the tenements west of the civic spine.
+const roads={
+  'processing-apron':{stacks:['W',13], 'outer-court':['S',8]},
+  stacks:{'processing-apron':['E',16],'outer-court':['S',6]},
+  'outer-court':{citizens:['N',null,16],stacks:['W'], 'processing-apron':['S'],diversion:['E']},
+  citizens:{'outer-court':['S',null,15],plaza:['N',null,17],gardens:['E'],shops:['S'],assignments:['W']},
+  plaza:{citizens:['S',null,16]},
+  chain:{scales:['E']},yard:{square:['N'],works:['E']},
+  meter:{fork:['N'],harp:['E']},platform:{downtown:['N'],beds:['S'],siding:['E']},
+  scrip:{airline:['E']},stooks:{pegs:['N']},'scales-m':{acres:['N']},
+  fork:{heaps:['N',null,33],apron:['E',null,32],minutes:['W'],meter:['S']},
+  heaps:{fork:['S',null,31],breakers:['W']},supper:{porches:['N',null,19]},
+  porches:{supper:['S',null,18]},den:{slice:['E',null,7]},slice:{den:['W',null,6]},
+  downtown:{'west-diggings':['W',null,62],offices:['N',null,65]},
+  headframe:{'west-diggings':['W',null,62],offices:['S',null,64]}
+}
+function direction(map,e){
+  const [i,j]=e.cell
+  if(['north','south','east','west'].includes(e.id))return e.id[0].toUpperCase()
+  if(e.arrivalSide)return e.arrivalSide[0].toUpperCase()
+  if(Number.isFinite(e.bearing))return ['E','S','W','N'][(4+Math.round(e.bearing*2/Math.PI))%4]
+  const x=map.survey?(i-128)/32:(75+84*i)/map.width-.5
+  const y=map.survey?(j-163)/54:(map.hexY+32*j)/map.height-.5
+  return Math.abs(x)>Math.abs(y)?x>0?'E':'W':y>0?'S':'N'
+}
+function bearing(map,e,other,back){
+  const here=roads[map.id]?.[other.id],there=roads[other.id]?.[map.id]
+  if(here)return here
+  if(there)return [opposite[there[0]]]
+  // A surveyed gate and the outer end of a road take precedence over
+  // the orientation of a connecting generic yard. Resolve each pair once.
+  const priority=(m,v)=>v.arrivalSide?3:m.survey?2:Number.isFinite(v.bearing)?1:0
+  const a=priority(map,e),b=priority(other,back)
+  return [a>b||a===b&&map.id<other.id?direction(map,e):opposite[direction(other,back)]]
+}
+
+export function fieldEdges(root,map){
+  if(!root.m01||map.indoor||map.district||map.elevation<0)return []
+  if(map.trailEnds)return map.trailEnds.map((cell,i)=>({
+    id:i?'road-east':'road-west',kind:'world',trail:true,side:i?'E':'W',cell,
+    label:i?'East trail':'West trail'
+  }))
+  const specs=[]
+  for(const e of map.exits||[]){
+    const dest=root.maps.find(m=>m.id===e.to)
+    const back=dest?.exits?.find(b=>b.id===e.target&&b.to===map.id)
+    if(!back||dest.indoor||dest.district||dest.elevation<0)continue
+    const [side,anchor,port]=bearing(map,e,dest,back)
+    specs.push({id:e.id,cell:e.cell,side,anchor,port,link:e,label:e.label,kind:'town'})
+  }
+  // F2 and freight desks remain available. Only established trailheads
+  // and regional departure posts get a brown road section.
+  const post=map.objects.find(o=>o.action?.regional===true)
+  const head=Object.values(root.routes.sites).some(s=>s.map===map.id)
+  if(!map.inland&&(post||head)){
+    const p=post?W.hexAt(map,post):W.hex(map,...map.spawn)
+    const cell=[p.col,p.row],preferred=direction(map,{cell})
+    const side=[preferred,'S','W','E','N'].find(d=>!specs.some(q=>q.side===d))||preferred
+    specs.push({id:'regional-road',kind:'world',label:'World Map',cell,side})
+  }
+  return specs
+}
+
+export function cityEdges(map,exits,gates){
+  return exits.map(ex=>{
+    const goal=gates.get(ex.to)
+    const cell=goal?[goal.col,goal.row]:map.survey?.road||map.spawn
+    const key=map.exits.find(e=>String(e.cell)===String(cell))?.to
+    // Medbay to the laboratory is a localized interior passage.
+    const [side,anchor,port]=map.indoor?[]:roads[map.id]?.[key]||
+      [ex.kind==='world'?'S':opposite[roads[key]?.[map.id]?.[0]]||direction(map,{cell})]
+    return {...ex,cell,side,anchor,port}
+  })
+}
+
+// The surveyed floor may extend many screens beyond the town. Follow
+// the authored port run, or the scroll fence beside the authored road.
+// On smaller maps follow the end of the walkable rows of that approach.
+function profile(s,spec,span){
+  const v=vertical(spec.side),dir=sign(spec.side)
+  const point=W.hex(s.map,...spec.cell)
+  const survey=s.map.survey
+  const pins=survey?.ports?.filter(p=>p.kind==='edge'&&p.cell&&p.data[0]===spec.port).map(p=>p.cell)||[]
+  const rim=pins.length?pins:survey?.scroll||[]
+  const axis=p=>p[v?1:0],normal=p=>p[v?0:1]
+  const [lo,hi,back,front]=span
+  let anchor=spec.anchor??sideways(point,v)
+  if(rim.length){
+    const diff=p=>gap({col:p[0],row:p[1]},point)
+    const close=rim.reduce((a,b)=>diff(a)<=diff(b)?a:b)
+    anchor=axis(close)
+    // Keep parallel to the source run. Bound the slope near corners.
+    const run=rim.filter(p=>Math.abs(axis(p)-anchor)<=9&&Math.abs(normal(p)-normal(close))<=12)
+    const mean=f=>run.reduce((n,p)=>n+f(p),0)/run.length
+    const x=mean(axis),y=mean(normal)
+    const slope=clamp(mean(p=>(axis(p)-x)*(normal(p)-y))/(mean(p=>(axis(p)-x)**2)||1),v?-.55:-1,v?.55:1)
+    return {anchor,edge:k=>Math.round(y+slope*(k-x))+(pins.length?0:dir*2)}
+  }
+  // The Navarro runway has no scroll pins. Its service-track anchor
+  // marks the limit of the paved area inside a much larger blank field.
+  if(survey)return {anchor,edge:()=>along(point,v)}
+  return {anchor:clamp(anchor,lo,hi),edge:()=>dir===1?front:back}
+}
+
+function component(tiles,point){
+  const pending=new Set(tiles)
+  let pick=[],best=-Infinity
+  for(const c of pending){
+    const group=[c]
+    pending.delete(c)
+    for(const u of group)for(const n of u.near)if(pending.delete(n))group.push(n)
+    const score=group.length-Math.sqrt(Math.min(...group.map(p=>gap(p,point))))
+    if(score>best){best=score;pick=group}
+  }
+  return pick
+}
+
+export function sections(s,specs){
+  if(!specs.length)return []
+  const m=s.map
+  const reserved=new Set([s.start])
+  const reserve=(c,r=0)=>{
+    if(!c)return
+    reserved.add(c)
+    if(r)for(const n of c.near)reserve(n,r-1)
+  }
+  for(const p of [...m.trailEnds||[],m.spawn])reserve(at(s,p),1)
+  for(const a of m.actors||[]){
+    const home=s.at(a)
+    reserve(home,1)
+    if(a.patrol?.length){
+      let prev=home
+      for(const p of [...a.patrol.map(k=>at(s,k)),home]){
+        if(prev&&p)for(const c of W.route(prev,p)||[])reserve(c)
+        prev=p
+      }
+    }
+  }
+  for(const o of m.objects)if(o.action||o.container||o.counter||o.door||o.entrySide)reserve(s.at(o),1)
+  for(const t of m.triggers||[])reserve(at(s,t.cell),Math.min(4,1+Math.floor(t.radius||0)))
+  for(const e of m.exits||[])if(!specs.some(q=>q.link===e||String(q.cell)===String(e.cell)))reserve(at(s,e.cell),1)
+  const axes=[false,true].map(v=>{
+    let lo=Infinity,hi=-Infinity,back=Infinity,front=-Infinity
+    for(const p of s.cells){
+      const u=sideways(p,v),w=along(p,v)
+      lo=Math.min(lo,u);hi=Math.max(hi,u);back=Math.min(back,w);front=Math.max(front,w)
+    }
+    return [lo,hi,back,front]
+  })
+  const output=[]
+  for(const spec of specs){
+    const {side,kind,trail}=spec,v=vertical(side),dir=sign(side)
+    const world=kind==='world',home=W.hex(m,...spec.cell)
+    // The intake sheds and guard rail leave a six-row paved opening.
+    const width=m.id==='processing-apron'?(v?6:8):side?trail?16:world?14:10:1
+    const depth=side?world?3:2:1
+    const span=axes[+v],{anchor,edge}=profile(s,spec,span)
+    let tiles=[],best=-Infinity
+    if(!side)tiles=[at(s,spec.cell)].filter(Boolean)
+    else {
+      const rows=[]
+      for(const c of s.cells){
+        if(reserved.has(c)||c.near.length<2||s.roofCells.has(W.roomAddress(m,c)))continue
+        const k=sideways(c,v),d=(edge(k)-along(c,v))*dir
+        if(d< -2||d>depth+5||Math.abs(k-anchor)>width*2.5)continue
+        rows.push({k,d,c})
+      }
+      // Search along this same edge before stepping inward. Do not put
+      // fragments on the far side of a fence or connect through a door.
+      search: for(const inset of [0,1,-1,2,3,4,5])for(const shift of [0,2,-2,4,-4,7,-7,10,-10,14,-14,18,-18]){
+        const a=anchor+shift
+        const group=component(rows.filter(p=>p.d>=inset&&p.d<inset+depth&&p.k>=a-width/2&&p.k<a+width/2).map(p=>p.c),home)
+        const score=group.length-(trail?24:5)*Math.abs(inset)-.72*Math.abs(shift)
+        if(score>best){best=score;tiles=group}
+        if(best>=width*depth)break search
+      }
+    }
+    if(!tiles.length)continue
+    const central={col:0,row:0}
+    for(const c of tiles){central.col+=c.col/tiles.length;central.row+=c.row/tiles.length;reserve(c,1)}
+    const centre=tiles.reduce((a,b)=>gap(a,central)<=gap(b,central)?a:b)
+    const exit={...spec,x:centre.x,y:centre.y,hexes:tiles.map(pair),poly:undefined}
+    Object.defineProperty(exit,'tiles',{value:tiles})
+    output.push(exit)
+  }
+  return output
+}
+
+// Exclude all mouths, not just the one used for this trip. Search the
+// receiving graph, never the rectangle on the far side of a closed wall.
+export function inside(scene,exits,edge,busy,requested){
+  const avoid=new Set(exits.flatMap(e=>e.tiles))
+  for(const t of scene.map.triggers||[]){
+    const c=at(scene,t.cell)
+    if(c)for(const p of W.paths(c,{limit:Math.ceil(t.radius||0)}).cost.keys())avoid.add(p)
+  }
+  const start=edge?scene.at(edge):requested
+  if(!start)return
+  const depth=new Map([...avoid].map(c=>[c,0]))
+  for(const [c,n] of depth)if(n<2)for(const q of c.near)if(!depth.has(q))depth.set(q,n+1)
+  const clear=c=>!busy.has(c)&&!avoid.has(c)
+  if(!edge&&clear(start))return start
+  const walk=W.paths(start,{limit:12}).cost
+  let best,score=Infinity
+  for(const [c,n] of walk){
+    if(!clear(c)||!c.near.some(clear))continue
+    const rank=(depth.has(c)?(3-depth.get(c))*50:0)+n+Math.sqrt(gap(c,scene.start))*.38+
+      Math.max(0,4-c.near.length)
+    if(rank<score){score=rank;best=c}
+  }
+  return best
+}
+
+export function localPath(scene,actors,exits,start,goal,blocked){
+  const occupied=W.occupancy(scene,actors)
+  for(const ex of exits)for(const c of ex.tiles)if(c!==goal)occupied.add(c)
+  return W.route(start,goal,{blocked,occupied})
+}

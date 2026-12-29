@@ -1,5 +1,6 @@
 // Runs in Servants' own same-origin frame. No copy of the claimant, the
 // clock or an NPC record is stored in the editor document.
+import {cityEdges,sections,inside,localPath} from '../../borders.mjs'
 import {openStreets} from './arrivals.mjs'
 import * as W from '../../world.mjs'
 import * as R from '../../render.mjs'
@@ -122,7 +123,7 @@ function fixPosts(z,m,scene){
     return hidden(t)
   }
 }
-function configure(table,z,reg,art){
+function configure(table,z,reg,art,regional){
   const {m,refs,s,add}=table
   const ordinary=Object.entries(z.zoneProps||{}).filter(([k])=>refs.has(k))
   const doors=m.objects.filter(o=>o.door)
@@ -174,6 +175,10 @@ function configure(table,z,reg,art){
     const live=z.mapper=zone.mapper
     live.ground=visual.base
     const resolve=()=>{
+      if(z.crossings){
+        z.exits=sections(live.scene,z.crossings)
+        live.localPath=(a,b,blocked)=>localPath(live.scene,live.actors(),z.exits,a,b,blocked)
+      }
       z.zoneProps={...Object.fromEntries(ordinary),...zone.zoneProps}
       // Leave the desk visible through the arch when the roof is cut.
       for(const o of doors){
@@ -239,6 +244,24 @@ function configure(table,z,reg,art){
       return landing.get(from)||z.start
     }
   }
+  if(regional&&z.exits.length){
+    z.crossings=cityEdges(m,z.exits,table.gates)
+    // Compile the actual door and actor state before leaving combat.
+    // Advertise the same centres even before the first live visit.
+    z.exits=sections(s,z.crossings)
+    z.landingFrom=from=>{
+      const live=z.activate()
+      const edge=z.exits.find(e=>e.to===from)
+      if(!edge)return
+      const busy=W.occupancy(live.scene,live.actors())
+      for(const t of state.traps||[])if(t.armed&&t.zoneId===z.id)busy.add(live.scene.at(t))
+      if(z.id==='processingGate'){
+        for(const a of [npc,...crew,state.combat?.foe])if(a&&a.hp!==0)busy.add(live.scene.at(a))
+      }
+      const cell=inside(live.scene,z.exits,edge,busy)
+      return cell&&pair(cell)
+    }
+  }
   z.indoor=!!m.indoor
   z.five=true
   // All initial counter and post anchors share the very same occupied
@@ -256,13 +279,14 @@ export async function installTown({kit,drafts}){
   const ids=[...new Set(drafts.flatMap(m=>manifest(m,kit.reg).pieces))]
   await kit.prepare(ids)
   const art=new Map(ids.map(id=>[id,kit.art.get(id)]))
+  const regional=drafts.some(m=>m.survey)
   const recent=new Set()
   const arrive=openStreets()
   for(const [id,table] of index){
     const {m,s}=table
     const z=SERVANTS_ZONES[id]??={id,title:m.title,start:pair(s.start),actorSize:148,
       zoneActors:[],zoneProps:{},walkPoly:[[0,0],[m.width,0],[m.width,m.height],[0,m.height]]}
-    configure(table,z,kit.reg,art)
+    configure(table,z,kit.reg,art,regional)
     const mount=z.activate
     z.activate=()=>{
       recent.delete(z);recent.add(z)

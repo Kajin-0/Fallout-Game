@@ -1,5 +1,6 @@
 // Region changes keep one Servants instance. Only visit state is mutable.
 // The same session controller runs in a disposable F5 preview and in direct play.
+import {inside,fieldEdges} from './borders.mjs'
 import {hydrate} from './saves.mjs'
 import {field} from './field.mjs'
 import {fieldSides} from './crossfire.mjs'
@@ -24,6 +25,7 @@ export function localState(save,id=save.here){
 }
 export function regionMap(root,save,id){
   const map=structuredClone(W.arrivalMap(X.page(root,id),save.flags))
+  if(root.m01)map.borders=fieldEdges(root,map)
   const region=save.regions[id]||{doors:{}}
   map.objects=map.objects.map(o=>W.restoredObject(o,region))
   return map
@@ -146,7 +148,7 @@ export function createSession(root,kit,frame,options={}){
   const {plates,bitmaps}=pixels(frame,options)
   if(!options.shared&&frame)frame.firstRoom={map:X.page(root,visit.here),hero:options.restore?.hero||root.hero,bitmaps}
   const telemetry={trips:[],enters:[],errors:[],prefetch:[]}
-  let api,zone,busy=false,arrival,armed=false
+  let api,zone,busy=false
   const optionsChanged=()=>options.change?.(visit,zone)
   const session={root,visit,telemetry,bitmaps,options,get api(){return api},get zone(){return zone},
     stats:()=>({...kit.stats?.(),plates:plates.stats(),actors:bitmaps.stats(),
@@ -211,7 +213,8 @@ export function createSession(root,kit,frame,options={}){
     destination=goal
     if(scouting||!kit.warm||!goal)return
     const road=typeof goal==='string'
-    const link=!road&&session.map.exits?.find(e=>!e.when&&e.cell[0]===goal.col&&e.cell[1]===goal.row)
+    const link=!road&&(zone.exits.find(e=>e.link&&!e.link.when&&e.tiles.includes(goal))?.link||
+      session.map.exits?.find(e=>!e.when&&e.cell[0]===goal.col&&e.cell[1]===goal.row))
     const next=road?X.page(root,goal):link&&X.landing(root,link)?.map
     if(!next)return
     scouting=true
@@ -255,8 +258,7 @@ export function createSession(root,kit,frame,options={}){
       const {dir,row}=options.restore.at
       Object.assign(api.player,{dir,row})
     }else region.visits++
-    armed=false
-    arrival=api.player.cell
+    m.crossBorder=(link,escape)=>travel(link,escape)
     m.ambient=()=>({minute:api.state.clockMin,flags:visit.flags})
     const floor=m.scene.map
     const shelter=!z.indoor&&(floor.roofShelter??!!floor.survey)
@@ -286,10 +288,6 @@ export function createSession(root,kit,frame,options={}){
       const hero=api.player
       const goal=hero.moving?api.road().at(-1):null
       if(goal!==destination)scout(goal)
-      if(hero.cell!==arrival)armed=true
-      if(!armed||hero.moving||!api.free())return
-      const e=(session.map.exits||[]).find(x=>x.step&&x.cell[0]===hero.cell.col&&x.cell[1]===hero.cell.row)
-      if(e){armed=false;travel(e)}
     }
     session.sides=floor.range?fieldSides(session):null
     session.initRoster()
@@ -299,18 +297,19 @@ export function createSession(root,kit,frame,options={}){
     if(telemetry.enters.length>64)telemetry.enters.shift()
     kit.retain?.(X.manifest(session.map,kit.reg).pieces)
   }
-  async function travel(exit){
-    if(busy||!api.free())return false
+  async function travel(exit,escape){
+    if(busy||(!api.free()&&!(escape&&api.state.combat.active)))return false
     if(!session.map.exits?.includes(exit))return false
-    if(api.player.cell!==zone.mapper.scene.at(W.hex(session.map,...exit.cell))){
+    const grid=zone.exits.find(e=>e.link===exit)
+    if(grid?!grid.tiles.includes(api.player.cell):api.player.cell!==zone.mapper.scene.at(W.hex(session.map,...exit.cell))){
       api.warn('Stand on the crossing first.');return false
     }
     if(session.checkExit&&!session.checkExit(exit))return false
     const dest=X.landing(root,exit)
     if(!dest){api.warn('The crossing has no destination.');return false}
-    return cross(exit,dest)
+    return cross(exit,dest,escape)
   }
-  async function cross(exit,dest){
+  async function cross(exit,dest,escape){
     const from=visit.here
     const now=performance.now()
     try{
@@ -328,14 +327,18 @@ export function createSession(root,kit,frame,options={}){
       X.ensure(exit.verge||landing,'Blocked landing in '+dest.map.title)
       const taken=W.occupancy(target,api.residents(record.zone))
       let cell=exit.verge?roadCell(target,exit.arrival,taken):landing
-      if(taken.has(cell))cell=[...W.paths(landing,{limit:3}).cost.keys()].find(p=>!taken.has(p))
+      for(const trap of api.state.traps||[])if(trap.armed&&trap.zoneId===record.zone.id)taken.add(target.at(trap))
+      const back=record.zone.exits.find(e=>e.link&&e.id===exit.target)
+      if(back&&!exit.arrival)cell=inside(target,record.zone.exits,back,taken)
+      else if(record.zone.exits.some(e=>e.tiles.includes(cell)))cell=inside(target,record.zone.exits,null,taken,cell)
+      else if(taken.has(cell))cell=[...W.paths(landing,{limit:3}).cost.keys()].find(p=>!taken.has(p))
       X.ensure(cell,'The landing is occupied.')
       record.zone.start=[cell.x,cell.y]
       // Preserve a legal endpoint when the old map releases its grid.
       // A suspended half-step would reappear frozen on the next visit.
       session.settle()
       const entering=performance.now()
-      await api.enter(record.zone,record.blob)
+      await api.enter(record.zone,record.blob,false,escape)
       record.timing.enter=performance.now()-entering
       api.time(exit.minutes??2)
       telemetry.trips.push({from,to:visit.here,returning,timing:record.timing,ms:Math.round(performance.now()-now)})

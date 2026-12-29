@@ -1,5 +1,6 @@
 // The adapter provides the game's ordinary zone, grid, combatants and markers.
 // It never simulates walking, attack timing or damage in the editor.
+import {sections,localPath} from './borders.mjs'
 import {actorHeight,nearestSurvey} from './survey/grid.mjs'
 import {cameraFence} from './survey/camera.mjs'
 import {curtains} from './steam.mjs'
@@ -74,8 +75,9 @@ export function actorSource(a){
 // A follower may finish a stride in a single-file doorway even though
 // there is room to stand beside it. Test the floor graph, not a roof or
 // a painted jamb. Cache only the topology, never the people or orders.
-export function passingPlace(scene){
+export function passingPlace(scene,edges=[]){
   const exits=new Set((scene.map.exits||[]).map(e=>scene.at(W.hex(scene.map,...e.cell))))
+  for(const e of edges)for(const c of e.tiles)exits.add(c)
   const cuts=new Map()
   const mustClear=c=>{
     if(exits.has(c))return true
@@ -131,7 +133,15 @@ export function zoneFor(scene,visual,art) {
   function refresh(){
     m.cells=map.spatial?scene.allCells:scene.cells
     m.scene=scene
-    if(map.spatial)m.passingPlace=passingPlace(scene)
+    // Standalone projects can also opt into a single step tile. Its
+    // destination is still an order, never an automatic position check.
+    const steps=(map.exits||[]).filter(e=>e.step&&!map.borders?.some(q=>q.link===e))
+      .map(link=>({link,cell:link.cell,id:link.id,label:link.label,kind:'town'}))
+    if(map.borders?.length||steps.length){
+      zone.exits=sections(scene,[...map.borders||[],...steps])
+      m.localPath=(a,b,blocked)=>localPath(scene,m.actors(),zone.exits,a,b,blocked)
+    }
+    if(map.spatial)m.passingPlace=passingPlace(scene,zone.exits)
     m.reveal=visual.reveal
     m.lighting=activeLight(scene)
     if(map.watch)m.nightCover=target=>nightCover(scene,target,m.ambient?.())
@@ -140,7 +150,7 @@ export function zoneFor(scene,visual,art) {
       m.frame=frame
       visual.enqueue(list,ctx,hero,dt,false,frame,m.ambient?.().flags||null)
       mist?.draw(list,ctx)
-      for(const exit of map.exits||[])list.push({y:-.1,draw:()=>crossing(ctx,map,exit)})
+      for(const exit of map.exits||[])if(!zone.exits.some(e=>e.link===exit))list.push({y:-.1,draw:()=>crossing(ctx,map,exit)})
     }
     m.trace=mist?((a,b,k,o)=>mist.trace(a,b,k,scene.trace(a,b,k,o))):scene.trace
     m.cellAt=(x,y)=>{
@@ -149,6 +159,11 @@ export function zoneFor(scene,visual,art) {
       return map.spatial||scene.cells.includes(c)?c:null
     }
     zone.zoneProps=props(scene)
+    for(const edge of zone.exits)if(edge.link){
+      const tile=scene.at(edge)
+      Object.assign(zone.zoneProps['way-'+edge.id],{x:tile.x,y:tile.y,goal:tile,anchor:[tile.x,tile.y],
+        hit:[84,128/3],border:edge})
+    }
     zone.blockedPolys=scene.sight.map(a=>a.poly.map(p=>[p.x,p.y]))
     zone.solidPolys=scene.sight.map((_,i)=>i)
   }

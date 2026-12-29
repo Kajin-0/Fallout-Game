@@ -97,7 +97,7 @@ export function tripController(app,crossOver){
     if(!f||!app.free()||app.live.engaged())return false
     const h=app.live.player
     const within=p=>f.api.distance(p,h)<=2.6
-    return f.map.trailEnds?.some(c=>within(hex(f.map,...c)))||f.map.objects.some(o=>o.action?.regional&&within(o))
+    return f.zone?.exits?.some(e=>e.trail&&e.tiles.includes(h.cell))||f.map.trailEnds?.some(c=>within(hex(f.map,...c)))||f.map.objects.some(o=>o.action?.regional&&within(o))
   }
   function retire(call){
     const r=get(),now=app.live.state.clockMin
@@ -155,7 +155,12 @@ export function tripController(app,crossOver){
       $('leaveStop').onclick=()=>run(()=>retire(call))
     }
   }
-  return {deal:fare,outlook,advisory,actions}
+  function atRoadEdge(call,edge){
+    const f=app.field
+    return call===currentCall(get())&&call.state==='at'&&find(app.root,call)?.map===f?.map.id&&
+      edge.trail&&f.zone.exits.includes(edge)&&edge.tiles.includes(app.live.player.cell)
+  }
+  return {deal:fare,outlook,advisory,actions,atRoadEdge,leaveEdge:retire}
 }
 export function roadFacts(app,session){
   const r=app.active.road,s=session.api.state,t=s.story||{}
