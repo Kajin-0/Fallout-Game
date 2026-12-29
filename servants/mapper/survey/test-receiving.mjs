@@ -5,8 +5,12 @@ import {join} from 'node:path'
 import * as W from '../world.mjs'
 import {destination} from '../zone.mjs'
 import {migrateLot,shift} from '../frontier/districts/doors.mjs'
+import {clearance} from '../frontier/apron.mjs'
 import {serviceWard} from './intake.mjs'
 
+globalThis.window=globalThis
+await import('../../data/npcs.js')
+await import('../../data/zones.js')
 const read=file=>JSON.parse(readFileSync(join(process.argv[2],file+'.json')))
 const kit=read('catalog')
 const reg=W.prototypes({...kit,pieces:kit.pieces.concat(read('survey/pieces'))})
@@ -19,6 +23,13 @@ for(const original of picked){
   const copy=JSON.parse(JSON.stringify(map))
   W.validate(copy,reg)
   const scene=W.compile(copy,reg)
+  // The clerk and attendant routes are live stations, not charter
+  // actors. A perfectly reachable desk can still block the clerk.
+  if(id==='processingGate')clearance(scene,SERVANTS_ZONES[id],0,SERVANTS_NPCS)
+  for(const e of scene.roofs){
+    if(/^(bunk-eave|repair-eave|sitting-|store-)/.test(e.o.id))
+      assert(!['records','eight','eleven','twelve'].includes(e.group),e.o.id)
+  }
   const occupied=W.occupancy(scene,map.actors)
   const tree=W.paths(scene.start,{occupied})
   for(const a of map.actors){

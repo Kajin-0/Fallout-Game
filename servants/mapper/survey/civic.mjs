@@ -79,6 +79,8 @@ export function fitRoom(map){
       Object.assign(objects.find(o=>o.id==='front'),{x:803,y:683})
       break
     case 'processingAnnex':
+      for(let u=0;u<11;u++)for(let v=0;v<9;v++)
+        terrain[u+','+v]=u<7?'green':u===7?'diamond-cast':v<2?'plates':'steel-line'
       mount('at-hatch',262,369,94,{scale:1.22})
       mount('see-tube-light',907,213,114,{scale:.71})
       mount('see-belly',986,197,73)
