@@ -37,6 +37,13 @@ for(const id of ['meter','annex','service','stacks','processing-apron','dressing
   assert.deepEqual(notes.filter(n=>n.physical),[],id)
   assert.deepEqual(JSON.parse(JSON.stringify(m)).objects.map(o=>o.id),m.objects.map(o=>o.id))
 }
+// A valid hex alone does not prove that an old save can leave the bay.
+// Compare the spawn component, including the narrow corner behind the table.
+const stacks=W.compile(page('stacks'),reg)
+const reachable=new Set(stacks.cells)
+for(const pin of ['31,11','32,12','31,13','32,13','32,14','32,15']){
+  assert(reachable.has(stacks.byHex.get(pin)),'Disconnected cutting room at '+pin)
+}
 const bad={id:'sample',proto:'crt',x:839,y:329,scale:.91}
 const floor={id:'other',proto:'console-back',x:851,y:355}
 assert.deepEqual(codes(bad,floor),['NO_BACKING','FRAME_SCALE','DOUBLE_CONSOLE'])

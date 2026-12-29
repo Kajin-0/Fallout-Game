@@ -85,7 +85,10 @@ function stacks({pad,rows,wing,move,run,remove,surface,add}){
   run('supply-stop',14,15,'scrap','eight',true)
   move('eight-rack',9.93,11.59)
   move('eight-stock',14.898,12.637)
-  move('eight-work',14.844,13.984)
+  // Use the legs' catalog footprint. Extending it to the lip of the
+  // cutting table seals the only diagonal into the six-cell supply bay.
+  const cuttingTable=move('eight-work',14.844,13.984)
+  delete cuttingTable.foot
   move('eight-bench',13.8,14.42)
   move('repairs',12.94,11.56).group='eight'
   // Covered wood store and washing stoop. Roof ownership is local to
