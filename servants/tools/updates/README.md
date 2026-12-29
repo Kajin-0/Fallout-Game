@@ -96,3 +96,35 @@ Run `restored_update.py --help` in the offline update environment. Use the verif
 - For a previously built archive, use `--check` for a comparison with source and the reviewed pages. Use `--test` only with an unused install destination.
 
 Verify the installed manifest, check the retained alias table and run the [character checks](../animation/restored/README.md). Keep the original strips, earlier private model banks, footage and the resulting game private. Report the application revision independently of later tests and notes.
+
+### Standard Super Mutant and shared shadow layers
+
+Use `mutant_update.py BASE WALK PALETTE COMBAT OUTPUT` with a verified private
+M01, the three reviewed 109 directories and a fresh external directory.
+For the cumulative installer supply `--prior A08-Restored.zip` and repeat
+`--start M01_DIRECTORY` for intervening verified installations. Start with
+the frame-calibrated AR01 and AR03 game including both partial editor walls.
+The generator preserves the current catalog, aliases, sound and unrelated
+registrations. It requires the packed source layout at 79427a5 and stops on
+drift. Reconcile later source changes before rebuilding over another base.
+Verify with WorldMapper and exercise install, repeat and rollback privately.
+
+The R02 body and face are already in the approved bakes. Keep R08's held
+page and eleven intermediate pages interleaved at twelve samples per anchor.
+Use R10 once for the material bank, including Idle and the secondary Walk.
+Override only blocks 4–8, 10, 11 and 40 with R11.2. Preserve native contact
+5 for the punch and show extension 4 at that tick. Neither combat nor
+movement reads back from the animation. An unavailable walk set falls back
+as a unit. No atlas repacking, palette switch or runtime recoloring.
+
+Run `node --test servants/mapper/test_{walk109,actor_layers,restored}.mjs`
+and the Mapper browser check `qa_actor_layers.cjs` against the local M01
+server. The test stages the existing relief road. Verify actual movement,
+attack, recovery and reaction selection on this road after a cold start.
+Keep all manifests, source art, packed data and evidence outside Git.
+
+For the full installed receipt check, export `GATE_109_WALK`,
+`GATE_109_PALETTE` and `GATE_109_COMBAT` to the same three input directories.
+Run `qa_walk109.cjs` with the local Mapper URL and the usual external
+`GATE_PROOF`. This exercises all 720 travel samples and 2,940 other cells.
+Equipment checks use temporary actor copies, without granting new gear.
