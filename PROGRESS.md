@@ -4,6 +4,12 @@ Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**C02 · Road encounters.** Spotting a stop gives a choice and a single XP
+award. A miss or an active summons crosses at the booked minute. Hostility
+still depends on the people there. Keep the [C02 replay seeds and save
+checks](servants/mapper/C02.md) with the [cumulative M01
+builder](servants/tools/updates/README.md#c02-road-detection).
+
 **A06 · Original actor sheets.** The surveyed roads now draw 28 additional
 NPC looks and a road dog bite. Existing tickets retain their cast. Use the
 [booking examples and private rebuild](servants/mapper/A06.md) to check the

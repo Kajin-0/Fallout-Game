@@ -57,4 +57,4 @@ boot(async ctx=>{
     assert.equal(await p.locator('#traffic .'+id).count(),0)
     pass(id+' moved, stopped, met, retired once',{then,here,done:after.road.trip.done})
   }
-},'frontier.html')
+},require('./north_driver.cjs').entry)

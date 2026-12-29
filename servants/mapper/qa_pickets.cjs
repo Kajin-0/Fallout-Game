@@ -12,7 +12,9 @@ boot(async ctx=>{
     await d.tap(x,y)
     for(let n=0;n<32;n++){
       await d.frames(2)
-      if(await d.el('#enterStop').isVisible())await d.stop()
+      await d.p.waitForFunction(()=>!document.querySelector('#road').open||
+        !document.querySelector('#route').innerText.includes('Making the crossing'))
+      if(await d.el('#enterStop').isVisible()||await d.landed())await d.stop()
       else if(await d.el('#duty-'+choice).isVisible())return
       else if(await d.el('#coverMiles').isVisible())await d.click('#coverMiles')
       else break
@@ -59,4 +61,4 @@ boot(async ctx=>{
   assert.equal((await home.read()).id,'scales')
   assert.deepEqual((await d.saved()).road.survey.lines,stamped.road.survey.lines)
   pass('A paid mark on the freight cordon and a return without a second toll',stamped.road.survey.lines)
-},'frontier.html',true)
+},require('./north_driver.cjs').entry,true)
