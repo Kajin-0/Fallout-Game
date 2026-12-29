@@ -3,6 +3,12 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**A08 · Road reactions.** [Source matches and limits](servants/mapper/A08.md).
+Impact direction now follows the attacker. The regular Gecko has a forward
+landing. Dog and Rat recovery controls stay on their own rigs. The original
+Deathclaw and Brahmin strips remain temporary. Preserve the normal female
+rest correction and the VC02 stock edition in the [cumulative update](servants/tools/updates/README.md#a08-road-recovery).
+
 **VC02 • Vault City.** [District matrix and checks](servants/mapper/frontier/VAULT-CITY-STATUS.md). The stock M01 edition keeps source streets, repairs counters and floors, separates intake from drainage, and gives housing and public services staffed shifts. Saved editor layouts keep their geometry.
 
 **A07 · Road actors.** The road dog uses its own modeled bite. The regular

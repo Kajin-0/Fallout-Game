@@ -25,13 +25,16 @@ async function sample([name,prior,record]){
   const sequences={front:3,rear:6,death:4,dodge:6}
   if(name==='Gecko')sequences.stand=12
   if(t.roadDog){sequences.stand=9;sequences.back=10}
-  if(t.isRat)sequences.back=5
+  if(t.isRat){sequences.back=5;sequences.playerMiss=4}
   if(skin==='Brahmin'){sequences.back=10;sequences.stand=9}
   if(skin==='Deathclaw'){sequences.back=9;sequences.stand=8}
   if(skin==='SuperMutant'){await sheet.load(skin,'Rocket');sequences.launch=19}
   const health=[t.hp,t.dead,state.hp,a.ap]
-  const log=[],sheets=[]
+  const log=[],sheets=[],savedTime=now
   try{
+    // Between contact poses the normal idle uses the global clock.
+    // Hold that clock only for this synchronous off-screen comparison.
+    now=0
     for(const [key,n] of Object.entries(sequences))for(let i=0;i<n;i++){
       g.clearRect(0,0,w*6,h)
       for(let dir=0;dir<6;dir++){
@@ -63,6 +66,10 @@ async function sample([name,prior,record]){
         }else if(key==='dodge'){
           a.action.pending.hit=false
           a.action.t=phase*.76
+        }else if(key==='playerMiss'){
+          const wind=.26
+          a.action={kind:'punch',pending:{hit:false},target:q,attacker:player,wind,
+            span:.76,t:wind+[-.04,.03,.10,.19][i]}
         }else if(key==='launch'){
           q.weapon='rocketLauncher'
           const u=i<7?(i+.25)/7*.32:i<13?.32+(i-7+.25)/6*.56*.65:.32+.56*.65+(i-13+.25)/6*.56*.35
@@ -84,6 +91,10 @@ async function sample([name,prior,record]){
         const f=sheet?.uses(q)?sheet.sample(q):t.isWild?roadFauna.sample(q,true):null
         const id=f?.name
         check(calls.length,key+' '+i+' '+dir+' blank')
+        if(key==='playerMiss'){
+          const pose=window.poseResponses.frame('Rat',q)
+          check(pose?.pose==='Dodge'&&pose.key===i&&calls.at(-1)[0]==='Responses.webp','rat player dodge '+i)
+        }
         if(!prior){
           if(['SuperMutant','MutantLeather','Ghoul','GlowingGhoul','Brahmin'].includes(skin)){
             if(key==='rear')check(id==='RearHit','side '+id)
@@ -111,7 +122,7 @@ async function sample([name,prior,record]){
     }
     check(JSON.stringify(health)===JSON.stringify([t.hp,t.dead,state.hp,a.ap]),'clock changed')
     return {log,sheets,scale:t.scale,height:armorSize,stats:bank?.stats()}
-  }finally{a.action=previous;[player.x,player.y]=observer}
+  }finally{now=savedTime;a.action=previous;[player.x,player.y]=observer}
 }
 
 boot(async({p,engine,pass,file})=>{

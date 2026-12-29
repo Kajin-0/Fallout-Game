@@ -68,3 +68,15 @@ python3 road_update.py "${actors[@]}" --test
 ```
 
 The check rebuilds the expected payload in private scratch space and compares every archive member under Payload. The installation test exercises each supported starting state, repeat installation and independent rollback. Keep the entire archive and its backup private.
+
+## A08 road recovery
+
+Use [the private completion recipe and test cases](../../mapper/A08.md) with
+`recovery_update.py`. Keep the A07 actor pages and the unarmed rest correction.
+The builder reconstructs the verified C02 and VC02 starting states. It accepts
+the earlier M01 histories directly, without installing an intermediate release.
+The input receipt for each starting state remains separate from the new file
+inventory. The packed source is limited to the reviewed runtime changes,
+including the civic files. If a later release changes a source path, reconcile
+the overlays before accepting that release as an input. Verify installation,
+repeat installation, rollback and the actual game after a cold restart.
