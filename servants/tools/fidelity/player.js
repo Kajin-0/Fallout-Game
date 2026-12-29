@@ -541,15 +541,16 @@ function registeredTakes(registry,styled=false){
   }
   const s=observed;
   s.last=now;
-  const bank=available(skin,'free');
+  const issueClock=window.castMotion?.surveyClock?.();
+  const bank=issueClock?null:available(skin,'free');
+  const ms=issueClock||bank?.['free/Survey']?.ms;
   if(s.cue!==null||(!(audio?.enabled&&audio?.ctx)&&now>=s.due)){
-   if(s.start===null&&bank?.['free/Survey'])s.start=now;
+   if(s.start===null&&ms)s.start=now;
    s.cue=null;
    s.due=now+14;
   }
-  if(!bank||s.start===null)return null;
+  if(!ms||s.start===null)return null;
   let t=(now-s.start)*1000;
-  const ms=bank['free/Survey'].ms;
   for(let i=0;i<ms.length;i++){
    t-=ms[i];
    if(t<0)return key('free/Survey',i);
@@ -559,7 +560,7 @@ function registeredTakes(registry,styled=false){
  }
  function select(p,c,plain,g,m){
   const pose=choose(p,c,plain,g,m);
-  if(pose?.[0]==='@')activate(playerSkin(),pose.slice(1).split(':')[0]);
+  if(pose?.[0]==='@'&&!(pose.startsWith('@free/Survey:')&&window.castMotion?.surveyClock?.()))activate(playerSkin(),pose.slice(1).split(':')[0]);
   return pose;
  }
  // An incoming blow uses the exact playerCell result. The two older

@@ -35,6 +35,7 @@ function registeredCast(data){
   return rows.get(actor);
  }
  function touch(take){
+  if(take?.restPage)take=issueIdle;
   const img=images.get(take);
   if(img){images.delete(take);images.set(take,img)}
   return img;
@@ -42,6 +43,7 @@ function registeredCast(data){
  // Short bounded cache for changing hands. Do not pin all outfits in
  // either campaign. A plate is unavailable until its dimensions agree.
  function load(take){
+  if(take?.restPage)take=issueIdle;
   if(!take||touch(take)||bad.has(take))return;
   if(!jobs.has(take)){
    const promise=loadImage('Cast '+take.src,take.src,45000,{lowPriority:true}).then(img=>{
@@ -303,6 +305,9 @@ function registeredCast(data){
  // The installed blue suit is a different rig from the workwear resident.
  // Never infer a player from an NPC skin, the practice picker or a head.
  const issue='VaultFemale',issueIdle=bank(issue)?.['free/Idle'];
+ // The occasional gesture uses the issue suit's own exposure table.
+ // Sharing its atlas with the resting key keeps both available at launch.
+ const surveyClock=()=>current()===issue?bank(issue)['free/Survey']?.ms:null;
  const claimantReady=()=>images.has(issueIdle);
  const intake=()=>load(issueIdle);
  function current(){
@@ -629,6 +634,6 @@ function registeredCast(data){
   const wanted=names||(['smg10','combatShotgun','huntingRifle'].includes(id)?['Ripped','Explode','Chunk']:['Chunk']);
   return Promise.all(wanted.map(name=>load(bank(s)['body/'+name])));
  }
- return {select,current,layers,outfit,family,advance,endStride,intake,claimantReady,beginClaimant,resumeClaimant,preview,record,hand,hero,point,fallen,anticipate,inventory,shelter,travel,fleeing,flight,dress,city,resident,intervention,released,
+ return {select,current,surveyClock,layers,outfit,family,advance,endStride,intake,claimantReady,beginClaimant,resumeClaimant,preview,record,hand,hero,point,fallen,anticipate,inventory,shelter,travel,fleeing,flight,dress,city,resident,intervention,released,
   lookup:cell,prepare:warm,keys:s=>Object.keys(bank(s)||{}),usage:()=>({pages:images.size,pixels,failed:bad.size})};
 }
