@@ -19,3 +19,19 @@ Use integer source pixels from the original map palette. For a survey prop of si
 Packing requires nonempty binary alpha, a distinct key, unique IDs and no repeated or reflected images. The page side must divide evenly by the grid. A page may specify a smaller positive integer `scale` to match related parts. Rectangles exclude the far edge. The forward transform is native point × scale + shift. For a uniformly enlarged return, divide by its enlargement, subtract shift and divide by scale.
 
 Keep the original batch intact. Put only returned PNGs in a new inbox, with original names or an added `_remastered` suffix. Partial batches work. Use a fresh output directory for each run. The splitter accepts opaque square PNGs from the original side up to 8192 pixels. Unchanged cells must restore source hashes and pins. Changed cells retain their raw keyed slots and a provisional transparent crop when nonempty. The crop has its own pin. The key tolerance can miss contamination, erase similar colors or leave fringes. Geometry checks cannot certify identity. A warning or a clean silhouette still requires visual inspection. Compare joins, alpha, lighting and contacts in the source scene before requesting approval. This tool never registers or installs candidates.
+
+## AR01 JPEG returns and private build integration
+
+Use Pillow and NumPy. Keep the original ZIP. Inspect every sheet against the original grid before using a byte-preserving copy with corrected filenames. For the first AR01 Gemini return, the terminal and mainframe names were transposed. The private working directory is AR01/return-gemini under the Fallout-Game artifacts root.
+
+    python jpeg_review.py ../release reordered.zip fresh-review
+
+Review the pairs, especially structure, letters, shadows, thin parts and palette effects. A silhouette score alone cannot approve an image. Record only reviewed cell IDs and their exact raw RGBA SHA-256 values in a private JSON object. The first selection is in approved.json with exclusions in held.json. Keep reviewed/ and ../release/ with the selection.
+
+For subsequent private builds, after staging the current campaign and before verification, run from the private working directory with the tool directory in TOOLS and a disposable installation in STAGE.
+
+    python "$TOOLS/apply_review.py" ../release reviewed approved.json "$STAGE" > applied-next.json
+    cmp applied.json applied-next.json
+    (cd "$STAGE" && ./WorldMapper --verify)
+
+Use a fresh stage on failure. Include the changed survey index of pieces and new coat files in the next cumulative update. Preserve original mode, existing local city overrides, animation strips and native editor art. Run the private check.cjs against the staged game via the local Mapper harness. A campaign snapshot is only evidence for its recorded inventory. Reapply to later builds before shipping.
