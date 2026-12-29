@@ -24,6 +24,11 @@ async function controls(p,engine,snap,track=console.log){
   const shot=name=>snap(name,p)
   const pick=async text=>{
     await wait(()=>modal.open)
+    if(text==='Take All'){
+      await wait(()=>!modal.classList.contains('opening2274'))
+      await f.locator('.loot22 .take').click()
+      return frames()
+    }
     const button=f.locator('.choices button').filter({hasText:text}).first()
     if(!await button.count())throw Error('Missing '+text+' in '+JSON.stringify((await read()).options))
     track('choice',String(text))

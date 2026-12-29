@@ -185,20 +185,23 @@
         choices.map(([label,...rest])=>[escape(label),...rest]),actor);
     }
     if(kind==='dialogue'&&!actor&&route?.id)kind='interaction';
-    const fixture=route?.storage;
+    const head=kind==='interaction'?{focus:current?.scene?.ids.get(route?.id)?.o}:{};
+    show(escape(heading),escape(title),escape(copy).replaceAll('\n','<br>'),
+      choices.map(([label,...rest])=>[escape(label),...rest]),'',kind,back,head);
+    if (kind === 'dialogue' && actor) drawDialogueWorld2274(actor);
+  }
+  function storage(fixture,name,stock,tokens,take){
     const room=current;
-    const head=fixture?{
-      focus:fixture,
-      lid:open=>{
+    const storage={
+      take,tokens,image:room.fixtureImage(fixture.id),
+      lid(open){
         if(room!==current)return;
         const motion=room.container?.(fixture.id,open);
         if(motion){audio.play('door');renderScene16()}
         return motion;
       }
-    }:kind==='interaction'?{focus:room?.scene?.ids.get(route?.id)?.o}:{};
-    show(escape(heading),escape(title),escape(copy).replaceAll('\n','<br>'),
-      choices.map(([label,...rest])=>[escape(label),...rest]),'',kind,back,head);
-    if (kind === 'dialogue' && actor) drawDialogueWorld2274(actor);
+    };
+    loot22('fixture:'+fixture.id,name,stock.bag,false,stock,{storage});
   }
   function clock(){return campaign?.watch?.()||'Day '+(Math.floor(state.clockMin/1440)+1)+' · '+formatClock21().time}
   function road(){return route}
@@ -604,7 +607,7 @@
         audio.play(weaponSfx2274(id).fire);
         update('A round through the lens. The lane goes black.');
       },
-      warmCast,warmMotion,road,clock,door:changeDoor,join,map:survey,hide,show:tell,facing:toward,distance:localRange,
+      warmCast,warmMotion,road,clock,door:changeDoor,join,map:survey,hide,storage,show:tell,facing:toward,distance:localRange,
       party:()=>openCompanionControl2274(session.journal),battle:inBattle,canRest:()=>!inBattle()&&!hasEngagedHostile(),
       xp:n=>awardXP21(n,'field work'),sound:id=>audio.play(id),item:id=>goods[id]?.name||id,
       hurt:(n,trap=false)=>{

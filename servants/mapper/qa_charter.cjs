@@ -98,7 +98,7 @@ boot(async ctx=>{
     await io.idle()
     await io.door('cage-front-2')
     await io.inside('cage')
-    await use('part-cage-keybox','Take everything')
+    await use('part-cage-keybox','Take All')
     await save('purchased')
     await trip('city','scales')
     await trip('gecko','meter')
@@ -119,7 +119,7 @@ boot(async ctx=>{
     await exit('return','shift-gate')
     if(!record.state.bag.wrench){
       await io.inside('stores')
-      await use('part-stores-odds','Take everything')
+      await use('part-stores-odds','Take All')
     }
     await io.inside('brake')
     await use('part-brake-stand','Rub a little','Leave')

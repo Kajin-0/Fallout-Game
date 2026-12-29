@@ -36,7 +36,7 @@ boot(async({p,url,assert,open,engine,file,snap,pass})=>{
   await use('part-storage')
   // The latch opens at contact. Let the arm return before clicking the crate.
   await f.waitForFunction(()=>mapperSession.map.objects[0].door.open&&mapperSession.api.free()&&!mapperSession.busy)
-  await use('part-locker');await pick('Take everything')
+  await use('part-locker');await f.locator('.loot22 .take').click()
   assert.equal((await read()).keys.seal,1)
   await shot('open')
   pass('Visit mechanic, accept, buy ammo, open locked door, take physical parts',paid)

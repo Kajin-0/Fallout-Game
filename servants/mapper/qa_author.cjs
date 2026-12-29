@@ -98,7 +98,7 @@ boot(async({p,assert,file,pass,snap,engine})=>{
   await press('4');await use('part-'+o.id)
   await f.waitForFunction(key=>mapperSession.area.disarmed[key],o.id)
   await press('2');await use('part-'+o.id)
-  await pick('Take everything')
+  await f.locator('.loot22 .take').click()
   assert.equal((await status()).pack.lighter,1)
   await f.waitForFunction(x=>getNpcCombatant('local-1').x!==x,patrol)
   const t=await f.evaluate(()=>getNpcCombatant('local-1').x)

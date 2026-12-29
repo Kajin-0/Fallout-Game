@@ -37,7 +37,7 @@ boot(async({p,engine,open,url,snap,pass,assert,file})=>{
   await io.idle()
   await io.door('cage-front-2')
   await io.room('cage',3,29)
-  await io.use('part-cage-keybox');await io.pick('Take everything');await io.idle()
+  await io.use('part-cage-keybox');await io.pick('Take All');await io.idle()
   const after=await state(p)
   const cash=r=>r.state.caps+r.field.shops['dw-socket'].caps
   const ammo=r=>(r.state.bag.ammo||0)+r.state.rounds+r.field.shops['dw-socket'].bag.ammo

@@ -287,8 +287,7 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
     extra = '<div class="interaction-copy">' + copy + extra + '</div>';
     copy = '';
   }
-  const sameLid = activeLid2274 && head.focus && activeLid2274.focus === head.focus;
-  if (!sameLid) releaseLid2274();
+  releaseLid2274();
   const dialogue = type.split(' ').includes('dialogue');
   if (dialogue) {
     type += ' talkhead2274';
@@ -318,33 +317,29 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
     };$('.choices').append(b);
   });
   if (dialogue) mountDialogue2274(title, choices, head);
-  const open = () => {
-    const motion = !sameLid && head.lid?.(true);
-    if (motion) {
-      activeLid2274 = head;
-      if (motion.duration) {
-        // Take input ownership immediately. Keep the world visible until
-        // the last key has painted, then refresh the dialogue aperture.
-        modal.classList.add('opening2274');
-        // The simulation pauses under a modal. Paint just the remaining
-        // hinge keys on their source cadence, then hold the last one.
-        const reveal = remaining => {
-          head.timer = setTimeout(() => {
-            if (activeLid2274 !== head || !modal.open) return;
-            renderScene16();
-            if (remaining > 0) return reveal(remaining - 1);
-            drawDialogueWorld2274(head.focus);
-            modal.classList.remove('opening2274');
-            present20();
-          }, motion.interval);
-        };
-        reveal(Math.round(motion.duration / motion.interval));
-      } else drawDialogueWorld2274(head.focus);
-    }
-    present20();
+  if(motion20?.contact){motion20.present=present20;return}
+  present20();
+}
+function presentStorage2274(storage,showContents){
+  releaseLid2274();
+  const motion=storage.lid(true);
+  if(!motion)return showContents();
+  activeLid2274=storage;
+  if(!motion.duration)return showContents();
+  // The simulation pauses while the modal owns input. Paint each original
+  // hinge key and hold the last for one interval before revealing the pack.
+  modal.classList.add('opening2274');
+  present20();
+  const reveal=remaining=>{
+    storage.timer=setTimeout(()=>{
+      if(activeLid2274!==storage||!modal.open)return;
+      renderScene16();
+      if(remaining>0)return reveal(remaining-1);
+      modal.classList.remove('opening2274');
+      showContents();
+    },motion.interval);
   };
-  if(motion20?.contact){motion20.present=open;return}
-  open();
+  reveal(Math.round(motion.duration/motion.interval));
 }
 function present20(){
   if(!modal.open)modal.showModal();modal.scrollTop=0;

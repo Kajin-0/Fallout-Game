@@ -32,7 +32,7 @@ boot(async ctx=>{
   await io.idle()
   await io.door('cage-front-2')
   await io.inside('cage')
-  await use('part-cage-keybox','Take everything')
+  await use('part-cage-keybox','Take All')
   const freight=await n.quick('purchased')
   const total=r=>r.state.rounds+(r.state.bag.ammo||0)+r.field.shops['dw-socket'].bag.ammo
   assert.equal(total(freight),total(before))

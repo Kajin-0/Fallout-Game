@@ -23,7 +23,7 @@ boot(async({p,engine,assert,snap,pass,open,url})=>{
     await door('cage-front-2')
     await room('cage',3,29)
     await use('part-cage-keybox');await shot('04-storage')
-    await pick('Take everything');await idle()
+    await pick('Take All');await idle()
     assert.equal((await read()).keys.seal,1)
     await use('part-tap')
     await pick('Let a drop');await pick('Step away')

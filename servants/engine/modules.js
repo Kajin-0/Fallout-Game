@@ -8431,19 +8431,29 @@ function collectNearbyLootables2274(anchor,currentId,currentName,currentStock,cu
 window.collectNearbyLootables2274=collectNearbyLootables2274;
 
 function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
- if(!ready||state.ending||(state.room&&id!=='armory'&&id!=='companion'&&id!=='ground'&&!id.startsWith('npc:'))||!stock)return;
- if(inBattle()&&!opts?.cycleFree){
+ const storage=opts?.storage;
+ const labelText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+ if(!ready||state.ending||(!storage&&state.room&&id!=='armory'&&id!=='companion'&&id!=='ground'&&!id.startsWith('npc:'))||!stock)return;
+ if(!storage&&inBattle()&&!opts?.cycleFree){
   if(steal)return warn('Cannot steal during combat.');
   if(!canManage())return;
   if(!spend(Rules.price('inventory')))return;
  }
- const nearby=!steal?collectNearbyLootables2274(opts?.anchor||null,id,name,stock,wallet):{list:[],index:0,anchor:null};
+ const nearby=!storage&&!steal?collectNearbyLootables2274(opts?.anchor||null,id,name,stock,wallet):{list:[],index:0,anchor:null};
  const curEntry=nearby.list[nearby.index];
  const isGround=id==='ground';
  if(isGround&&curEntry?.stock)stock=curEntry.stock;
  const stealActor=steal&&(wallet?.isNpc?wallet:resolveStealTarget22(id.startsWith('npc:')?id.slice(4):id));
  const catalog={caps:{name:'NCR dollars',description:'Gold coins issued by the New California Republic. Each coin is worth one NCR dollar.'},...goods};
+ const tokens=new Map();
+ if(storage)for(const key of Object.keys(wallet.tokens)){
+   const id='@'+tokens.size;
+   tokens.set(id,key);
+   catalog[id]={name:storage.tokens[key]||key,description:'Quest item'};
+ }
+ const selection=(k,n)=>tokens.has(k)?{kind:'tokens',key:tokens.get(k),n}:{kind:k==='caps'?'caps':'bag',key:k,n};
  const eligible=(k,side)=>{
+   if(storage&&side===1)return Object.hasOwn(catalog,k);
    if(!Object.hasOwn(catalog,k)||k==='key'||k==='tag')return false;
    if(isGround&&k==='caps')return false;
    if(side===0)return true;
@@ -8454,16 +8464,16 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
    if(k==='annexCard'&&state.bag.annexCard)return false;
    return true;
  };
- const count=(side,k)=>k==='caps'?((side?wallet:state).caps||0):side?(stock[k]||0):loose16(state,k);
+ const count=(side,k)=>tokens.has(k)?(side?wallet.tokens[tokens.get(k)]||0:0):k==='caps'?((side?wallet:state).caps||0):side?(stock[k]||0):loose16(state,k);
  let receipt=null;
  const list=side=>receipt?receipt[side]:side===0
    ?playerPackList2274(state).filter(k=>eligible(k,0)&&count(0,k)>0)
    :Object.keys(catalog).filter(k=>eligible(k,1)&&count(1,k)>0);
  let page=[0,0],focus=1,tries=0,qty=null,closed=false;
  const facingInfo=steal&&stealActor?stealFacingMod22(stealActor):{mod:0,label:''};
- const isLockerSound=!steal&&(id==='cache'||/locker|footlocker|armory|safe|cabinet/i.test(id+' '+name));
- hint('');startAudio();audio.play(opts?.cycleFree?'tick':isLockerSound?'lockerOpen':'lootOpen');
- modal.className='loot22';modal.setAttribute('aria-label',(steal?'Steal from ':'Search ')+name);
+ const isLockerSound=!storage&&!steal&&(id==='cache'||/locker|footlocker|armory|safe|cabinet/i.test(id+' '+name));
+ hint('');startAudio();if(!storage)audio.play(opts?.cycleFree?'tick':isLockerSound?'lockerOpen':'lootOpen');
+ modal.className=storage?'loot22 field-stock':'loot22';modal.setAttribute('aria-label',(steal?'Steal from ':'Search ')+name);
  const close=()=>{
   if(closed)return;
   closed=true;pane.onkeydown=null;modal.removeAttribute('aria-label');
@@ -8477,8 +8487,8 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
    :'';
  pane.innerHTML='<div class="lootBase"><canvas class="face" width="240" height="368"></canvas><canvas class="face right" width="240" height="368"></canvas>'+
  '<div class="notice" aria-live="polite"></div><div class="stamp"></div>'+cycleHtml+
- [0,1].map(s=>'<section tabindex="0" class="well '+(s?'right':'')+'" aria-label="'+(s?name:'Your pack')+'"></section>'+
- [-1,1].map(d=>'<button class="hw scroll '+(s?'right ':'')+(d>0?'down':'')+'" data-side="'+s+'" data-step="'+d+'" aria-label="'+(s?name:'Pack')+(d>0?' down':' up')+'"></button>').join('')).join('')+
+ [0,1].map(s=>'<section tabindex="0" class="well '+(s?'right':'')+'" aria-label="'+(s?labelText(name):'Your pack')+'"></section>'+
+ [-1,1].map(d=>'<button class="hw scroll '+(s?'right ':'')+(d>0?'down':'')+'" data-side="'+s+'" data-step="'+d+'" aria-label="'+(s?labelText(name):'Pack')+(d>0?' down':' up')+'"></button>').join('')).join('')+
  (steal?'<div class="lock" title="No bulk transfer while stealing"></div>':'<button class="hw take" aria-label="Take All" title="Take All"></button>')+
  '<button class="hw done" aria-label="Done" title="Done (Enter or Esc)"></button></div>';
  const base=pane.firstChild,panels=[...base.querySelectorAll('.well')],done=base.querySelector('.done'),take=base.querySelector('.take'),notice=base.querySelector('.notice');
@@ -8497,7 +8507,15 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   castFrame(faces[0].getContext('2d'),playerSkin(),2,0,120,326,279,state.appearance);
  faces[0].dataset.portraitState=state.hp<=0?'dead':'alive';
  const g=faces[1].getContext('2d');
- if(id==='enemy')renderNpcPortrait2274(faces[1],state.combat.foe,{mode:'full',dead:state.combat.foe.hp<=0});
+ if(storage){
+  const img=storage.image;
+  if(img?.width){
+   const scale=Math.min(212/img.width,324/img.height);
+   const w=img.width*scale,h=img.height*scale;
+   g.drawImage(img,(240-w)/2,(368-h)/2,w,h);
+  }
+ }
+ else if(id==='enemy')renderNpcPortrait2274(faces[1],state.combat.foe,{mode:'full',dead:state.combat.foe.hp<=0});
  else if(id==='companion'&&state.companion)renderNpcPortrait2274(faces[1],state.companion,{mode:'full'});
  else if(id==='ground'){
   g.fillStyle='#1d1b15';g.fillRect(0,0,240,368);
@@ -8525,14 +8543,16 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   line.textContent=steal?('Steal '+skillVal16('steal')+'%'+(facingInfo.label?' · '+facingInfo.label:'')):'Wt '+totalWeight21()+'/'+carryWeight21();
   notice.append(line,document.createElement('br'),text);
  }
- const start=()=>tell(steal?'Taking or planting larger stacks is riskier. Plant Timed Dynamite for a Shady Sands Shuffle.':nearby.list.length>1?'Drag or click items. Use ◀ / ▶ or Tab to cycle nearby bodies & containers.':'Drag between columns or click an item.');
+ const start=()=>tell(storage?'Click or drag from the right to take items.':steal?'Taking or planting larger stacks is riskier. Plant Timed Dynamite for a Shady Sands Shuffle.':nearby.list.length>1?'Drag or click items. Use ◀ / ▶ or Tab to cycle nearby bodies & containers.':'Drag between columns or click an item.');
  function redraw(){
   for(const s of [0,1]){
    const items=list(s),col=panels[s],max=Math.max(0,items.length-6);
    page[s]=limit(page[s],0,max);
    col.innerHTML=items.slice(page[s],page[s]+6).map(k=>{
     const n=count(s,k);
-    return '<button type="button" draggable="true" data-side="'+s+'" data-loot="'+k+'" aria-label="'+(s?'Take ':steal?'Plant ':'Store ')+catalog[k].name+' ×'+n+'">'+(k==='caps'?'<span class="lootArt money24" aria-hidden="true"></span>':icon(k))+(n>1?'<b>×'+n+'</b>':'')+'</button>';
+    const label=labelText(catalog[k].name);
+    const pic=k==='caps'?'<span class="lootArt money24" aria-hidden="true"></span>':tokens.has(k)?'':icon(k);
+    return '<button type="button" draggable="'+(!storage||s===1)+'" data-side="'+s+'" data-loot="'+k+'" aria-label="'+(s?'Take ':steal?'Plant ':storage?'In pack ':'Store ')+label+' ×'+n+'">'+(pic||'<span class="stock-label">'+label+'</span>')+(n>1||storage?'<b>×'+n+'</b>':'')+'</button>';
    }).join('')||'<span class="empty">Empty</span>';
    for(const btn of base.querySelectorAll('.scroll[data-side="'+s+'"]')){
     const step=+btn.dataset.step;
@@ -8545,10 +8565,10 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   const items=[...base.querySelectorAll('[data-loot]')];
   for(const b of items){
    const s=+b.dataset.side,k=b.dataset.loot;
-   b.onclick=()=>request(s,k);
+   b.onclick=storage&&!s?()=>tell(catalog[k].name+' ×'+count(s,k)):()=>request(s,k);
    b.onpointerenter=b.onfocus=()=>{focus=s;tell(catalog[k].name+' · '+count(s,k)+' · '+stackWeight(k,count(s,k))+' lb')};
   }
-  wireItemDrag(items,panels,(b,t)=>t!==panels[+b.dataset.side],b=>request(+b.dataset.side,b.dataset.loot));
+  wireItemDrag(storage?items.filter(b=>b.dataset.side==='1'):items,panels,(b,t)=>t!==panels[+b.dataset.side],b=>request(+b.dataset.side,b.dataset.loot));
   for(const b of items)b.oncontextmenu=e=>{
    e.preventDefault();const k=b.dataset.loot;
    tell(catalog[k].name+' · '+catalog[k].description);
@@ -8556,7 +8576,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  }
  function scroll(s,n){if(qty||receipt)return;focus=s;page[s]+=n;redraw()}
  function valid(s,k,n){
-  return !receipt&&!closed&&modal.open&&base.isConnected&&eligible(k,s)&&Number.isInteger(n)&&n>=1&&n<=count(s,k);
+  return (!storage||s===1)&&!modal.classList.contains('opening2274')&&!receipt&&!closed&&modal.open&&base.isConnected&&eligible(k,s)&&Number.isInteger(n)&&n>=1&&n<=count(s,k);
  }
  function move(s,k,n){
   if(isGround){
@@ -8653,7 +8673,10 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
     return;
    }
   }
-  move(s,k,n);audio.play('pickup');
+  if(storage){
+    if(!storage.take(selection(k,n)))return;
+  }else move(s,k,n);
+  audio.play('pickup');
   const message=(steal?(s?'Stole ':'Planted '):(s?'Took ':'Stored '))+catalog[k].name+(n>1?' ×'+n:'')+'.';
   update(message);redraw();tell(message);
   if(steal&&stealActor&&s===1)window.Travellers?.witness('pocket');
@@ -8669,7 +8692,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   const max=count(s,k);
   if(max===1)return transfer(s,k,1);
   base.inert=true;qty=document.createElement('div');qty.className='amount';qty.setAttribute('role','group');
-  qty.innerHTML=catalog[k].name+' ×'+max+'<input type="number" aria-label="Quantity" min="1" max="'+max+'" value="1"><input aria-label="Adjust quantity" type="range" min="1" max="'+max+'" value="1"><button>All</button><button>Done</button><button>Cancel</button>';
+  qty.innerHTML=labelText(catalog[k].name)+' ×'+max+'<input type="number" aria-label="Quantity" min="1" max="'+max+'" value="1"><input aria-label="Adjust quantity" type="range" min="1" max="'+max+'" value="1"><button>All</button><button>Done</button><button>Cancel</button>';
   pane.append(qty);
   const [v,r]=qty.querySelectorAll('input'),[all,ok,no]=qty.querySelectorAll('button');
   v.oninput=()=>r.value=v.value;r.oninput=()=>v.value=r.value;
@@ -8685,6 +8708,12 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   if(closed||qty||receipt||!modal.open||!base.isConnected)return;
   const items=list(1),owner=state;
   if(!items.length)return;
+  if(storage){
+   if(modal.classList.contains('opening2274')||!storage.take(null))return;
+   audio.play('pickup');
+   close();
+   return;
+  }
   const amounts=items.map(k=>count(1,k));
   // Transfer every stack in this click, including rows beyond the viewport.
   for(const [i,k] of items.entries())move(1,k,amounts[i]);
@@ -8714,7 +8743,8 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   if(n){e.preventDefault();scroll(focus,n);panels[focus].focus({preventScroll:true})}
  };
  redraw();start();
- const present=()=>{present20();done.focus({preventScroll:true})};
+ const reveal=()=>{present20();done.focus({preventScroll:true})};
+ const present=()=>storage?presentStorage2274(storage,reveal):reveal();
  if(motion20?.contact)motion20.present=present;
  else present();
 }

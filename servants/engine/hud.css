@@ -2743,3 +2743,6 @@ dialog.metal.dialogue.talkhead2274 .th-stage.unframed{
 dialog.metal.dialogue.talkhead2274 .unframed :is(.th-npc,.choices,.th-caps){background:#080c08}
 dialog.metal.dialogue.talkhead2274 .unframed :is(.th-review,.th-barter){color:#b8b595;font:700 1.7cqw monospace}
 dialog.metal.dialogue.talkhead2274 .th-stage .th-world{height:100%;width:100%}
+
+.loot22.field-stock .well:not(.right) button{cursor:default}
+.loot22.field-stock .stock-label{font:1.15cqw var(--readout);line-height:1.05;color:#9dec7a;max-width:95%;overflow-wrap:anywhere;text-align:center}

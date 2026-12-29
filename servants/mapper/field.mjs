@@ -75,36 +75,13 @@ export function field(session){
   }
   // Storage is a delta, not a refill on every visit. Inspecting a dry
   // drawer does not grant a reward. Ordinary stock uses the game's pack.
-  function stock(o){
-    const spec=o.contents||{}
-    return session.area.containers[o.id]??={bag:{...spec.bag},tokens:{...spec.tokens},caps:spec.caps||0,opened:false}
-  }
   function box(o){
-    const c=stock(o)
-    const take=()=>{
-      if(!c.opened&&o.contents?.apply&&!apply(session,o.contents.apply))return
-      c.opened=true
-      apply(session,{tokens:c.tokens,bag:c.bag,caps:c.caps})
-      c.tokens={};c.bag={};c.caps=0
-      back()
-      api.sound('pickup')
-    }
-    const goods=[...Object.entries(c.bag).map(([k,n])=>n+' × '+api.item(k)),
-      ...Object.entries(c.tokens).map(([k,n])=>n+' × '+root.tokens[k])]
-    if(c.caps)goods.push('$'+c.caps)
-    const choices=[]
-    if(goods.length)choices.push(['Take everything.',take,'gold'])
-    if(goods.length>1)for(const label of Object.keys(c.bag).slice(0,6)){
-      choices.push(['Take '+api.item(label)+'.',()=>{
-        if(!c.opened&&o.contents?.apply&&!apply(session,o.contents.apply))return
-        c.opened=true
-        apply(session,{bag:{[label]:c.bag[label]}})
-        delete c.bag[label];box(o)
-      }])
-    }
-    choices.push(['Close.',back])
-    api.show(session.map.title+'  /  Storage',name(o),text(o.examine,goods.length?goods.join('  ·  '):'Empty.'),
-      choices,'interaction',back,null,{storage:o})
+    const area=session.area
+    const stock=containerStock(session,o)
+    api.storage(o,name(o),stock,root.tokens,selection=>{
+      if(session.area!==area||area.containers[o.id]!==stock)return false
+      return takeStock(session,o,stock,selection)
+    })
   }
   function door(o,unlock=false){
     if(unlock)o.door.locked=false
@@ -247,4 +224,42 @@ export function field(session){
     }
   }
   return {talk,use,useSkill,journal,checkExit,installShops,triggers,seenDeaths}
+}
+
+// The menu owns neither the saved inventory nor the pickup consequences.
+// A null selection means every remaining stack, including off-screen rows.
+export function containerStock(session,o){
+  const spec=o.contents||{}
+  return session.area.containers[o.id]??={bag:{...spec.bag},tokens:{...spec.tokens},caps:spec.caps||0,opened:false}
+}
+
+export function takeStock(session,o,stock,selection){
+  const delta={bag:{},tokens:{},caps:0}
+  if(selection){
+    const {kind,key,n}=selection
+    if(!Number.isSafeInteger(n)||n<1)return false
+    if(kind==='caps'){
+      if(n>stock.caps)return false
+      delta.caps=n
+    }else{
+      if(!['tokens','bag'].includes(kind)||!Object.hasOwn(stock[kind],key)||n>stock[kind][key])return false
+      delta[kind][key]=n
+    }
+  }else{
+    Object.assign(delta.bag,stock.bag)
+    Object.assign(delta.tokens,stock.tokens)
+    delta.caps=stock.caps
+  }
+  if(!delta.caps&&![...Object.values(delta.bag),...Object.values(delta.tokens)].some(n=>n>0))return false
+  // All quantities are positive. Keep the authored effect's preflight
+  // ahead of the goods, so the chest cannot pay its own prerequisite.
+  if(!stock.opened&&!apply(session,o.contents?.apply))return false
+  stock.opened=true
+  apply(session,delta)
+  stock.caps-=delta.caps
+  for(const kind of ['bag','tokens'])for(const [key,n] of Object.entries(delta[kind])){
+    stock[kind][key]-=n
+    if(!stock[kind][key])delete stock[kind][key]
+  }
+  return true
 }

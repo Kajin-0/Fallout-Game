@@ -44,8 +44,8 @@ boot(async({p,engine,snap,pass,assert})=>{
       await use(item)
       const details=(await read()).boxes[id]
       assert(details&&!details.opened,id)
-      assert((await read()).options.some(line=>line.includes('Take everything')))
-      await pick('Close.');await idle()
+      assert(await f.locator('.loot22 .take').isEnabled())
+      await f.locator('.loot22 .done').click();await idle()
       bins.push(id)
     }
   }
