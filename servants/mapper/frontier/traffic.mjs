@@ -52,6 +52,9 @@ export function traffic(routes,r,now,player=position(routes,r)){
   const all=[]
   for(const run of tracks(routes)){
     const {id,label}=run
+    // An audit owns this patrol. A whistle followed by a refusal must
+    // not retire the appointment before its watch falls due.
+    if(id==='inspection'&&r.events.audit)continue
     if(r.events['passed-'+id]||r.trip?.calls?.some(c=>c.id===id)||r.survey.hooks.some(c=>c.id===id))continue
     const state=motion(run,now-r.filed,r.seed)
     const gap=distance(player,state.at)

@@ -1,6 +1,7 @@
 // Walking is a layer on the existing road ledger. Freight and the direct
 // marches retain their F04 time, watch credit, bargain and single deal.
 // Only the campaign engine can advance time, charge money or change a map.
+import {reserve,bestTracker,validNotice} from './detection.mjs'
 import {ensure} from '../project.mjs'
 import {object,integer} from '../content.mjs'
 import * as R from './roads.mjs'
@@ -92,7 +93,7 @@ export function checkSurvey(record,root){
     object(sv.seen)&&Object.entries(sv.seen).every(([id,x])=>x===true&&routes.sites[id]?.map&&r.known[id])&&
     integer(sv.walked,0,s.clockMin-r.filed),'Invalid discovery record')
   ensure(Array.isArray(sv.hooks)&&sv.hooks.length<=2&&new Set(sv.hooks.map(c=>c.id)).size===sv.hooks.length&&
-    sv.hooks.every((c,i)=>roadCard(root,c)&&!r.events['passed-'+c.id]&&
+    sv.hooks.every((c,i)=>roadCard(root,c)&&validNotice(r,c)&&!r.events['passed-'+c.id]&&
       integer(c.due,(i?sv.hooks[i-1].due:sv.walked)+1,sv.walked+20160)&&
       c.state==='ahead'&&['reason','east','bypass'].every(k=>typeof c[k]==='boolean')),'Unknown pending road call')
   checkLines(sv,r,s.clockMin)
@@ -220,7 +221,7 @@ export function watchCall(root,r,s,p,skills,standing={}){
     const draw=rng()*weight
     card=pool.find(([,end])=>end>draw)?.[0]
     if(enabled(root)&&(!local||card?.id!==local)){
-      const stop=ordinary(r,kind,0,cell.id,!!card,'foot',skills,s.sneak)
+      const stop=ordinary(r,kind,0,cell.id,!!card,'foot',skills,s.sneak,s)
       if(stop){
         delete r.events.scout
         return {...stop,state:'warned',due:r.trip.done}
@@ -229,9 +230,10 @@ export function watchCall(root,r,s,p,skills,standing={}){
   }
   const badgeHere=sv.lines?.[jurisdiction(cell)]?.duty
   const escorted=!!badgeHere&&card?.id===localHazard(cell)
-  const bypass=escorted||!card?.danger||r.events.scout||skills>=40||s.sneak||rng()<.32
+  if(!escorted&&card?.danger&&!r.events.scout&&skills<40&&!s.sneak)rng()
   delete r.events.scout
-  if(card)return {id:card.id,state:'warned',due:r.trip.done,east:rng()<.5,bypass:!!bypass,reason:certain}
+  if(card)return reserve({id:card.id,state:'warned',due:r.trip.done,east:rng()<.5,reason:certain},
+    r.seed+'/mile/'+sv.walked,bestTracker(s,skills),escorted)
 }
 export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=false){
   ensure(r.trip&&integer(minutes,0,250000),'No active bearing')

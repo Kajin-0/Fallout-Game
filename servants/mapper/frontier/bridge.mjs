@@ -90,6 +90,7 @@ export async function connect(hooks,tell){
   }
   return {
     rules,serialize,restore,free,hide,show:tell,note:update,warn,
+    spot:amount=>awardXP21(amount,'spotting a roadside encounter'),
     sound:cue=>audio.play(cue),skill:skillVal16,stat:effectiveStat2274,
     get state(){return state},get player(){return player},get location(){return window.ACTIVE_ZONE_ID},
     get ready(){return ready},get modal(){return modal.open},

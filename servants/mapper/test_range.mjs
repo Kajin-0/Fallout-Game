@@ -31,8 +31,13 @@ for(const a of variants){
 const s={story:{act1Outcome:'scandal'},clockMin:510,caps:1500}
 const r=newRoad(227403)
 docket(r,s)
-const app={root,active:{road:r},live:{state:s,skill:()=>65}}
-const trips=tripController(app)
+// Exercise acceptance/automatic entry with an isolated marker, then use
+// the same edge retirement as the real game. Geometry is checked above.
+const marker={},app={root,active:{road:r},live:{state:s,skill:()=>65,player:{cell:marker},
+  engaged:()=>false,spot:n=>s.xp=(s.xp||0)+n},free:()=>true,flash:()=>{}}
+const trips=tripController(app,async id=>{
+  app.field={map:{id},zone:{exits:[{trail:true,tiles:[marker]}]},visit:{flags:{}}}
+})
 for(const c of root.encounters)if(c.id!=='courier')r.events['passed-'+c.id]=true
 r.events.rider=true
 const ui={}
@@ -51,7 +56,9 @@ for(let i=0;i<160;i++){
     const call=currentCall(r)
     if(!call)break
     const card=roadCard(root,call)
-    assert(card&&call.bypass)
+    assert(card)
+    assert.equal(call.bypass,!call.reason&&call.detection.roll<65)
+    trips.contact(call)
     inspectStops(root,{road:r})
     if(call.reason){assert.equal(card.id,'courier');assert.equal(t.calls[0],call);summons++}
     else{
@@ -63,8 +70,17 @@ for(let i=0;i<160;i++){
       stamps.add(call.stamp)
       stops++
     }
-    trips.actions(call,fn=>fn())
-    document.getElementById('passStop').onclick()
+    if(call.bypass){
+      trips.actions(call,fn=>fn())
+      document.getElementById('passStop').onclick()
+    }else{
+      assert.throws(()=>trips.leaveEdge(call))
+      if(!root.maps.some(m=>m.id===card.map))root.maps.push(terrainFor(card.map,reg))
+      await trips.enterCall(call)
+      assert(trips.atRoadEdge(call,app.field.zone.exits[0]))
+      trips.leaveEdge(call)
+    }
+    assert.throws(()=>trips.leaveEdge(call))
     assert.equal(call.state,'past')
   }
   assert.equal(s.clockMin,t.arrival)
@@ -123,7 +139,7 @@ for(const out of [15,70])for(const scout of [false,true])for(const sneak of [fal
     const t=book(root.routes,road,state,'gecko','foot',(a,b,c)=>deal(root.encounters,a,b,c,out,true))
     assert.equal(t.risk,scout?43:58)
     assert(!road.events.scout)
-    if(t.calls.length&&(scout||sneak||out>=40))assert(t.calls[0].bypass)
+    for(const c of t.calls)assert.equal(c.bypass,c.detection.roll<out)
     if(t.calls.length)offers++
     const old=JSON.parse(JSON.stringify(t))
     inspectStops(root,{road})

@@ -15,20 +15,20 @@ boot(async({p,assert,pass,snap,file})=>{
   // Exercise the real travel UI after an Act I outcome, independent of auction dice.
   await d.ev(()=>{state.story.act1Outcome='scandal';state.caps=77})
   await p.evaluate(seed=>{const a=frontierTrial;a.testWire();a.active.road.seed=seed},seed)
-  const read=()=>p.evaluate(()=>frontierTrial.record().road)
+  const read=()=>p.evaluate(()=>frontierTrial.active.road)
   pass('Charter',await p.evaluate(()=>[frontierTrial.root.encounters.length,frontierTrial.active.road.known]))
   await key('F2')
   await click('#survey [data-post="gecko"] text')
   await click('#go')
   await click('#coverMiles')
-  await p.waitForFunction(()=>!frontierTrial.active.road.trip||frontierTrial.active.road.trip.calls.some(c=>c.state==='warned')||frontierTrial.active.road.trip.done===frontierTrial.active.road.trip.minutes,null,{timeout:45000})
+  await p.waitForFunction(()=>!frontierTrial.active.road.trip||frontierTrial.active.road.trip.calls.some(c=>['warned','at'].includes(c.state))||frontierTrial.active.road.trip.done===frontierTrial.active.road.trip.minutes,null,{timeout:45000})
   let r=await read()
   pass('Trip',[seed,r.trip,r.at])
   await snap('road-'+seed)
-  if(r.trip?.calls.some(c=>c.state==='warned')){
-    await key('F6')
-    if(process.argv.includes('--enter')){
-      await click('#enterStop')
+  if(r.trip?.calls.some(c=>['warned','at'].includes(c.state))){
+    if(r.trip.calls[0].bypass)await key('F6')
+    if(!r.trip.calls[0].bypass||process.argv.includes('--enter')){
+      await require('./stop_driver.cjs')(p)
       await p.waitForFunction(()=>frontierTrial.field?.map.range&&!document.querySelector('#road').open,null,{timeout:40000})
       const f=p.frames().find(f=>f.url().includes('playtest.html'))
       await f.evaluate(()=>new Promise(ok=>setTimeout(ok,900)))

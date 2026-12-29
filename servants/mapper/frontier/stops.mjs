@@ -1,10 +1,11 @@
 // Tie the small map under the player's feet to the prepaid overland ticket.
 // Arrival and examination are separate. F2, the signposts and the field log
 // all present the same way out, including after a browser restart.
+import {compulsory,spottingXP,validNotice} from './detection.mjs'
 import {enabled,roadCard} from './range.mjs'
 import {$,esc} from '../forms.mjs'
 import {refreshChanges} from './amendments.mjs'
-import {deal,cause} from './deck.mjs'
+import {deal} from './deck.mjs'
 import {currentCall,status,discover} from './roads.mjs'
 import {announce,outage} from './almanac.mjs'
 import {ensure,page} from '../project.mjs'
@@ -18,7 +19,7 @@ export function inspectStops(root,record){
   let due=0,live=false
   for(const c of t.calls){
     const item=find(root,c)
-    ensure(item&&!ids.has(c.id)&&typeof c.bypass==='boolean'&&typeof c.east==='boolean'&&
+    ensure(item&&validNotice(r,c)&&!ids.has(c.id)&&typeof c.bypass==='boolean'&&typeof c.east==='boolean'&&
       typeof c.reason==='boolean'&&c.due>due&&
       (c.read===undefined||t.walk&&(c.read==='circle'||c.read==='blind'&&c.state==='past'&&!c.reason))&&
       (c.state==='ahead'?c.due>t.done:c.state==='past'?c.due<=t.done:c.due===t.done)&&
@@ -47,11 +48,11 @@ export function countHands(r,field,now){
     announce(r,now,'Patch: “I know how to keep a pump flange straight — come find me at the Dry Wells pump house.”')
   }
 }
-// A detected stop stays the same stop. A flank changes the real approach,
-// never the watch roll, AI disposition or the amount of ground already paid.
+// A volunteered hail or a previously offered legacy choice can still use
+// its original approach. New roadside rolls have only accept or decline.
 export function readTrail(r,skill){
   const call=currentCall(r)
-  if(!r.trip?.walk||call?.state!=='warned'||skill<25)return null
+  if(!r.trip?.walk||call?.state!=='warned'||!call.bypass||call.detection||skill<25)return null
   return {east:call.east,circle:!call.read,blind:!call.read&&!call.reason&&skill>=36&&!r.events.scout}
 }
 export function takeTrail(r,s,skill,choice,tick){
@@ -70,12 +71,16 @@ export function takeTrail(r,s,skill,choice,tick){
 export function tripController(app,crossOver){
   const get=()=>app.active.road
   function fare(t,r,s){return deal(app.root.encounters,t,r,s,app.live.skill('outdoorsman'),enabled(app.root))}
-  function outlook(){
-    const id=cause(get(),app.live.state)
-    const name=app.root.encounters.find(c=>c.id===id)?.title
-    return name?'On this leg · '+name:''
+  function contact(call){
+    ensure(call===currentCall(get())&&call.state==='warned','This stop is no longer due.')
+    const xp=spottingXP(call)
+    if(xp){
+      app.live.spot(xp)
+      announce(get(),app.live.state.clockMin,'You spotted a roadside encounter. You gain '+xp+' XP.')
+    }
   }
   function advisory(call){
+    if(compulsory(call))return '<button class="depart" id="retryStop">Retry crossing</button>'
     const c=find(app.root,call)
     const at=call.state==='at'
     const blocked=at&&!clear()
@@ -86,8 +91,9 @@ export function tripController(app,crossOver){
       (blocked?'<p class="warning">Walk to either road marker at the trail edge to continue (shake off enemies first).</p>':'')+
       bearings+
       (at?'<button class="depart" id="leaveStop" '+(blocked?'disabled':'')+'>Continue down the road</button>':
-        '<button class="depart" id="enterStop">'+(c.danger?'Take cover':'Stop here')+'</button>'+
-        (call.bypass?'<button class="northAction" id="passStop">Go around</button>':'<p>They’ve spotted you — no slipping past, though roadside cover is still open.</p>'))+
+        (call.detection?.kind==='roll'?'<p>Do you wish to encounter them?</p>':'')+
+        '<button class="depart" id="enterStop">Yes · Stop here</button>'+
+        '<button class="northAction" id="passStop">No · Go around</button>')+
       (trail?.circle?'<button class="northAction" id="takeFlank">Circle to the '+(trail.east?'west':'east')+' · 15 min</button>':'')+
       (trail?.blind?'<button class="northAction" id="falseTrail">Slip clear and scout ahead · 30 min</button>':'')+
       (at?'<button id="stayHere" class="northAction">Stay here</button>':'')
@@ -102,6 +108,7 @@ export function tripController(app,crossOver){
   function retire(call){
     const r=get(),now=app.live.state.clockMin
     const seen=call.state==='at',id=call.id
+    ensure(call===currentCall(r)&&(seen||call.state==='warned'&&call.bypass),'This stop cannot be declined.')
     const v=app.field?.visit
     if(seen){
       ensure(clear(),'Return to one of the road markers.')
@@ -129,22 +136,28 @@ export function tripController(app,crossOver){
     announce(r,now,(seen?'Left ':'Skirted ')+c.title+'.')
     return 'map'
   }
+  async function enterCall(call){
+    const r=get(),c=find(app.root,call)
+    ensure(call===currentCall(r)&&call.state==='warned'&&call.due===r.trip.done,'This crossing has expired.')
+    const m=page(app.root,c.map)
+    await crossOver(c.map,r.at,m.trailEnds[Number(call.east)])
+    // Entering from a district installs a copy, so retire the new reference.
+    const active=get(),next=currentCall(active)
+    ensure(next?.id===call.id&&next.state==='warned','Road appointment changed during entry.')
+    next.state='at'
+    announce(active,app.live.state.clockMin,c.title+'. '+c.hint)
+    app.flash('Road stop · '+c.title+' · F2 near either marker to continue.')
+  }
   function actions(call,run){
     if(call.state==='warned'){
-      $('enterStop').onclick=()=>run(async()=>{
-        const r=get(),c=find(app.root,call)
-        const m=page(app.root,c.map)
-        const entry=m.trailEnds[Number(call.east)]
-        await crossOver(c.map,r.at,entry)
-        // Entering from a district installs the copied record. Always use
-        // its current call after the asynchronous hand-off.
-        const active=get()
-        currentCall(active).state='at'
-        announce(active,app.live.state.clockMin,c.title+'. '+c.hint)
-        app.flash('Road stop · '+c.title+' · F2 near either marker to continue.')
-      })
+      if(compulsory(call)){
+        $('retryStop').onclick=()=>run(()=>enterCall(call))
+        return
+      }
+      $('enterStop').onclick=()=>run(()=>enterCall(call))
       for(const [id,option] of [['takeFlank','circle'],['falseTrail','blind']]){
         if($(id))$(id).onclick=()=>run(()=>{
+          ensure(call===currentCall(get()),'This crossing has expired.')
           takeTrail(get(),app.live.state,app.live.skill('outdoorsman'),option,app.advance)
           return option==='blind'?retire(call):'map'
         })
@@ -160,7 +173,7 @@ export function tripController(app,crossOver){
     return call===currentCall(get())&&call.state==='at'&&find(app.root,call)?.map===f?.map.id&&
       edge.trail&&f.zone.exits.includes(edge)&&edge.tiles.includes(app.live.player.cell)
   }
-  return {deal:fare,outlook,advisory,actions,atRoadEdge,leaveEdge:retire}
+  return {deal:fare,contact,enterCall,advisory,actions,atRoadEdge,leaveEdge:retire}
 }
 export function roadFacts(app,session){
   const r=app.active.road,s=session.api.state,t=s.story||{}

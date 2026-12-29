@@ -21,10 +21,10 @@ PRIOR = [
 RESERVE = {107, 130, 141}
 
 
-def states(old, recent):
+def states(old, recent, prior=PRIOR):
     verifiers, versions = history(*old)
     base = inventory((old[0] / SUMS).read_bytes())
-    for (name, expected), path in zip(PRIOR, recent, strict=True):
+    for (name, expected), path in zip(prior, recent, strict=True):
         data = (path / SUMS).read_bytes()
         require(digest(data) == expected, name)
         rows = inventory(data)

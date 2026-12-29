@@ -87,10 +87,18 @@ async function district(p,shot=async()=>{},track=console.log){
     await packUse('connarKey',/^Use$/i);await wait(()=>!player.moving&&!motion20&&state.story.lockerUnlocked)
     await click('cache');await take()
     await click('pump');await pick(/two chalk ticks/i);await pick(/Follow the pipe/)
-    await cross(195,745,'stacksTenements')
+    // X01 moved the actual crossing off the old housing lane.
+    const edge=async zone=>{
+      const pt=await ev(zone=>{
+        const e=SERVANTS_ZONES[ACTIVE_ZONE_ID].exits.find(e=>e.to===zone)
+        return [e.x,e.y]
+      },zone)
+      await cross(...pt,zone)
+    }
+    await edge('stacksTenements')
     await visit('tomaStacks');await pick(/Stay safe/)
     await visit('cellarHatch');await pick(/Pull the chain/)
-    await cross(615,874,'outerCourtyard')
+    await edge('outerCourtyard')
     const survey=await ev(()=>!!SERVANTS_ZONES.outerCourtyard.mapper?.scene.map.survey)
     if(survey){
       // The clinic is a physical room in this edition. Step through the

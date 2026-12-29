@@ -61,18 +61,69 @@ module.exports=function compass(ctx){
     }
   }
   const calls=[]
+  let detectionXP=0
+  // A missed crossing can already have an active exchange. A player
+  // turn will never become idle without input. Use an affordable trail,
+  // without ending the turn or touching either side's hostility.
+  async function retreat(g){
+    const f=g.f
+    await g.wait(()=>inBattle()&&canManage(),null,85000)
+    const exit=await f.evaluate(()=>{
+      const ap=state.combat.ap+(state.combat.freeMoveAP||0)
+      return mapperSession.zone.exits.filter(e=>e.trail).flatMap(e=>e.tiles.map(t=>({
+        xy:[t.col,t.row],steps:accessiblePath(player.cell,t).length,ap,
+        minute:state.clockMin,xp:state.xpEarned
+      }))).filter(t=>t.steps>0&&t.steps<=t.ap).sort((a,b)=>a.steps-b.steps)[0]
+    })
+    assert(exit,'No reachable trail this turn')
+    for(let i=0;i<3&&await f.evaluate(()=>yardMode16!=='move');i++){
+      await p.mouse.click(835,458,{button:'right'})
+      await g.frames(4)
+    }
+    assert(await f.evaluate(()=>yardMode16==='move'))
+    await g.click(exit.xy,false)
+    await show('#coverMiles')
+    const after=await g.read()
+    assert(!after.combat)
+    assert.deepEqual(after.at,exit.xy)
+    assert.equal(after.xp,exit.xp)
+    assert.equal(after.minute,exit.minute)
+    console.log('Left combat via trail',exit)
+  }
   async function stop(visit=false){
-    const tag=await p.locator('#route h3').last().textContent()
+    const asked=await el('#enterStop').isVisible()
+    if(asked){
+      const c=(await saved()).road.trip.calls.find(c=>c.state==='warned')
+      assert(c.bypass)
+      if(c.detection?.kind==='roll'){
+        assert(c.detection.paid&&c.detection.roll<c.detection.skill)
+        detectionXP+=100-c.detection.skill
+      }
+      const tag=await p.locator('#route h3').last().textContent()
+      if(!visit&&!ctx.stops?.get(tag)&&await el('#passStop').isVisible()){
+        calls.push(tag)
+        return click('#passStop')
+      }
+      await click('#enterStop')
+    }
+    await hide('#road')
+    const g=await controls(p,engine,snap)
+    await g.wait(()=>!mapperSession.busy&&(inBattle()||mapperSession.api.free()))
+    const tag=await g.f.evaluate(()=>mapperSession.map.title)
     calls.push(tag)
+    if((await g.read()).combat)return retreat(g)
+    await g.idle()
     const choice=ctx.stops?.get(tag)
-    if(!visit&&!choice&&await el('#passStop').isVisible())return click('#passStop')
-    await click('#enterStop')
-    const g=await field()
     await g.shot('stop-'+calls.length)
     if(choice)await choice(g,tag)
     await chart()
     assert(await el('#leaveStop').isEnabled(),'No return from '+tag)
     await click('#leaveStop')
+  }
+  async function landed(){
+    if(await el('#road').isVisible())return false
+    const f=await engine(p)
+    return f.evaluate(()=>!!mapperSession.map.trailEnds)
   }
   async function until(site){
     for(let n=0;n<48;n++){
@@ -80,7 +131,11 @@ module.exports=function compass(ctx){
       await p.waitForFunction(()=>!document.querySelector('#road[open]')||
         document.querySelector('#route :is(button:not(:disabled),#miles)')&&
         !document.querySelector('#route').innerText.includes('Making the crossing'))
-      if(!await el('#road').isVisible())return 'land'
+      if(!await el('#road').isVisible()){
+        if(!await landed())return 'land'
+        await stop()
+        continue
+      }
       if(await el('#enterStop').isVisible()){await stop();continue}
       if(site&&await el(post(site)).isVisible())return 'sight'
       // A walking watch can expire between the visibility probe and
@@ -109,5 +164,5 @@ module.exports=function compass(ctx){
     }
     throw Error('Too many stops')
   }
-  return {p,key,click,tap,show,hide,frames,chart,field,importing,saved,el,go,post,stop,calls,until}
+  return {get detectionXP(){return detectionXP},landed,p,key,click,tap,show,hide,frames,chart,field,importing,saved,el,go,post,stop,calls,until}
 }

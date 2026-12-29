@@ -41,3 +41,16 @@ python3 test_encounters.py "$M01" "$P02A_ZIP" "$P02B_ZIP" "$P02C_SUMS" "$P02D" "
 ```
 
 Qualification uses pwsh and the installed verifier. It covers corrected M01, A, both B states, C, D, E and the original C01 release, including repeat install and individual rollback. Retain the extracted Backup. Do not run older installers on the updated game.
+
+## C02 road detection
+
+Use an independent disposable corrected M01 for installer tests. Keep the survey, C01 creatures, X01, A05, A06 and A05-R02 installation donors read-only. Supply their verified full inventories, including the original private SFX and approved overlays. Build from a clean commit including 37996c5 and C02. Use the existing Python environment for original sheets, Git history, PowerShell and private interface input described above. Prepare a fresh private output directory outside Git.
+
+```bash
+inputs=("$M01" "$P02A_ZIP" "$P02B_ZIP" "$P02C_SUMS" "$P02D" "$CREATURES" "$X01" "$A05" "$A06" "$R02" "$OUTPUT")
+python3 detection_update.py "${inputs[@]}"
+python3 detection_update.py "${inputs[@]}" --test
+(cd "$OUTPUT/install/M01" && ./WorldMapper --verify)
+```
+
+The build retains the verified A05-R02 actor pack and all A06 banks. It applies the travel edits against their common public ancestor and the private modules, including private road and survey eligibility. Unexpected runtime paths, donor changes and merge conflicts stop the build. Keep the single cumulative archive, its embedded inventory and the original backup together. After rollback use a save from that edition. Never chain releases.
