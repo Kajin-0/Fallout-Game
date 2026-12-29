@@ -75,3 +75,24 @@ surfaces.write('aid',{},500)
 surfaces.write('region',{},1001)
 assert.deepEqual(surfaces.stats(),{count:2,bytes:910,limit:1000,hits:2,misses:1,evictions:1})
 console.log('PASS Working set honors recency, byte limits, replacement and oversized surfaces')
+
+// The count allowance must not dislodge visible pins, bypass byte limits
+// or remain raised when the walk is cancelled or a new region takes over.
+{
+  const names=[...reg.keys()].slice(0,10)
+  const active=names.slice(0,3),other=names.slice(3)
+  const a=residency(reg,async p=>({bytes:p.pixels[0]*p.pixels[1]*4}),{limit:7,budget:22500})
+  await a.prepare(active)
+  a.retain(active)
+  a.reserveSurvey(10)
+  await a.warm(other,()=>true)
+  assert(a.ready(active)&&a.stats().retained>7&&!a.ready(other))
+  assert(a.stats().retainedBytes<=22500)
+  a.reserveSurvey()
+  assert(a.ready(active)&&a.stats().retained<=7)
+  a.reserveSurvey(10)
+  await a.warm(other,()=>true)
+  await a.prepare(other)
+  a.retain(other)
+  assert(a.ready(other)&&a.stats().limit===7&&a.stats().retained===7)
+}

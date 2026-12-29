@@ -1,6 +1,15 @@
 // The registry always exists. Decoded pieces belong to bounded regional and
 // workspace working sets, separate from browser-managed HTTP and GPU caches.
 export function residency(reg,decode,{budget=96*1024*1024,limit=192,lanes=6}={}){
+  // A walk between two large surveys can involve many small sprites.
+  // Borrow count slots only. The byte budget, active pins and number
+  // of parallel decodes are identical throughout the crossing.
+  const normalLimit=limit
+  function reserveSurvey(count=0){
+    const before=limit
+    limit=count?Math.max(normalLimit,Math.min(960,count)):normalLimit
+    if(limit<before)prune()
+  }
   const art=new Map(),pending=new Map(),scopes=new Map(),recent=new Set()
   const loaded=new Set(),jobQueue=[]
   let resident=0,running=0,evictions=0,requests=0,peak=0,lastView=[]
@@ -27,6 +36,7 @@ export function residency(reg,decode,{budget=96*1024*1024,limit=192,lanes=6}={})
   }
   function retain(ids,scope='region'){
     pin(scope,ids)
+    if(scope==='region')limit=normalLimit
     prune()
   }
   function advance(){
@@ -99,7 +109,7 @@ export function residency(reg,decode,{budget=96*1024*1024,limit=192,lanes=6}={})
       visibleIds:[...new Set(lastView)],pinned:Object.fromEntries([...scopes].map(([k,s])=>[k,s.size])),
       gpuResident:null}
   }
-  return {art,prepare,warm,retain,prune,pin,stats,ready:ids=>ids.every(k=>art.has(k))}
+  return {art,prepare,warm,retain,prune,pin,stats,reserveSurvey,ready:ids=>ids.every(k=>art.has(k))}
 }
 
 // Keep reusable surfaces and decoded source estimates in different queues.

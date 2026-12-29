@@ -210,11 +210,14 @@ export function createSession(root,kit,frame,options={}){
     if(options.restore)session.hydrate=()=>hydrate(session,options.restore)
     options.setup?.(session)
   }
-  // One speculative route, two requests at a time. Never decode all neighbors
+  // One speculative route, with bounded decode concurrency. Never decode all neighbors
   // on entry. Only the final crossing can change region, time or permissions.
   let destination,scouting=false,provisional
   async function scout(goal){
-    if(goal&&destination!==goal)provisional=null
+    if(goal!==destination){
+      if(goal)provisional=null
+      kit.reserveSurvey?.()
+    }
     destination=goal
     if(scouting||!kit.warm||!goal)return
     const road=typeof goal==='string'
@@ -232,6 +235,10 @@ export function createSession(root,kit,frame,options={}){
         // not delay either, particularly on the short descent to the shaft.
         await new Promise(r=>requestAnimationFrame(r))
         if(!live())return
+        // Gecko's old fork alone exceeds the ordinary 256 pieces.
+        // Reserve only for an actual approach, never on district entry.
+        if(root.m01&&next.survey&&next.site==='gecko')
+          kit.reserveSurvey?.(pieces.length+X.manifest(session.map,kit.reg).pieces.length)
         const map=regionMap(root,visit,next.id)
         const draft=provisional={key:plateKey(map),scene:W.compile(map,kit.reg)}
         await prime(plates,kit,pieces,map,draft.key,()=>draft,live)
@@ -357,7 +364,7 @@ export function createSession(root,kit,frame,options={}){
       api.warn(e.message)
       telemetry.errors.push(e.message)
       return false
-    }finally{busy=false;frame.inert=false;if(frame.isConnected)frame.contentWindow.focus()}
+    }finally{kit.reserveSurvey?.();busy=false;frame.inert=false;if(frame.isConnected)frame.contentWindow.focus()}
   }
   return session
 }

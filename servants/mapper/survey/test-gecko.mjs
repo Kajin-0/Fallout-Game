@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {currentShift,ways} from '../rotations.mjs'
 import * as W from '../world.mjs'
 import * as X from '../project.mjs'
 import {selectSource,studies,descriptors,recover} from '../recovered.mjs'
@@ -38,6 +39,19 @@ for(const m of pages){
   assert.deepEqual(m.exits.map(e=>[e.to,e.minutes]),map.exits.map(e=>[e.to,e.minutes]))
   const {now,open,from,occupied}=street(m,reg)
   const live=W.paths(now.start,{occupied:W.occupancy(now,m.actors)})
+  // Use actual clock stops, including after midnight. A closed door or
+  // another worker must never force a jump between two authored stops.
+  for(const a of m.actors.filter(a=>a.id.startsWith('gecko-'))){
+    assert(!a.shop&&!a.weapon&&!a.bag&&a.ai==='idle'&&a.skin==='Ghoul')
+    const held=W.occupancy(now,m.actors,a)
+    held.add(now.start)
+    for(const e of m.exits)held.add(now.byHex.get(String(e.cell)))
+    for(const minute of [330,660,740,840,1230]){
+      const target=now.byHex.get(String(currentShift(a,minute).cell))
+      assert(target&&!held.has(target),a.id+' occupied '+minute)
+      assert(ways(now,now.at(a),target,held),a.id+' shift '+minute)
+    }
+  }
   for(const e of m.exits){
     assert(live.prev.has(now.byHex.get(String(e.cell))),m.id+' to '+e.to)
     assert(!m.actors.some(a=>a.shifts?.some(s=>String(s.cell)===String(e.cell))))

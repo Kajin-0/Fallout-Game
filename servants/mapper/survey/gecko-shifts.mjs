@@ -14,15 +14,15 @@ const rosters={
   heaps:[
     shift('grader','Wood grader','He sights along each board before he puts it aside.',[138,184],[133,186],[132,182],3),
     shift('receiving','Receiving hand','He checks the fence line for fallen wire.',[134,199],[132,197],[137,198],5),
-    shift('tool','Tool keeper','He counts the gaps on the board before the tools.',[158,176],[153,178],[161,173],4),
+    shift('tool','Tool keeper','He counts the gaps on the board before the tools.',[158,176],[153,178],[160,178],4),
     shift('wash','Tank cleaner','The cuffs of his coat are bleached white.',[152,133],[149,133],[153,132],0)
   ],
   sort:[
-    shift('air','Vent fitter','He holds a thread in front of the grille.',[124,127],[128,127],[125,128],4),
-    shift('sump','Return fitter','He listens with an ear against a length of scrap.',[129,164],[134,167],[129,165],1)
+    shift('air','Vent fitter','He holds a thread in front of the grille.',[124,127],[126,129],[125,128],4),
+    shift('sump','Return fitter','He listens with an ear against a length of scrap.',[129,164],[131,166],[129,165],1)
   ],
   gallery:[
-    shift('desk','Switch operator','He checks the needle against a photograph before he writes anything down.',[141,162],[145,158],[143,162],5),
+    shift('desk','Switch operator','He checks the needle against a photograph before he writes anything down.',[141,162],[143,163],[143,162],5),
     shift('head','Pump operator','He reads the paint marks from the dry side of the flange.',[147,133],[145,134],[146,134],3),
     shift('store','Stores hand','His pockets are turned out for inspection.',[110,123],[112,128],[109,124],2)
   ],
