@@ -6579,10 +6579,15 @@ function advance(dt){
    // Four poses per step, including on the shorter projected diagonals.
    const width=dist(dest.x-player.cell.x,dest.y-player.cell.y)||1;
    const d=dist(dx,dy)/width,f=Math.min(1,budget/Math.max(d,.0001));
-   // Hold the facing through alternating half-hexes on vertical routes.
-   const lateral=route.at(-1).x-player.cell.x;
-   if(!dy||Math.abs(lateral)>42||!player.row||Math.sign(dy)!==player.row||route.length===1&&player.step===-1)
-     player.dir=Math.sign(dy?lateral:dx)||Math.sign(dx)||player.dir;
+   // In free movement use the edge under the feet, not the eventual
+   // destination. Opposite diagonals need opposite source poses, even
+   // within a single continuous stride. Combat keeps its facing rules.
+   if(!inBattle())player.dir=Math.sign(dx)||player.dir;
+   else {
+     const lateral=route.at(-1).x-player.cell.x;
+     if(!dy||Math.abs(lateral)>42||!player.row||Math.sign(dy)!==player.row||route.length===1&&player.step===-1)
+       player.dir=Math.sign(dy?lateral:dx)||Math.sign(dx)||player.dir;
+   }
    player.row=Math.sign(dy);
    player.x+=dx*f;player.y+=dy*f;
    maleMotion.runStep(dx*f,dy*f);
