@@ -7,84 +7,84 @@ import {crewOpen} from './watch.mjs'
 
 function hoard(x,key,src,id){
   const {f,k,s,skill}=x
-  if(id==='scrip-front')return close('The receipts used to be for ore, then salt, then water. The last firm is buying the same water again.')
-  if(id==='hills-front-samples')return say('A leather loop for the counter. They scratched LAST DAY on the side in six different hands.',
-    !k['little-counter']&&once('rads','Lift the counter out of its jaws.',{'bh-meter':true},null,{issue:'little-counter'}),exit())
-  if(id==='tailings-crew')return say('Mine rescue kit. A new belt of black rubber holds a whole wooden toolbox shut.',
-    !f['bh-cave']&&f['bh-clear']&&!f['bh-kit']&&once('pit-kit','Take the shift gear.',{'bh-kit':true},null,{bag:{radX:1,shovel:1,tool:1}}),exit())
-  if(!f['work-hills'])return say(text('They’ve hauled a tanker in here and put the pump on air. Someone below is paying for water by the breath.',
-    'There are boots on the ladder. Hold your ear to it. Each man takes two steps and stops for a third.'),
-    {label:x.low?'Go down. Three sleeps.':'Take on the lift and the water watch. Three days.',apply:earn('hills',threeDays,{'bh-air':true}),next:'listen'},
+  if(id==='scrip-front')return close('Old scrip receipts stacked on the counter: first for ore, then salt, then water. The newest firm is buying the exact same water a second time.')
+  if(id==='hills-front-samples')return say('A leather holster loop holding a Geiger counter. Six different miners have scratched LAST DAY into the casing.',
+    !k['little-counter']&&once('rads','Lift the counter out of its bracket.',{'bh-meter':true},null,{issue:'little-counter'}),exit())
+  if(id==='tailings-crew')return say('A mine rescue kit—a heavy black rubber belt strapped around a wooden supply box.',
+    !f['bh-cave']&&f['bh-clear']&&!f['bh-kit']&&once('pit-kit','Take the mine rescue gear.',{'bh-kit':true},null,{bag:{radX:1,shovel:1,tool:1}}),exit())
+  if(!f['work-hills'])return say(text('Claim jumpers hauled a water tanker up to the shaft and hooked the pump to an air compressor. Someone trapped down below is buying water by the breath.',
+    'Press your ear to the iron ladder: boots climbing up slowly, two steps at a time, pausing to gasp on every third.'),
+    {label:x.low?'Go down and work the lift. Three sleeps.':'Sign on for the hoist and water watch. Three days.',apply:earn('hills',threeDays,{'bh-air':true}),next:'listen'},
     exit('Just looking.'))
-  if(f['bh-delivered'])return close(f['bh-split']?'Halfway down the tank, a dent. The water has stopped slapping against it.':
-    'An empty chain rattles in the chute. There’s a trail of wet footprints going east.')
-  if(f['bh-clear'])return close('The slope is clear. A man below asks for a small cup with no hole in it.')
-  return close(text('A voice over the pipe. “We’re from Marcus’s outfit. There’s two of us. They stole a load off our pack rail. Now they’re selling it back to those folks down there.”',
-    '“One to send the cage down at the works. Two to open the stair in the house. Break their wire before they fire it. Methane.”'))
+  if(f['bh-delivered'])return close(f['bh-split']?'Halfway down the tanker wall sits a deep dent—water no longer sloshes above that mark.':
+    'An empty hoist chain rattles down the chute, and wet bootprints lead east out of town.')
+  if(f['bh-clear'])return close('The mine slope is clear. Someone down the shaft calls up asking for a small tin cup without holes in it.')
+  return close(text('A voice echoes up through the air pipe: “We’re scouts from Marcus’s outfit—two of us down here. Claim jumpers hijacked our water tanker off the pack rail and are selling it back to the miners trapped below.”',
+    '“Send one guy to drop the mine cage, and two to open the basement stairs. Cut their detonator wire before they spark the methane.”'))
 }
 function basement(x,key,src,id){
   const {f,t,k,s,low,skill}=x
-  if(id==='cubby-paper')return say('Power of sale. The claimant bought the tank on a wager, then sold it to Sierra Escrow without the contents. The unpaid account is for water.',
-    !k['ore-orders']&&once('pit-orders','Fold up the warehouse copy.',{'bh-papers':true},null,{issue:'ore-orders'}),exit())
-  if(id==='cubby-bed')return say(f['bh-reading']?'Higher every time he puts a new lamp in.':
-    'A fresh sheet on the cot every night. A little yellow on each one. The blanket is warm where he lies.',
-    (k['little-counter']||s.bag.geigerCounter)&&!f['bh-reading']&&act('Put the counter on the foreman’s pillow.',{'bh-reading':true},null,
-      {note:'Fast clicks. It doesn’t drop back when you take away the covers.'}),
+  if(id==='cubby-paper')return say('A power-of-sale bill: the claim jumper won the empty tanker on a bet, then sold the whole claim to Sierra Escrow without the water. The miners are being billed for air and water.',
+    !k['ore-orders']&&once('pit-orders','Fold up the warehouse copy of the bill.',{'bh-papers':true},null,{issue:'ore-orders'}),exit())
+  if(id==='cubby-bed')return say(f['bh-reading']?'The Geiger counter clicks faster every time the foreman swaps in another ore-lamp.':
+    'A fresh white sheet is spread on the foreman’s cot every night—each one dusted faintly yellow with uranium ore. The blanket is still warm.',
+    (k['little-counter']||s.bag.geigerCounter)&&!f['bh-reading']&&act('Set the Geiger counter on the foreman’s pillow.',{'bh-reading':true},null,
+      {note:'The counter rattles fast—and doesn’t slow down even when you pull the sheets back.'}),
     exit('Check the old assay shelves.'))
-  if(f['bh-clear'])return close('The wet gallery is open. Air comes in through the far end.')
+  if(f['bh-clear'])return close('The wet mine gallery stands open, drawing fresh air straight through from the far shaft.')
   if(id==='cubby-draft'){
-    if(f['bh-vent'])return close('A little blue ribbon on the bars is standing out straight.')
-    return say('The rag goes up when the big compressor is on. Through the grille the shaft is filling with gas.',
-      act(low?'Air first.':'Open the vent and draw the methane uphill.',{'bh-vent':true},null,{note:'Air through. Now pull the caps by the lift.'}),exit())
+    if(f['bh-vent'])return close('A thin blue ribbon tied to the vent bars streams straight outward in the draft.')
+    return say('The airflow rag only lifts when the main compressor runs—through the floor grille, thick methane is pooling inside the shaft.',
+      act(low?'Let the bad gas out first.':'Open the return vent and clear the methane uphill.',{'bh-vent':true},null,{note:'Fresh air surges through. Now pull the blasting caps by the lift.'}),exit())
   }
-  if(id==='hook-horn')return close('“They’ll dig out the tool room first. Same number of caps either way. Come at them down the trolley line.”')
-  if(!f['bh-vent'])return close('A match! It goes out before you hear it strike. Try the air return under the houses.')
+  if(id==='hook-horn')return close('“They’ll dig out the tool room first—same payout in caps either way. Hit them from down the ore-trolley line.”')
+  if(!f['bh-vent'])return close('You strike a match and the stale methane snuffs it out instantly. Open the air return vent under the houses first.')
   const turn=(label,how,extra)=>act(label,{'bh-clear':true,'bh-win':how},'clear',{xp:58,...extra})
-  return say('With the gas out you can see the twin leads. One of them goes to the cartridges. Somebody has put a piece of clean tape around each of them.',
-    skill('traps',31)&&turn('Pin the arming spring. [Traps]','spring'),
-    s.bag.wrench&&turn('Hold the shoe with a wrench. Pull both.','shoe'),
-    turn('Curl them around your hand. Take the snap. Lose 4 HP.','both',{harm:4}),exit())
+  return say('With the methane cleared, you can see the twin blasting leads running straight to the detonator caps, each neatly wrapped in clean tape.',
+    skill('traps',31)&&turn('Pin the arming spring open cleanly. [Traps]','spring'),
+    s.bag.wrench&&turn('Brace the firing shoe with your wrench and pull both leads free.','shoe'),
+    turn('Wrap both wires around your hand and yank them loose before they snap. (Lose 4 HP)','both',{harm:4}),exit())
 }
 function slope(x,key,src,id){
   const {f,d,t}=x
-  if(f['bh-clear'])return close('A man down by the sluice is waving something white. The grade’s clear.')
-  if(d.jumper&&d.pistoleer)return say('No one left on the tracks. The trolley has run down to the stops.',
-    act('Drop the white flag for the tenants.',{'bh-clear':true,'bh-win':'guns'}),exit())
+  if(f['bh-clear'])return close('A man down by the water sluice waves a white rag—the track grade is clear.')
+  if(d.jumper&&d.pistoleer)return say('No claim jumpers left standing on the tracks. The heavy ore trolley has coasted down to the bumper stops.',
+    act('Drop the white signal flag so the trapped miners know it’s safe.',{'bh-clear':true,'bh-win':'guns'}),exit())
   if(id==='gunpit-box'||id==='gunpit-safe'){
-    if(f['bh-flank'])return close('The trolley is down. One rifle firing on each side of it. Someone has to clear the claim.')
-    return say('“When you wave that thing we’ll send the ore car down. You take this end. We’ll be right behind you.”',
-      act('Give the scouts the signal. Take the slope by force.',{'bh-flank':true},null,{alarm:'jumpers'}),exit('Keep them back.'))
+    if(f['bh-flank'])return close('The ore trolley is rolling down the slope with rifles firing from both sides—someone still has to clear the claim jumpers.')
+    return say('“Wave that rag and we’ll roll the empty ore car down the grade as cover. You take this flank and we’ll push right behind you.”',
+      act('Give Marcus’s scouts the signal and storm the slope.',{'bh-flank':true},null,{alarm:'jumpers'}),exit('Hold them back for now.'))
   }
-  return say(text(id==='jumper'?'“I get a bed and five percent a head. Can you offer more?”':'“You’ll be wanting the man with a room of his own.”',
-    f['bh-reading']?'The foreman turns the little dial down. It ticks faster.':'The man’s tongue is the same yellow as the dust on his blanket.'),
-    f['bh-reading']&&act('Leave the counter on the bed. Open the sluice for the people below.',
-      {'bh-win':'counter','bh-clear':true},null,{xp:58,note:'The claimants head back up the slope.'}),
-    {label:'Make them give it back.',fight:true},exit())
+  return say(text(id==='jumper'?'“I get a private bunk and five percent off every head down there. Can you beat that offer?”':'“Talk to the boss—he’s the one with a private bunk.”',
+    f['bh-reading']?'The foreman tries turning down the Geiger counter’s volume knob—it only chatters louder.':'His tongue is stained the same sickly uranium yellow as the dust on his pillow.'),
+    f['bh-reading']&&act('Leave the screaming Geiger counter on his cot and open the water sluice for the miners below.',
+      {'bh-win':'counter','bh-clear':true},null,{xp:58,note:'Terrified of the radiation reading, the claim jumpers retreat up the slope.'}),
+    {label:'Take the shaft back by force.',fight:true},exit())
 }
 export const introduction=x=>!!(x.f['bh-clear']&&x.f['bh-split']&&x.f['bh-relieved']&&
   x.f['bh-delivered']&&!x.d['dry-shift']&&crewOpen(x))
 function shaft(x,key,source,id){
   const {t,f,k,d,s,low}=x
-  if(!f['bh-clear'])return close('The tube is crushed. Try the inclined plane.')
+  if(!f['bh-clear'])return close('The water pipe is pinched shut. Clear the claim jumpers up on the rail slope first.')
   if(id==='cisterns-rail'){
     if(f['bh-delivered'])return hoard(x,key,source,id)
     const send=(label,split)=>once('hills-camp',label,{'bh-delivered':true,'bh-split':split},
       null,done('hills',split?'split':'east',{xp:75}))
-    return say(text('The two scouts have an order to bring the water home. They’ll get there on half a load. The caravan won’t be able to keep its winter camp.',
-      !d['dry-shift']?'The tenant is so thirsty he’s sucking the knot in the rope.':'One empty stool next to the water mark.'),
-      send('Give half to the shafts. The scouts lose the camp.',true),
-      send('Send both scouts east with the whole tank.',false),exit('Wait.'))
+    return say(text('Marcus’s two scouts are under orders to haul the water tanker back east. They can make it on half a load, though the caravan will have to abandon its winter camp.',
+      !d['dry-shift']?'The parched miner beside the rail is literally sucking moisture off the wet hoist rope.':'An empty stool sits beside the dry water gauge.'),
+      send('Give half the water to the trapped miners. (Caravan loses its winter camp)',true),
+      send('Send both scouts east with the full water tanker.',false),exit('Hold off for now.'))
   }
-  if(!f['bh-split'])return close(f['bh-delivered']?'The last sling has gone back up. Nothing in the line.':
-    '“Would you ask them about the water? It’s their load. We’ll take what we can get.”')
+  if(!f['bh-split'])return close(f['bh-delivered']?'The last hoist sling just came back up empty—no water left on this line.':
+    '“Talk to the scouts up by the rail about splitting that water load—we’ll take whatever they can spare.”')
   if(!f['bh-relieved']){
-    if(d['dry-shift'])return close('The stool has fallen over. The second sling goes up empty.')
-    if(id==='cisterns-fare')return close('“It takes two of us. Ask the fellow at the hoist who’s doing the carrying now.”')
-    return say('“I could take a sling for the man who gave us his half. You’ll have to put me on the far side of my good foot.”',
-      act('Fit him to the double block. Send him up as relief.',{'bh-relieved':true},null,{note:'Both ropes move. The pipe clears its throat.'}),exit())
+    if(d['dry-shift'])return close('The hoist stool has tipped over, and the second sling comes up empty.')
+    if(id==='cisterns-fare')return close('“Takes two people to haul this line. Ask the miner at the hoist who’s taking the other sling.”')
+    return say('“I can take the hoist sling to relieve the scout who shared his water—just strap me on the side of my good leg.”',
+      act('Rig him into the double pulley block and send him up as relief.',{'bh-relieved':true},null,{note:'Both hoist ropes heave smoothly as the water pipe clears.'}),exit())
   }
-  if(!introduction(x))return close('“Word got here before you did. We’re not for sale.”')
-  if(f['left-latch'])return close('The camp took back the harness. Nobody touched the cup.')
+  if(!introduction(x))return close('“Word of your dealings reached Broken Hills before you did. We’re not hiring on with a slaver.”')
+  if(f['left-latch'])return close('Camp crew took back Latch’s harness, though nobody touched his filed tin cup.')
   if(f['latch-road'])return close('“You got a job you can do with a big gun. I got a small one needs doing. Fellow with a tune down in the tool room.”')
   if(key==='berth')return say(text('“Dipping rooms? Never kept a key for one. I tell them my rule. The littlest one has to be able to leave with his lunch.”',
     'Two bed spaces when he rides. One of the pack crates stays behind. He has his own harness. He can take a berth at camp.'),
@@ -94,14 +94,14 @@ function shaft(x,key,source,id){
 }
 function tools(x,key,src,id){
   const {t,f,d,low,s}=x
-  if(!f['latch-road']||!introduction(x)||!aboard(s,'latch'))return close(id==='cup-man'?'“If you have to go, tell them you’ll be back tomorrow. They’ll sleep better.”':
-    'That one pin is taking the whole weight of the lintel. A wrench will fit.')
-  if(f['paid-latch'])return close(f['bh-braced']?'They can get to the racks again. The hinge pins are on the other side of the door.':
-    'A note scratched in the sill. All the gear that’s left is what they carried up.')
-  if(!f['bh-gate-down'])return say('His pack is on the tool man’s bunk. In the time since you turned away he’s got the door out of its frame. A ridge of dust creeps down the beam.',
-    act('Push the post under the beam. Brace it. One day.',{'bh-braced':true,'bh-gate-down':true},'song',{minutes:DAY}),
-    act('Shout for everyone to leave. Lose the lower tool shelf. One day.',{'bh-cave':true,'bh-gate-down':true},'song',{minutes:DAY}))
-  if(d['cup-man'])return close('Someone was writing a tune down. Two notes, the second one lower. That’s all.')
+  if(!f['latch-road']||!introduction(x)||!aboard(s,'latch'))return close(id==='cup-man'?'“If you’re heading back out, tell the others you’ll return tomorrow—helps folks sleep easier.”':
+    'That single rusted hinge pin is carrying the whole door beam’s weight. A heavy wrench would fit it.')
+  if(f['paid-latch'])return close(f['bh-braced']?'They can get to the tool racks again—the hinge pins now sit safely on the other side of the doorframe.':
+    'Only a farewell note scratched into the door sill. All the gear left is whatever they carried out.')
+  if(!f['bh-gate-down'])return say('Latch’s pack sits on the tool keeper’s bunk—in the minute you looked away, he lifted the heavy iron door straight off its hinges while dust trickles off the sagging ceiling beam.',
+    act('Shove the timber post under the sagging beam to brace the tool room. (1 day)',{'bh-braced':true,'bh-gate-down':true},'song',{minutes:DAY}),
+    act('Shout for everyone to get clear—saves them, collapses the lower tool shelf. (1 day)',{'bh-cave':true,'bh-gate-down':true},'song',{minutes:DAY}))
+  if(d['cup-man'])return close('Someone scratched two musical notes onto the doorframe, the second lower than the first—nothing else left.')
   return say('The tool keeper whistles two notes. “You did have a key.” The answer comes from the other side of the door. “The Master promised nobody’d be alone again. You have to have been very lonely to know what a good offer that was.”',
     act('Let the man finish. Make him listen.',{'paid-latch':'heard'}),
     act('He can walk away.',{'paid-latch':'walk'}),
