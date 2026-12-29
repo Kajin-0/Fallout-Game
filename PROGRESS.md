@@ -555,3 +555,10 @@ Owner A03, feature/a03-animation-coverage, gate-a03-animation-coverage. UTC star
 
 ### Dialogue UX · 2026-12-27
 Codex · 8d17eac reconciled with 151542c. Scope covers extended dialogue, score isolation and a listening loop. See docs/talking-heads.md for the manual reference and private media setup. Private evidence is in halvorsen-base/fit/rig07 under the Fallout-Game artifact directory. The district browser tests cover idle playback, replay, exit and merchant routing. The mapper author test covers the actor and terrain layers and access to authored stock. No changes to dialogue outcomes or character geometry. The User approved R07. Use the R07 bundle, listening loop and shared dialogue frame for the integrated private game alongside A03 and RPG01.
+
+### A05-R02 · Blue issue performance
+
+Sheet 133 now governs the female protagonist. Rest, Survey, the retained
+independent walk and punch, run, interactions, kick, throw and replies use
+her own rig. Female equipment and terminal strips remain unfinished 3D
+work. See tools/aftermath for the private rebuild and first-frame tests.
