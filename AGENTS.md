@@ -114,3 +114,7 @@ At handoff, name the reference, the visible change, what stayed unchanged, the i
 ## Protected production inputs
 
 Exclude the entire `ProtectedAssets` tree, accepted production masters wherever stored, and directories marked `DO-NOT-DELETE.md` from cleanup, pruning, archive rotation and regeneration. Never change their permissions or write through links. Verify the supplied checksums before using independent working copies. Open model copies with automatic script execution disabled. Only retire individually verified disposable outputs from the current task. See [staging safeguards](servants/tools/updates/README.md#cleanup).
+
+## Building inhabited districts
+
+Follow [Building places](servants/mapper/BUILDING-PLACES.md#street-before-dressing). Read the comparable original in context, identify who works and lives here, draw the street and service routes, then terrain, shells and rooms. Plan around real actors and gates. Fit supported assemblies, integrate the bindings, subtract distractions and compare matched ordinary play. Leave uncertain space clear.

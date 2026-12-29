@@ -34,3 +34,23 @@ Every object must have a verified identity, purpose, support and reason to occup
 Use the supplied Courtyard clinic as a spacing check. Its repeating bed stations are two floor squares apart. The Downtown file store uses single-square spacing for banks of lockers. Compare the adjacent chair and desk at the Courtyard field post with Gecko's adjacent seats and worktable. Count occupied floor squares per covered area, keeping windows, decorative overlays and survey helpers separate from physical furniture. Compare the street beside each example before copying its density.
 
 Run `node test-district-palettes.mjs /path/to/kit` here for both registries and missing slots. With the normal local editor served, set an external `GATE_PROOF` directory and run `node qa_district_palettes.cjs http://127.0.0.1:8175/mapper/` using the actual loopback port. The test uses a disposable browser profile.
+
+## Street before dressing
+
+1. Compare an original survey and its recovery at the same orientation. Name the occupants, the goods crossing the site, the public destination and the return route.
+2. Block the street, verge and working yard first. Keep the standing side and cart turn clear. Lay terrain, common walls and roof groups before fitting rooms. Follow the street through the next screen.
+3. In Build → Recover original assemblies check the neighbours, opening and supports in context. Preserve the source facing. Reuse a verified relationship on the native grid by laying out its own parts at native pitch. Never move survey pins across lattices by eye.
+4. Check the actual shifts, old saves, doors, arrivals, quest targets and combat lanes. Remove orphan equipment, fixtures without mounts, isolated fragments and aimless piles. Check both approaches in the running game with roofs up and down, daylight and night, against the same camera before construction.
+
+|Use|Source examples in the shelf|Space to protect|
+|---|---|---|
+|Home and shared sleeping|GECKSETL house-21, SFCHINA bunk-21|Bed against the return, central aisle between lockers|
+|Gathering and food|GECKSETL house-20, MODINN meal-11|Inside corner for staff, outer edge for customers, through aisle|
+|Treatment|VCTYCTYD house-87|Return wall screens the equipment, clear side on the bed|
+|Workshop and retail|GECKJUNK press-7, BROKEN1 press-0, MODMAIN bin-6|Backing for tools with a standing strip between stock and bench|
+|Industrial|GECKJUNK tank-2, NCR1 dev-18|Keep the feed and terminal together, access along the face|
+|Administration|VCTYDWTN spare-34, VCTYVLT ops-34|Parallel tables or a corner desk, never a console in the approach|
+|Farm and freight|GECKSETL farm-37, DENBUS1 crate-26|Turning head away from the working edge|
+|Street and perimeter|KLAMALL out-2, NEWRCS parts-16, ARVILLAG house-0|A break in the boundary, visible frontage and an unobstructed gate|
+
+These references guide new layouts. A model of the town in the editor is a study until the installed campaign uses it.
