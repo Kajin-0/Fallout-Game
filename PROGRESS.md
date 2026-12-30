@@ -679,3 +679,11 @@ Sheet 133 now governs the female protagonist. Rest, Survey, the retained
 independent walk and punch, run, interactions, kick, throw and replies use
 her own rig. Female equipment and terminal strips remain unfinished 3D
 work. See tools/aftermath for the private rebuild and first-frame tests.
+
+## W01 · Shared hybrid rifle in the SFX build
+
+The approved R03 exterior at `463caa9` replaces the prior generic held prop. Only the two prop sources came from review. Retain each installed actor's production performance and muzzle points. The grip correction uses the existing hand shapes and fixed shoulder pivots. No experimental posture, actor rig or weapon behavior is included.
+
+- [Private rebuild procedure](servants/tools/fidelity/README.md#w01-shared-rifle). Check the seven native and four resident registrations, plus authored source-only fallbacks, before changing a selector. The female issue bridges and original NPC strips contain their own painted weapons.
+- Run `qa_rifle.cjs` against the private loopback game in addition to the player equipment and firing checks. The native banks use three item IDs. Resident actors also resolve seven extended IDs. Never remap inventory, audio, projectiles or effects to the class mesh.
+- Private checks covered 9,210 actor cells. Separate hand geometry cleared on all 1,001 held primary keys. Residual sleeve, armor and solid glove overlap remains. This is an exterior integration and does not certify full-body clearance.

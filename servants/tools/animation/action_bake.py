@@ -42,7 +42,7 @@ def receipt(q,b):
     code=Path(__file__).parent
     root=code.parent/'male'
     files=[Path(__file__),code/'project_rig.py',code/'rigid_source.py',code/'melee_props.py',
-           root/'bake.py',root/'plates.cpp',root/'hands.py',root/'props.py',root/'camera5.py',
+           root/'bake.py',root/'plates.cpp',root/'hands.py',root/'props.py',root/'shared_rifle.py',root/'camera5.py',
            Path(os.environ['O'])/'plates.so']
     return dict(pixels_per_metre=b.ppm,evaluator={p.name:file_hash(p) for p in files},
                 source=q.source.manifest(),weights=q.body_weights,

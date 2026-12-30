@@ -26,12 +26,12 @@ class Geometry:
  def mesh(self):return A(self.v,'f'),A(self.t,'i'),A(self.c,'uint8')
 def model(w,skin=None):
  # The three inventory IDs share the approved Vault sidearm mesh, including
- # the material array. The rifle retains its existing per-family variant.
+ # the material array. All rifle users share one family mesh.
  if w in ('pistol','pistol223','plasmaPistol'):w='pistol'
- return _model(w,w=='huntingRifle' and skin=='Vault')
+ return _model(w)
 
 @lru_cache(None)
-def _model(w,vault_rifle):
+def _model(w):
  g=Geometry();tube=g.tube;box=g.box;l=length[w];b=back[w];z=bore[w]
  brass=(170,109,61,39);nickel=(161,166,161,65);coal=(37,38,38,29);blue=(53,61,69,59)
  tan=(177,134,91,11);walnut=(95,46,28,30);shade=(58,32,26,20)
@@ -80,7 +80,7 @@ def _model(w,vault_rifle):
   tube([0,-.034,-.109],.03,.014,iron,12,turn=rot(72))
   cable([[0,.004,-.03],[0,.067,-.029],[0,.088,-.008],[0,.089,cap]],.006,iron)
   cable([[0,.046,.048],[0,.048,.018],[0,.061,.009]],.005,nickel)
- if w=='pistol' or vault_rifle:
+ if w=='pistol':
   from r14.profiles14 import design
   return design(g,w,l,z,b,cable)
  if w=='spear':
@@ -110,23 +110,8 @@ def _model(w,vault_rifle):
     g.face([p[j]-a,p[j]+a,p[j+1]+a,p[j+1]-a],(155,151,128,10) if j%2 else (116,110,90,12))
   return g.mesh()
  if w=='huntingRifle':
-  # One low comb, straight walnut fore-end and a slim blued action.
-  maple=(205,150,89,16);grain=(159,101,53,12)
-  panel([(-b,z-.18),(-b+.006,z-.023),(-.169,z+.004),(-.057,z+.003),(-.054,z-.019),(-.19,z-.097)],.056,maple)
-  box([0,-b,z-.101],[.065,.012,.161],grain,rot(-3))
-  cable([[0,-.023,-.078],[0,0,0],[0,.028,z]],.023,grain)
-  for side in (-1,1):
-   cable([[side*.028,-b+.018,z-.088],[side*.028,-.157,z-.053],[side*.028,-.071,z-.039]],.0025,grain)
-  panel([(-.068,z-.02),(-.021,z+.03),(.226,z+.031),(.251,z-.041),(.012,z-.044)],.055,(123,131,133,58))
-  box([0,.075,z+.024],[.061,.164,.018],nickel)
-  for side in (-1,1):
-   pin(.03*side,.046,z-.013,.008,coal)
-   box([side*.029,.158,z],[.005,.098,.018],blue)
-  panel([(.198,z+.024),(.491,z+.022),(.521,z-.022),(.46,z-.047),(.206,z-.046)],.071,maple)
-  box([0,.345,z-.018],[.073,.255,.055],maple)
-  rod(.47,l,.0155,steel);rod(.48,l-.008,.012,nickel,dz=.008)
-  box([0,l-.036,z+.025],[.011,.015,.025],dark);muzzle(.019)
-  return g.mesh()
+  from shared_rifle import shared_rifle
+  return shared_rifle(l,b,z)
  if w=='smg10':
   gunmetal=(102,119,110,43);edge=(153,166,153,49);relief=(50,62,58,31)
   handle(relief)
