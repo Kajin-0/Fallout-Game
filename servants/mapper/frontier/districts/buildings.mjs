@@ -172,7 +172,12 @@ export function bindCourt(z,m,toggle){
   // At the open-sided wash tent the roof tiles overhang the lane by
   // two hexes. Test the actual canvas lines, including between hexes.
   const side=ids.get('survey-140852').o,front=ids.get('survey-154060').o
+  const stall=ids.get('survey-99256').o,shopDoor=ids.get('survey-99520').o
   m.scene.entrance=(group,actor)=>{
+    // C01's end roof tile projects onto the canvas queue. Stop the
+    // cut and its occupant mask at the diagonal shop wall east of C-d04.
+    if(group==='eave-37-29'&&actor.x>shopDoor.x)
+      return (actor.x-stall.x)*32+(actor.y-stall.y)*126<=0
     if(group==='eave-50-47')return (actor.x-side.x)*64>=(actor.y-side.y)*84&&
       (actor.x-front.x)*32+(actor.y-front.y)*126<=0
     if(group!=='bunkhouse'&&group!=='eave-42-45'&&group!=='eave-58-42')return true

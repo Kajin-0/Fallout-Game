@@ -59,6 +59,9 @@ for(const [id,out,inside,name] of cells){
   fitCourtyard(z,m)
   bindStreet(z,m)
   bindCourt(z,m)
+  for(const xy of [[106,143],[105,145],[106,145],[105,146]])
+    assert.equal(current.entrance('eave-37-29',W.hex(plan,...xy)),false,'customer behind an overhang')
+  assert.equal(current.entrance('eave-37-29',W.hex(plan,104,140)),true,'shop interior')
   // The exterior patrol crosses the roof diamond twice without
   // entering the tent. A resident at the bunk is still indoors.
   for(const [x,y] of [[10701,5024],[10656,5024],[10620,4992],[10953,5152],[9735,5440]])
