@@ -32,3 +32,37 @@ def assets(file):
         for buf in group:
             buf.flags.writeable = False
     return full, (base, mag)
+
+
+def land_inspection(take):
+    """Reseat just the tossed shell on the inherited landing plane.
+
+    Preserve the two handoffs, separation, spin, horizontal trajectory and
+    timing. The linear height correction changes only the initial vertical
+    velocity. The still-held fresh component does not participate.
+    """
+    from components import CENTER, parts, read_pose
+    from copy import deepcopy
+
+    if not selected():
+        return take
+    start, end = 5, 11
+    samples = [(matrix, deepcopy(row)) for matrix, row in take]
+    if len(samples) != 16 or "fresh" not in samples[end][1]:
+        raise ValueError("Review inspection keys before changing the flight")
+    dt = np.array([samples[i][1]["ms"] for i in range(start, end)])
+    if np.any(dt <= 0):
+        raise ValueError("Invalid hold duration")
+    elapsed = dt.cumsum()
+    p, m = read_pose(samples[end][1]["magazine"])
+    local = parts()[1][0] - CENTER
+    lift = float((local @ m[2] + p[2]).min())
+    for index, time in enumerate(elapsed, start + 1):
+        row = samples[index][1]
+        row["magazine"][2] -= lift * float(time / elapsed[-1])
+        row["points"]["ejected"] = row["magazine"][:3]
+        x, r = read_pose(row["magazine"])
+        floor = (local @ r[2] + x[2]).min()
+        if floor < -1.0e-5 or (index == end and abs(floor) > 1.0e-5):
+            raise ValueError("Magazine flight would intersect ground")
+    return samples
