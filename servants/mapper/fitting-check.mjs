@@ -12,9 +12,44 @@ const ends=new Set(['turn-elbow','intake-elbow','turn-rust','endcap','feed-pipe'
 const point=o=>[o.x+(o.offset?.[0]||0),o.y+(o.offset?.[1]||0)-(o.lift||0)]
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 
+// This installation uses surveyed wall sockets on a compact field.
+// Check differences between pins so a translation of the group is legal.
+// Never turn the plant into a constraint on unrelated industrial sites.
+function intakeNotes(map,notes){
+  const main=map.objects.filter(o=>o.bundle==='turnout-main')
+  if(!main.length)return
+  const valve=main.find(o=>o.proto==='sv-w589-64')
+  const warn=(o,code,text)=>notes.push({id:o.id,physical:false,code,text})
+  if(!valve)return warn(main[0],'PIPE_VALVE','Restore the valve between the two return pipes.')
+  const [x,y]=point(valve)
+  const at=(o,u,v,tolerance=1)=>{
+    const [a,b]=point(o)
+    return Math.abs(a-x-u)<=tolerance&&Math.abs(b-y-v)<=tolerance
+  }
+  // Gecko tunnels and the tanker plant share this PAP3 joint.
+  const sockets=[['sv-w588-63',-126,32],['sv-w587-62',126,-32],
+    ['sv-w590-65',-42,32],['sv-w590-65',84,0]]
+  if(main.length!==5||main.some(o=>(o.scale??1)!==1)||
+     sockets.some(([id,u,v])=>!main.some(o=>o.proto===id&&at(o,u,v))))
+    warn(valve,'PIPE_JOINT','Check both downward returns and both short couplings against the recovered tanker installation.')
+  if(map.id!=='diversion')return
+  const parts=new Map(map.objects.map(o=>[o.id,o]))
+  const tank=parts.get('water-unit')
+  if(tank?.proto!=='cistern'||!at(tank,-11,-338,2))
+    warn(valve,'PIPE_SUPPLY','Check the tank in the service bay and its covered supply under the threshold.')
+  for(let i=0;i<6;i++){
+    const grate=parts.get('channel-'+i)
+    if(grate?.proto!=='iron-grate'||!at(grate,109+64*1.53*i,85+48*1.53*i,2)){
+      warn(grate||valve,'PIPE_RECEIVER','Check the receiving grate and continuous covered channel along the field.')
+      break
+    }
+  }
+}
+
 export function fittingNotes(map,reg,templates=[]){
   const notes=integrityNotes(map,reg),groups=new Map(),walls=[],tops=[],parts=[]
   notes.push(...structure(map,reg,true).warnings)
+  if(!map.survey)intakeNotes(map,notes)
   const reported=new Set(notes.map(f=>f.id))
   // Check recent source assemblies while their definition is available.
   // User groups and old maps without that definition remain unrestricted.

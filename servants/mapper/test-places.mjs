@@ -67,6 +67,14 @@ assert.equal(new Set(roof.map(o=>W.address(m,o))).size,roof.length,'overlaid roo
 assert.equal(roof.filter(o=>o.group===get('house-porch').group).length,24)
 const groups=m.objects.filter(o=>o.bundle==='turnout-main')
 assert.equal(groups.length,5)
+const pipeCodes=map=>fittingNotes(map,reg).map(n=>n.code).filter(c=>c?.startsWith('PIPE_'))
+assert.deepEqual(pipeCodes(m),[])
+for(const [id,code] of [['ld-union-east','PIPE_JOINT'],['water-unit','PIPE_SUPPLY'],['channel-5','PIPE_RECEIVER']]){
+  const moved=structuredClone(m)
+  moved.objects.find(o=>o.id===id).x+=42
+  assert.deepEqual(pipeCodes(moved),[code])
+}
+assert.deepEqual(pipeCodes({...m,objects:m.objects.filter(o=>o.id!=='wheel')}),['PIPE_VALVE'])
 const player=W.compilePlay(X.unlocked(m),reg)
 const open=W.paths(player.start)
 for(const id of ['wheel','split','both','house-spade']){
