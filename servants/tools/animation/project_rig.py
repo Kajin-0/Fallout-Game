@@ -100,6 +100,9 @@ class Controls(Rig):
         if row.get('prop') is not None:
             p = np.array(row['prop'])
             self.prop = (key.split('/')[0],p[:3],p[3:].reshape(3,3))
+        if key.startswith('smg10/'):
+            from shared_smg import presentation
+            row = presentation(key, row)
         self.notes = {k:np.array(v) for k,v in row.get('points',{}).items()
                       if k in ('muzzle','tip','butt','grip','mount','support')}
         # Recovered matrices and props already include their ground shift.

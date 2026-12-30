@@ -27,7 +27,15 @@ function Check-File($path, $want) {
 function Check-Game($expected) {
     Check-File (Join-Path $root 'SHA256SUMS') $expected
     $exe = Join-Path $root $verifier
-    Check-File $exe $plan.verifiers.$verifier
+    $pin = $plan.verifiers.$verifier
+    if ($verifier -eq 'WorldMapper' -and $expected -ne $plan.target) {
+        # The reviewed rollback table pins the launcher for this exact inventory.
+        $version = Find-State $root
+        foreach ($entry in $version.changes) {
+            if ($entry.path -ceq $verifier) { $pin = $entry.before }
+        }
+    }
+    Check-File $exe $pin
     Write-Host 'Checking game files and art aliases. This may take a minute.'
     & $exe --verify
     if ($LASTEXITCODE -ne 0) { throw 'Game verification failed. Check the file named above.' }
@@ -119,6 +127,9 @@ function Write-Entry($item, $forward) {
     [IO.File]::Copy($source, $temp)
     try {
         Check-File $temp $to
+        if ($verifier -eq 'WorldMapper' -and $item.path -ceq $verifier) {
+            [IO.File]::SetUnixFileMode($temp, [IO.File]::GetUnixFileMode($target))
+        }
         Check-File $target $from
         if ($from) {
             [IO.File]::Replace($temp, $target, [System.Management.Automation.Language.NullString]::Value)

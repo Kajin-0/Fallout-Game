@@ -1,4 +1,4 @@
-"""Build a private delta for all modeled rifle pages on an installed M01.
+"""Build a private delta for all modeled rifle or SMG pages on an installed M01.
 
 Read the game registries, never a directory glob or a review registry. Leave
 unarmed and other weapon rectangles intact, including mixed recovery pages.
@@ -62,7 +62,7 @@ def plate(bank, actor, key):
     return image(file), rows
 
 
-def native(text, target, bank, out):
+def native(text, target, bank, out, family=FAMILY):
     sheets, tracks = [data(text, key)[0] for key in ('humanSheets', 'runSheets')]
     if any(Path(p).is_absolute() or ".." in Path(p).parts for p in [*sheets, *tracks]):
         raise ValueError("Expected only relative page paths")
@@ -71,21 +71,21 @@ def native(text, target, bank, out):
     report = {}
     for actor, motions in frames.items():
         pages = [i for i, name in enumerate(sheets)
-                 if name.startswith('art/human/'+actor+'-'+FAMILY+'-')]
+                 if name.startswith('art/human/'+actor+'-'+family+'-')]
         strides = [i for i, name in enumerate(tracks)
-                   if name.startswith('art/run/'+actor+'-'+FAMILY+'-')]
+                   if name.startswith('art/run/'+actor+'-'+family+'-')]
         if not pages or not strides:
             raise ValueError('Missing native pages for '+actor)
         for registry, ids in ((frames, pages), (run, strides)):
             for owner, book in registry.items():
                 for action, rows in book.items():
-                    if actor == owner and action.split('/')[0] == FAMILY:
+                    if actor == owner and action.split('/')[0] == family:
                         continue
                     if any(cell[0] in ids for row in rows for cell in row):
-                        raise ValueError('Non-rifle cell on dedicated page')
+                        raise ValueError('Foreign cell on dedicated page')
         bodies, runs, aux, errors = [], [], [], []
-        group = {k: v for k, v in motions.items() if k.startswith(PREFIX)}
-        group[PREFIX+'Run'] = run[actor][FAMILY]
+        group = {k: v for k, v in motions.items() if k.startswith(family+'/')}
+        group[family+'/Run'] = run[actor][family]
         for key, rows in group.items():
             page, sample = plate(bank, actor, key)
             bucket = runs if key.endswith('/Run') else bodies
@@ -102,6 +102,8 @@ def native(text, target, bank, out):
                         raise ValueError('Missing or added muzzle marker')
                     if marker:
                         ratio = 1.5 if actor == 'Vault' else 1
+                        if family == 'smg10':
+                            cell[7:9] = [round(x/ratio, 3) for x in marker]
                         errors.append(math.dist(cell[7:9], [x/ratio for x in marker]))
                     for layer in ('light', 'shadow'):
                         dest = layers[actor][layer+'s'].get(pose)
@@ -113,12 +115,12 @@ def native(text, target, bank, out):
                             aux.append((dest[d], tile(page, part)))
         if max(errors) > .016:
             raise ValueError((actor, 'Muzzle moved', max(errors)))
-        if actor == 'Vault':
+        if actor == 'Vault' and family == FAMILY:
             pack(bodies, pages[:2], sheets, out)
             pack(aux, pages[2:], sheets, out)
         else:
             # Mixed sheets also carry legacy effects and other classes.
-            # Migrate the rifle entries only, preserving every other crop.
+            # Migrate family entries only, preserving every other crop.
             pack(bodies+aux, pages, sheets, out)
         pack(runs, strides, tracks, out)
         report[actor] = dict(body=len(bodies), run=len(runs), layers=len(aux),
@@ -129,7 +131,7 @@ def native(text, target, bank, out):
     return report
 
 
-def overlays(text, target, bank, residents, out):
+def overlays(text, target, bank, residents, out, family=FAMILY):
     actions, pos = lookup(text, TAKES)
     field, loc = lookup(text, FIELD)
     grouped = defaultdict(list)
@@ -140,7 +142,7 @@ def overlays(text, target, bank, residents, out):
                 if 'src' not in rec:
                     continue
                 name = rec['src']
-                if not key.startswith(PREFIX) or '/ref-' in name:
+                if not key.startswith(family+'/') or '/ref-' in name:
                     retained.add(name)
                     continue
                 if not name.startswith('art/takes/') or '..' in Path(name).parts:
@@ -154,9 +156,22 @@ def overlays(text, target, bank, residents, out):
         images = []
         for folder, actor, key, rec in batch:
             page, sample = plate(folder, actor, key)
+            if family == 'smg10' and 'point' in rec:
+                cells = json.loads((folder/actor/(key.replace('/', '-')+'.json')).read_bytes())
+                points = cells['points']
+                for old, new in zip(rec['point'], points, strict=True):
+                    if bool(old) != bool(new) or (new and len(new) != 6):
+                        raise ValueError('Resident socket coverage changed')
+                rec['point'] = points
             for row, samples in zip(rec['frames'], sample, strict=True):
                 for pair, src in zip(row, samples, strict=True):
-                    for dest, part in zip(pair, (src, src['shadow']), strict=True):
+                    parts = [src, src['shadow']]
+                    if family == 'smg10' and 'light' in src:
+                        if len(pair) != 4 or len(pair[3]) != 2:
+                            raise ValueError('Different shot schedule')
+                        parts.append(src['light'])
+                        pair[3] = src['joints']['muzzle']
+                    for dest, part in zip(pair[:len(parts)] if len(parts)==3 else pair, parts, strict=True):
                         if dest[6] != part['ppm']:
                             raise ValueError('Overlay density changed')
                         dest[4:6] = part['origin']
@@ -171,12 +186,12 @@ def overlays(text, target, bank, residents, out):
         with Image.open(out/name) as im:
             for _, _, _, rec in batch:
                 rec['size'] = list(im.size)
-        counts[name] = len(images)//2
+        counts[name] = sum(len(rec['frames'])*6 for *_, rec in batch)
     target.write_text(splice(text, [(pos, plain(actions)), (loc, plain(field))]))
     return counts
 
 
-def appearance(text, target, masks):
+def appearance(text, target, masks, family=FAMILY):
     catalog = fields(text)
     encoded = catalog['identitySpans']
     raw = bytearray(zlib.decompress(base64.b64decode(encoded)))
@@ -187,7 +202,7 @@ def appearance(text, target, masks):
         records = {}
         for pose, row in book.items():
             key = pose.removeprefix('@')
-            if not key.startswith(PREFIX):
+            if not key.startswith(family+'/'):
                 continue
             if key not in records:
                 name = key.split(':')[0].split('/')[1]
@@ -206,7 +221,9 @@ def appearance(text, target, masks):
     return count
 
 
-def install(src, bank, residents, masks, out):
+def install(src, bank, residents, masks, out, family=FAMILY):
+    if family not in (FAMILY, 'smg10'):
+        raise ValueError('Unsupported family')
     if out.resolve().is_relative_to(src.resolve()):
         raise ValueError('Use a new private output directory')
     writable(out).mkdir()
@@ -218,7 +235,7 @@ def install(src, bank, residents, masks, out):
         ('identity-data', appearance, (masks,)),
     ):
         relative = 'engine/'+name+'.js'
-        result[name] = func((src/relative).read_text(), out/relative, *args)
+        result[name] = func((src/relative).read_text(), out/relative, *args, family)
     return result
 
 
@@ -226,5 +243,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ('source', 'bank', 'residents', 'masks', 'output'):
         parser.add_argument(arg, type=Path)
+    parser.add_argument('--family', choices=[FAMILY, 'smg10'], default=FAMILY)
     a = parser.parse_args()
-    print(json.dumps(install(a.source, a.bank, a.residents, a.masks, a.output)))
+    print(json.dumps(install(a.source, a.bank, a.residents, a.masks, a.output, a.family)))

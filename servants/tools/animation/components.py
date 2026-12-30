@@ -1,16 +1,6 @@
-"""Rigid second socket for the existing SMG magazine.
-
-Partition only on the verified model revision. Reattach at the same transform
-to recover exactly the original triangles. Never substitute an inventory item.
-"""
-from functools import lru_cache
-import hashlib
-
+"""Rigid second socket for the shared SMG magazine."""
 import numpy as np
-from props import model
 
-
-SMG='ecfe9703d95fa14f8fec835fda3a384c5ebc4af15db19a6ddd511932f848ffc8'
 CENTER=np.array([0.,.216,-.075])
 
 
@@ -24,21 +14,9 @@ def read_pose(values):
     return p,r
 
 
-@lru_cache(1)
 def parts():
-    v,t,c=model('smg10')
-    if hashlib.sha256(b''.join(a.tobytes() for a in (v,t,c))).hexdigest()!=SMG:
-        raise ValueError('SMG revision changed. Review magazine group.')
-    index=(t>=1668)&(t<3420)
-    assert np.array_equal(index.any(1),index.all(1))
-    box=index[:,0]
-    assert box.sum()==908
-    def group(active):
-        ids,flat=np.unique(t[active].ravel(),return_inverse=True)
-        f=flat.reshape(-1,3).astype('i')
-        assert np.array_equal(v[ids][f],v[t[active]])
-        return v[ids],f,c[active]
-    return group(~box),group(box)
+    from shared_smg import selected,assets
+    return assets(selected())[1]
 
 
 def assemble(q):

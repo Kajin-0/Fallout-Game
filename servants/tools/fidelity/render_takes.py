@@ -57,8 +57,14 @@ def render(root, folder, dest, actor, keys, scale, sample, *, implements=None, p
         take=takes[key]
         assert revision(take)==entry['revision']
         pick=sample if sample else list(range(len(take)))
+        if key=='smg10/Inspect':
+            from shared_smg import land_inspection
+            take=land_inspection(take)
         frames=[take[i] for i in pick]
         sig=digest([stamp,key,entry['revision'],pick,flash] if key in LIGHT else [stamp,key,entry['revision'],pick])
+        if key.startswith('smg10/'):
+            import shared_smg
+            sig=digest([sig,file_hash(shared_smg.__file__),file_hash(shared_smg.selected())])
         if actor=='Metal' and key=='knife/Thrust':
             sig=digest([sig,file_hash(Path(__file__).with_name('pauldron.py'))])
         if key.startswith('huntingRifle/'):
@@ -80,10 +86,16 @@ def render(root, folder, dest, actor, keys, scale, sample, *, implements=None, p
         if valid(index,sig,dest):
             cached+=1
             continue
-        result,images=bake(rig,b,key,frames)
+        result,images=bake(rig,b,key,frames,prepared=True)
         # Some inherited takes place their cues only in the registered
         # clock. Read by original exposure number, even for partial builds.
         lighting=frames
+        if key in ('smg10/Fire','smg10/FireHigh'):
+            # Native grouped light cues are indexed on the full nine-key take.
+            if len(take)!=9:
+                raise ValueError('Changed SMG burst clock')
+            lighting=[(m,dict(row,event='discharge' if i in (1,3,5) else None))
+                      for i,(m,row) in zip(pick,frames,strict=True)]
         if key in ('huntingRifle/Fire','huntingRifle/FireHigh'):
             events=entry['clock']['events']
             if {int(k) for k,v in events.items() if v=='discharge'}!={0,2,4}:

@@ -28,6 +28,9 @@ def model(w,skin=None):
  # The three inventory IDs share the approved Vault sidearm mesh, including
  # the material array. All rifle users share one family mesh.
  if w in ('pistol','pistol223','plasmaPistol'):w='pistol'
+ if w=='smg10':
+  from shared_smg import selected,assets
+  return assets(selected())[0]
  return _model(w)
 
 @lru_cache(None)
@@ -112,38 +115,6 @@ def _model(w):
  if w=='huntingRifle':
   from shared_rifle import shared_rifle
   return shared_rifle(l,b,z)
- if w=='smg10':
-  gunmetal=(102,119,110,43);edge=(153,166,153,49);relief=(50,62,58,31)
-  handle(relief)
-  # Stepped cover, a recessed bolt and paired sights. The barrel remains
-  # on the projected muzzle axis and the guard is open behind the well.
-  panel([(-.054,z-.057),(-.054,z+.053),(-.028,z+.076),(.335,z+.076),(.353,z+.063),(.353,z-.07),(.166,z-.079)],.091,gunmetal)
-  box([0,.146,z+.076],[.093,.357,.012],edge)
-  box([0,.186,z-.072],[.094,.125,.046],relief)
-  box([0,.316,z+.093],[.049,.074,.022],gunmetal)
-  box([0,.323,z+.111],[.037,.035,.022],edge)
-  box([0,-.008,z+.09],[.069,.041,.022],relief)
-  for side in [-1,1]:
-   box([side*.046,.138,z+.027],[.005,.308,.022],dark)
-   box([side*.047,.139,z+.045],[.006,.31,.009],edge)
-   box([side*.049,.04,z+.029],[.012,.065,.025],steel)
-   box([side*.045,.213,z-.036],[.008,.238,.011],edge)
-   pin(.047*side,.065,z-.019,.012,relief,.014)
-   for j in range(4):box([side*.047,.202+j*.023,z-.008],[.008,.009,.024],relief,rot(-11))
-   box([side*.046,.327,z-.005],[.005,.013,.12],relief)
-  # The lower third of the box curves forward, with narrow pressed ribs.
-  def arc(t):return .184+.10*t**2,z-.086-.266*t+.038*t**3
-  for j in range(8):
-   a=j/8;b=(j+1)/8
-   y0,z0=arc(a);y1,z1=arc(b)
-   panel([(y0-.037,z0),(y0+.038,z0),(y1+.038,z1),(y1-.037,z1)],.061,relief,.001)
-   for side in [-1,1]:
-    for offset in [-.021,.009]:
-     cable([[side*.031,y0+offset,z0],[side*.031,y1+offset,z1]],.006,edge,6)
-  box([0,.284,z-.314],[.062,.082,.018],relief,rot(35))
-  tube([0,l-.003,z],.03,.005,relief,14)
-  tube([0,l-.001,z],.022,.002,(10,12,12,2),14)
-  return g.mesh()
  raise ValueError('Unsupported visual '+w)
 
 def equipment(q):

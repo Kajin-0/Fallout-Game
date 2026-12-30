@@ -103,6 +103,9 @@ def build(root, rows, banks, atlas, target, camera, actor, only):
                         receipt['verification']['weights']!=q.body_weights or receipt['key']!=k or
                         receipt['head_local']>1e-8 or receipt['head_raster']>1e-5):
                     raise ValueError('Different body surface, atlas or action revision')
+                if k == "smg10/Inspect":
+                    from shared_smg import land_inspection
+                    take = land_inspection(take)
                 q.issued_prop=None
                 issue=receipt['verification'].get('equipment')
                 if issue:
