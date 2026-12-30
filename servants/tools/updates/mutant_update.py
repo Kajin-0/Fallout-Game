@@ -133,7 +133,7 @@ def archive(prior, base, starts, files, out, *, equipment=False):
                'Includes restored actors, reviewed district art and the updated shadow and movement layers.\n')
 
 
-def cumulative(prior, base, starts, files, out, title, previous, lock, description):
+def cumulative(prior, base, starts, files, out, title, previous, lock, description, *, mapper_pins=()):
     # Recover each earlier inventory exactly from the signed-off release's
     # rollback table. Never execute code from an archive or use it as game art.
     require(digest(prior.read_bytes()) == lock, 'Expected the reviewed '+previous+' archive')
@@ -144,6 +144,13 @@ def cumulative(prior, base, starts, files, out, title, previous, lock, descripti
     require(digest(raw) == plan['target'], 'Unexpected prior target')
     target = inventory(files[SUMS])
     versions, seen = {}, set()
+    # SCALE04 updated the Linux launcher. Only an explicitly approved pair
+    # may bridge a launcher revision. Keep Windows and every other pin fixed.
+    pins = plan['verifiers'].copy()
+    if mapper_pins:
+        require(plan['verifiers']['WorldMapper'] in mapper_pins and
+                target['WorldMapper'] in mapper_pins, 'Unapproved launcher')
+        pins['WorldMapper'] = target['WorldMapper']
 
     def add(name, raw):
         if digest(raw) in seen:
@@ -152,7 +159,10 @@ def cumulative(prior, base, starts, files, out, title, previous, lock, descripti
         require(before.keys() <= target.keys(), 'Untracked removals from '+name)
         require(name not in versions, 'Duplicate label '+name)
         for key, value in plan['verifiers'].items():
-            require(before[key] == target[key] == value, 'Different verifier')
+            if key == 'WorldMapper' and mapper_pins:
+                require(before[key] in mapper_pins, 'Unapproved starting launcher')
+            else:
+                require(before[key] == target[key] == value, 'Different verifier')
         for key, value in target.items():
             if before.get(key) != value and key not in files:
                 data = (base/key).read_bytes()
@@ -180,7 +190,7 @@ def cumulative(prior, base, starts, files, out, title, previous, lock, descripti
         add(state['name'], old)
     for root in [*starts, base]:
         add('M01-'+digest((root/SUMS).read_bytes())[:8], (root/SUMS).read_bytes())
-    emit(plan['verifiers'], versions, files, git('rev-parse', 'HEAD'), out, title, description)
+    emit(pins, versions, files, git('rev-parse', 'HEAD'), out, title, description)
 
 
 def main():
