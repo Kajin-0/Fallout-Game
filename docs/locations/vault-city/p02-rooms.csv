@@ -1,0 +1,74 @@
+area,room,building,space,original_evidence,current_use_and_limits,doors,closed_hexes,dominant_cut,source_actor_scripts,current_placements,nearby_storage_suffixes
+outer-court,C01a,C01,Sales floor,Harry + shop sign,Bram trades outside by stall and barrels. Keep stock behind the counter.,C-d01 C-d02 C-d04,106,eave-37-29,VCHarry,,56056 56672 59516 65716 79552
+outer-court,C01b,C01,Rear closet,Harry + shop sign,Bram trades outside by stall and barrels. Keep stock behind the counter.,C-d01,16,eave-37-29,,,
+outer-court,C02a,C02,Treatment,Andrew + beds and sign,Lin and Auto-Doc on aisle. Protect treatment side. B would take the west desk.,C-d03 C-d05,89,eave-51-31,VCAndy,followersMedic,
+outer-court,C02b,C02,Desk room,Andrew + beds and sign,Lin and Auto-Doc on aisle. Protect treatment side. B would take the west desk.,C-d03,29,eave-51-31,,,74956
+outer-court,C03a,C03,Drinking floor,Cassidy + taps,"Spittoon action at front. Preserve Curtis, Cass and games inside tavern.",C-d06 C-d08 C-d10,157,eave-58-42,VCBarPat VCCasidy,,
+outer-court,C03b,C03,Office,Cassidy + taps,"Spittoon action at front. Preserve Curtis, Cass and games inside tavern.",C-d06,20,eave-58-42,,,121472 126316
+outer-court,C04,C04,Pen,Five brahmin + rail,Gate from shop side. Keep animals clear of the public approach.,C-d07,204,-,ZCBrahmn,,
+outer-court,C05,C05,Desk,Ed + desk,No staffed intake. Both studies put Vance outside and dry files behind d09.,C-d09,18,eave-42-45,VCEd,,145928
+outer-court,C06,C06,Open tent,Charly script + bed,Nadia outside. Open wash side for Toma in both. A adds a bunk frontage.,,,-,,,145400
+outer-court,C07,C07,Field Post,Steve + Melinda,Taggart at press. Krell and board outside. Two front doors rule out a secure Annex.,C-d12 C-d13,115,eave-51-53,RCWade VCMelind VCSteve,fieldClerk,182032 182392 196740
+outer-court,C08,C08,Enclosure,Four prisoners + wire,Fenced drums. Keep pack rail clear. No substitute for Cell B.,C-d11,210,-,VCOutPrs,,
+outer-court,C09,C09,Open tent,Smiths + crops,Irrigation near orchard lane. Keep Alfred and Irma on diversion pending fit.,,,-,,,
+outer-court,C10,C10,Open tent,Amanda + Joshua,Street side by ridge. Tenant unknown. Leave tent and trail independent.,,,-,,,184124
+outer-court,C11,C11,Road,Paving to Downtown,Stark checks papers. Keep public retreat past shop and respect lockdown.,,,-,,,
+outer-court,C12,C12,Road,Fence + arch,Separate road and apron strips. Keep road departure clear of errands.,,,-,,,
+citizens,D01,D01,Guard floor,Stark + guard + cells,"Corrections. Barkus, Della, relay and armory. Preserve Cell B confinement.",D-d01,113,eave-59-25,VCInGrd VCStark,correctionsGuard prisonerJora,68172 70328 89716 90544 104140
+citizens,D02a,D02,Reception,Barkus + benches,Castellano and registry. Maintenance action competes at this frontage.,D-d02 D-d03,99,eave-44-33,VCBarkus VCInGrd,deputyRook,116156
+citizens,D02b,D02,Rear stock,Barkus + benches,Castellano and registry. Maintenance action competes at this frontage.,D-d02,27,eave-44-33,,,107524
+citizens,D03,D03,Desk,Kohl + desk,Assignments lane nearby. Patrick and Marcella need waiting space.,D-d04,81,eave-33-36,vcKohl,,117388 120188
+citizens,D04,D04,Permit room,Guards + workstation,Hollis at desk. Guard at separate blast door. A permit check stays there.,D-d05,51,eave-64-43,VCInGrd,permitClerk,155228
+citizens,D05,D05,Main room,Farrell + bed,Private doorway off cross street. No verified new tenant.,D-d06,53,eave-44-47,VCFarrel,,165912 168376
+citizens,D06,D06,Main room,Darrow + desk,Keep domestic frontage clear. Current use uncertain.,D-d15,38,eave-44-53,VCDarrow,,206692 210084 219508 224816
+citizens,D07a,D07,Bench,Worker + lockers,Candidate for Valerie. Keep bench and repairs in service pending access proof.,D-d08 D-d16,62,eave-50-47,VCMainWk,,193512 199912 216160
+citizens,D07b,D07,Lockers,Worker + lockers,Candidate for Valerie. Keep bench and repairs in service pending access proof.,D-d08,33,eave-50-47,,,164556 164832 165108 171056 179340 183056 187024
+citizens,D08a,D08,Counter,Randal + stock,Candidate shop floor. Staff side cannot absorb three proven shops yet.,D-d13 D-d17,63,eave-59-49,VCRandal,,218628 221540 234496
+citizens,D08b,D08,Shelving,Randal + stock,Candidate shop floor. Staff side cannot absorb three proven shops yet.,D-d13,88,eave-59-49,VCSlave,,
+citizens,D09a,D09,Common,Family + partition walls,Private suite off garden lane. Preserve internal doors and resident access.,D-d07 D-d09 D-d10 D-d11 D-d12 D-d14,56,eave-29-47,VCGenFam,,
+citizens,D09b,D09,NW room,Family + partition walls,Private suite off garden lane. Preserve internal doors and resident access.,D-d07,21,eave-29-47,VCSlave,,169472 177196
+citizens,D09c,D09,North room,Family + partition walls,Private suite off garden lane. Preserve internal doors and resident access.,D-d09,31,eave-29-47,VCGenFam,,187736
+citizens,D09d,D09,West room,Family + partition walls,Private suite off garden lane. Preserve internal doors and resident access.,D-d10,31,eave-29-47,VCGenFam,,184732
+citizens,D09e,D09,East room,Family + partition walls,Private suite off garden lane. Preserve internal doors and resident access.,D-d11,34,eave-29-47,,,219864
+citizens,D09f,D09,South room,Family + partition walls,Private suite off garden lane. Preserve internal doors and resident access.,D-d12,25,eave-29-47,,,
+citizens,D10a,D10,Tables,Patrons + stools,Serve from bar side. Preserve back route. Separate from Spittoon.,D-d18 D-d19 D-d21,131,eave-44-62,VCBarCit VCDwnBar,dtLockdown2,
+citizens,D10b,D10,Side room,Patrons + stools,Serve from bar side. Preserve back route. Separate from Spittoon.,D-d18,11,eave-44-62,VCSlave,,
+citizens,D10c,D10,Passage,Patrons + stools,Serve from bar side. Preserve back route. Separate from Spittoon.,D-d20 D-d21,19,eave-44-62,,,
+citizens,D10d,D10,Back room,Patrons + stools,Serve from bar side. Preserve back route. Separate from Spittoon.,D-d20,30,eave-44-62,,,260056
+citizens,D11,D11,Watch,Guard + wall,Approach from outside the civic wall. Keep gate traffic free.,D-d24,26,eave-33-73,VCCrtGrd,,
+citizens,D12a,D12,Waiting,Skeeve + Wallace,Waiting side outside wall. No evidence of new pass authority.,D-d23 D-d25,64,eave-44-74,VCSkeeve,,324372
+citizens,D12b,D12,Rear desk,Skeeve + Wallace,Waiting side outside wall. No evidence of new pass authority.,D-d23,35,eave-44-74,VCWalace,,329128
+citizens,D13,D13,Public path,Hedge + tree beds,Separate garden lane. Preserve southern probate site and avoid a shortcut.,,,-,,,
+citizens,D14,D14,Gate,Wall + powered leaf,Two sides of civic wall. Keep refusal on public side.,D-d22,,-,,,
+citizens,D15,D15,Vault approach,Rock cut + door,Guard checks medical access. Approachable from permit desk.,,,-,,,
+plaza,P01a,P01,Hall,Guards + office bank,Exam in hall. Marsh in c. Podium off benches. Keep hearing separate.,P-d01 P-d02 P-d03 P-d04 P-d05 P-d06 P-d07 P-d08 P-d09,122,eave-35-33,VCInGrd,proconsulExam,
+plaza,P01b,P01,McClure benches,Guards + office bank,Exam in hall. Marsh in c. Podium off benches. Keep hearing separate.,P-d05,164,eave-35-33,VCMClure,,
+plaza,P01c,P01,Marsh office,Guards + office bank,Exam in hall. Marsh in c. Podium off benches. Keep hearing separate.,P-d04,26,eave-35-33,,councilorMarsh,78304
+plaza,P01d,P01,Staff room,Guards + office bank,Exam in hall. Marsh in c. Podium off benches. Keep hearing separate.,P-d03,33,eave-35-33,VCSlave,,77952
+plaza,P01e,P01,Greg office,Guards + office bank,Exam in hall. Marsh in c. Podium off benches. Keep hearing separate.,P-d02,27,eave-35-33,VCGreg,,77600
+plaza,P01f,P01,File room,Guards + office bank,Exam in hall. Marsh in c. Podium off benches. Keep hearing separate.,P-d01,28,eave-35-33,,,77248 81688
+plaza,P01g,P01,Side office,Guards + office bank,Exam in hall. Marsh in c. Podium off benches. Keep hearing separate.,P-d07,33,eave-35-33,,,
+plaza,P01h,P01,Worker office,Guards + office bank,Exam in hall. Marsh in c. Podium off benches. Keep hearing separate.,P-d06,26,eave-35-33,VCWrkCit,,104432 107652
+plaza,P01i,P01,Lynette office,Guards + office bank,Exam in hall. Marsh in c. Podium off benches. Keep hearing separate.,P-d08,43,eave-35-33,VCLynett,cnServant1,121048 123288
+plaza,P02a,P02,Tables,Patrons + partitions,Counter faces tables. Preserve stall privacy and rear stock access.,P-d14 P-d19 P-d22 P-d24 P-d25,130,eave-36-51,VCBarCit VCCouBar,,
+plaza,P02b,P02,Stall 1,Patrons + partitions,Counter faces tables. Preserve stall privacy and rear stock access.,P-d19,12,eave-36-51,VCBarCit,,
+plaza,P02c,P02,Stall 2,Patrons + partitions,Counter faces tables. Preserve stall privacy and rear stock access.,P-d22,12,eave-36-51,VCBarCit,,
+plaza,P02d,P02,Stall 3,Patrons + partitions,Counter faces tables. Preserve stall privacy and rear stock access.,P-d24,14,eave-36-51,VCUrine,,
+plaza,P02e,P02,Rear room,Patrons + partitions,Counter faces tables. Preserve stall privacy and rear stock access.,P-d25,33,eave-36-51,,,216600 216960 223840
+plaza,P03a,P03,Main,Family + rooms,Private threshold off square. No confirmed campaign reassignment.,P-d15 P-d17 P-d23,87,eave-44-51,VCGenFam,,194856 203348
+plaza,P03b,P03,West room,Family + rooms,Private threshold off square. No confirmed campaign reassignment.,P-d17,15,eave-44-51,,,
+plaza,P03c,P03,Hall,Family + rooms,Private threshold off square. No confirmed campaign reassignment.,P-d13 P-d15,19,eave-44-51,,,
+plaza,P03d,P03,Staff,Family + rooms,Private threshold off square. No confirmed campaign reassignment.,P-d10 P-d13,13,eave-44-51,VCSlave,,170228
+plaza,P03e,P03,End room,Family + rooms,Private threshold off square. No confirmed campaign reassignment.,P-d10,14,eave-44-51,,,
+plaza,P04a,P04,Hall,Family + terrace,Keep separate from Council. Domestic use likely. Current tenants uncertain.,P-d16 P-d18 P-d20 P-d21,35,eave-56-53,,,
+plaza,P04b,P04,North hall,Family + terrace,Keep separate from Council. Domestic use likely. Current tenants uncertain.,P-d11 P-d12 P-d16,27,eave-56-53,VCGenFam,,
+plaza,P04c,P04,Far room,Family + terrace,Keep separate from Council. Domestic use likely. Current tenants uncertain.,P-d11,22,eave-56-53,VCGenFam,,
+plaza,P04d,P04,West room,Family + terrace,Keep separate from Council. Domestic use likely. Current tenants uncertain.,P-d12,23,eave-56-53,,,
+plaza,P04e,P04,East room,Family + terrace,Keep separate from Council. Domestic use likely. Current tenants uncertain.,P-d18,15,eave-56-53,VCSlave,,194064
+plaza,P04f,P04,Terrace side,Family + terrace,Keep separate from Council. Domestic use likely. Current tenants uncertain.,P-d21,49,eave-56-53,VCGenFam,,200780
+plaza,P05,P05,Quarters,Guards + bunks,Small post faces public approach. No basis for an opening bunk here.,P-d26,54,eave-45-66,VCInGrd,,228488 237096 238348
+plaza,P06,P06,Walk,Tree beds + seats,Keep witness walk open. Avoid a hearing trigger on the public route.,,,-,,,
+medbay,V01,V01,Hall,Blast passage + machinery,Auto-Doc and lab lane off hall. Keep return clear past the blast door.,V-d01 V-d03,619,-,,v8Citizen1,167692
+medbay,V02a,V02,Clinic,Nancy + Troy + beds,Phyllis at front. Troy and files behind. Preserve medical locker and archive.,V-d02 V-d03,168,-,VCNancy,citizenPhyllis,
+medbay,V02b,V02,Troy office,Nancy + Troy + beds,Phyllis at front. Troy and files behind. Preserve medical locker and archive.,V-d02,59,-,VCDrTroy,drTroy,
+medbay,V03,V03,Threshold,Machinery + short dead end,Service lift on hall side. Index code gives no elevator clearance.,V-d01,2,-,,,

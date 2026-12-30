@@ -1,0 +1,68 @@
+door,side_one,side_two,source_initial,M01_initial,M01_key
+C-d01,C01a,C01b,closed,closed,survey-79992
+C-d02,lane,C01a,closed,closed,survey-88652
+C-d03,C02a,C02b,closed,closed,survey-91296
+C-d04,lane,C01a,closed,closed,survey-99520
+C-d05,lane,C02a,closed,open,barracks-front-2
+C-d06,C03a,C03b,closed,closed,survey-126684
+C-d07,lane,C04,closed,closed,survey-133364
+C-d08,lane,C03a,closed,closed,survey-151148
+C-d09,lane,C05,closed,closed,survey-152032
+C-d10,lane,C03a,closed,closed,survey-156964
+C-d11,lane,C08,closed,closed,survey-185004
+C-d12,lane,C07,closed,open,field-front-1
+C-d13,lane,C07,closed,closed,survey-197540
+D-d01,inner street,D01,closed,open,dormer-porch
+D-d02,D02a,D02b,closed,closed,survey-112016
+D-d03,inner street,D02a,closed,closed,survey-133400
+D-d04,inner street,D03,closed,closed,survey-141924
+D-d05,inner street,D04,closed,closed,survey-152848
+D-d06,inner street,D05,closed,closed,survey-179876
+D-d07,D09a,D09b,closed,closed,survey-184112
+D-d08,D07a,D07b,closed,closed,survey-190332
+D-d09,D09a,D09c,closed,closed,survey-191744
+D-d10,D09a,D09d,closed,closed,survey-191924
+D-d11,D09a,D09e,closed,closed,survey-204484
+D-d12,D09a,D09f,closed,closed,survey-204752
+D-d13,D08b,D08a,closed,closed,survey-215452
+D-d14,inner street,D09a,closed,closed,survey-217040
+D-d15,inner street,D06,closed,closed,survey-219596
+D-d16,inner street,D07a,closed,closed,survey-226576
+D-d17,inner street,D08a,closed,closed,survey-234672
+D-d18,D10a,D10b,closed,closed,survey-252464
+D-d19,inner street,D10a,closed,closed,survey-263696
+D-d20,D10d,D10c,closed,closed,survey-268384
+D-d21,D10a,D10c,closed,closed,survey-268740
+D-d22,inner street,outer street,closed,open,survey-300424
+D-d23,D12a,D12b,closed,closed,survey-318288
+D-d24,outer street,D11,closed,closed,survey-321460
+D-d25,outer street,D12a,closed,closed,survey-322696
+P-d01,P01a,P01f,closed,closed,survey-91832
+P-d02,P01a,P01e,closed,closed,survey-92452
+P-d03,P01a,P01d,closed,closed,survey-93072
+P-d04,P01a,P01c,closed,closed,survey-93692
+P-d05,P01b,P01a,closed,closed,survey-97644
+P-d06,P01a,P01h,closed,closed,survey-101520
+P-d07,P01a,P01g,closed,closed,survey-102404
+P-d08,P01a,P01i,closed,closed,survey-118140
+P-d09,plaza,P01a,closed,open,dome-2
+P-d10,P03e,P03d,closed,closed,survey-157732
+P-d11,P04b,P04c,closed,closed,survey-165852
+P-d12,P04b,P04d,closed,closed,survey-166256
+P-d13,P03c,P03d,closed,closed,survey-167052
+P-d14,plaza,P02a,closed,closed,survey-167848
+P-d15,P03a,P03c,closed,closed,survey-176048
+P-d16,P04a,P04b,closed,closed,survey-181468
+P-d17,P03a,P03b,closed,closed,survey-185160
+P-d18,P04a,P04e,closed,closed,survey-186972
+P-d19,P02a,P02b,closed,closed,survey-188120
+P-d20,plaza,P04a,closed,closed,survey-191772
+P-d21,P04f,P04a,closed,closed,survey-197868
+P-d22,P02a,P02c,closed,closed,survey-199280
+P-d23,plaza,P03a,closed,closed,survey-208364
+P-d24,P02a,P02d,closed,closed,survey-209640
+P-d25,P02a,P02e,closed,closed,survey-214836
+P-d26,plaza,P05,closed,closed,survey-239956
+V-d01,V01,V03,closed,closed,survey-144480
+V-d02,V02a,V02b,closed,closed,survey-146860
+V-d03,V01,V02a,closed,closed,survey-152936

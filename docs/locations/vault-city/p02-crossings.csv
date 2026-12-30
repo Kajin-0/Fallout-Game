@@ -1,0 +1,39 @@
+host,exit,destination,landing,crossing,runtime_from,runtime_to,strip_or_action,cells,action_object,candidate_pair,condition_or_conflict
+processing-apron,to-outer-court,outer-court,to-processing-apron,carpet,processingGate,outerCourtyard,toCourtyard,16,,C12 to C06,Two public arrival faces. Protect the work lane and old start.
+processing-apron,to-stacks,stacks,to-processing-apron,carpet,processingGate,stacksTenements,toStacks,9,,C06 or C02b,Keep deeper residents and threats behind the existing transfer.
+processing-apron,to-annex,annex,to-processing-apron,action,processingGate,processingAnnex,hatch,,annex-shutter,C05 d09,"Keeper leave, card or death. Return to public side without checking again."
+outer-court,to-processing-apron,processing-apron,to-outer-court,carpet,outerCourtyard,processingGate,toProcessingGate,20,,C12 to C06,Two public arrival faces. Protect the work lane and old start.
+outer-court,to-stacks,stacks,to-outer-court,carpet,outerCourtyard,stacksTenements,toStacksFromYard,20,,West strip to retained Stacks,Keep both returns distinct. No cellar trigger on laundry.
+outer-court,to-citizens,citizens,to-outer-court,carpet,outerCourtyard,vcDowntown,toDowntown,20,,C11 to D14,"Stark, revocation, heat, curfew and closure inbound. Preserve outward return."
+outer-court,to-ridge,ridge,to-outer-court,action,outerCourtyard,vcPerimeterRidge,ridgeTrailProp,,ridge-1,C10 east trail,First discovery only on trail. Return beside marker after relay or battle.
+outer-court,to-tavern,tavern,to-outer-court,action,outerCourtyard,vcSpittoon,spittoonDoor,,tap-entry,C03a front,"Keep separate patrons, Curtis and conditional Cass. Return to door."
+outer-court,to-diversion,diversion,to-outer-court,lane,outerCourtyard,vcOrchard,lane-diversion,20,,C09 crop edge,Orchard street only. Preserve irrigation and home route.
+annex,to-processing-apron,processing-apron,to-annex,action,processingAnnex,processingGate,hatch,,at-hatch,C05 d09,"Keeper leave, card or death. Return to public side without checking again."
+annex,to-mains,mains,to-annex,action,processingAnnex,maintenanceTunnels,pump,,at-pump,C05 secure side,Pump and shaft require open conduit. Preserve bypass from below.
+stacks,to-processing-apron,processing-apron,to-stacks,carpet,stacksTenements,processingGate,toGateFromStacks,18,,C06 or C02b,Keep deeper residents and threats behind the existing transfer.
+stacks,to-outer-court,outer-court,to-stacks,carpet,stacksTenements,outerCourtyard,toCourtyardFromStacks,20,,West strip to retained Stacks,Keep both returns distinct. No cellar trigger on laundry.
+stacks,to-mains,mains,to-stacks,action,stacksTenements,maintenanceTunnels,cellarHatch,,at-cellar-hatch,C06 side hatch,Retain physical cellar and ladder. No access by drain or scenery.
+mains,to-stacks,stacks,to-mains,action,maintenanceTunnels,stacksTenements,stacksLadder,,at-stacks-ladder,C06 side hatch,Retain physical cellar and ladder. No access by drain or scenery.
+mains,to-annex,annex,to-mains,action,maintenanceTunnels,processingAnnex,annexLadder,,at-annex-ladder,C05 secure side,Pump and shaft require open conduit. Preserve bypass from below.
+mains,to-overflow,overflow,to-mains,action,maintenanceTunnels,vcOverflowCistern,cisternDoor,,at-cistern-door,Retain bulkhead,First discovery from tunnels. Preserve hazardous return.
+citizens,to-outer-court,outer-court,to-citizens,carpet,vcDowntown,outerCourtyard,toCourtyardFromDowntown,20,,C11 to D14,"Stark, revocation, heat, curfew and closure inbound. Preserve outward return."
+citizens,to-plaza,plaza,to-citizens,carpet,vcDowntown,vcCouncil,toCouncilPlaza,20,,D13 to P06,Keep public walk independent of hearing.
+citizens,to-medbay,medbay,to-citizens,action,vcDowntown,vcVault8,vault8Gate,,at-vault8-gate,D15 to V01,"Medical authority, writ, citizen or dead guard. Independent of Stark."
+citizens,to-service,service,to-citizens,action,vcDowntown,vcMaintenance,maintenanceDoor,,at-maintenance-door,D02a action to service,D07a is candidate workshop. Preserve Valerie and repairs on return.
+citizens,to-gardens,gardens,to-citizens,lane,vcDowntown,vcGarden,lane-gardens,20,,D13 garden lane,Street origin only. Keep hedge and four named roles.
+citizens,to-shops,shops,to-citizens,lane,vcDowntown,vcAmenities,lane-shops,16,,D08a commercial lane,Street origin only. Retain three services and stock ownership.
+citizens,to-assignments,assignments,to-citizens,lane,vcDowntown,vcAllocation,lane-assignments,19,,D03 west lane,Street origin only. Queue conflicts with single desk.
+plaza,to-citizens,citizens,to-plaza,carpet,vcCouncil,vcDowntown,toDowntownFromCouncil,20,,D13 to P06,Keep public walk independent of hearing.
+plaza,to-chamber,chamber,to-plaza,action,vcCouncil,vcCouncilChamber,auctionPodium,,at-auction-podium,P01b podium,"Separate hearing and return. Preserve early call, guards and crisis outcomes."
+chamber,to-plaza,plaza,to-chamber,action,vcCouncilChamber,vcCouncil,chamberExitDoor,,at-chamber-exit-door,P01b podium,"Separate hearing and return. Preserve early call, guards and crisis outcomes."
+tavern,to-outer-court,outer-court,to-tavern,action,vcSpittoon,outerCourtyard,spittoonExitDoor,,at-spittoon-exit-door,C03a front,"Keep separate patrons, Curtis and conditional Cass. Return to door."
+service,to-citizens,citizens,to-service,action,vcMaintenance,vcDowntown,maintExitDoor,,at-maint-exit-door,D02a action to service,D07a is candidate workshop. Preserve Valerie and repairs on return.
+medbay,to-citizens,citizens,to-medbay,action,vcVault8,vcDowntown,vault8ExitDoor,,at-vault8-exit-door,D15 to V01,"Medical authority, writ, citizen or dead guard. Independent of Stark."
+medbay,to-lab,lab,to-medbay,lane,vcVault8,vcLaboratory,lane-lab,1,,V01 hall lane,Single cell each way. Keep lab separate from lift and Troy.
+overflow,to-mains,mains,to-overflow,action,vcOverflowCistern,maintenanceTunnels,cisternExitDoor,,at-cistern-exit-door,Retain bulkhead,First discovery from tunnels. Preserve hazardous return.
+ridge,to-outer-court,outer-court,to-ridge,action,vcPerimeterRidge,outerCourtyard,ridgeExitTrail,,at-ridge-exit-trail,C10 east trail,First discovery only on trail. Return beside marker after relay or battle.
+gardens,to-citizens,citizens,to-gardens,lane,vcGarden,vcDowntown,lane-citizens,20,,D13 garden lane,Street origin only. Keep hedge and four named roles.
+diversion,to-outer-court,outer-court,to-diversion,lane,vcOrchard,outerCourtyard,lane-outer-court,20,,C09 crop edge,Orchard street only. Preserve irrigation and home route.
+shops,to-citizens,citizens,to-shops,lane,vcAmenities,vcDowntown,lane-citizens,20,,D08a commercial lane,Street origin only. Retain three services and stock ownership.
+assignments,to-citizens,citizens,to-assignments,lane,vcAllocation,vcDowntown,lane-citizens,20,,D03 west lane,Street origin only. Queue conflicts with single desk.
+lab,to-medbay,medbay,to-lab,lane,vcLaboratory,vcVault8,lane-medbay,1,,V01 hall lane,Single cell each way. Keep lab separate from lift and Troy.
