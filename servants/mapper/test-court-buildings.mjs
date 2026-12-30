@@ -5,13 +5,15 @@ import {join} from 'node:path'
 import * as W from './world.mjs'
 import {edition} from './survey/edition.mjs'
 import {fitCourtyard} from './frontier/districts/courtyard.mjs'
-import {streetMap,door} from "./frontier/districts/work-street.mjs"
+import {streetMap,door,bindStreet} from './frontier/districts/work-street.mjs'
+
+import {courtPlan,rooms,bunkDoor,movePosts,bindCourt} from './frontier/districts/buildings.mjs'
+import {roofAt} from './render.mjs'
+import {cityEdges,sections,inside} from './borders.mjs'
 
 const read=id=>JSON.parse(readFileSync(join(process.argv[2],id+'.json')))
 const kit=read('catalog'),reg=W.prototypes({...kit,pieces:kit.pieces.concat(read('survey/pieces'))})
 const root=edition(read('charter-'+kit.charterHash),reg,read('survey/bound'))
-import {courtPlan,rooms,bunkDoor,movePosts} from './frontier/districts/buildings.mjs'
-import {roofAt} from './render.mjs'
 const map=root.maps.find(m=>m.id==='outer-court')
 const street=streetMap(map),snapshot=JSON.stringify(street)
 const plan=courtPlan(street)
@@ -24,12 +26,14 @@ const cells=[
   ['survey-156964',[144,153],[146,149],'vcSpittoon'],
   [bunkDoor,[107,174],[105,172],'stacksTenements']
 ]
-const empty={zoneActors:[]}
 const yard={id:'outerCourtyard',zoneActors:[]}
-globalThis.SERVANTS_ZONES={vcSpittoon:empty,stacksTenements:empty}
+// Geometry probes need only the script identities, never a live save.
+globalThis.SERVANTS_ZONES={processingAnnex:{zoneProps:{}}}
+globalThis.DistrictDetails={entries:{get:detail=>({detail,id:'see-'+detail})}}
 for(const [name,ids] of [['vcSpittoon','curtisBar cassVisitor redGambler oldSkeev dornBounty pitPromoter barPatron1 barPatron2 barCaravan1'],
   ['stacksTenements','tessaStacks ricoStacks vexStacks joraStacks tomaStacks stServant1 stServant2 stServant3 stServant4 washHand lineMender stackPorter scrapRat ragRat']])
-  SERVANTS_ZONES[name]={zoneActors:ids.split(' ').map(id=>({id}))}
+  SERVANTS_ZONES[name]={zoneActors:ids.split(' ').map(id=>({id})),
+    zoneProps:Object.fromEntries(['noticeBoard','tap','casks','booth','nixonDollShelf','bottleCrate','gamblingTable'].map(name=>[name,{name}]))}
 movePosts(yard,map)
 yard.selectRoster(true)
 assert.equal(yard.zoneActors.length,23)
@@ -43,17 +47,30 @@ for(const [id,out,inside,name] of cells){
   const site=rooms(current),start=point(current,out),dest=point(current,inside)
   assert.equal(site(start),undefined)
   assert.equal(site(dest),name)
+  const m={scene:current,siteAt:site,trace:current.trace,actors:()=>yard.zoneActors}
+  const z={id:yard.id,zoneProps:{['part-'+door]:{goal:current.ids.get(door).o,subject:door}}}
+  m.fixtureImage=()=>null
+  m.roomAt=actor=>[...roofAt(current,actor)][0]
+  fitCourtyard(z,m)
+  bindStreet(z,m)
+  bindCourt(z,m)
+  // Neither the public terminal nor the solid desk occupies a walkable
+  // roof cell. Their common lack of a roof must never authorize entry.
+  const counter=point(current,[120,163])
+  globalThis.player={...counter,cell:counter}
+  const refusal=m.approach(z.zoneProps.hatch,counter)
+  assert.equal(refusal,point(current,[117,167]))
+  globalThis.player={...refusal,cell:refusal}
+  assert.ok(m.closeTo(z.zoneProps.hatch,player))
   assert.equal(roofAt(current,dest).size,1)
+  assert.equal(roofAt(current,start).size,0)
   const occupied=W.occupancy(current,[...yard.zoneActors,W.hex(plan,118,167)])
   const path=(from,to)=>W.route(from,to,{occupied})
   assert.ok(path(start,dest)?.includes(current.at(current.ids.get(id).o)),id)
   assert.ok(path(dest,start))
-  const z={id:yard.id,zoneProps:{}},m={scene:current,trace:current.trace,actors:()=>yard.zoneActors}
-  fitCourtyard(z,m)
   const stores=Object.values(z.zoneProps).filter(t=>t.courtyard)
   assert.equal(new Set(stores.map(t=>t.courtyard)).size,19)
-  for(const t of stores.filter(t=>['shared','survey-145928'].includes(t.subject)&&site(current.at(t.goal))===name))
-    assert.ok(m.approach(t,dest))
+  if(id===door)assert.ok(m.approach(z.zoneProps['part-survey-145928'],dest))
   if(id===door)for(const id of ['property','intake','bond','shaft']){
     const obj=current.ids.get(id).o
     const c=W.approach(current,obj,dest,occupied)
@@ -66,5 +83,26 @@ for(const [id,out,inside,name] of cells){
 const open=W.compile({...plan,objects:plan.objects.map(o=>o.door?{...o,door:{open:true}}:o)},reg)
 for(const a of yard.zoneActors)assert.ok(open.cells.includes(open.at(a)),a.id)
 assert.equal(new Set(yard.zoneActors.map(a=>open.at(a))).size,23)
+// Retire the west crossing only. Keep every other street border
+// contiguous with clear return and fallback positions.
+const links=plan.exits.filter(e=>e.crossing&&e.crossing!=='action'&&e.to!=='stacks')
+const exits=links.map(e=>({id:e.id,to:e.to,kind:'town'}))
+exits.push({id:'world',kind:'world'})
+const gates=new Map(links.map(e=>[e.to,point(closed,e.cell)]))
+const grids=sections(closed,cityEdges(plan,exits,gates))
+assert.equal(grids.length,4)
+const busy=W.occupancy(closed,[...plan.actors,...yard.zoneActors,W.hex(plan,118,167)])
+const reach=W.paths(point(closed,[121,155]),{occupied:busy}).cost
+const edge=new Set(grids.flatMap(e=>e.tiles))
+for(const grid of grids){
+  assert.ok(grid.tiles.length>=20&&grid.tiles.every(c=>reach.has(c)))
+  const part=new Set(grid.tiles),seen=new Set([grid.tiles[0]])
+  for(const c of seen)for(const n of c.near)if(part.has(n))seen.add(n)
+  assert.equal(seen.size,part.size)
+  const arrival=inside(closed,grids,grid,busy)
+  const other=inside(closed,grids,grid,new Set([...busy,arrival]))
+  assert.ok(arrival!==other&&[arrival,other].every(c=>reach.has(c)&&!edge.has(c)))
+  console.log('PASS',grid.to||'world',grid.tiles.length,'return + blocked landing')
+}
 yard.selectRoster(false)
 assert.equal(yard.zoneActors.length,0)

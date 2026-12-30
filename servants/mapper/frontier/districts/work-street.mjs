@@ -101,7 +101,7 @@ export function bindStreet(z,m){
   }
   for(const id of [...Object.keys(stops),'hatch'])z.zoneProps[id].actionId=id
   // The roof overhang covers the refusal hex as well as the office.
-  const inside=()=>player.y<ids.get(door).o.y&&m.roomAt(player)===m.roomAt(ids.get('survey-145928').o)
+  const inside=()=>m.siteAt?m.siteAt(player.cell)==='processingAnnex':player.y<ids.get(door).o.y&&m.roomAt(player)===m.roomAt(ids.get('survey-145928').o)
   m.approach=(item,from)=>{
     if(!item.street||item.subject===door&&inside())return approach(item,from)
     const occupied=occupancy(m.scene,m.actors()),sides=faces(item).filter(c=>!occupied.has(c))
