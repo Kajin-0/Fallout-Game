@@ -135,6 +135,14 @@ if(process.argv[2]){
   const catalog=JSON.parse(readFileSync(join(process.argv[2],'catalog.json')))
   const reg=W.prototypes(catalog)
   const m=W.blank(reg)
+  // Ignore the transparent margin exposed by removing the sheet number.
+  const supply={x:620,y:400,proto:'cistern',id:'supply'}
+  const tank=W.describePlacement({...supply,designPrint:true},reg,m)
+  const looseTank=W.describePlacement(supply,reg,m)
+  near(looseTank.rect.w,reg.get('cistern').width*kitX)
+  assert(Math.abs(tank.rect.w*647/654/(218*kitX*2)-1)<.004)
+  assert(Math.abs(tank.rect.h*342/360/(116*kitY*2)-1)<.004)
+  assert(Math.abs((tank.rect.y+tank.rect.h*345/360-supply.y)/(kitY*2)-116*.26)<1)
   // A shared berth is a loose brush with a compact silhouette. Do not
   // demote it to unprojected map offsets while excluding the larger bed.
   const bed=reg.get('campbed')
