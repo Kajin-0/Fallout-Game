@@ -77,7 +77,7 @@ const homes={
   },
   stacksTenements:{
     tessaStacks:[102,173],ricoStacks:[129,161],vexStacks:[100,178],
-    joraStacks:[105,170],tomaStacks:[103,171],stServant1:[101,172],
+    joraStacks:[105,170],tomaStacks:[103,171],stServant1:[100,172],
     stServant2:[106,170],stServant3:[101,178],stServant4:[104,178],
     washHand:[126,157],lineMender:[129,154],stackPorter:[107,177],
     scrapRat:[96,182],ragRat:[97,183]

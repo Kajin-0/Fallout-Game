@@ -77,7 +77,14 @@ for(const [id,out,inside,name] of cells){
     assert.equal(site(c),name,id)
     assert.ok(!current.trace(c,obj,'interact',id))
   }
-  if(id===bunkDoor)assert.ok(m.approach(z.zoneProps['part-shared'],dest))
+  if(id===bunkDoor){
+    const locker=z.zoneProps['part-shared']
+    assert.ok(m.approach(locker,dest))
+    // A resident behind the locker can hide its latch even when both
+    // feet and the approach cell are clear. Reserve a central click.
+    for(const a of yard.zoneActors)
+      assert.ok(Math.abs(a.x-locker.x)>50||a.y<locker.y-22||a.y>locker.y+210,a.id)
+  }
   console.log('PASS',name,id,'steps',path(start,dest).length,path(dest,start).length)
 }
 const open=W.compile({...plan,objects:plan.objects.map(o=>o.door?{...o,door:{open:true}}:o)},reg)
