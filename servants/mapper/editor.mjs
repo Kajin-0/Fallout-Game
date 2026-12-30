@@ -1,4 +1,3 @@
-import {kitX,kitY} from './survey/grid.mjs'
 import {exception} from './frame-fit.mjs'
 import {fittingNotes} from './fitting-check.mjs'
 import {regional as districtSources} from './regional-shelves.mjs'
@@ -90,7 +89,7 @@ function render() {
     }
     const opts={scene,visual,...ui,debug:ui.debug?ui.mask:ui.mode==='spawn'}
     if (drag?.stroke) opts.stroke=drag.stroke
-    if (drag?.moving) opts.ghosts=drag.moving.map(o=>W.describe(o,kit.reg,doc))
+    if (drag?.moving) opts.ghosts=drag.moving.map(o=>W.describePlacement(o,kit.reg,doc))
     if (drag?.marquee) opts.marquee={a:drag.world,b:mouse}
     const hovering=inside(mouse) && !space && !drag?.pan
     if (hovering) {
@@ -102,7 +101,7 @@ function render() {
           if (!drag && ui.tool!=='polygon') for (const key of D.sweep(doc,mouse,mouse,ui.size).keys()) cells.set(key,p.id)
           opts.stroke=cells
         } else {
-          opts.ghosts=pointsForBrush(drag).map(point=>W.describe({proto:p.id,...point,...defaults()},kit.reg,doc))
+          opts.ghosts=pointsForBrush(drag).map(point=>W.describePlacement({proto:p.id,...point,...defaults()},kit.reg,doc))
         }
       }
       if (ui.mode==='spawn') opts.spawn=W.hexAt(doc,mouse)
@@ -242,10 +241,15 @@ function fittingHint(p,en){
   if(p.survey)return '<p class="note" data-fit>Source frame · '+escape(p.projectArt||p.id)+' · '+p.width+' × '+p.height+
     ' survey units · '+(p.coat?'registered paint':'original')+'</p>'+old
   const c=p.calibration,r=p.frameFit
+  if(p.measured){
+    const a=en||W.describePlacement({proto:p.id,x:0,y:0},kit.reg,doc)
+    return '<p class="note" data-fit>'+escape(p.measured.source+' · '+a.registration)+'<br>'+
+      [a.rect.w,a.rect.h].map(n=>Number(n.toFixed(2))).join(' × ')+' world units</p>'+old
+  }
   if(!c)return old
-  const o=en?.o||{x:0,y:0,proto:p.id},e=en||W.describe(o,kit.reg,doc)
+  const o=en?.o||{x:0,y:0,proto:p.id},e=en||W.describePlacement(o,kit.reg,doc)
   const n=x=>Number(x.toFixed(2)),pair=v=>v.map(n).join(' × ')
-  const dims=[e.rect.w,e.rect.h],ref=r.native.map((v,i)=>v*(doc.survey?(i?kitY:kitX):1))
+  const dims=[e.rect.w,e.rect.h],ref=r.native.map((v,i)=>v*(i?e.artY:e.artX))
   const reason=exception(p,o)||(o.pivot?'Edited pin':o.scaleFromFrame?'Edited scale':c.original?'Original':'Reviewed paint')
   return '<p class="note" data-fit><b>'+escape(r.frm+' · '+reason)+'</b><br>'+
     'Source '+pair(r.size)+' px · pin '+r.pin.join(', ')+'<br>Frame '+pair(ref)+' → '+pair(dims)+
@@ -396,7 +400,7 @@ function display(compiled) {
 }
 function install(next,active) {
   const registry=X.registry(base,next),map=X.page(next,active)||X.page(next)
-  const compiled=W.compile(map,registry)
+  const compiled=W.compilePlay(map,registry)
   const ids=X.manifest(map,registry).pieces
   const ready=kit.ready(ids)
   const picture=ready?display(compiled):null
@@ -654,6 +658,7 @@ function property(event) {
       }
       if(key==='onRoof'&&value)ui.cut=false
     } else if (key==='dx'||key==='dy') {
+      if(selected().loose)D.keepFrame(o,selected())
       o.offset ||= [0,0]
       o.offset[key==='dx'?0:1]=value
     } else if (key==='rx'||key==='ry') {
@@ -665,10 +670,7 @@ function property(event) {
     } else if (key==='slope') o.slope=value/100
     else {
       if(o.channels&&['solid','sight'].includes(key))delete o.channels[key==='solid'?'move':'sight']
-      if(key==='scale'){
-        const p=kit.reg.get(o.proto)
-        if(p.calibration&&!exception(p,o))o.scaleFromFrame=true
-      }
+      if(key==='scale')D.keepFrame(o,selected())
       o[key]=value
     }
   })

@@ -79,6 +79,13 @@ export function move(scene,entries,leader,target,free,zoom) {
   return entries.map(({o})=>({...o,...origin(o,d)}))
 }
 
+// Keep the optical basis through inspector edits and re-pinning. Never
+// promote a legacy installed socket into a free-standing world object.
+export function keepFrame(o,entry){
+  if(entry.p?.calibration&&!exception(entry.p,entry.o))o.scaleFromFrame=true
+  if(entry.source||entry.loose&&!entry.p?.calibration)o.worldFrame=true
+}
+
 export function recenter(entry,mouse) {
   const {rect:r,o}=entry
   const p=whole(mouse)
@@ -86,7 +93,7 @@ export function recenter(entry,mouse) {
   if (pivot.some(v=>v<0 || v>1)) throw Error('Pick a foot point within the image.')
   if(o.onRoof)p.y+=entry.rise??W.ROOF
   const pin={...o,...p,offset:[0,0],pivot}
-  if(entry.p?.calibration&&!exception(entry.p,o))pin.scaleFromFrame=true
+  keepFrame(pin,entry)
   return pin
 }
 

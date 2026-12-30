@@ -150,7 +150,10 @@ export function zoneFor(scene,visual,art) {
     if(map.spatial)m.passingPlace=passingPlace(scene,zone.exits)
     m.reveal=visual.reveal
     m.container=visual.container
-    m.fixtureImage=id=>art.get(scene.ids.get(id)?.p.id)?.image
+    m.fixtureImage=id=>{
+      const e=scene.ids.get(id),data=art.get(e?.p.id)
+      return (e?.source&&data?.registered||data)?.image
+    }
     m.lighting=activeLight(scene)
     if(map.watch)m.nightCover=target=>nightCover(scene,target,m.ambient?.())
     if(visual.base?.underlay)m.underlay=visual.base.underlay

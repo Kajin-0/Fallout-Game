@@ -1,0 +1,64 @@
+import json
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from PIL import Image
+from registered_paint import align, digest, install
+
+
+class Registration(unittest.TestCase):
+    def setUp(self):
+        self.ink = Image.new('RGBA', (12, 9))
+        self.ink.paste('#bc5241', (2, 3, 5, 7))
+        self.ink.paste('#0a2301', (7, 0, 12, 2))
+
+    def test_padded_keys_and_transparent_trim(self):
+        for n in (1, 2, 4, 8):
+            up = self.ink.resize((12*n, 9*n), Image.Resampling.NEAREST)
+            for x in (-1, 0, 17):
+                copy = Image.new('RGBA', (12*n+18, 9*n+8))
+                copy.paste(up, (x, 5))
+                result = align(self.ink, copy, n, (x, 5), 2)
+                self.assertEqual(result.tobytes(), up.tobytes())
+
+    def test_provenance_and_duplicates(self):
+        with TemporaryDirectory() as path:
+            kit = Path(path)
+            (kit/'survey').mkdir()
+            (kit/'survey/index.json').write_text('{}')
+            self.ink.save(kit/'art.png')
+            piece = dict(id='rail', art='art.png', orientation='v',
+                         pixels=self.ink.size, rgbaSHA256=digest(self.ink))
+            (kit/'catalog.json').write_text(json.dumps(dict(pieces=[piece])))
+            (kit/'survey/pieces.json').write_text('[]')
+            row = dict(kind='frame', id='rail', source=digest(self.ink), view='v',
+                       file='art.png', scale=1, keys=1, origin=[0, 0],
+                       approved=sha256((kit/'art.png').read_bytes()).hexdigest())
+            plan = kit/'plan.json'
+            for change in [dict(source='wrong'), dict(view='u'), dict(keys=2),
+                           dict(approved='unreviewed'), dict(id='missing'), {}]:
+                rows = [dict(row, **change)] if change else [row, row]
+                plan.write_text(json.dumps(rows))
+                with self.assertRaises(ValueError):
+                    install(kit, plan, kit/'out')
+                self.assertFalse((kit/'out').exists())
+            plan.write_text(json.dumps([row]))
+            install(kit, plan, kit/'out')
+            self.assertTrue((kit/'out/catalog.json').is_file())
+            self.assertNotIn('registeredPaint', json.loads((kit/'catalog.json').read_text()))
+
+    def test_damage(self):
+        wrong = self.ink.copy()
+        wrong.paste('yellow', (7, 0, 12, 2))
+        for image, n, x, keys in [(self.ink, 3, 0, 2), (self.ink, 1, 2, 2),
+                                 (self.ink, 1, -1, 2), (self.ink, 1, 0, 5),
+                                 (self.ink.crop((0, 0, 11, 9)), 1, 0, 2),
+                                 (wrong, 1, 0, 2)]:
+            with self.assertRaises(ValueError):
+                align(self.ink, image, n, (x, 0), keys)
+
+
+if __name__ == '__main__':
+    unittest.main()

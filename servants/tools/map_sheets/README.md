@@ -131,3 +131,13 @@ Use pinned mode only after checking that cell locations and original sheet
 dimensions match. On these sheets it avoids stretching isolated vent marks
 or including generated shadows in the tank, drum and pipe boundaries.
 Preserve original alpha including internal holes. Keep all art private.
+
+## Registered texture overlay
+
+Keep the calibrated kit and the private review directory immutable. Run this after the ordinary sheet review and environment overlays. A registered replacement adds pixels to the display layer only. Existing paint remains installed for fallback and picking.
+
+1. Identify an entire approved frame, door strip, fixture strip or cycle by its current canonical key. Verify the source cell, view and orientation on the original and paired sheets. Compare silhouettes, extremities, painted shadows, supports and nearby joints at play zoom. Check every key. A crop of one segment cannot stand for a complete object.
+2. Prepare a private JSON list with one row per texture. Set `id`, `kind` (`frame`, `leaves`, `fixtures` or `cycle`), `view` (catalog orientation, indexed strip [x,y] or cycle path), `keys`, `source` (original decoded RGBA SHA-256), `approved` (reviewed PNG file SHA-256), `file` relative to the manifest, integer `scale` (1, 2, 4 or 8) and `origin` (signed replacement pixel position of the source canvas upper left). A strip has one origin and constant key stride. Padding may change. Preserve every source alpha cell when reduced by area. Changed contours or substantially different paint require a separate registration review.
+3. Run `python3 registered_paint.py KIT MANIFEST NEW_OUTPUT`. The output directory must be new. Stage its catalog and content-addressed PNGs together over an independent copy of that same kit. Replace files atomically and regenerate its verification list. Do not overwrite the canonical PNG, previous stage or any linked file. Rebuild from the unmodified kit for a different trial. Reapplying the same key is an error.
+4. Load through Mapper, reopen the saved document and use F5. Compare original fallback, installed art and fresh texture loads. The survey compositor retains ownership of its source alpha and coat transform. Replacing a catalog display layer leaves separately registered historical coats intact. Inspect these independently. Full redrawing, split banks, city-specific masks, survey coats and actor atlases have their own review paths.
+5. Run `python3 test_registered_paint.py` and the checks in [SCALE01](../../mapper/SCALE01.md). Log any rejected asset and keep its previous display registration until resolved.

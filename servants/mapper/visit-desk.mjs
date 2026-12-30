@@ -173,8 +173,8 @@ export async function visitDesk(info,tools){
       try{
         await kit.prepare(ids)
         if(!alive(token))return
-        const saved=W.compile(restored,kit.reg)
-        const scene=full?saved:W.compile(base,kit.reg)
+        const saved=W.compilePlay(restored,kit.reg)
+        const scene=full?saved:W.compilePlay(base,kit.reg)
         pins=samples(base,saved,info)
         // Retain only this survey's references across LRU pruning. The
         // editor's selected page and tool remain pinned independently.

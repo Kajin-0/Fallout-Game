@@ -1,3 +1,4 @@
+import {textures} from './textures.mjs'
 import {actorHeight,kitX,kitY} from './survey/grid.mjs'
 import {foreground} from './survey/foreground.mjs'
 import {finishes,composite} from './survey/finishes.mjs'
@@ -53,6 +54,8 @@ export async function loadKit(options={}) {
   // Store one compositor on those entries, not on the collection.
   const reference=options.survey?await index.json():null
   const visibility=reference?foreground(reference.foreground):null
+  const table=!original&&catalog.registeredPaint
+  const texture=textures(root,table)
   const doors=new Map()
   async function leaf(name){
     const data=reference?.leaves?.[name]||reference?.fixtures?.[name]
@@ -60,7 +63,11 @@ export async function loadKit(options={}) {
     if(!doors.has(name)){
       const image=new Image()
       image.src='data:image/png;base64,'+data.png
-      doors.set(name,image.decode().then(()=>({image,...data})))
+      doors.set(name,image.decode().then(async()=>{
+        const kind=reference.leaves?.[name]?'leaves':'fixtures'
+        const ink=table?await texture(kind,name,image,[data.x,data.y],data.count):image
+        return {image:ink,density:ink.width/image.width,...data}
+      }))
     }
     return doors.get(name)
   }
@@ -116,6 +123,36 @@ export async function loadKit(options={}) {
     }
     return image
   }
+  // The historical mask owns holes, frame edges and the click silhouette.
+  // A fitted socket still uses the independent catalog painting.
+  async function coat(p,display){
+    const r=p.measured?.contour||p.frameFit
+    if(!r?.inkHash||p.calibration?.original||r.control)return null
+    const frame=await obtain({art:r.ink,rgbaSHA256:r.inkHash,pixels:r.size})
+    const [w,h]=r.size
+    if(frame.width!==w||frame.height!==h)throw Error('Stale contour for '+p.id)
+    const density=display.width/p.pixels[0]
+    const image=composite(surface(3*w*density,3*h*density),frame,display,r.align)
+    let mask,alpha
+    function prepare(){
+      mask=surface(w,h)
+      const ctx=mask.getContext('2d')
+      ctx.drawImage(frame,0,0)
+      alpha=ctx.getImageData(0,0,w,h).data
+      ctx.globalCompositeOperation='source-in'
+      ctx.fillStyle='#160e0b'
+      ctx.fillRect(0,0,w,h)
+    }
+    return {image,bytes:4*image.width*image.height+8*w*h,
+      alpha(x,y){
+        if(!alpha)prepare()
+        return alpha[(Math.floor(y*h)*w+Math.floor(x*w))*4+3]
+      },
+      get mask(){
+        if(!mask)prepare()
+        return mask
+      }}
+  }
   const cache=residency(reg,async p=>{
     // Reviewed city paint has the same logical frame and silhouette. Leave
     // the source image, picking mask, animated leaves and other towns alone.
@@ -129,10 +166,11 @@ export async function loadKit(options={}) {
     // and fence posts likewise need the alpha of the rest of the set.
     const sourceFrame=p.coat&&/^(va1000|va500[01]|fence[0-9]+|vcdoor0[1-6])$/.test(name)
       ? await obtain(p.coat.base) : null
-    const strip=p.loop?await obtain(p.loop):null
+    let strip=p.loop?await obtain(p.loop):null
     if(strip){
       const [w,h]=p.coat?.base.pixels||p.pixels
       if(strip.width!==w*p.loop.count||strip.height!==h)throw Error('Wrong fixture strip for '+p.id)
+      if(table)strip=await texture('cycle',p.id,strip,p.loop.art,p.loop.count)
     }
     const w = image.width, h = image.height
     if (w !== p.pixels[0] || h !== p.pixels[1]) throw Error('Wrong dimensions for ' + p.id)
@@ -156,8 +194,13 @@ export async function loadKit(options={}) {
     if(needBlend||solid&&!options.stream)read()
     // Charge the whole potential mask surface against the budget even
     // when unallocated. Browser backing stores are implementation-specific.
-    const printBytes=city?city.width*city.height*4:0
-    return {image,city,blend,strip,visibility,travel,sourceFrame,bytes:printBytes+(sourceFrame?sourceFrame.width*sourceFrame.height*4:0)+(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
+    const display=table&&!p.survey?await texture('frame',p.id,image,p.orientation??null,1,p.rgbaSHA256):image
+    const registered=p.calibration||p.measured?.contour?await coat(p,display).catch(error=>{
+      console.warn('Using catalog fallback for '+p.id,error.message)
+      return null
+    }):null
+    const printBytes=(registered?.bytes||0)+(city?city.width*city.height*4:0)+(display===image?0:display.width*display.height*4)
+    return {image:display,registered,city,blend,strip,visibility,travel,sourceFrame,bytes:printBytes+(sourceFrame?sourceFrame.width*sourceFrame.height*4:0)+(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
       alpha(x,y){
         if(solid&&!alpha)read()
         return alpha?alpha[Math.floor(y*h)*w+Math.floor(x*w)]:255
@@ -232,7 +275,7 @@ function shadow(g, e, data) {
   g.translate(a.x,a.y)
   g.transform(1,0,-.46,.22,0,0)
   g.globalAlpha=.29
-  g.drawImage(data.mask,r.x-a.x,r.y-a.y,r.w,r.h)
+  g.drawImage((e.source&&data.registered||data).mask,r.x-a.x,r.y-a.y,r.w,r.h)
   g.restore()
 }
 
@@ -363,7 +406,7 @@ function strip(e) {
 
 export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=false,fixtureStep=null) {
   const {x,y,w,h}=e.rect
-  const asset=art.get(e.p.id), img=classic&&(asset?.city||asset?.sourceFrame)||asset?.image
+  const asset=art.get(e.p.id), img=e.source&&asset?.registered?.image||classic&&(asset?.city||asset?.sourceFrame)||asset?.image
   if(!img||e.invisible)return
   if(e.p.survey){
     g.save()
@@ -432,7 +475,8 @@ export function pick(scene,art,point,open,locked) {
     const u=(point.x-r.x)/r.w, v=(point.y-r.y)/r.h
     if (u<0 || v<0 || u>=1 || v>=1) continue
     if (open && e.o.cutaway && e.dx && !contains(strip(e),point)) continue
-    if (art.get(e.p.id)?.alpha(u,v)>42) return e
+    const data=art.get(e.p.id)
+    if ((e.source&&data?.registered||data)?.alpha(u,v)>42) return e
     if (e.leaf){
       const a=e.leaf.rect
       if(point.x>=a.x&&point.y>=a.y&&point.x<=a.x+a.w&&point.y<=a.y+a.h)return e
@@ -579,8 +623,8 @@ function nativeLeaf(e,asset){
   return e.p.id==='frame'&&e.o.door?.leaf==='staff-door-u'&&asset.travel
 }
 function drawStrip(g,leaf,step,px,py,sx,sy){
-  const {image,count,x,y}=leaf,w=image.width/count,h=image.height
-  g.drawImage(image,step*w,0,w,h,px+x*sx,py+y*sy,w*sx,h*sy)
+  const {image,count,x,y,density=1}=leaf,w=image.width/count,h=image.height
+  g.drawImage(image,step*w,0,w,h,px+x*sx,py+y*sy,w*sx/density,h*sy/density)
 }
 
 // Play adds these callbacks to the same feet-sorted queue as unit(player).

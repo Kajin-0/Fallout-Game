@@ -106,7 +106,7 @@ async function browser(root,active,baseURL,options,play) {
       }else{
         const canvas=R.surface(map.width,map.height)
         document.querySelector('main').append(canvas)
-        const g=canvas.getContext('2d'),scene=W.compile(map,kit.reg)
+        const g=canvas.getContext('2d'),scene=W.compilePlay(map,kit.reg)
         R.artwork(scene,kit.art).draw(g,options.cut)
         if(options.mask)(await import('./viewport.mjs')).diagnostic(g,scene,1,options.mask)
       }
