@@ -127,10 +127,8 @@ field(async({page,args,save,still})=>{
    assert(active.filter(v=>v.at(-1)===0).length>=2);
    assert.deepEqual(frames.map(v=>v[0]),active.map(v=>v[0]),'Walk or idle within paid retreat');
   }
-  const armed=n===1&&kind==='retreat';
   for(const [i,name,key,angle,x,y] of frames){
-   if(n>=4)assert.equal(name,'free/Run');
-   else assert.equal(name,armed?'pistol/Run':'free/Run');
+   assert.equal(name,'free/Run');
    assert(key>=0&&key<20&&angle===rules.steps[i][6]);
    assert(Number.isFinite(x+y)&&Math.hypot(x,y)<8);
   }

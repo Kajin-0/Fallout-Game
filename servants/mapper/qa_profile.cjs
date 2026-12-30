@@ -64,8 +64,8 @@ boot(async({p,file,snap,pass,assert,engine})=>{
     for(let r=0;r<6;r++){
       compare(art.cast.Peasant,0,r*368,320,368)
       compare(art.cast.Leather,0,r*368,320,368)
-      const step=runCells.Vault.pistol[3][r]
-      compare(maleMotion.runningPages('Vault','pistol')[0],...step.slice(1,5))
+      const step=runCells.Vault.free[3][r]
+      compare(maleMotion.runningPages('Vault')[0],...step.slice(1,5))
       const pair=cityFrames.LongHairJacket.idle[0][r]
       for(const cell of pair)compare(cityCast.page('LongHairJacket'),...cell.slice(0,4))
     }

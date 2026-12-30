@@ -190,7 +190,7 @@ async function main(){
   await runFrames(18,'finish',true);
   if(pipe){pipe.stdin.end();assert.equal((await done)[0],0);pipe=null}
   assert.equal(new Set(rows.filter(r=>r.run).map(r=>r.last[1])).size,6);
-  assert(rows.some(r=>r.skin==='Jacket'&&String(r.last[2]).startsWith('pistol/Run:')));
+  assert(rows.some(r=>r.skin==='Jacket'&&String(r.last[2]).startsWith('free/Run:')));
   evlog.routes=await ev(()=>audioRun().cues);
   const travel=await ev(()=>audioRun());
   assert.deepEqual(travel.requested,[]);
@@ -280,7 +280,7 @@ async function main(){
     for(const dt of [.016,.046,.211,.035,.34]){
      const before=player.x;advance(dt);distance+=player.x-before;unit(player,false);
      const s=inspectRun(),k=Math.round(2*(1+distance/(214*(armor==='power'?123:127.5*.94)/232.5*runPace[s.skin])))%20;
-     if(s.last[2]!==maleMotion.frame(id||'free','Run',k)||s.stamp===null)throw Error('carry '+[s.skin,id,k,s.last]);
+     if(s.last[2]!==maleMotion.frame('free','Run',k)||s.stamp===null)throw Error('carry '+[s.skin,id,k,s.last]);
     }
     advance(.15);
     if(player.moving||player.running)throw Error('stop');

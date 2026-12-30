@@ -1385,6 +1385,12 @@ function gunPose18(name,i){
 }
 function pose18(p,c,plain){
  if(p===player&&(motion20||gate18?.gear||c.action||plain&&!p.moving))maleMotion.interrupt();
+ // Resolve travel before optional armed rest, draw and walk overlays.
+ // Actions, interrupted routes and incapacitation still have priority.
+ if(p===player&&!motion20&&!gate18?.gear&&!c.action&&!c.death&&c.turn!=='down'){
+  const run=maleMotion.runPose();
+  if(run)return run;
+ }
  // A registered plate can change presentation only. The combat state,
  // hit markers, hand slots, gate and movement clocks still belong to F04.
  if(p===player&&window.actorTakes){
@@ -1396,10 +1402,6 @@ function pose18(p,c,plain){
  const a=c.action,special=maleMotion.actionPose(a);
  if(special!==null)return special;
  const id=maleMotion.held();
- if(p===player&&!a){
-  const fast=maleMotion.runPose(id);
-  if(fast)return fast;
- }
  if(!id)return plain;
  if(a?.kind==='pistol')return shotPose26(a);
  // A small actor takes two short strides across the same world distance.

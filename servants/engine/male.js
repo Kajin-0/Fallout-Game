@@ -18,8 +18,9 @@ const maleMotion = (() => {
  // A second click during landing unwinds only the poses already displayed.
  function beginStep(){
   gait.clear()
+  gather=departure=null;
+  if(player.running){landing=carryKey=null;return}
   const id=held();
-  departure=null;
   if(reduced||!['Combat','Vault'].includes(playerSkin())||family(id)!=='huntingRifle')return;
   const count=armorSize===96?16:8;
   const age=landing?.actor===player&&landing.id===id?now-landing.at:Infinity;
@@ -164,16 +165,16 @@ const maleMotion = (() => {
   while(stride.phase>=stride.next*5-1)stride.next++;
   if(stride.next!==first)return {first,count:stride.next-first};
  }
- function runPose(id){
+ function runPose(){
   if(player.moving){
    if(!player.running)return null;
    const phase=stride?.actor===player?stride.phase:1;
-   return frame(authored(id)?id:'free','Run',Math.round(phase*2)%20);
+   return frame('free','Run',Math.round(phase*2)%20);
   }
-  if(!gather||gather.actor!==player||gather.id!==id)return null;
+  if(!gather||gather.actor!==player)return null;
   const age=now-gather.at;
-  if(age<0||age>=gather.lead+(id?0:.12)){gather=null;return null}
-  if(age<gather.lead)return frame(id||'free','Run',gather.left?8:18);
+  if(age<0||age>=gather.lead+.12){gather=null;return null}
+  if(age<gather.lead)return frame('free','Run',gather.left?8:18);
   return frame('free','Run',(gather.left?22:20)+Math.floor((age-gather.lead)/.06));
  }
  function runShift(row){
@@ -200,14 +201,13 @@ const maleMotion = (() => {
   gait.clear()
   departure=null;
   if(player.running&&stride?.actor===player){
-   const id=held(),phase=stride.phase;
+   const phase=stride.phase;
    const left=Math.floor((phase+2.8)/5)%2===1;
    const lead=phase%5>=2.2&&phase%5<4.4?.05:0;
    stride=carryKey=landing=null;
-   if(!reduced&&(!id||authored(id))){
-    gather={actor:player,id,left,lead,at:now};
-    if(id)landing={actor:player,id,i:left?0:4,at:now+lead};
-   }
+   // Finish on the planted foot in the same free bank. A carried
+   // walk Stop would put the weapon back in the middle of the gather.
+   gather=reduced?null:{actor:player,left,lead,at:now};
    return;
   }
   const id=held();
@@ -342,8 +342,8 @@ const maleMotion = (() => {
    ...humanSheets.map(async(src,i)=>{sheets[i]=await loadImage('Human motion '+i,src,60000)})
   ]);
  }
- function runningPages(skin,id){
-  const cells=runCells[skin]?.[family(id)||'free']||[];
+ function runningPages(skin){
+  const cells=runCells[skin]?.free||[];
   return [...new Set(cells.flat().map(c=>runPages[c[0]]))];
  }
  // A shot uses separate light and shadow banks. Keep original source

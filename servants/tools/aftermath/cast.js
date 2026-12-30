@@ -153,8 +153,7 @@ function registeredCast(data){
  const retreats=new WeakSet(),runs=new WeakMap();
  function escaping(t){
   if(!own(t.skin)||reduced||t.slow||t.prone||t.ko||t.downed||t.dead||Appearance.clean(t.appearance))return;
-  const f=t.hostile&&t.weapon?family(t.weapon):'free';
-  const k=f+'/Run';
+  const k='free/Run';
   return bank(t.skin)?.[k]?k:null;
  }
  // Other fitted citizens use their issued R10 cells, with the same
@@ -179,12 +178,11 @@ function registeredCast(data){
   const boundary=v?.a===state.combat.action&&v?.u===0;
   if(!v||(!t.movingPose&&!boundary)||t.hitT>0||t.attackPose||t.prone||t.dead||reduced||
      (v.a!==state.combat.action&&v.a!==t.escape?.seg))return;
-  let family='free';
+  const family='free';
   if(typeof pose==='string'){
    const walk=/^(pistol|smg10|huntingRifle|spear)\/Walk:\d+$/.exec(pose);
    const start=boundary&&/^(pistol|smg10|huntingRifle|spear)\/Idle:\d+$/.exec(pose);
    if(!walk&&!start)return;
-   family=(walk||start)[1];
   }else if(!(pose>0&&pose<=16)&&!(boundary&&pose===0))return;
   const skin=t.skin,k=family+'/Run:'+v.i;
   if(!runCells[skin]?.[family]?.[v.i]||
@@ -470,7 +468,7 @@ function registeredCast(data){
   if(a&&plain>=19&&plain<35)return marked(issue,'free/Kick',a.t,a.wind,a.span,7,d);
   if(player.moving){
    if(f==='free'&&!player.running&&step?.player===player&&b===bodies[issue])return strideFrame(d);
-   if(player.running&&b[f+'/Run'])return sample(f+'/Run',player.phase%1);
+   if(player.running)return sample('free/Run',player.phase%1)||cellAt('free/Idle');
    return sample(f+'/Walk',(player.phase*(armorSize===96?2:1))%1);
   }
   if(typeof raw==='string'&&raw.startsWith('@free/Survey:'))
@@ -479,6 +477,15 @@ function registeredCast(data){
  }
 
  function locate(s,raw,plain,d){
+  // The claimant's run has its own length and timing. Never index
+  // her plates with a male key or use a held fallback while streaming.
+  if(typeof raw==='string'&&raw.includes('/Run:')){
+   if(player.moving&&player.running){
+    if(s===issue)return phase(s,'free/Run',player.phase%1,d);
+    return direction(s,'free/Run',Number(raw.split(':')[1]),d);
+   }
+   return cell(s,'free/Idle',0,d);
+  }
   if(s===issue)return issuePose(raw,plain,d);
   const b=bank(s),a=state.combat.action;
   const item=maleMotion.held(),f=family(item);
@@ -527,14 +534,8 @@ function registeredCast(data){
   if(plain>=9&&plain<19)return marked(s,'free/Punch',a.t,a.wind,a.span,
     s==='Vault13Female'?3:4,d);
   if(plain>=19&&plain<35)return marked(s,'free/Kick',a.t,a.wind,a.span,7,d);
-  // A heavy weapon has no running take. Keep its own moving grip
-  // instead of borrowing the empty-handed running sheet.
-  if(name==='free/Run'&&f!=='free')name=f+'/Run';
-  if(name.endsWith('/Run')&&b[name]){
-   return direction(s,name,i,d);
-  }
   if(player.moving){
-   if(player.running&&b[f+'/Run'])return phase(s,f+'/Run',player.phase%1,d);
+   if(player.running)return phase(s,'free/Run',player.phase%1,d);
    return phase(s,b[f+'/Walk']?f+'/Walk':'free/Walk',(player.phase*(armorSize===96?2:1))%1,d);
   }
   if(name){
@@ -618,7 +619,8 @@ function registeredCast(data){
   if(!s)return;
   hand(gate18?.next||maleMotion.held());
   const f=family(maleMotion.held());
-  const frame=locate(s,raw,plain,d)||cell(s,s===issue?f+'/Idle':baseline(f),0,d)||
+  const running=player.moving&&player.running||typeof raw==='string'&&raw.includes('/Run:');
+  const frame=locate(s,raw,plain,d)||(!running&&cell(s,s===issue?f+'/Idle':baseline(f),0,d))||
     cell(s,'free/Idle',0,d)||cell(s,'free/Idle',0,d,'Vault');
   if(!frame)return s===issue;
   const b=state.combat;
