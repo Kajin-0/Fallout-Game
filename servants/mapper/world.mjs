@@ -1,5 +1,6 @@
 // Pure map contract shared by the desktop mapper, Servants playtest and Node.
 // Coordinates are native floor pixels, independent of art resolution and camera.
+import {physicalFrame,measured} from './physical.mjs'
 import {registered,exception} from './frame-fit.mjs'
 import {A,B,ridge,kitX,kitY,markedPiece,lattice,populate} from './survey/grid.mjs'
 import {landmarks} from './frontier/districts/landmarks.mjs'
@@ -92,7 +93,7 @@ export function prototypes(catalog,original=false) {
   require(catalog.id === KIT && catalog.version === VERSION, 'Unsupported asset kit')
   const reg = new Map()
   for (const piece of catalog.pieces) {
-    const p=registered(piece,original)
+    const p=measured(registered(piece,original))
     require(validId(p.id) && !reg.has(p.id), 'Invalid or duplicate prototype ' + p.id)
     require(['terrain','roof','walls','props'].includes(p.layer), 'Invalid layer ' + p.id)
     require(p.width > 0 && pair(p.pivot) && Array.isArray(p.foot), 'Invalid placement data ' + p.id)
@@ -312,6 +313,12 @@ export function leafId(o,p) {
     : p.axis==='v'?'shutter-v':span<=1.45?'roller':'shutter'
 }
 
+// Editor brushes, ghosts, placement and play all resolve the same frame.
+// Geometry-only authoring passes can still inspect the native document.
+export function describePlacement(o,reg,map){
+  return describe(o,reg,map?.survey?map:{...map,[inPlay]:true})
+}
+
 export function describe(o, reg, map) {
   const p = reg.get(o.proto)
   if(p.survey||map?.survey&&p.layer==='roof')return markedPiece(o,reg,o.nativePrint&&!map?.survey?ROOF:0)
@@ -325,18 +332,10 @@ export function describe(o, reg, map) {
   const dx = wall ? vx*p.span : 0, dy = wall ? vy*p.span : 0
   const anchor = {x:x+dx/2+(roof?80:0),y:y+dy/2+(roof?12:0)}
   const z = roof || o.onRoof ? heightOfRoof(map||{}) : 0
-  const fit=p.calibration&&!exception(p,o)?p.calibration:null
-  // Loose furniture is registered in 2x source pixels even on a native
-  // floor. Convert the visible frame about its pin, never the saved hex,
-  // hand-cut footprint or wall joint. Survey art and seated assemblies
-  // already have their own fit. Keep contiguous floor runs at their pitch.
-  const loose=map?.[inPlay]&&!map.survey&&p.layer==='props'&&!p.flat&&!o.onRoof&&!o.offset&&
-    !o.pivot&&!p.loop&&!exception(p,o)&&(!o.scale||o.scale===1||o.scaleFromFrame)
-  const px=loose?kitX:sx,py=loose?kitY:sy
-  const scale=o.scale??1, w=(fit?.width??p.width)*scale*px
-  const pixels=p.calibration?.original?p.frameFit.pixels:p.pixels
-  const h=roof?72:py*scale*(fit?.height||p.height||p.width*pixels[1]/pixels[0])
-  const pivot = o.pivot || fit?.pivot || p.pivot
+  const game=!!(map?.[inPlay]||map?.survey)
+  const {loose,width,height,pivot,registration}=physicalFrame(p,o,exception(p,o),game)
+  const px=game&&loose?kitX:sx,py=game&&loose?kitY:sy
+  const scale=o.scale??1,w=width*scale*px,h=roof?72:py*scale*height
   const foot = (o.foot || p.foot).map((v,i)=>v*scale*(o.foot?1:i?sy:sx))
   const slope = o.slope ?? (p.slope ?? (foot[0]>55*sx ? -.16 : 0))*sy/sx
   const rect = {x:anchor.x+ox-w*pivot[0], y:anchor.y+oy-z-h*pivot[1], w, h}
@@ -370,7 +369,7 @@ export function describe(o, reg, map) {
     const id=leafId(o,p),half=(reg.get(id)?.span||1)/2
     if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-half/p.span),y:y+dy*((a+b)/2-half/p.span)},reg,map)
   }
-  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,artX:px,artY:py,rise:z,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'}
+  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,registration,loose,artX:px,artY:py,rise:z,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'}
 }
 
 // Only registered views can rotate a painted object. Preserve its floor pin.

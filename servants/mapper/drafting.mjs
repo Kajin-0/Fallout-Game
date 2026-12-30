@@ -86,7 +86,7 @@ export function recenter(entry,mouse) {
   if (pivot.some(v=>v<0 || v>1)) throw Error('Pick a foot point within the image.')
   if(o.onRoof)p.y+=entry.rise??W.ROOF
   const pin={...o,...p,offset:[0,0],pivot}
-  if(entry.p?.calibration&&!exception(entry.p,o))pin.scaleFromFrame=true
+  if(entry.loose||entry.p?.calibration&&!exception(entry.p,o))pin.scaleFromFrame=true
   return pin
 }
 

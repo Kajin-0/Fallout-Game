@@ -34,7 +34,7 @@ boot(async({p,assert,pass})=>{
  const d=await district(p)
  await d.pick(/^Take /)
  await d.still()
- for(const [width,height] of [[1024,768],[1280,720],[1920,1080]]){
+ for(const [width,height] of [[1024,768],[1280,720],[1920,1080],[1536,960]]){
   await p.setViewportSize({width,height})
   await d.frames(4)
   let first

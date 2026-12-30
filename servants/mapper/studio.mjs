@@ -306,7 +306,7 @@ export function workspace(api){
   }
   function miniature(d,canvas){
     const {kit}=state()
-    const entries=d.objects.map(o=>W.describe(o,kit.reg)).filter(e=>e.p.layer!=='roof').sort((a,b)=>a.anchor.y-b.anchor.y)
+    const entries=d.objects.map(o=>W.describePlacement(o,kit.reg)).filter(e=>e.p.layer!=='roof').sort((a,b)=>a.anchor.y-b.anchor.y)
     if(!entries.length)return
     const l=Math.min(...entries.map(e=>e.rect.x)),r=Math.max(...entries.map(e=>e.rect.x+e.rect.w))
     const t=Math.min(...entries.map(e=>e.rect.y)),b=Math.max(...entries.map(e=>e.rect.y+e.rect.h))
@@ -663,12 +663,12 @@ export function workspace(api){
     if(!boundary&&ui.tool==='polygon'&&ui.mode==='paint'&&points.length){
       const region=points.length>2?B.area(doc,'polygon',points):new Map()
       if(p.layer==='terrain'){opts.stroke=new Map([...region.keys()].map(k=>[k,p.id]));delete opts.hoverTile}
-      else opts.ghosts=[...region.values()].map(a=>W.describe({...a,proto:p.id},kit.reg,doc))
+      else opts.ghosts=[...region.values()].map(a=>W.describePlacement({...a,proto:p.id},kit.reg,doc))
     }
     if(job?.type==='assembly'&&mouse){
       const d=job.blueprint,[u,v]=W.unproject(doc,mouse).map(Math.round),a=W.project(doc,u,v)
       opts.ghosts=B.assemblyParts(doc,kit.reg,d).filter(o=>kit.reg.get(o.proto).layer!=='roof'&&!o.cutaway)
-        .map(o=>W.describe({...o,x:o.x+a.x,y:o.y+a.y},kit.reg,doc)).sort((a,b)=>a.anchor.y-b.anchor.y)
+        .map(o=>W.describePlacement({...o,x:o.x+a.x,y:o.y+a.y},kit.reg,doc)).sort((a,b)=>a.anchor.y-b.anchor.y)
       opts.stroke=new Map((d.floor||[]).map(([i,j,k])=>[[i+u,j+v].join(','),k]))
     }
     opts.overlay=(g,z)=>{
