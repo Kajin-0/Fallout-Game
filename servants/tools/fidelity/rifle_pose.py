@@ -146,7 +146,7 @@ def cradle(s, load):
     return [palm, *fingers, thumb]
 
 
-def carry(s, load):
+def carry(s, load, stride=False):
     # The right hand takes the weight over the receiver on a walk.
     g = s - 1
     palm = np.array(
@@ -155,6 +155,12 @@ def carry(s, load):
     palm[:, 0] += g * np.array([32, 31, 28, 22, 19, 15])
     palm[:, 2] += g * np.array([100, 80, 44, 14, 0, -9])
     palm[:3, 0] += load * np.array([5, 3, 1])
+    if stride:
+        # Bring the heel back in line with the forearm. Keep the palm
+        # clear of the shoulder of the receiver as it turns.
+        palm[3:, 0] += np.array([4, 6, 7])
+        palm[:3, 0] -= np.array([31, 25, 13])
+        palm[:3, 1] -= np.array([58, 42, 17])
     palm[3:, 0] -= 1.35
     palm[:, 0] -= [0, 0, 5, 7.3, 6, 5]
     fingers = []
@@ -318,9 +324,83 @@ def saddle(s, load):
     return [palm, *fingers, thumb]
 
 
+def firing(s, load):
+    """Pass over the comb, curl around the neck and tuck the index to the trigger."""
+    g = s - 1
+    palm = np.array(
+        [[12, -115, 165], [11, -88, 157], [13, -57, 144], [21, -30, 132], [33, -9, 117], [41, 3, 99]], float
+    )
+    palm += g * np.array(
+        [[10, -96, 55], [7, -70, 53], [6, -43, 43], [13, -22, 37], [18, -4, 30], [19, 3, 17]]
+    )
+    palm[:3, 2] += load * np.array([5, 3, 1])
+    index = np.array(
+        [
+            [27, 27, 121],
+            [34, 44, 110],
+            [38, 62, 96],
+            [37, 78, 83],
+            [32, 92, 72],
+            [24, 99, 62],
+            [13, 101, 55],
+            [6, 101, 52],
+        ],
+        float,
+    )
+    index += g * np.array(
+        [[17, 24, 20], [18, 20, 13], [18, 16, 8], [19, 11, 5], [15, 6, 2], [11, 3, 1], [9, 0, 0], [9, 0, 0]]
+    )
+    index[4:, 1] += load * np.array([1, 2, 3, 3])
+    fingers = []
+    for i in range(3):
+        d = np.array(
+            [
+                [39, 0, 111],
+                [37, 0, 96],
+                [35, 0, 80],
+                [34, 0, 63],
+                [34, 0, 47],
+                [32, 0, 34],
+                [27, 0, 23],
+                [19, 0, 16],
+            ],
+            float,
+        )
+        d[:, 1] = s * (12 - i * 21) + np.linspace(0, 18 - 4 * i, 8)
+        d[:, 2] += (1 - i) * np.linspace(9, 1, 8)
+        d[:, 0] += g * np.linspace(19, 8, 8)
+        d[:, 2] += g * np.linspace(19, -38, 8)
+        d[:, 0] += np.array(
+            [[0, -1, -2, -3, -5, -9, -16, -19], [1, 0, -1, -1, -1, 0, -2, -9], [2, -1, -1, -1, -1, -1, 1, 5]]
+        )[i]
+        d[4:, 2] -= np.array([[0, 0, 0, -1], [0, 3, 11, 17], [0, 1, 3, 5]])[i]
+        fingers.append(d)
+    thumb = np.array(
+        [
+            [12, -38, 140],
+            [-6, -24, 133],
+            [-22, -10, 123],
+            [-33, 4, 110],
+            [-34, 14, 95],
+            [-32, 20, 81],
+            [-29, 23, 69],
+        ],
+        float,
+    )
+    thumb += g * np.array(
+        [[0, -11, 40], [-13, -2, 33], [-19, 7, 30], [-17, 18, 17], [-14, 24, 9], [-12, 31, 1], [-10, 32, 0]]
+    )
+    return [palm, index, *fingers, thumb]
+
+
 def guides(kind, s, load, seat):
-    if kind in ("stock", "level", "pivot"):
+    if kind in ("lift", "stock", "level", "pivot"):
         paths = stock(s, load, seat)
+        if kind == "lift":
+            # As the butt arcs forward, fold the wrist towards the guard
+            # and keep the fingers seated around the same section.
+            paths[0][:3] += np.array([[37, 62, 20], [26, 49, 14], [12, 21, 7]])
+
         if kind in ("level", "pivot"):
             paths[0][:3] += (
                 (0.5 if kind == "pivot" else 1.0)
@@ -328,8 +408,12 @@ def guides(kind, s, load, seat):
                 * np.array([[7, -29, -61], [5, -23, -49], [3, -12, -25]])
             )
         seat = 0
+    elif kind == "stride":
+        paths = carry(s, load, True)
     else:
-        paths = {"saddle": saddle, "wrap": over_stock, "cradle": cradle, "carry": carry}[kind](s, load)
+        paths = {"firing": firing, "saddle": saddle, "wrap": over_stock, "cradle": cradle, "carry": carry}[
+            kind
+        ](s, load)
     return [(p + [0, seat, 0]) * 0.001 for p in paths]
 
 
@@ -341,7 +425,9 @@ def transport(v, groups, paths, kind, reach):
         src = v[groups == g].reshape(len(course), -1, 3).astype(float)
         rings = src - src.mean(axis=1, keepdims=True)
         tangent = np.gradient(course, axis=0)
-        ref = np.eye(3)[2 if kind in ("stock", "level", "pivot") else 1]
+        ref = np.eye(3)[2 if kind in ("lift", "stock", "level", "pivot") else 1]
+        if kind == "firing" and g == 0:
+            ref = unit(np.array([-0.29, 0.68, 0.80]))
         if kind == "saddle" and g == 0:
             ref = unit(np.array([-0.67, 0.70, 0.74]))
         dest = []
@@ -360,16 +446,27 @@ def transport(v, groups, paths, kind, reach):
 @lru_cache(256)
 def local_hand(name, side, kind, load, seat):
     source = {
+        "lift": "stock",
+        "firing": "stock",
         "pivot": "stock",
         "saddle": "stock",
         "level": "stock",
         "wrap": "stock",
         "stock": "stock",
         "cradle": "under-",
+        "stride": "over+",
         "carry": "over+",
     }[kind]
     v, tri, c, g = hands.geometry(name, side, source)
     paths = guides(kind, hands.size(name), load, seat)
+    if kind == "lift":
+        # Flex at the heel without twisting the ring frames at the
+        # knuckles as the wrist passes forward through the lift.
+        base = guides("stock", hands.size(name), load, seat)
+        hand = transport(v, g, base, "stock", seat)
+        palm = hand[g == 0].reshape(6, -1, 3)
+        hand[g == 0] = (palm + (paths[0] - base[0])[:, None]).reshape(-1, 3)
+        return hand, tri, c, g
     return transport(v, g, paths, kind, seat), tri, c, g
 
 
@@ -382,7 +479,9 @@ def posed(q, j, spec):
 def hand_frame(spec, s):
     palm = guides(spec[0], s, *spec[1:])[0]
     direction = unit(palm[4] - palm[1])
-    radial = np.eye(3)[2 if spec[0] in ("stock", "level", "pivot") else 1]
+    radial = np.eye(3)[2 if spec[0] in ("lift", "stock", "level", "pivot") else 1]
+    if spec[0] == "firing":
+        radial = unit(np.array([-0.29, 0.68, 0.80]))
     if spec[0] == "saddle":
         radial = unit(np.array([-0.67, 0.70, 0.74]))
     x = unit(np.cross(direction, radial))
@@ -403,12 +502,14 @@ def grip(q, j):
         # Use the existing holds in each registered action.
         beat = q.tag.split("/")[-1]
         load = round(float(inc), 3)
+        if q.name == "Vault" and beat in ("Draw5", "Draw6", "Draw7", "Unequip0", "Unequip1", "Unequip2"):
+            return ["lift" if beat in ("Draw6", "Unequip1") else "stock", load, 0]
+        if beat.startswith("Fire") or beat in ("Raise4", "Lower0", "Raise3", "Lower1"):
+            return ["firing", load, 0]
         if beat == ("Raise2" if q.power else "Raise1"):
             return ["saddle", load, 0]
         if beat == "Raise2" and not q.power:
-            return ["stock", load, 0]
-        if beat in ("Raise3", "Lower1"):
-            return ["pivot", load, 0]
+            return ["firing", load, 0]
         if beat == "Lower2":
             return ["saddle", load, 0]
         if (beat in ("Draw6", "Unequip1") and q.power) or (
@@ -436,7 +537,7 @@ def grip(q, j):
     if j == 9 and kind == "under":
         return ["cradle", round(float(np.clip(inc * 0.7 + F[2, 0] * 0.4, -0.6, 0.6)), 3), 362]
     if j == 5 and kind in ("over", "catch"):
-        return ["carry", round(float(np.clip(inc + F[2, 0], -0.6, 0.6)), 3), 48]
+        return ["stride", round(float(np.clip(inc + F[2, 0], -0.6, 0.6)), 3), 48]
 
 
 def swivel(q, j, target, frame, inspection=False, hold=None):
@@ -493,7 +594,7 @@ def swivel(q, j, target, frame, inspection=False, hold=None):
     reach = local - wrist
     out = (target - circle) / b
     cost += (0.006 if inspection else 0.104 if j == 5 else 0.026) * (1 - out @ frame[:, 1]) ** 2
-    if j == 5 and not inspection and hold not in ("level", "pivot", "wrap", "saddle"):
+    if j == 5 and not inspection and hold not in ("firing", "level", "pivot", "wrap", "saddle"):
         for p in [
             [0, -0.245, 0.067],
             [0, -0.20, 0.064],
@@ -525,7 +626,7 @@ def swivel(q, j, target, frame, inspection=False, hold=None):
             )
             - np.linalg.norm(offset, axis=1),
         ) ** 2
-    if hold in ("wrap", "carry"):
+    if hold in ("wrap", "stride"):
         # Follow the source upper arm and its clearance to the ribs.
         # Resolve the elbow circle with a mild wrist-direction preference.
         diff = circle - q.p[j + 1]
@@ -559,6 +660,24 @@ def swivel(q, j, target, frame, inspection=False, hold=None):
         guide = q.p[j] + (0.90 if q.power else 0.65) * a * F[:, 0] - 0.87 * a * spine
         cost = np.sum((circle - guide) ** 2, axis=1) + 2 * np.sum((start - q.p[j]) ** 2, axis=1)
         cost += 10 * np.maximum(0, (0.125 if q.power else 0.101) - local[:, 0]) ** 2
+    if hold == "stride" and "Walk" in q.tag:
+        cost += 0.21 * (1 - out @ frame[:, 1]) ** 2
+    if (
+        hold in ("lift", "stock")
+        and q.name == "Vault"
+        and q.tag.split("/")[-1] in ("Draw5", "Draw6", "Draw7", "Unequip2", "Unequip1", "Unequip0")
+    ):
+        guide = q.p[j] + np.array([0.105, 0.155, -0.075 if F[1, 1] < 0 else -0.175])
+        cost = (
+            2 * np.sum((circle - guide) ** 2, axis=1)
+            + 4 * np.sum((start - q.p[j]) ** 2, axis=1)
+            + 0.23 * (1 - out @ frame[:, 1]) ** 2
+        )
+    if hold == "firing":
+        guide = q.p[j] + (0.53 if q.power else 0.26) * a * F[:, 0] - 0.91 * a * spine
+        cost = 1.6 * np.sum((circle - guide) ** 2, axis=1) + 4 * np.sum((start - q.p[j]) ** 2, axis=1)
+        cost += 0.15 * (1 - out @ frame[:, 1]) ** 2
+        cost += 12 * np.maximum(0, (0.104 if q.power else 0.045) - local[:, 0]) ** 2
     order = np.argsort(cost)
     return np.stack((start[order], circle[order], np.broadcast_to(target, circle.shape)), axis=1)
 

@@ -79,6 +79,7 @@ class Controls(Rig):
     def rest(self):
         self.stored=None
         self.rifle_hold = {}
+        self.ease_yoke = False
         super().rest()
 
     def matrices(self):
@@ -89,6 +90,7 @@ class Controls(Rig):
 
     def restore(self, key, index, m, row):
         self.rest()
+        self.ease_yoke = self.name == "Vault" and row.get("rifle_yoke",False)
         self.rifle_hold = row.get('rifle_hold', {})
         self.stored = m.astype('d')
         self.tag = key+str(index)
@@ -183,12 +185,30 @@ class LockedRig(Controls):
             return deform(self.cloth,pos,t)
         return pos
 
+    def rifle_collar(self):
+        """Spread the collar turn over the upper back on the marked Vault takes.
+
+        The rigid partition includes a wide yoke. At high torso yaw the
+        short collar blend can pull the top of the sleeve into a ridge.
+        Retain full weight on the existing attachment border. Ease out over
+        the scapulae, with the existing skin again in control at the arms.
+        """
+        if not hasattr(self, '_rifle_collar'):
+            seeds = self.collar[self.mix[:, 0] > 1 - 1e-7]
+            region = np.flatnonzero(self.v[:, 2] > 1.26)
+            d = cKDTree(self.v[seeds]).query(self.v[region])[0]
+            active = d < .205
+            t = 1 - d[active] / .205
+            mix = t*t*(3-2*t)
+            self._rifle_collar = region[active], mix[:, None]
+        return self._rifle_collar
+
     def deform(self):
         s = self.source
         m = rigid_matrix(self.matrices(),self.neutral)[3]
         body = self.skin().astype('d')
-        neck = self.collar
-        body[neck] += self.mix*(transform(self.v[neck],m)-body[neck])
+        neck, mix = self.rifle_collar() if self.ease_yoke else (self.collar, self.mix)
+        body[neck] += mix*(transform(self.v[neck],m)-body[neck])
         full = s.assemble(body,m)
         local = s.audit(full,m)
         quantized = s.audit(full.astype('f'),m,raster=True)

@@ -36,6 +36,102 @@ def carry_clearance(actor, key, i, row):
     return dict(row, prop=prop, points=points)
 
 
+def address(actor, key, i, m, row):
+    """Balance the shared hold in world space before fitting either arm.
+
+    Rotate the girdle with the rib cage and share the turn at the waist.
+    Preserve the planted legs, look direction and any unarmed anticipation.
+    """
+    from rig import align, rot
+
+    if not row.get("prop"):
+        return m, row
+    clip = key.split("/")[-1]
+    shell = actor == "T51b"
+    amount = 0.50 if shell else 0.82 if actor != "Vault" else 1.0
+    c = np.array(row["prop"][:3])
+    axes = np.array(row["prop"][3:]).reshape(3, 3)
+    turn = np.eye(3)
+    step = np.zeros(3)
+    pivot = c
+    yaw = rest = fire = 0.0
+    draw = i if clip == "Draw" else 7 - i if clip == "Unequip" and actor == "Vault" else -1
+    if clip == "Idle" and i in (0, 14) or draw == (9 if actor in ("T51b", "Peasant") else 8):
+        rest = 1.0
+    elif clip.startswith("Stop"):
+        rest = (0, 0, 0.12, 0.65)[i]
+    elif clip == "Raise":
+        rest = (1, 0.36, 0, 0, 0)[i]
+        fire = (0, 0, 0.23, 0.65, 1)[i]
+    elif clip == "Lower":
+        rest = (0, 0, 0.22, 0.68, 1, 1)[i]
+        fire = (1, 0.64, 0.16, 0, 0, 0)[i]
+    elif clip == "Fire":
+        fire = 1.0
+    if rest:
+        yaw = 9 * rest * amount
+        step = np.array([-0.041, 0.018, -0.143]) * rest * amount
+        turn = axes @ rot(x=7 * rest * amount, z=4 * rest * amount) @ axes.T
+    elif fire:
+        # Keep the effect socket fixed throughout the burst and recovery.
+        yaw = 14 * fire * amount
+        pivot = np.array(row["points"]["muzzle"])
+        turn = (
+            axes
+            @ rot(x=6.1 * fire * amount, z=(0.7 if actor == "Peasant" else -1.6) * fire * amount)
+            @ axes.T
+        )
+    elif clip == "Walk":
+        yaw = -3 * amount
+        step = amount * np.array([-0.009, -0.019, -0.054])
+    elif draw in (4, 5, 6, 7) and actor == "Vault":
+        yaw = (3, 7, 10, 4)[draw - 4]
+        step = np.array(
+            [[-0.023, 0, -0.022], [-0.115, -0.038, -0.035], [-0.121, 0.056, 0.04], [-0.109, 0.015, 0.063]]
+        )[draw - 4]
+        if draw == 5:
+            turn = axes @ rot(y=-24) @ axes.T
+        if draw == 6:
+            turn = align(axes[:, 1], np.array([0.18, -0.735, 0.654]))
+        if draw == 7:
+            turn = align(axes[:, 1], np.array([-0.24, 0.54, 0.807]))
+    else:
+        return m, row
+    pose = m.copy()
+    torso = rot(z=yaw)
+    pose[0, :3, :3] = rot(z=0.32 * yaw) @ pose[0, :3, :3]
+    ids = np.r_[1:3, 4:8]
+    if row["hands"][1] != "rest":
+        ids = np.r_[ids, 8:12]
+    pivot_body = m[1, :3, 3]
+    pose[ids, :3, :3] = torso @ m[ids, :3, :3]
+    pose[ids, :3, 3] = (m[ids, :3, 3] - pivot_body) @ torso.T + pivot_body
+    pose[3, :3, 3] += pose[2, :3, 3] - m[2, :3, 3]
+    if fire:
+        swing = rot(y=10 * fire * amount, z=-10 * fire * amount)
+        anchor = pose[4, :3, 3]
+        pose[4:8, :3, :3] = swing @ pose[4:8, :3, :3]
+        pose[5:8, :3, 3] = (pose[5:8, :3, 3] - anchor) @ swing.T + anchor
+    # Let the support shoulder descend and protract with the hand.
+    if rest or fire:
+        swing = rot(
+            x=-3 * fire * amount, y=-amount * (5 * rest + 2 * fire), z=-amount * (6 * rest + 7 * fire)
+        )
+        anchor = pose[8, :3, 3]
+        pose[8:12, :3, :3] = swing @ pose[8:12, :3, :3]
+        pose[9:12, :3, 3] = (pose[9:12, :3, 3] - anchor) @ swing.T + anchor
+
+    def move(p):
+        return (turn @ (p - pivot) + pivot + step).tolist()
+
+    points = dict(row["points"])
+    for name in ("grip", "butt", "support", "mount", "muzzle", "tip"):
+        if name in points:
+            points[name] = move(points[name])
+    prop = move(c) + (turn @ axes).ravel().tolist()
+    return pose, dict(row, prop=prop, points=points)
+
+
 def fit(rig, surface, key, take):
     poses = take.pose.copy()
     rows = list(take.meta)
@@ -43,14 +139,15 @@ def fit(rig, surface, key, take):
         if "rifle_hold" in row:
             raise ValueError("Input is already fitted")
         row = carry_clearance(rig.name, key, i, row)
-        rig.restore(key, i, m, row)
+        pose, row = address(rig.name, key, i, m, row)
+        rig.restore(key, i, pose, row)
         if rig.prop is None:
             continue
         poses[i], hold = adjust(rig, surface)
-        rows[i] = dict(row, rifle_hold=hold)
-        if not np.array_equal(poses[i, np.r_[:4, 12 : len(m)]], m[np.r_[:4, 12 : len(m)]]):
-            raise ValueError("Non-arm controller changed")
-    return Take(poses, rows, take.source + " + shared rifle overhand review")
+        rows[i] = dict(row, rifle_hold=hold, rifle_yoke=rig.name == "Vault")
+        if not np.array_equal(poses[i, 12:], m[12:]):
+            raise ValueError("Leg controller changed")
+    return Take(poses, rows, take.source + " + shared rifle firing and stance review")
 
 
 def build(masters, actor, output, sources):
