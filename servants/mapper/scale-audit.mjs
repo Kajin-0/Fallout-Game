@@ -95,7 +95,7 @@ async function audit(m,group){
   add(sizes[k]??={},wh)
   const row=[id,'object',o.id,k,p.id,rect,pivot||p.pivot,anchor,foot,r,flags,edit.rect,e.leaf?.rect,o.door,p.opened,e.rise,e.slope,o.anchor,o.counter||o.action||o.detail||o.container?.id,e.rank,o.bundle,o.group,e.support?.o?.id,e.artX,e.artY,e.invisible,e.leaf?.p.id,
    {shapes,solid:e.solid,sight:e.sight,channels:e.flags,workingEdge:o.workingEdge,
-    target:destination(e),joint:[e.dx,e.dy],depth:e.depth,face:o.flip,lift:o.lift}]
+    contour:!!e.source,target:destination(e),joint:[e.dx,e.dy],depth:e.depth,face:o.flip,lift:o.lift}]
   if(!write(row))await once(gzip,'drain')
  }
  data.collision=geometry.digest('hex')

@@ -16,6 +16,7 @@ def audit(kit, directory):
     rows = read(directory/'definitions.json')
     index = read(kit/'survey/index.json')
     ink = {}
+    contour = {}
     stats = Counter()
 
     @lru_cache(4)
@@ -49,6 +50,13 @@ def audit(kit, directory):
         ink[r['id']] = box and [v/size[i%2] for i, v in enumerate(box)]
         stats['ink' if box else 'empty'] += 1
         r['fraction'] = ink[r['id']]
+        ref = r.get('calibration') or r.get('measurement', {}).get('contour')
+        if ref and ref.get('ink'):
+            mask = Image.open(kit/ref['ink']).convert('RGBA').getchannel('A')
+            assert list(mask.size) == ref['size']
+            bounds = mask.getbbox()
+            contour[r['id']] = bounds and [v/ref['size'][i%2] for i, v in enumerate(bounds)]
+            r['sourceFraction'] = contour[r['id']]
     strips = {}
     for kind in ('fixtures', 'leaves'):
         for name, r in index[kind].items():
@@ -64,7 +72,11 @@ def audit(kit, directory):
             if row[1] != 'object':
                 continue
             site, _, obj, _, part, rect, pivot, anchor, foot, reason, flags = row[:11]
-            box = ink[part]
+            if row[27]['contour']:
+                box = contour[part]
+                stats['usingContour'] += 1
+            else:
+                box = ink[part]
             visible = box and [rect['xy'[i%2]]+v*rect['wh'[i%2]] for i, v in enumerate(box)]
             if len(row) > 25 and row[25]:
                 visible = None

@@ -34,7 +34,7 @@ require('./checks.cjs').boot(async({p,pass,file,assert})=>{
   }
   const k=759.375*12/(380*32)
   const rows=game.map((e,i)=>{
-   const id=e.p.id,a=art.get(id)
+   const id=e.p.id,a=art.get(id),mask=e.source?a.registered:a
    const editor=draw(edit[i],'editor-'+id,k),play=draw(e,'play-'+id,k)
    const survey=e.loose?draw(W.describe(e.o,reg,{survey:{}}),null,k):null
    const views=[608.5,569.53125,854.28125,759.375].map(height=>{
@@ -50,7 +50,7 @@ require('./checks.cjs').boot(async({p,pass,file,assert})=>{
    }
    return {id,editor,play,survey,frames,views,rect:e.rect,pin:e.pivot,
      density:a.image.width/e.p.pixels[0],strip:a.travel?.density??1,
-     hit:[.25,.5,.75].map(x=>a.alpha(x,.6))}
+     hit:[.25,.5,.75].map(x=>mask.alpha(x,.6))}
   })
   const cycle=ids.at(-1)
   const ratio=art.get(cycle).strip.width/(reg.get(cycle).loop.count*(reg.get(cycle).coat?.base||reg.get(cycle)).pixels[0])
