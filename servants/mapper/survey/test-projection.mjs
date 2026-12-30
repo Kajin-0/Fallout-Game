@@ -79,8 +79,10 @@ for(const p of catalog.pieces){
     assert.deepEqual(b.rect,{x:base.x,y:base.y-256-32,w:210,h:96})
     continue
   }
-  close(b.rect.w,a.rect.w*21/16)
-  close(b.rect.h,a.rect.h*4/3)
+  const frame=reg.get(p.id).measured
+  close(b.rect.w,(frame?.width??a.rect.w)*21/16)
+  close(b.rect.h,(frame?.height??a.rect.h)*4/3)
+  if(b.loose)assert.deepEqual(W.describePlacement(o,reg).rect,b.rect,p.id)
   if(p.layer!=='walls')continue
   const [dx,dy]=p.axis==='u'?[126,-32]:[84,64]
   close(b.dx,p.span*dx);close(b.dy,p.span*dy)

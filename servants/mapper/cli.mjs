@@ -55,7 +55,7 @@ export function apply(source,base,ops){
       case 'wall': {
         const p=reg.get(op.proto)
         X.ensure(p?.axis,'Choose a wall')
-        D.stamps(m,reg,p,D.wallRun(W.compilePlay(m,reg),p,point(op.from),point(op.to),false,1),op.settings)
+        D.stamps(m,reg,p,D.wallRun(W.compile(m,reg),p,point(op.from),point(op.to),false,1),op.settings)
         break
       }
       case 'place': m.objects.push({id:op.id,proto:op.proto,...(op.at?point(op.at):{x:op.x,y:op.y}),...op.fields});break

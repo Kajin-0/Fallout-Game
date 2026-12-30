@@ -39,14 +39,14 @@ export function measured(p){
 // describe an installed part in the document. New edits retain world units.
 export function physicalFrame(p,o,reason,game){
   const fit=!reason&&p.calibration
-  const seat=reason||(p.layer==='walls'?'wall joint':p.layer==='roof'?'roof tile':
+  const seat=(reason!=='STALE_SILHOUETTE'&&reason)||(p.layer==='walls'?'wall joint':p.layer==='roof'?'roof tile':
     p.flat?'floor run':o.onRoof?'roof mount':p.loop?'animated frame':
-    !o.scaleFromFrame&&(o.offset?'installed offset':o.pivot?'custom pivot':
+    !o.worldFrame&&!o.scaleFromFrame&&(o.offset?'installed offset':o.pivot?'custom pivot':
       o.scale!=null&&o.scale!==1?'legacy scale':null))
   const loose=!seat&&p.layer==='props'
   const frame=fit||(loose&&game&&p.measured)
   const pixels=p.calibration?.original?p.frameFit.pixels:p.pixels
-  return {loose,registration:seat||(fit?'registered frame':frame?'measured ink':'catalog contact'),
+  return {loose,registration:reason||seat||(fit?'registered frame':frame?'measured ink':'catalog contact'),
     width:frame?.width??p.width,height:frame?.height||p.height||p.width*pixels[1]/pixels[0],
     pivot:o.pivot||fit?.pivot||p.pivot}
 }

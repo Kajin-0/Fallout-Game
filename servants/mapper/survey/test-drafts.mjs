@@ -34,7 +34,10 @@ const panelIds=new Set()
 for(const piece of forms){
   if(piece.extra){
     assert(!piece.registration)
-    assert.equal(piece.extra.art,piece.coat.paint.art)
+    const reviewed=piece.reviewPaint||piece.extra
+    assert.equal(reviewed.art,piece.coat.paint.art)
+    assert.equal(reviewed.rgbaSHA256,piece.coat.paint.rgbaSHA256)
+    assert(fs.existsSync(join(dir,reviewed.art)))
     assert(fs.existsSync(join(dir,piece.extra.art)))
     assert(!catalog.pieces.some(p=>p.rgbaSHA256===piece.extra.rgbaSHA256))
     panelIds.add(piece.extra.id)

@@ -127,3 +127,27 @@ for(const original of [false,true]){
 }
 const badMount={contact:[0,99],reason:'Outside source'}
 assert.equal(registered({...p,frameFit:{...p.frameFit,mount:badMount}}).fitIssue,'STALE_REFERENCE')
+
+// World placement and geometry authoring are distinct. Re-pin without
+// accidentally opting back into a historic compact installation.
+if(process.argv[2]){
+  const D=await import('./drafting.mjs')
+  const catalog=JSON.parse(readFileSync(join(process.argv[2],'catalog.json')))
+  const reg=W.prototypes(catalog)
+  const m=W.blank(reg)
+  for(const p of reg.values()){
+    if(!p.measured)continue
+    const o={proto:p.id,x:520,y:670,id:'proof'}
+    const edit=W.describePlacement(o,reg,m),f=p.measured
+    const reopen=o=>W.compilePlay(W.validate(JSON.parse(JSON.stringify({...m,objects:[o]})),reg),reg).ids.get(o.id)
+    assert.deepEqual(edit.rect,reopen(o).rect)
+    assert.deepEqual(edit.shapes,W.describe(o,reg,m).shapes)
+    for(const [i,d] of [edit.rect.w,edit.rect.h].entries()){
+      near(d*(f.bounds[i+2]-f.bounds[i])/f.pixels[i],2*(i?kitY:kitX)*(f.ink[i+2]-f.ink[i]))
+    }
+    const copy=D.recenter(edit,{x:520,y:668})
+    for(const k of ['x','y','w','h'])near(reopen(copy).rect[k],edit.rect[k])
+    near(reopen({...copy,scale:1.2}).rect.w,edit.rect.w*1.2)
+    near(reopen({...o,scale:.8}).rect.w,p.width*.8)
+  }
+}

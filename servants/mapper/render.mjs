@@ -1,3 +1,4 @@
+import {textures} from './textures.mjs'
 import {actorHeight,kitX,kitY} from './survey/grid.mjs'
 import {foreground} from './survey/foreground.mjs'
 import {finishes,composite} from './survey/finishes.mjs'
@@ -53,6 +54,8 @@ export async function loadKit(options={}) {
   // Store one compositor on those entries, not on the collection.
   const reference=options.survey?await index.json():null
   const visibility=reference?foreground(reference.foreground):null
+  const table=!original&&catalog.registeredPaint
+  const texture=textures(root,table)
   const doors=new Map()
   async function leaf(name){
     const data=reference?.leaves?.[name]||reference?.fixtures?.[name]
@@ -60,7 +63,11 @@ export async function loadKit(options={}) {
     if(!doors.has(name)){
       const image=new Image()
       image.src='data:image/png;base64,'+data.png
-      doors.set(name,image.decode().then(()=>({image,...data})))
+      doors.set(name,image.decode().then(async()=>{
+        const kind=reference.leaves?.[name]?'leaves':'fixtures'
+        const ink=table?await texture(kind,name,image,[data.x,data.y],data.count):image
+        return {image:ink,density:ink.width/image.width,...data}
+      }))
     }
     return doors.get(name)
   }
@@ -129,10 +136,11 @@ export async function loadKit(options={}) {
     // and fence posts likewise need the alpha of the rest of the set.
     const sourceFrame=p.coat&&/^(va1000|va500[01]|fence[0-9]+|vcdoor0[1-6])$/.test(name)
       ? await obtain(p.coat.base) : null
-    const strip=p.loop?await obtain(p.loop):null
+    let strip=p.loop?await obtain(p.loop):null
     if(strip){
       const [w,h]=p.coat?.base.pixels||p.pixels
       if(strip.width!==w*p.loop.count||strip.height!==h)throw Error('Wrong fixture strip for '+p.id)
+      if(table)strip=await texture('cycle',p.id,strip,p.loop.art,p.loop.count)
     }
     const w = image.width, h = image.height
     if (w !== p.pixels[0] || h !== p.pixels[1]) throw Error('Wrong dimensions for ' + p.id)
@@ -156,8 +164,9 @@ export async function loadKit(options={}) {
     if(needBlend||solid&&!options.stream)read()
     // Charge the whole potential mask surface against the budget even
     // when unallocated. Browser backing stores are implementation-specific.
-    const printBytes=city?city.width*city.height*4:0
-    return {image,city,blend,strip,visibility,travel,sourceFrame,bytes:printBytes+(sourceFrame?sourceFrame.width*sourceFrame.height*4:0)+(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
+    const display=table&&!p.survey?await texture('frame',p.id,image,p.orientation??null,1,p.rgbaSHA256):image
+    const printBytes=(city?city.width*city.height*4:0)+(display===image?0:display.width*display.height*4)
+    return {image:display,city,blend,strip,visibility,travel,sourceFrame,bytes:printBytes+(sourceFrame?sourceFrame.width*sourceFrame.height*4:0)+(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
       alpha(x,y){
         if(solid&&!alpha)read()
         return alpha?alpha[Math.floor(y*h)*w+Math.floor(x*w)]:255
@@ -579,8 +588,8 @@ function nativeLeaf(e,asset){
   return e.p.id==='frame'&&e.o.door?.leaf==='staff-door-u'&&asset.travel
 }
 function drawStrip(g,leaf,step,px,py,sx,sy){
-  const {image,count,x,y}=leaf,w=image.width/count,h=image.height
-  g.drawImage(image,step*w,0,w,h,px+x*sx,py+y*sy,w*sx,h*sy)
+  const {image,count,x,y,density=1}=leaf,w=image.width/count,h=image.height
+  g.drawImage(image,step*w,0,w,h,px+x*sx,py+y*sy,w*sx/density,h*sy/density)
 }
 
 // Play adds these callbacks to the same feet-sorted queue as unit(player).

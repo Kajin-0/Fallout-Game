@@ -658,7 +658,7 @@ function property(event) {
       }
       if(key==='onRoof'&&value)ui.cut=false
     } else if (key==='dx'||key==='dy') {
-      if(selected().loose)o.scaleFromFrame=true
+      if(selected().loose)D.keepFrame(o,selected())
       o.offset ||= [0,0]
       o.offset[key==='dx'?0:1]=value
     } else if (key==='rx'||key==='ry') {
@@ -670,10 +670,7 @@ function property(event) {
     } else if (key==='slope') o.slope=value/100
     else {
       if(o.channels&&['solid','sight'].includes(key))delete o.channels[key==='solid'?'move':'sight']
-      if(key==='scale'){
-        const p=kit.reg.get(o.proto)
-        if(selected().loose||p.calibration&&!exception(p,o))o.scaleFromFrame=true
-      }
+      if(key==='scale')D.keepFrame(o,selected())
       o[key]=value
     }
   })

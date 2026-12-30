@@ -4,6 +4,8 @@ import {readFileSync,existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
+import {dressStock} from './stock-fittings.mjs'
+import {geckoPage} from './gecko.mjs'
 import {edition,earlier} from './edition.mjs'
 import {finishes} from './finishes.mjs'
 import {destination} from '../zone.mjs'
@@ -56,7 +58,7 @@ const visit=(id)=>{
 result.trailheads=[]
 for(const {parent,path} of patch.paths||[]){
   const old=X.page(original,parent),linked=X.page(root,parent)
-  assert.deepEqual(linked,{...old,exits:[...old.exits,path]})
+  assert.deepEqual(linked,{...dressStock(old,reg),exits:[...old.exits,path]})
   assert.deepEqual(root.routes.sites[old.site],original.routes.sites[old.site])
   const scene=W.compile(linked,reg),landing=scene.byHex.get(String(path.cell))
   assert(landing&&W.paths(scene.start,{occupied:W.occupancy(scene,linked.actors)}).prev.has(landing))
@@ -81,15 +83,32 @@ for(const m of root.maps.filter(m=>m.survey)){
       const after=m.exits.find(v=>v.id===e.id)
       for(const key of Object.keys(e))if(!['cell','moved'].includes(key))assert.deepEqual(after[key],e[key])
     }
+    const expected=m.site==='gecko'?geckoPage(patch.pages.find(p=>p.id===m.id),reg):prev
     for(const a of prev.actors){
       const after=m.actors.find(t=>t.id===a.id)
       for(const key of Object.keys(a))if(!['x','y','patrol','dir','shifts'].includes(key))
-        assert.deepEqual(after[key],a[key])
+        assert.deepEqual(after[key],key==='skin'&&m.site==='gecko'?
+          expected.actors.find(t=>t.id===a.id).skin:a[key],m.id+'/'+a.id+' '+key)
     }
+    // Compare narrative bindings against the current scripted readings.
+    // Civic reassigned one counter from a chair to the adjacent burning drum.
     for(const o of prev.objects){
       const after=m.objects.find(t=>t.id===o.id)
       for(const key of ['door','lock','action','counter','detail','container','contents','requires','effectFlag','effectUnless','owner','trap','examine'])
-        if(o[key]!=null)assert.deepEqual(after?.[key],o[key],m.id+'/'+o.id+' '+key)
+        if(o[key]!=null){
+          if(key==='counter'&&o.counter==='fenceDrums'&&m.id==='outer-court'){
+            const targets=m.objects.filter(t=>t.counter===o.counter)
+            assert.equal(targets.length,1)
+            const [fire]=targets
+            assert(fire.lamp&&fire.proto==='sv-s12-1'&&after&&!after.counter)
+            assert.equal(fire.x,after.x)
+            assert.equal(fire.y,after.y+128)
+          }else if(key==='examine'&&m.site==='gecko'){
+            const text=expected.objects.find(t=>t.id===o.id)?.examine
+            assert(text)
+            assert.equal(after?.examine,text)
+          }else assert.deepEqual(after?.[key],o[key],m.id+'/'+o.id+' '+key)
+        }
     }
   }else{
     result.added++
