@@ -33,6 +33,13 @@ def synthetic():
     assert not len(tree.scan(tri)[0]) and not len(tree.scan(end)[0])
     assert len(sweep(tree, tri, end)) >= 3
     assert not len(sweep(tree, tri, tri + [0.02, 0, 0]))
+    # Two faces around a common pivot may fold through each other.
+    fan = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.3, 0.4, -1.0], [0.3, 0.4, 1.0]])
+    tree = Tree(fan, [[0, 1, 2], [0, 3, 4]], [0, 1])
+    assert tree.scan(fan)[0].tolist() == [[0, 1, 1]]
+    fan[3:, 0] = -0.3
+    assert not len(tree.scan(fan)[0])
+    print("shared vertex crossing and point contact distinguished")
     print("swept tunnel, rigid translation passed")
     print("nested, crossed, separated, coplanar and within-region passed")
 
@@ -106,5 +113,11 @@ def test(root):
 
 
 if __name__ == "__main__":
+    from rifle_intervals import edges
+
+    graph = list(edges())
+    assert len(set(graph)) == len(graph) == 116
+    assert len({key for link in graph for key in link}) == 100
+    assert (("Fire", 1), ("Fire", 6)) in graph
     synthetic()
     test(Path(sys.argv[1]))

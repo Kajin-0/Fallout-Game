@@ -15,14 +15,32 @@ from pauldron import ShellRig
 from prop_registry import common_rifle
 from rifle_balance import propose
 from rig_contact import Body, inspect, require_clear, sweep
-from rig_lock import Lock, sample
+from rig_lock import Lock, sample, forward
+from rig import align, unit
+from rifle_stance import rotate
 from rifle_envelope import measure
 import rifle_limits as limits
 from tracks import encode, load_takes, revision, write_takes
 from surface import crossings
 
 
-def interval(q, mesh, key0, a, b, x, y, steps, locked=True):
+def free_reach(q, m, t, direct):
+    """Alternative FK path for the unoccupied support hand as it comes
+    around the thigh. Preserve bone lengths, endpoints and the right arm."""
+    p = m[9, :3, 3]
+    d = m[11, :3, 3] - p
+    U = align(d, d + np.array([-0.123, 0, 0]) * np.sin(np.pi * t) ** 2)
+    m[9:12, :3, :3] = U @ m[9:12, :3, :3]
+    m = forward(m, q.zero)
+    if direct and t > 0.75:
+        f = m[11, :3, 3] - m[10, :3, 3]
+        palm = m[11, :3, :3] @ q.zero[11, :3, :3].T @ np.array([0, 0, -1.0])
+        bend = -4.0 * np.sin(np.pi * (t - 0.75) * 4) ** 2
+        m[11, :3, :3] = rotate(unit(np.cross(f, palm)), np.deg2rad(bend)) @ m[11, :3, :3]
+    return m
+
+
+def interval(q, mesh, key0, a, b, x, y, steps, locked=True, reach=False):
     """Check endpoint-exclusive rotation samples and linear vertex sweeps.
     Interpolate digit shapes in moving wrist coordinates. The shipped
     cels are discrete. This trajectory is a stress test, not playback."""
@@ -32,6 +50,13 @@ def interval(q, mesh, key0, a, b, x, y, steps, locked=True):
         raise ValueError("Expected two registered hands")
     m, r = a
     n, s = b
+    if reach and (
+        not locked
+        or key0 not in [("huntingRifle/Walk", 7), ("huntingRifle/Stop5", 0)]
+        or "9" in r.get("rifle_hold", {})
+        or "9" not in s.get("rifle_hold", {})
+    ):
+        raise ValueError("Expected a free support hand approaching the rifle")
     previous = x
     for j in range(1, steps + 1):
         t = j / steps
@@ -39,6 +64,8 @@ def interval(q, mesh, key0, a, b, x, y, steps, locked=True):
             v = y
         else:
             mat = sample(m, n, t, q.zero if locked else None)
+            if reach:
+                mat = free_reach(q, mat, t, key0[1] == 7)
             q.restore(key0[0], key0[1], mat, r)
             if not locked:
                 q.ease_yoke = r.get("rifle_yoke", False) or s.get("rifle_yoke", False)
@@ -81,6 +108,7 @@ def require_transition(q, mesh, lock, start, end, steps=4):
         q.restore(key, i, m, row)
         lock.check(q, m)
         vertices.append(mesh.vertices(q))
+        require_clear(inspect(mesh, vertices[-1])[0])
     for t, v, events in interval(q, mesh, start[:2], start[2:], end[2:], *vertices, steps):
         if len(events):
             raise ValueError(("Swept crossing", start[:2], end[:2], t, len(events)))
