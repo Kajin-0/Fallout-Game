@@ -60,11 +60,17 @@ for(const [id,[depart,back,goal]] of Object.entries(errands)){
   globalThis.state={story:{day:1,courtBuildings:true},npcCombat:{[key]:t},clockMin:depart-1}
   const pulse=(z,dt)=>{window.ACTIVE_ZONE_ID=z.id;lane.advance(z.id,dt)}
   pulse(court,1);assert.ok(!t.journey)
+  assert.ok(residentKey(key,t,false))
+  assert.ok(!residentKey(field+':'+id,{...t,zoneId:field},true))
   state.clockMin++
   for(const k of ['dead','hostile','prone','moved','ko']){
     t[k]=true;pulse(court,1);delete t[k]
     assert.ok(!t.journey)
   }
+  state.story.courtBuildings=false;pulse(court,1);assert.ok(!t.journey)
+  state.story.courtBuildings=true
+  state.story.vcLockdown=true;pulse(court,1);assert.ok(!t.journey)
+  state.story.vcLockdown=false
   state.story.imprisoned=true;pulse(court,1);assert.ok(!t.journey)
   state.story.imprisoned=false
   pulse(court,1)
@@ -118,5 +124,26 @@ for(const [id,[depart,back,goal]] of Object.entries(errands)){
   assert.equal(Object.keys(state.npcCombat).length,1)
   state.clockMin=1440+depart;pulse(court,1)
   assert.equal(t.turnoutDay,1)
+  // The second morning starts on the home strip. Spend a short interval
+  // offscreen, then enough to reach the work face. Rest cannot pay out a
+  // second copy of the trip when the player returns later that same day.
+  pulse(orchard,1)
+  assert.equal(t.journey.to,field)
+  state.clockMin+=3
+  pulse(court,1)
+  assert.ok(inside(id,orchard)&&!inside(id,court))
+  assert.equal(t.journey.phase,'work')
+  assert.ok(!t.journey.served)
+  reload()
+  state.clockMin+=25
+  pulse(court,1)
+  assert.ok(t.journey.served)
+  assert.deepEqual(t.workOrder.at,goal)
+  state.clockMin=1440+back+30
+  pulse(court,1)
+  assert.ok(!t.journey&&inside(id,court)&&!inside(id,orchard))
+  pulse(court,1)
+  assert.ok(!t.journey)
+  assert.equal(t.loot.caps,4)
   console.log('PASS',id,'gate, job, reverse',outbound,inward,homeward)
 }
