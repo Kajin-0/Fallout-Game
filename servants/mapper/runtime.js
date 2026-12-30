@@ -144,6 +144,13 @@
       if(e.key==='F6')return s.options.save?.();
       return s.options.menu?.(e.key);
     }
+    // Standalone previews use the classic in-memory slots. Keep F7
+    // for the grid overlay and let Shift+F7 restore a preview quicksave.
+    if(!s&&!campaign&&current&&e.key==='F7'&&e.shiftKey){
+      e.preventDefault();e.stopImmediatePropagation();
+      if(!e.repeat&&ready&&!modal.open&&!gate18&&!motion20)loadSlot21(0);
+      return;
+    }
     if(e.key==='F7'&&current?.cycleDebug){
       e.preventDefault();e.stopImmediatePropagation()
       if(!e.repeat){update('Overlay · '+(current.cycleDebug()||'off'));renderScene16()}
@@ -756,7 +763,6 @@
       try{await warm.decode()}catch(e){URL.revokeObjectURL(zone.plate);throw e}
     }
 
-    const opened=new Set();
     const m=current=zone.mapper;
     m.followCorners=window.mapperSession?.root.edition===5;
     window.mapperSession?.prepareResidents(zone);
@@ -783,16 +789,44 @@
       if (!item || (m.closeTo?!m.closeTo(item,player):!item.accessible||player.x!==item.anchor[0]||player.y!==item.anchor[1])) {
         return warn('No clear approach to the lid.');
       }
-      const label=item.name.replace(/[&<>]/g,'');
-      if (opened.has(id)) {
-        opened.delete(id);
-        return update('The lid clicks shut.');
+      if(!e?.o.container)return update(item.examine||item.name);
+      // Authored projects own their stock, locks, traps and first-take
+      // effects in field.mjs. Never create a second pocket for them.
+      if(window.mapperSession||campaign||e.o.trap||e.o.lock||e.o.action||e.o.contents)
+        return warn('This fitting needs its project.');
+      if(inBattle()||state.story.imprisoned)return warn('You cannot use that now.');
+      const owner=state;
+      const valid=()=>state===owner&&current===m&&ACTIVE_ZONE_ID===zone.id&&
+        !inBattle()&&!state.ending&&!state.story.imprisoned&&!m.hidden?.(item)&&
+        (m.closeTo?m.closeTo(item,player):player.x===item.anchor[0]&&player.y===item.anchor[1]);
+      function open(){
+        if(!valid())return;
+        // Save both sides in the same state. Labels, contents and the
+        // transient lid position never determine whether a box is new.
+        const key=JSON.stringify([zone.id,e.o.id]);
+        const boxes=state.workshopStock??={};
+        const stock=boxes[key]??={caps:0,bag:{}};
+        const pack={items:goods,loose:loose16,weight:totalWeight21,limit:carryWeight21};
+        const move=(selection,deposit)=>{
+          storage.error=valid()&&boxes[key]===stock
+            ?m.transfer(state,stock,selection,deposit,pack):'You cannot reach that now.';
+          return !storage.error;
+        };
+        const storage={
+          image:m.fixtureImage(e.o.id),
+          take:q=>move(q,false),deposit:q=>move(q,true),
+          lid(up){
+            if(current!==m)return;
+            const motion=m.container?.(e.o.id,up);
+            audio.play(motion?(up?'lockerOpen':'lockerClose'):(up?'lootOpen':'tick'));
+            renderScene16();
+            return motion;
+          }
+        };
+        loot22(key,item.name,stock.bag,false,stock,{storage});
       }
-      opened.add(id);
-      show('Workshop  /  salvage',label,'A row of worn fan belts. Somebody has sorted the good spark plugs into a tobacco tin.',[
-        ['Close the lid.',()=>{opened.delete(id);hide();update('You snap the clasp shut.');}],
-        ['Leave it open.',()=>{hide();update('The lid stays open.');}]
-      ]);
+      if(!m.closeTo)return open();
+      return reachFixture2274({...item,reach:e.rect.h<108?'pickup':'use'},open);
     };
     window.SERVANTS_ZONES[zone.id]=zone;
     window.mapperSession?.restoreResidents?.(zone);

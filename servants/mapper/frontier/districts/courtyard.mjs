@@ -1,5 +1,7 @@
 // Bind only the surveyed Courtyard. The fixture owns its inventory even if
 // the display label, sprite, door state or the district's live grid changes.
+import {transfer} from '../../transfer.mjs'
+export {transfer}
 import {occupancy,paths} from '../../world.mjs'
 import {integer,object,counts} from '../../content.mjs'
 import {mix,hash} from '../author.mjs'
@@ -265,39 +267,6 @@ export function fitCourtyard(z,m,ordinary=m){
 
 // Stage all changes before applying a stack or Take All. Do not run
 // corpse, skill, merchant, cache or first-opening reward callbacks.
-export function transfer(s,stock,selection,deposit,pack){
-  const from=deposit?s:stock,to=deposit?stock:s
-  const rows=selection?[selection]:Object.entries(from.bag).map(([key,n])=>({kind:'bag',key,n}))
-  if(!selection&&from.caps)rows.push({kind:'caps',key:'caps',n:from.caps})
-  const bag={...to.bag}
-  for(const {kind,key,n} of rows){
-    if(!integer(n,1,1000000))return 'Invalid quantity.'
-    if(kind==='caps'){
-      if(n>from.caps||to.caps+n>1000000)return 'Cannot move that much money.'
-    }else{
-      if(kind!=='bag'||!Object.hasOwn(pack.items,key)||!Object.hasOwn(from.bag,key)||
-         n>from.bag[key]||!integer((bag[key]||0)+n,1))return 'Cannot move that stack.'
-      if(deposit){
-        if(n>pack.loose(s,key))return 'That item is in use.'
-        const item=pack.items[key]
-        if(['Access','Papers'].includes(item.kind)||key==='key'||key==='tag'||key==='wrench'&&!s.story.toolIssued)
-          return 'Keep that with you.'
-        if(s.weapons?.[key]?.rounds||key==='pistol'&&s.rounds)return 'Unload the weapon first.'
-      }
-      bag[key]=(bag[key]||0)+n
-    }
-  }
-  if(!deposit&&pack.weight({...s,bag})>Math.max(pack.limit(s),pack.weight(s)))return 'That is too heavy to carry.'
-  for(const {kind,key,n} of rows){
-    if(kind==='caps'){from.caps-=n;to.caps+=n}
-    else{
-      from.bag[key]-=n
-      if(!from.bag[key])delete from.bag[key]
-      to.bag[key]=bag[key]
-    }
-  }
-}
-
 function isSecurityActor(a){
   return !!(a&&(a.faction==='vcSecurity'||a.ambientRole==='guard'||a.fieldSpec?.faction==='vcSecurity'||['keeper','innerGateGuard'].includes(a.id)))
 }

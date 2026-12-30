@@ -1,5 +1,6 @@
 // The adapter provides the game's ordinary zone, grid, combatants and markers.
 // It never simulates walking, attack timing or damage in the editor.
+import {transfer} from './transfer.mjs'
 import {sections,localPath} from './borders.mjs'
 import {actorHeight,nearestSurvey} from './survey/grid.mjs'
 import {cameraFence} from './survey/camera.mjs'
@@ -130,6 +131,7 @@ export function zoneFor(scene,visual,art) {
     mapper:{}
   }
   const m=zone.mapper
+  m.transfer=transfer
   if(map.survey){
     m.nearest=nearestSurvey()
     m.limitView=cameraFence(map,scene.allCells)
