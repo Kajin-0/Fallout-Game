@@ -104,3 +104,68 @@ def refit(q,key,take,intersects=None):
                 if intersects(((v-o)@F)[t]).any():
                     raise ValueError((q.name,key,i,j,'Unresolved hand crossing'))
         yield m,row
+
+
+def resident_fit(actor, pose, vertices, faces, origin, axes, articulated, intersects):
+    """Try short displacements beneath the two joined-glove contact patches.
+
+    For the Workwear bank the palm and finger cluster is a rigid passenger
+    of the translated wrist. The other three banks have solid hands at the
+    end of the forearm. Preserve the source if either contact gets worse.
+    Triangle counts include the torso. They are not penetration depths.
+    """
+    from native_transfer import two, shift, aligned
+    from props import model
+    from scipy.spatial import cKDTree
+
+    tree = cKDTree(model('huntingRifle')[0])
+    bind = (np.array([actor.anchor[n] for n in actor.n])
+            if articulated else actor.params)
+
+    def measure(x):
+        triangles = ((x-origin) @ axes)[faces]
+        rear = triangles[:, :, 1].mean(1) < .17
+        hit = intersects(triangles)
+        return [int((hit & rear).sum()), int((hit & ~rear).sum())]
+
+    def arm(m, side, delta):
+        if articulated:
+            i, j, k = [actor.n.index(n+side) for n in ('upper', 'forearm', 'palm')]
+        else:
+            i, j, k = (11, 12, 14) if side == '.R' else (6, 7, 13)
+        a, b = [m[t, :3, 3] + m[t, :3, :3] @ bind[t] for t in (i, j)]
+        end = k if articulated else j
+        c = m[end, :3, 3] + m[end, :3, :3] @ bind[k]
+        if not articulated:
+            c += unit(c-b)*actor.length
+        e, d = two(a, b, c, c+delta)
+        m[i] = shift(a, aligned(m[i, :3, :3], bind[j]-bind[i], e-a), bind[i])
+        m[j] = shift(e, aligned(m[j, :3, :3], bind[k]-bind[j], d-e), bind[j])
+        if articulated:
+            for stem in ('palm', 'fingers', 'tips', 'thumb', 'thumb_tip'):
+                m[actor.n.index(stem+side), :3, 3] += d-c
+            sleeve = actor.n.index('sleeve'+side)
+            m[sleeve] = shift(a, m[i, :3, :3], bind[sleeve])
+        return d
+
+    before = measure(vertices)
+    best = (sum(before), pose, vertices, before, 0)
+    for mm in (30, 45, 17):
+        changed = pose.copy()
+        centers = [(i, arm(changed, side, -axes[:, 2]*(mm*.001)))
+                   for i, side in enumerate(('.R', '.L')) if before[i]]
+        x = actor.q.pose(changed)[0] if articulated else actor.evaluate(changed)
+        counts = measure(x)
+        if sum(counts) >= best[0] or any(v > b for v, b in zip(counts, before)):
+            continue
+        for i, center in centers:
+            if counts[i]:
+                continue
+            patch = x[np.linalg.norm(x-center, axis=1) < .095]
+            if not len(patch) or tree.query((patch-origin) @ axes)[0].min() > .004:
+                break
+        else:
+            best = (sum(counts), changed, x, counts, mm)
+        if best[0] < .15*sum(before):
+            break
+    return best[1:]
