@@ -78,6 +78,7 @@ class Controls(Rig):
 
     def rest(self):
         self.stored=None
+        self.rifle_hold = {}
         super().rest()
 
     def matrices(self):
@@ -88,6 +89,7 @@ class Controls(Rig):
 
     def restore(self, key, index, m, row):
         self.rest()
+        self.rifle_hold = row.get('rifle_hold', {})
         self.stored = m.astype('d')
         self.tag = key+str(index)
         self.override = row.get('elevation',22.5)

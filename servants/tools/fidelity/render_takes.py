@@ -59,6 +59,9 @@ def render(root, folder, dest, actor, keys, scale, sample, *, implements=None, p
         pick=sample if sample else list(range(len(take)))
         frames=[take[i] for i in pick]
         sig=digest([stamp,key,entry['revision'],pick,flash] if key in LIGHT else [stamp,key,entry['revision'],pick])
+        if key.startswith("huntingRifle/") and any("rifle_hold" in row for _,row in frames):
+            sig=digest([sig,file_hash(Path(__file__).with_name("rifle_pose.py")),
+                        file_hash(Path(__file__).parents[1]/"male"/"shared_rifle.py")])
         if actor=='Metal' and key=='knife/Thrust':
             sig=digest([sig,file_hash(Path(__file__).with_name('pauldron.py'))])
         if key.startswith('minigun/'):

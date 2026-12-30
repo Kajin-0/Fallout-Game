@@ -192,6 +192,11 @@ def geometry(skin,side,kind):
  tube(path,radii,radii,A([0.,0,1]),5,10)
  return A(v,'f'),A(tri,'i'),A(cols,'uint8'),A(groups)
 def posed(q,j):
+ if q.prop is not None and q.prop[0]=='huntingRifle':
+  hold=getattr(q,'rifle_hold',{}).get(str(j))
+  if hold:
+   from rifle_pose import posed as contact_pose
+   return contact_pose(q,j,hold)
  s=1 if j==5 else -1
  v,t,c,groups=geometry(q.name,s,q.shapes[j])
  return v@q.frames[j].T+q.p[j+2],t,c,groups
