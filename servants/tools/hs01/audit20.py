@@ -42,6 +42,11 @@ def audit(q, poses):
                 protected_affected=int((w[q.source.head, j] > 0).sum()),
                 stand_bind_pivot_delta_mm=round(float(delta[j - 1]) * 1e3, 5) if j else "",
                 bind_det=round(float(np.linalg.det(q.neutral[j, :3, :3])), 8),
+                orthogonality_max=float(
+                    abs(q.neutral[j, :3, :3].T @ q.neutral[j, :3, :3] - np.eye(3)).max()
+                ),
+                inverse_error=float(abs(q.neutral[j] @ q.bind[j] - np.eye(4)).max()),
+                body_dominant=int((q.w.argmax(axis=1) == j).sum()),
                 bind_length_mm=round(1000 * records[k]["length"], 2),
             )
         )
@@ -71,7 +76,8 @@ def audit(q, poses):
         v = q.deform()
         if clip == "bind":
             np.testing.assert_allclose(v, xyz, atol=1e-6)
-        err = abs(np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1) / base - 1)
+        strain = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1) / base - 1
+        err = abs(strain)
         off = np.linalg.norm(rel(m, parents)[:, :3, 3] - offset, axis=1) * 1e3
         row = dict(
             clip=clip,
@@ -82,6 +88,8 @@ def audit(q, poses):
         for name, ids in zones.items():
             row[name + "_edges"] = len(ids)
             row[name + "_p95_pct"] = round(np.percentile(err[ids], 95) * 100, 2)
+            row[name + "_compressed20_pct"] = round(float(np.mean(strain[ids] < -0.2)) * 100, 2)
+            row[name + "_stretched20_pct"] = round(float(np.mean(strain[ids] > 0.2)) * 100, 2)
         rows.append(row)
     q.audit()
     return bones, rows
