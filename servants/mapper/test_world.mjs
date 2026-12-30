@@ -55,6 +55,23 @@ const door={id:'opening',proto:'door',x:602,y:366}
 const stone={id:'box',proto:'stone',x:915,y:352,annotations:{paint:'blue'}}
 map.objects.push(wall,door,stone)
 map.extra = {revision:[1,null,2]}
+test('local play converts loose art once and preserves its foot, joints and editor document', () => {
+  const source=JSON.stringify(map)
+  const edit=W.compile(map,reg),live=W.compilePlay(map,reg)
+  const a=edit.ids.get('box'),b=live.ids.get('box')
+  assert.equal(b.rect.w,a.rect.w*84/64)
+  assert(Math.abs(b.rect.h-a.rect.h*32/24)<1e-8)
+  for(const k of ['anchor','pivot','shapes','foot'])assert.deepEqual(b[k],a[k])
+  for(const id of ['west','opening'])assert.deepEqual(live.ids.get(id).rect,edit.ids.get(id).rect)
+  assert.deepEqual(W.compilePlay(live.map,reg).ids.get('box').rect,b.rect)
+  for(const mount of [{offset:[2,6]},{scale:.9},{pivot:[.1,.7]}]){
+    const o={...stone,...mount}
+    assert.deepEqual(W.describe(o,reg,live.map).rect,W.describe(o,reg,map).rect)
+  }
+  assert.equal(JSON.stringify(map),source)
+  assert.deepEqual(W.compile(map,reg).ids.get('box').rect,a.rect)
+})
+
 test('solid edges, opening in both directions, sight and independent terrain', () => {
   const g=W.compile(map,reg)
   assert.ok(g.start && g.islands.length===0)

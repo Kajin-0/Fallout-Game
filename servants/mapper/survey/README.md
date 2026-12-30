@@ -34,7 +34,10 @@ with `--edit-m01` and `--survey` as alternatives.
 
 On a survey floor the two ground axes are (126, −32) and (84, 64). A native
 160 × 72 panel therefore covers 210 × 96, and a default 148-unit figure
-uses 197 units. Source frames already have survey dimensions. The editor
+uses 197 units on every local field. Play compilation brings loose,
+unadjusted kit props onto that basis once. Retain the authored pitch of
+jointed runs and the fitted heights of mounted parts. Source frames
+already have survey dimensions. The editor
 can place either type beside the other. Only a hand-painted ground cut
 receives a backing of its own material under clipped corners.
 

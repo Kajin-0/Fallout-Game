@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P06R2](p06r2.md) is ready for manual review. Compare the morning intake line, closing and the walk to irrigation. Check the same traveler after a reload. The optional finds pass has not begun.
+**Current state** · [P06R3](p06r3.md) is ready for manual review. Follow the same carrier to irrigation and back, then check the C04 herd and shop gate after a save. The optional finds pass has not begun.
 
 ## Ordered work
 
@@ -17,6 +17,7 @@
 | P06 | [Review the inhabited street](p06.md). Reuse eight existing residents and keep authored gates. | Compare shifts, rescue, death, absence, lockdown, party movement, restored orders and live performance. See the subsequent corrections below. |
 | P06R | [Review the rescue, service and workday corrections](p06r.md). | Trace one Jacket from the awning to the bunk. Check both sides of the bar, the stall, closing and next morning. Stop for player review. |
 | P06R2 | [Follow the working day](p06r2.md) and check [all 42 duties](p06r-cast.md). | Observe the whole shift, public crossing, saved passage, next morning and measured performance. Stop for player review. |
+| P06R3 | [One local scale and living stock](p06r3.md). | Compare the turnout round trip, the freight lane and C04. Verify gait, Look, gate access and persistence on return. Stop for player review. |
 | P07 | Author optional finds, tune value and verify existing property and theft behavior. | Legal, hidden and witnessed runs. Price ledger, no second rewards, one stateful discovery and a preserved deposit. |
 | P08 | Connect clinic, trade, rail, board and Spittoon to visible activity. | Demonstrate a purchase, care, rumor, wager or refusal and return after a clock change. Test approved skill alternatives. |
 | P09 | Freeze expansion. Play from character creation through the first fifteen minutes. | Uncut cold run and two divergent replays. Resolve blockers and obtain a direct playability verdict before touching Downtown. |

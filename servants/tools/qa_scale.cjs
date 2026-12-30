@@ -22,7 +22,7 @@ function audit(registered=false){
   for(const z of data){
    state.story.joraFreed=z.id==='stacksTenements';
    travelToZone(z.id,null,true); // Restore a legal visit to sample every district.
-   const size=manual||z.actorSize;
+   const size=manual||197;
    ok(ACTIVE_ZONE_ID===z.id&&armorSize===size,'size '+z.id);
    report.zones.push([z.id,manual,size]);
    const gate=z.id==='processingGate';
@@ -91,7 +91,7 @@ function audit(registered=false){
  ['READY','WALK','STING','CLAW','HIT','DOWN','POOL'].forEach((k,i)=>grid.fillText(k,110+i*222,34));
  const face=new Set();
  const baseline=ctx.getTransform(),gridWas=gridOn;gridOn=true;
- for(const size of [96,148,214]){
+ for(const size of [96,148,197,214]){
   setSize(size);
   // Walk the view around the same world anchor without a resize or
   // explicit positionFoe call. The idle target must follow each turn.
@@ -133,7 +133,11 @@ function audit(registered=false){
      near(parseFloat(el.width),w*z+6,'target width');
      near(parseFloat(el.height),h*z+6,'target height');
      near(pose.y+37*z,f.y,'pivot y');
-     ok(locate({target:enemy,clientX:0,clientY:0}).id==='enemy','hover');
+     // The screen origin can be in the gutter of a centered field.
+     const box=field.getBoundingClientRect();
+     const clientX=box.left+offsetX+(parseFloat(el.left)+parseFloat(el.width)/2)*sceneScale;
+     const clientY=box.top+offsetY+(parseFloat(el.top)+parseFloat(el.height)/2)*sceneScale;
+     ok(locate({target:enemy,clientX,clientY}).id==='enemy','hover '+name+' '+size);
      report.targets++;
     }
     if(!a&&f.hp&&!f.prone){
@@ -187,10 +191,19 @@ function audit(registered=false){
  const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--allow-file-access-from-files']});
  try{
  const errors=[];
- const p=await b.newPage({offline:true,viewport:{width:1440,height:900}});
+ // Installed M01 serves shared art through local aliases. Keep the
+ // standalone file entry for complete unpacked development trees.
+ const source=process.argv[2];
+ const url=/^http:/.test(source)?new URL(source):pathToFileURL(source);
+ const local=url.protocol==='http:';
+ if(local)assert(['127.0.0.1','localhost'].includes(url.hostname));
+ const p=await b.newPage({offline:!local,viewport:{width:1440,height:900}});
  p.on('pageerror',e=>errors.push(e.message));
- p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('network')});
- await p.goto(pathToFileURL(process.argv[2]).href,{timeout:120000});
+ await p.route(/^https?:/,r=>{
+   if(local&&new URL(r.request().url()).origin===url.origin)return r.continue();
+   errors.push('network');return r.abort();
+ });
+ await p.goto(url.href,{timeout:120000});
  await p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:90000});
  const registered=process.argv.includes('--registered-rolls');
  if(registered)await p.evaluate(()=>window.fieldMotion.prepare());

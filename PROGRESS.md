@@ -4,7 +4,9 @@ Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**VC03 · P06R2 ready for manual review.** [Follow the morning queue, last orders and turnout crossing](docs/locations/vault-city/p06r2.md). The [42 duties](docs/locations/vault-city/p06r-cast.md) include 24 scheduled residents. Four now take the public lane both ways, retaining one saved identity. The [rescue and working posts](docs/locations/vault-city/p06r.md) remain in place. Optional finds remain pending.
+**VC03 · P06R3 ready for manual review.** [Compare the turnout crossing and visit the five Brahmin behind the shops](docs/locations/vault-city/p06r3.md). Check a saved return through the pen gate. No optional finds work has begun.
+
+**P06R2.** [Follow the morning queue, last orders and turnout crossing](docs/locations/vault-city/p06r2.md). The [42 duties](docs/locations/vault-city/p06r-cast.md) include 24 scheduled residents. Four now take the public lane both ways, retaining one saved identity. The [rescue and working posts](docs/locations/vault-city/p06r.md) remain in place. Optional finds remain pending.
 
 **LD08 · Awaiting visual review.** Meter Row now uses a full opening and
 a swinging leaf. The screen stays behind the trays. The outside drums
