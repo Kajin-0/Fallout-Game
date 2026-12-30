@@ -150,14 +150,11 @@ function shopping({pad,wing,run,remove}){
   run('arcade-stop',6,7,'braced','tailor-shade',true)
   remove('flue-counter-2-1 flue-tailor-1-1')
 }
-function turnout({pad,run,wing}){
+function turnout({pad}){
   pad(-4,9,5,2,'patchwork')
   pad(0,9,5,7,'worn-pack-road')
   pad(3,10,6,2,'tread')
   pad(5,9,2,13,'steel-line')
   pad(-5,20,6,1,'patchwork')
-  wing('tool-bay',1,5,2,4,'corrugation','patchwork')
-  run('turnout-back',1,5,'scrap','tool-bay')
-  run('turnout-end',3,5,'braced','tool-bay')
 }
 export const wards={'processing-apron':intake,stacks,annex,assignments:allocation,gardens:terrace,shops:shopping,diversion:turnout}

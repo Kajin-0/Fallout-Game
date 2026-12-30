@@ -187,7 +187,13 @@ export function room(reg,{id='room',name='Room',width=4,depth=4,style='tin',floo
     if(!byCourse.has(e))byCourse.set(e,[])
     byCourse.get(e).push({...f,at})
   }
-  for(const e of edges)wallLine(b,reg,e,styles[style],byCourse.get(e)||[],shape!=='square')
+  for(const e of edges){
+    const start=b.objects.length
+    wallLine(b,reg,e,styles[style],byCourse.get(e)||[],shape!=='square')
+    // A projecting return can mask the short wing even from within
+    // the room. Treat it as foreground on the same roof cut.
+    if(e.side==='right'&&e.offset<width)for(const o of b.objects.slice(start))o.cutaway=true
+  }
   for(const [proto,u,v,fields] of items){
     if(shape!=='square')ensure(tiles.has(key(Math.floor(u),Math.floor(v))),'Move this furnishing clear of the recess')
     b.objects.push(part('item-'+b.objects.length,proto,u,v,{group:'shell',...fields}))

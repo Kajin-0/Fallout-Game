@@ -3,6 +3,19 @@
 // These corrections are for the authoring UI, including older installed kits.
 import {hints} from './asset-hints.mjs'
 export const identity={
+  timber:['Rock mine mouth','landmark','MINEENT1','Broken Hills'],
+  'board-door':['Plank door frame','structural','JAD1001','Modoc'],
+  'overflow-sluice':['Cave waterfall','effect','WATFALL','Arroyo caves'],
+  'hand-valve':['Twin pipe valve riser','part','PAP3000','Gecko tunnels'],
+  rail:['Timber rail return','junction','FNC1000'],
+  rails:['Short V rail with post','uncertain','FNS2000'],
+  'wire-corral':['Square post corner','junction','FEN1000','Gecko settlement'],
+  'round-rail':['Round post rail · U','course','FEN7000','Vault City'],
+  'split-corral':['Square post rail · V','course','FEN2000','Gecko settlement'],
+  'safety-v':['Steel rail end · V','terminal','RL01000','San Francisco docks'],
+  'safety-u':['Steel rail end · U','terminal','RL09000','NCR'],
+  'full-pump':['Fuel dispenser','standalone','GASPUMP4'],
+  cistern:['Water tank','standalone','WATRTANK'],
   'impeller':['Damaged suspension tank','restricted','GTANK02'],
   'foot-tap':['Urinal with flush pipe','wall','URINAL3'],
   'bare-fountain':['Urinal with upper tank','wall','URINAL4'],
@@ -156,7 +169,7 @@ export function identify(reg){
 
 // Existing maps and user assemblies are never filtered. Keep individual
 // parts available. Only retire unsafe suggestions from the stock shelf.
-const misplaced=new Set(['clean-desk','reading-desk','duct','feed-bank','signal-stack','spark-coils','overhead','ceramic-sinks','ceramic-sinks-v','basin','half-washstand','pot-stove',
+const misplaced=new Set(['timber','overflow-sluice','rail','wire-corral','safety-u','safety-v','hand-valve','clean-desk','reading-desk','duct','feed-bank','signal-stack','spark-coils','overhead','ceramic-sinks','ceramic-sinks-v','basin','half-washstand','pot-stove',
   'shelf-u','steri-bin','stop-valve','tool-bench','hall-bench','back-cabinet','long-drain','tar-vent'])
 export function recommended(id){
   return !misplaced.has(id)&&!['restricted','uncertain','incomplete','redrawn'].includes(identity[id]?.[1])

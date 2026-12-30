@@ -17,7 +17,7 @@ export const materials={
   patch:shell('Salvage metal','patchwork','corrugation','scrap','braced','patch','rust','frame','lattice'),
   trade:shell('Prewar commercial','red-tiles','ridge-bend','shutter','shutter-v','bronze-return','bronze-trim','service-door','lattice'),
   home:shell('Prewar residential','staggered-pine-boards','shingles','boards','boards-end','boards','timber-side','board-door','lattice'),
-  farm:shell('Agriculture','old-threshing-floor','pine-roof','boards','lean-board','boards','boards-end','timber','lattice'),
+  farm:shell('Agriculture','old-threshing-floor','pine-roof','boards','boards-end','boards','boards-end','board-door','lattice'),
   mine:shell('Mining','cinders','dark-steel-panel','seam-u','braced','siding','timber-joint','yellow-hoist-gate','lattice'),
   plant:shell('Nuclear','steel-line','rib','lab-control','plating-v','sockets-u','cable-v','lit-portal-u','port-light'),
   road:shell('Transport','cement','zinc','rivets','shutter-v','tin','cross','freight','port-light'),

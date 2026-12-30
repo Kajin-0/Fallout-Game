@@ -28,6 +28,15 @@ export function fittingNotes(map,reg,templates=[]){
     }
     const piece=reg.get(o.proto)
     const warn=(code,text)=>notes.push({id:o.id,physical:false,code,text})
+    if(!map.survey&&!piece?.survey){
+      if(o.proto==='timber'&&o.door&&o.prefab?.source?.startsWith('block-'))warn('MINE_ENTRY','Rock mine portal. Use a board frame and close the remaining frontage for a farm.')
+      if(o.proto==='overflow-sluice')warn('WATER_DROP','Cave fall. Verify a high source, backing and receiving water. Use a covered drain for level ground.')
+      if(['wire-corral','rail','safety-u','safety-v'].includes(o.proto)&&piece){
+        const u=piece.axis==='u'
+        const adjacent=map.objects.some(t=>t.proto===o.proto&&Math.abs(t.x-o.x-piece.span*(u?96:64))<1&&Math.abs(t.y-o.y-piece.span*(u?-24:48))<1)
+        if(adjacent)warn('REPEAT_END','Adjacent corners or rail terminals. Continue the straight course on this axis and reserve the return for a junction.')
+      }
+    }
     if(piece?.fitIssue)warn(piece.fitIssue,'Check the sheet alias, frame and hash. Catalog sizing retained.')
     else if(o.scaleFromFrame&&!piece?.calibration)warn('MISSING_FRAME','The saved scale needs the reviewed frame catalog.')
     else if(piece?.calibration&&!piece.frameFit.control){

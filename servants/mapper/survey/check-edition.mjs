@@ -4,6 +4,8 @@ import {readFileSync,existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
+import {rails} from './perimeters.mjs'
+import {works} from './works.mjs'
 import {dressStock} from './stock-fittings.mjs'
 import {geckoPage} from './gecko.mjs'
 import {edition,earlier} from './edition.mjs'
@@ -58,7 +60,7 @@ const visit=(id)=>{
 result.trailheads=[]
 for(const {parent,path} of patch.paths||[]){
   const old=X.page(original,parent),linked=X.page(root,parent)
-  assert.deepEqual(linked,{...dressStock(old,reg),exits:[...old.exits,path]})
+  assert.deepEqual(linked,{...rails(works(dressStock(old,reg),reg),reg),exits:[...old.exits,path]})
   assert.deepEqual(root.routes.sites[old.site],original.routes.sites[old.site])
   const scene=W.compile(linked,reg),landing=scene.byHex.get(String(path.cell))
   assert(landing&&W.paths(scene.start,{occupied:W.occupancy(scene,linked.actors)}).prev.has(landing))

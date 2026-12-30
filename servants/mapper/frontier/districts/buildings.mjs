@@ -13,7 +13,10 @@ const entrances=[door,bunkDoor,'survey-151148','survey-156964']
 export function courtPlan(map){
   const terrain={...map.terrain},source=new Map(map.objects.map(o=>[o.id,o]))
   const piece=n=>source.get('survey-'+n)
-  const objects=map.objects.filter(o=>o.group!=='eave-42-45'&&
+  // The two old junk piles sit under the guard and in front of the
+  // expanded intake threshold. Keep the surveyed office, pallets and pen.
+  const clear=new Set([piece(154412),piece(154500)])
+  const objects=map.objects.filter(o=>o.group!=='eave-42-45'&&!clear.has(o)&&
     ![...west,...shell].some(n=>piece(n)===o)).map(o=>
     ['bags','survey-148420','survey-152476'].includes(o.id)?move(o,-1):o)
   function build(shift,extra,prefix,group){
