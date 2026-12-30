@@ -1201,7 +1201,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       item={rim,edge:rim.getContext('2d')};outlines.set(t,item);
     }
     const {rim,edge}=item;
-    const live=window.sheetCast?.uses(t)||t.isFoe||t.isDog||t.isRat||t.isWild||t.movingPose||t.hitT>0||t.attackPose||workerResponse(t)!==null||
+    const live=window.impactMotion?.active(t)||window.sheetCast?.uses(t)||t.isFoe||t.isDog||t.isRat||t.isWild||t.movingPose||t.hitT>0||t.attackPose||workerResponse(t)!==null||
       t.downed||t.prone||t.ko||window.actorTakes?.partnerStrike?.(t)||t===state.combat.action?.attacker||t===state.companion||maleMotion.equipped(t)||
       (t.skin==='Radscorpion'||t.skin==='Vault13Female')&&state.combat.action?.target===t;
     const stamp=live?null:[color,d,h,t.dir,t.skin,t.weapon,t.appearance,ambient?._movingPose,gate?.pose,gate?.row,gate?.identity,
@@ -1260,7 +1260,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if(cp&&!cp.dead)outline(cp,armorSize*(cp.scale||.90),onCompanion||tracked==='companion',false);
   }
   function needsPose(ct,a){
-    return a.skin==='Radscorpion'||ct&&(window.sheetCast?.uses(ct)||ct.isDog||ct.isRat||ct.isWild||cityCast.has(ct.skin)||ct.dead||
+    return a.skin==='Radscorpion'||ct&&(window.impactMotion?.active(ct)||window.sheetCast?.uses(ct)||ct.isDog||ct.isRat||ct.isWild||cityCast.has(ct.skin)||ct.dead||
       ct.prone||ct.ko||ct.resting||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null||window.actorTakes?.partnerStrike?.(ct)||
       (ct.skin==='Peasant'&&ct.isNpc&&!a._movingPose&&window.actorTakes?.civilian?.(ct)));
   }
@@ -1317,10 +1317,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         y: activeComp.y, actor:activeComp,
         draw: () => {
           const ch = armorSize * (activeComp.scale || 0.90);
-          ctx.save();
-          ctx.translate(activeComp.x, activeComp.y);
-          ctx.save(); ctx.scale(1, 0.34); window.actorGround2274(ctx,()=>glow(0, -4, castHeight(activeComp.skin, ch) * 0.28, '#140b03', 0.68)); ctx.restore();
-          ctx.restore();
+          if(!window.impactMotion?.human(activeComp)){
+            ctx.save();
+            ctx.translate(activeComp.x, activeComp.y);
+            ctx.scale(1, 0.34);
+            window.actorGround2274(ctx,()=>glow(0, -4, castHeight(activeComp.skin, ch) * 0.28, '#140b03', 0.68));
+            ctx.restore();
+          }
           drawHumanCombatant(activeComp, activeComp.x, activeComp.y, ch, false, false);
         }
       });
@@ -1359,10 +1362,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             const h = armorSize * sc;
             if (needsCombatDraw) {
               const targetRec = ct || { id: a.id, skin: a.skin, appearance: a.appearance || '', dir: aDir, dead: false, x: ax, y: ay, scale: sc };
-              if (!isDead && !registered && !rad) {
+              if (!isDead && !registered && !rad && !window.impactMotion?.human(targetRec)) {
                 ctx.save();
-                const shift=window.fieldMotion?.displacement(targetRec);
-                ctx.translate(ax+(shift?.[0]||0),ay+(shift?.[1]||0));
+                ctx.translate(ax,ay);
                 ctx.save(); ctx.scale(1, 0.34); window.actorGround2274(ctx,()=>glow(0, -4, castHeight(a.skin, h) * 0.28, '#140b03', 0.68)); ctx.restore();
                 ctx.restore();
               }

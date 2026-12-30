@@ -530,6 +530,10 @@ function fieldClips(data){
   observing.get(t).last=now;
   return i;
  }
+ function fallCounts(skin,fall,rise){
+  const bank=data.city?.[skin];
+  if(bank?.[fall]&&bank[rise])return {fall:bank[fall].frames.length,rise:bank[rise].frames.length};
+ }
  function city(t,clip){
   const bank=data.city?.[t.skin];
   if(!bank)return;
@@ -538,6 +542,13 @@ function fieldClips(data){
    const page=ready.get(bank.Survey);
    const key=page&&resting(t,bank.Survey.frames.length);
    if(Number.isInteger(key))return {page,layers:bank.Survey.frames[key][t.dir??2],pose:'Survey',key,floor:false};
+  }
+  const reaction=window.impactMotion?.sample(t);
+  if(reaction?.family==='city'){
+   const pose=reaction.phase==='down'?(reaction.front?'Forward':'Back'):reaction.name;
+   const take=bank[pose],page=ready.get(take);
+   const key=reaction.phase==='down'?take.frames.length-1:reaction.key;
+   if(page)return {page,layers:take.frames[key][reaction.row],pose,key,floor:false};
   }
   if(!(t.dead||t.prone||t.ko||t.downed))return window.castMotion?.city(t,clip);
   const ending=t.dead&&takeFor(t);
@@ -568,24 +579,6 @@ function fieldClips(data){
   return {page,layers,pose,key,floor,age:age-(standing(t)?.68:0)};
  }
  function clampCity(u,n){return Math.min(n-1,Math.max(0,Math.floor(u*n)))}
- // Match the existing .22 second displacement. Keep it scoped to the
- // attack that earned it. A replacement action, load or cancellation
- // cannot move a new target. Never shift the hex or rotate the actor.
- const pushes=new WeakMap();
- function pushed(a,t,to){
-  if(reduced||!a.arrived&&(!t.isNpc||t.isFoe||t.isRat||t.isDog||t.skin==='Radscorpion'))return;
-  const span=Math.min(.22,a.span-a.t);
-  if(span>0){
-   if(!pushes.has(a))pushes.set(a,new WeakMap());
-   pushes.get(a).set(t,{x:t.x-to.x,y:t.y-to.y,start:a.t,span});
-  }
- }
- function displacement(t){
-  const a=state.combat.action,p=pushes.get(a)?.get(t);
-  if(!p||t.dead||a.t<p.start||a.t>=p.start+p.span)return;
-  const u=1-(a.t-p.start)/p.span;
-  return [p.x*u*u,p.y*u*u];
- }
  // The trail dog can reserve a retreat at impact. Select the reaction
  // before that reservation, but use its actual immediate facing to draw.
  // The courtyard dog's real run starts on the contact tick and wins.
@@ -634,7 +627,7 @@ function fieldClips(data){
   draw(g,image,r,Math.round(x),Math.round(y),scale*armorSize*.94*170/310/r[6]);
   return key;
  }
- return {prepare,knockout,wasStanding,resting,spread,den,dogRest,ratEnding,prime,primeArea,fragment,burn,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
+ return {prepare,knockout,wasStanding,resting,spread,den,dogRest,ratEnding,prime,primeArea,fragment,burn,finish,endTime,terminal,readyCity,cityFalls,knock,city,fallCounts,
          cover,covered,preparePlayer,struck,fallenPlayer,
          readyBlast,primeRocket,area,areaPlate,detonation,approach,trailFrame,rolling};
 }

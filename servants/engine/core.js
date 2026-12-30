@@ -1700,9 +1700,8 @@ function paintFloats16() {
     const isFoe = fl.who === state.combat?.foe;
     if(fl.who.isNpc && window.unseenActor(fl.who)) continue;
     const baseY = (fl.who.feet ?? fl.who.y) - armorSize * (fl.who.isRat ? .32 : fl.who.isDog ? .6 : isPlayer ? 1.06 : isFoe ? .86 : .98) - fl.lift;
-    const slide = state.combat?.action?.arrived && window.fieldMotion?.displacement(fl.who);
-    const x = fl.who.x + (slide?.[0] || 0) + (isPlayer ? -1 : isFoe ? 1 : 0) * (inBattle() ? facing() * duelOffset() : 0);
-    const y = baseY + (slide?.[1] || 0) - (reduced ? 0 : fl.age * (fl.kind === 'bark' ? 12 : 40));
+    const x = fl.who.x + (isPlayer ? -1 : isFoe ? 1 : 0) * (inBattle() ? facing() * duelOffset() : 0);
+    const y = baseY - (reduced ? 0 : fl.age * (fl.kind === 'bark' ? 12 : 40));
     ctx.save();
     ctx.globalAlpha = Math.max(0, fade);
     ctx.textAlign = 'center';
