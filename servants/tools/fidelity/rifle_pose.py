@@ -287,15 +287,16 @@ def swivel(q, j, target, frame, inspection=False):
     base_angle = np.arccos(np.clip(arm @ axis / np.linalg.norm(arm), -1, 1))
     limit = np.arccos(np.clip(x / np.linalg.norm(arm), -1, 1))
     start_angle = min(base_angle, limit)
+    catch = j == 9 and q.shapes[5] == "catch" and "Stop" in q.tag
     lift = np.maximum(
-        0, start_angle - np.deg2rad(np.arange(0, 46 if inspection else 28 if j == 5 else 10, 2))
+        0, start_angle - np.deg2rad(np.arange(0, 46 if inspection or catch else 28 if j == 5 else 10, 2))
     )
     orth = hands.plane(arm, axis)
     shoulder = root + np.linalg.norm(arm) * (np.cos(lift)[:, None] * axis + np.sin(lift)[:, None] * orth)
     # A second clavicle arc gives the cuff room to pass the heel
     # without extending either link, including on short armored arms.
-    if j == 5:
-        az = np.deg2rad([0, -8, 8, -16, 16, -24, 24] + ([-32, 32, -40, 40] if inspection else []))[
+    if j == 5 or catch:
+        az = np.deg2rad([0, -8, 8, -16, 16, -24, 24] + ([-32, 32, -40, 40] if inspection or catch else []))[
             :, None, None
         ]
         fan = orth * np.cos(az) + np.cross(axis, orth) * np.sin(az)
@@ -348,9 +349,9 @@ def swivel(q, j, target, frame, inspection=False):
     for pt in (circle, 0.65 * circle + 0.35 * target):
         along = np.clip((pt - chest) @ spine, -0.1, 0.47)
         offset = pt - chest - along[:, None] * spine
-        cost += (130 if inspection else 23) * np.maximum(
+        cost += (130 if inspection or catch else 23) * np.maximum(
             0,
-            (0.312 if q.power and inspection else 0.285 if q.power else 0.243 if inspection else 0.222)
+            (0.312 if q.power and inspection else 0.285 if q.power else 0.243 if inspection or catch else 0.222)
             - np.linalg.norm(offset, axis=1),
         ) ** 2
     order = np.argsort(cost)
@@ -420,7 +421,7 @@ def adjust(q, surface=None):
     q.stored = saved.copy()
     for j in (5, 9):
         spec = grip(q, j)
-        inspection = j == 5 and q.shapes[j] in hands.inspection
+        inspection = j == 5 and (q.shapes[j] in hands.inspection or q.shapes[j] == "transfer")
         if inspection:
             target = inspection_target(q, triangles)
             frame = q.frames[5]
