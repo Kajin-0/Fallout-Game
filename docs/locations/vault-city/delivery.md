@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P05R](p05r.md) supersedes the P05 ground-floor holds for these three premises only. All eight corrective steps are recorded for manual review. Keep P06 on hold.
+**Current state** · [P05R2](p05r2.md) corrects the dressing, office, visibility and floor rendering of the [three connected interiors](p05r.md). Review steps 01–08 manually. Keep population work on hold.
 
 ## Ordered work
 
@@ -13,6 +13,7 @@
 | P04 | Implement ordinary Courtyard storage in place. Restore every approved unit, investigate both missing records and exercise named overrides. | Show empty, occupied, locked, already emptied and quest cases. Verify all 16 source dispositions and added lookalikes. Keep content modest. |
 | P05 | Build just the approved starting street, safe spawn, public return, Toma, locker, real hatch and controlled Annex route. | New character walks the loop and back with Vance refusing, then permitting. Verify old start and inside saves, no accidental transfers. |
 | P05R | Integrate C05, C03 and west Stacks. | [Review the three round trips, retained routes and tests](p05r.md). |
+| P05R2 | Correct opening props, room assembly, actor loss and floor cost. | [Review installed art, placement tests, matched walks and wall-clock measurements](p05r2.md). |
 | P06 | Staff the street. Reuse existing residents first. Add only approved work, waiting and response changes. | Day, night, rescue, death, absence and lockdown comparison. No duplicate identities, inaccessible workers or blocked companion routes. |
 | P07 | Author optional finds, tune value and verify existing property and theft behavior. | Legal, hidden and witnessed runs. Price ledger, no second rewards, one stateful discovery and a preserved deposit. |
 | P08 | Connect clinic, trade, rail, board and Spittoon to visible activity. | Demonstrate a purchase, care, rumor, wager or refusal and return after a clock change. Test approved skill alternatives. |

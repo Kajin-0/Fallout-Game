@@ -2,7 +2,7 @@
 
 [Vault City design and active checkpoint](vault-city/README.md) · [Copyable brief](TEMPLATE.md) · [Mapper construction](../../servants/mapper/BUILDING-PLACES.md) · [Story authority](../story/00_STORY_BIBLE.md)
 
-**Vault City · P05R review.** [Three ground-floor walks](vault-city/p05r.md) · [P05 baseline](vault-city/p05.md) · [Storage](vault-city/p04.md) · [City plan](vault-city/p03.md) · [Migration](vault-city/p03-migration.md) · [Delivery](vault-city/delivery.md)
+**Vault City · P05R2 review.** [Street corrections and measurements](vault-city/p05r2.md) · [Three ground-floor walks](vault-city/p05r.md) · [P05 baseline](vault-city/p05.md) · [Storage](vault-city/p04.md) · [City plan](vault-city/p03.md) · [Migration](vault-city/p03-migration.md) · [Delivery](vault-city/delivery.md)
 
 Plan each inhabited location around what a player can discover, change and return to. Write the plan before modifying the street. Use a small brief for a roadside stop and linked room, people, storage and test records for a city. Keep one current version in this directory, with review decisions in its history. Link it from the project progress record.
 
