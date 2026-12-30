@@ -58,7 +58,7 @@ const props={
     ['plow',734,881,rubble],['crop-ears',1112,851,flat],
     ['turn-elbow',436,410],['spout',516,405],['feed-bank',630,405,rubble],
     ['orchard',1465,719,narrow],['planter',1458,829,low],['crop',1436,820,flat],
-    ['tyre',492,874,flat],['shirt-pole',1700,828,narrow]
+    ['tyre',492,874,flat],['black-post',1700,828,narrow]
   ],
   wreck:[
     ['long-wreck',558,486,{...low,slope:-.22}],['sunk-wheel',419,543,flat],['tyre',437,487,flat],
@@ -77,7 +77,7 @@ const props={
   ],
   homestead:[
     ['snag',374,365,narrow],['round-well',505,466,rubble],['handcart',846,914,rubble],
-    ['sacks',1009,923,low],['orchard',1594,692,narrow],['shirt-pole',1337,842,narrow],
+    ['sacks',1009,923,low],['orchard',1594,692,narrow],['black-post',1337,842,narrow],
     ['camp-coals',1139,436,{...flat,...light(.55,170)}],['black-pot',1196,436,low],
     ['oilcloth',775,276,{...high,slope:-.21}],['mattress',821,371,flat]
   ],

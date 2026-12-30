@@ -30,6 +30,6 @@ for(const m of stock.maps){
     assert(!['shirt-pole','basin','empty-box'].includes(o.proto))
   }
 }
-assert.equal(total,152)
-assert.equal(sites,63)
+assert.equal(total,180)
+assert.equal(sites,86)
 console.log(total,'fittings in',sites,'stock maps • movement, sight and bindings unchanged')

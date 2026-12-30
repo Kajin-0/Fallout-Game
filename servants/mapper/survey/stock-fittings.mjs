@@ -10,6 +10,16 @@ use('shirt-pole','black-post',`square/wash-post harp/pole harp/drip trail-dye/st
   dressings/laundry brush/wash tables/wash heights/port
   keyroom/hook breakers/sheet lees/wind lees/stakes
   vcGarden/linen`)
+// A generic path marker or laundry stake must never inherit STAKE02.
+// Use the plain marker and leave the original script and channel pins intact.
+// No substitution on historical floors, player pages or deliberate scenes.
+use('shirt-pole','black-post',`trail-rats/edge-5 trail-survey/edge-9 trail-stake/edge-9
+  trail-starter/edge-5 trail-mill/edge-9 trail-roll/edge-9 trail-rangefire/edge-9
+  trail-chill/edge-5 trail-sheets/edge-9 trail-lining/edge-5 trail-kettle/edge-5
+  trail-goats/edge-9 trail-culling/edge-9 trail-bootsale/edge-5 trail-peltmark/edge-5
+  spur-pear/set-16 spur-sail/set-1 spur-chairs/set-9 spur-wheel/set-17 spur-glass/set-9
+  trail-brace/story-set-0 trail-rangefire/trace trail-sheets/story-set-1
+  trail-sheets/story-trace lost-grade/fare spur-roots/set-2 spur-roots/set-3 spur-roots/set-4`)
 use('shirt-pole','empty-slatted-box',`vcOrchard/both`)
 use('empty-box','empty-slatted-box',`yard/cage-waste vcOrchard/house-spade soak/tanner-spade heights/garden-spade
   lees/pear-spade pastures/root-spade lost-recruit/box bath/boots
