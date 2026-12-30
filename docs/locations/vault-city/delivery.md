@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P08A–F](p08.md) awaits manual review. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
+**Current state** · [P09](p09.md) awaits manual review. Expansion is frozen. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
 
 ## Ordered work
 
@@ -77,6 +77,10 @@ Matched private videos show the previous descriptions and the new two-panel sear
 ## P08A–F · Courtyard services
 
 30 December 2026 · Approved gameplay scope from baseline `176270f`. [Actions, alternatives and evidence](p08.md) · Runtime `e7d92e3`. Check the clinic and Bram on both sides of closing, the Spittoon introduction, notice through payment, Archives and property, and a second build. The activities remain optional. Existing story deadlines still apply. Stop for manual review.
+
+## P09 · First fifteen minutes
+
+30 December 2026 · Approved opening fixes only, from SMG baseline `583ec65`. [Playthroughs, measurements and outstanding checks](p09.md) · Runtime `e1fe77e`, browser and route tests `45171bd`. Three fresh automated starts reached a voluntary conversation within nine seconds of arrival. Review Bram inside C01, the moving freight hand, Vance and the public auction terminal. The supplied female run matches the approved bank and remains unchanged. Review the three continuous fifteen-minute takes before deciding on expansion.
 
 ## Acceptance instruments
 

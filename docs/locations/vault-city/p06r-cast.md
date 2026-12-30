@@ -6,12 +6,12 @@ The 2241 survey counted 30 human placements. The connected 2274 roster has 42 hu
 
 **Reading the distances.** Reference hexes measure one traversable path between the assigned station and the named stop on the installed graph. Open the tap and bunk doors, keep the office closed, reserve other home positions and avoid exits. The four travelers instead use the public exit. Their second number counts from the opposite entrance to the work face. Real trips start at the previous stop and adjust for traffic. Toma’s figure starts on the first free awning step and runs once. No returning worker gets a new bed.
 
-Read the service rows from the public side. Stay in the lane at C01, enter C02, C03 and C07 through their doors and use the public apron at C05. The office requires clearance. C06 faces the work street. The sleeping room opens off its western end.
+Read the service rows from the public side. Enter C01, C02, C03 and C07 through their doors and use the public apron at C05. The office requires clearance. C06 faces the work street. The sleeping room opens off its western end.
 
 | Human ID | Purpose | Reference hexes | Duty, destination and exception |
 | --- | --- | --- | --- |
-| courtyardTrader | Station | 2 to stall end | Bram serves the two lane positions beside the C01 canvas from 06 to 20. Closes at the stall end. Keep stock and death consequences. |
-| caravanMira | Local | 7 to stall | Mira leaves the freight line for C01 after the 12:10 break. Checks the hitch at 15:46 and returns at 18:08. A restocked shipment brings her to the stall next morning. |
+| courtyardTrader | Station | 1 to shelves | Bram faces the two customer positions across the shop counter from 06 to 20. Closes beside the shelves. Keep stock and death consequences. |
+| caravanMira | Local | 14 + 28 + 17 morning | Open freight lane. Hitch then awning at 08:25, reverse at 12:10, hitch at 15:46 and home at 18:08. Retain the dawn restock visit. See [P09](p09.md). |
 | barracksServant | Post | 0 | Nadia takes bundles on the C06 lane side. The laundry option requires her alive. |
 | fieldClerk | Station | 1 to books | Taggart faces the C07 queue beside reserves. Puts the books away inside at 20 and reopens at 06. |
 | inspectorKrell | Event | 0 | C07 board approach at Heat four or higher before the loyalty test. No general patrol. |
@@ -30,7 +30,7 @@ Read the service rows from the public side. Stay in the lane at C01, enter C02, 
 | yardLockdown2 | Event | 0 | Lockdown reinforcement at the inner approach. |
 | freightRunner | Long | 33 to rail | Southern load to rail from 06:15. At 12:01 checks the hitch and queues for forms. Returns via the load at 15:50. Ends south by night. |
 | gatePetitioner | District | 18 to market | Gate apron to Stark at 07:50. Break on the market approach at 11:50, back to the permit line at 13:49. Stands down at 17:57. |
-| keeper | Post | 0 | Vance at the C05 threshold. The denial, card, death and confinement branches still own the door. |
+| keeper | Post | 0 | Vance watches the approach from the C05 threshold. He faces a visitor during talk and resumes watch. Denial, card, death and confinement still own the door. |
 | curtisBar | Station | 3 to bottles side | Serves from behind the C03 bar from six to twenty. Two public places face the rail. At closing checks bottles and steps back. The active investigation can still reach him. |
 | cassVisitor | Post | 0 | Cass stays near the public return of the bar. Keep the visit and caravan dialogue. |
 | redGambler | Post | 0 | Red at the table, with the existing challenge and departure consequences. |

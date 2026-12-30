@@ -4,7 +4,9 @@ Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**VC03 · P08A–F ready for manual review.** [Walk the Courtyard services](docs/locations/vault-city/p08.md). Compare a clinic purchase with Bram’s stall, meet Red at the Spittoon, settle Mira’s freight and read the shelf account in Archives. P07 custody and the existing Act I clock remain in force. Scale and remaster work is parked.
+**VC03 · P09 ready for manual review.** [First fifteen minutes](docs/locations/vault-city/p09.md) · Check Bram inside C01, Mira’s freight round, the public docket and the last step before speaking to Vance. Expansion remains on hold.
+
+**VC03 · P08A–F.** [Walk the Courtyard services](docs/locations/vault-city/p08.md). Compare a clinic purchase with Bram’s shop, meet Red at the Spittoon, settle Mira’s freight and read the shelf account in Archives. P07 custody and the existing Act I clock remain in force. Scale and remaster work is parked.
 
 **SCALE05 · Partial calibration for manual review.** [Running, original dimensions and evidence](servants/mapper/SCALE05.md) · [Per-ID register](servants/mapper/SCALE05.tsv). Check an equipped sprint, the turnout bed, Courtyard desk and Modoc tyre. 313 new installations bring the cumulative count to 415 of 2,372. The 1,957 retained uses and inherited Station assertion remain open.
 
