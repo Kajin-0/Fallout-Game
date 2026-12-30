@@ -37,12 +37,18 @@ require('./checks.cjs').boot(async({p,pass,file,assert})=>{
    const id=e.p.id,a=art.get(id)
    const editor=draw(edit[i],'editor-'+id,k),play=draw(e,'play-'+id,k)
    const survey=e.loose?draw(W.describe(e.o,reg,{survey:{}}),null,k):null
+   const views=[608.5,569.53125,854.28125,759.375].map(height=>{
+    const scale=height*12/(380*32)
+    const projected=draw(e,null,scale)
+    if(String(projected)!==String(draw(edit[i],null,scale)))throw Error('brush drift '+id)
+    return projected
+   })
    const frames=[]
    if(a.travel){
     const part={...e,o:{...e.o,door:{leaf:'staff-door-u'},container:{}}}
     for(let j=0;j<a.travel.count;j++)frames.push(draw(part,id+'-'+j,k,j))
    }
-   return {id,editor,play,survey,frames,rect:e.rect,pin:e.pivot,
+   return {id,editor,play,survey,frames,views,rect:e.rect,pin:e.pivot,
      density:a.image.width/e.p.pixels[0],strip:a.travel?.density??1,
      hit:[.25,.5,.75].map(x=>a.alpha(x,.6))}
   })
@@ -63,11 +69,15 @@ require('./checks.cjs').boot(async({p,pass,file,assert})=>{
  assert.equal(ratio,density)
  if(process.env.PAINT_CONTROL){
   const control=JSON.parse(fs.readFileSync(process.env.PAINT_CONTROL))
-  for(const [i,{play,frames,editor,survey,...meta}] of rows.entries()){
-   const {play:a,frames:b,editor:left,survey:right,...old}=control[i]
-   assert.deepEqual({...meta,density:1,strip:1},old)
-   const before=[a,...b].flat()
-   assert([play,...frames].flat().every((n,j)=>Math.abs(n-before[j])<=1),meta.id)
+  for(const [i,row] of rows.entries()){
+   // Both modes already passed exact equality within a build. Compare
+   // projection and contact exactly, raster boundaries to one pixel.
+   const geometry=({id,rect,pin,hit})=>({id,rect,pin,hit})
+   const bounds=({views,frames})=>[...views,...frames].flat()
+   const before=bounds(control[i]),after=bounds(row)
+   assert.deepEqual(geometry(row),geometry(control[i]))
+   assert.equal(before.length,after.length)
+   assert(after.every((n,j)=>Math.abs(n-before[j])<=1),row.id)
   }
  }
  pass('Editor, play, animation and texture density',rows)

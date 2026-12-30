@@ -1,7 +1,11 @@
+import json
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from PIL import Image
-from registered_paint import align
+from registered_paint import align, digest, install
 
 
 class Registration(unittest.TestCase):
@@ -18,6 +22,32 @@ class Registration(unittest.TestCase):
                 copy.paste(up, (x, 5))
                 result = align(self.ink, copy, n, (x, 5), 2)
                 self.assertEqual(result.tobytes(), up.tobytes())
+
+    def test_provenance_and_duplicates(self):
+        with TemporaryDirectory() as path:
+            kit = Path(path)
+            (kit/'survey').mkdir()
+            (kit/'survey/index.json').write_text('{}')
+            self.ink.save(kit/'art.png')
+            piece = dict(id='rail', art='art.png', orientation='v',
+                         pixels=self.ink.size, rgbaSHA256=digest(self.ink))
+            (kit/'catalog.json').write_text(json.dumps(dict(pieces=[piece])))
+            (kit/'survey/pieces.json').write_text('[]')
+            row = dict(kind='frame', id='rail', source=digest(self.ink), view='v',
+                       file='art.png', scale=1, keys=1, origin=[0, 0],
+                       approved=sha256((kit/'art.png').read_bytes()).hexdigest())
+            plan = kit/'plan.json'
+            for change in [dict(source='wrong'), dict(view='u'), dict(keys=2),
+                           dict(approved='unreviewed'), dict(id='missing'), {}]:
+                rows = [dict(row, **change)] if change else [row, row]
+                plan.write_text(json.dumps(rows))
+                with self.assertRaises(ValueError):
+                    install(kit, plan, kit/'out')
+                self.assertFalse((kit/'out').exists())
+            plan.write_text(json.dumps([row]))
+            install(kit, plan, kit/'out')
+            self.assertTrue((kit/'out/catalog.json').is_file())
+            self.assertNotIn('registeredPaint', json.loads((kit/'catalog.json').read_text()))
 
     def test_damage(self):
         wrong = self.ink.copy()

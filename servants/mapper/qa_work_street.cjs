@@ -12,10 +12,11 @@ boot(async({p,assert,pass,snap})=>{
   await d.still()
   const initial=await d.ev(()=>{
     const z=SERVANTS_ZONES[ACTIVE_ZONE_ID]
+    const keys=Object.values(z.zoneProps).filter(t=>t.courtyard).map(t=>t.courtyard)
     return [z.id,player.x===z.workStart?.[0]&&player.y===z.workStart?.[1],
-      castMotion.current(),Object.values(z.zoneProps).filter(t=>t.courtyard).length]
+      castMotion.current(),new Set(keys).size,keys.length,keys.includes('outer-court/0/shared')]
   })
-  assert.deepEqual(initial,['outerCourtyard',true,'VaultFemale',18])
+  assert.deepEqual(initial,['outerCourtyard',true,'VaultFemale',19,19,true])
   await snap('work-street')
   await d.ev(()=>{
     const render=castMotion.hero

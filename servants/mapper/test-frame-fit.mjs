@@ -135,6 +135,7 @@ if(process.argv[2]){
   const catalog=JSON.parse(readFileSync(join(process.argv[2],'catalog.json')))
   const reg=W.prototypes(catalog)
   const m=W.blank(reg)
+  assert.equal([...reg.values()].filter(p=>p.measured).length,13,'Check reviewed silhouette identities')
   for(const p of reg.values()){
     if(!p.measured)continue
     const o={proto:p.id,x:520,y:670,id:'proof'}
