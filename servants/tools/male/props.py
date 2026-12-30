@@ -119,8 +119,12 @@ def _model(w,vault_rifle):
  if w=='huntingRifle':
   # One profile for the three held items. The stock narrows towards the
   # sleeve while retaining the deep heel seen in the broadside sprites.
-  maple=(205,150,89,16);grain=(159,101,53,12)
-  action=(123,131,133,58)
+  # The plate shader has a fixed highlight exponent. Its fourth material
+  # channel controls specular strength. Use a dull ochre stock and muted
+  # warm greys, including the top rail and muzzle, under the standard lights.
+  maple=(182,144,81,4);grain=(153,117,68,3)
+  action=(124,126,118,6);rail=(93,95,90,5);liner=(73,74,69,5)
+  barrel=(101,104,97,6);sight=(54,54,53,4)
   end=RIFLE_ACTION_END; nose=RIFLE_WOOD_END; tip=RIFLE_TIP
   previous=None
   for y,r,top,base in [(RIFLE_HEEL,.026,-.019,-.184),
@@ -143,18 +147,26 @@ def _model(w,vault_rifle):
   # spine and a narrow side strip.
   panel([(-.068,z-.018),(-.026,z+.033),(.104,z+.037),(end,z+.025),
          (end+.014,z-.033),(.100,z-.054),(.004,z-.044)],.056,action,.006)
-  box([0,.086,z+.035],[.043,.144,.010],nickel)
+  box([0,.086,z+.035],[.043,.144,.010],rail)
   for side in (-1,1):
-   pin(.029*side,.053,z-.012,.007,coal)
-   box([side*.028,.202,z+.003],[.003,.168,.008],blue)
+   pin(.029*side,.053,z-.012,.007,sight)
+   box([side*.028,.202,z+.003],[.003,.168,.008],liner)
   # Fit the front colour break independently of the overall length.
   panel([(end-.010,z+.024),(nose-.012,z+.019),(nose+.006,z-.006),
          (nose-.013,z-.033),(end+.026,z-.045),(end-.014,z-.036)],.069,maple,.007)
-  rod(nose-.025,tip-.013,.015,steel,.0125)
-  rod(tip-.021,tip,.016,steel)
-  rod(tip-.002,tip+.0001,.010,(8,9,8,6))
-  box([0,tip-.027,z+.018],[.009,.012,.014],dark)
-  return g.mesh()
+  rod(nose-.025,tip-.013,.015,barrel,.0125)
+  rod(tip-.021,tip,.016,barrel)
+  rod(tip-.002,tip+.0001,.010,(18,18,17,1))
+  box([0,tip-.027,z+.018],[.009,.012,.014],sight)
+  # Dull the varnish on the narrow stock and fore-end bevels. Assign
+  # pigment in local space so the same material follows every rotation.
+  v,faces,materials=g.mesh()
+  edges=v[faces[:,1:]]-v[faces[:,:1]]
+  normals=np.cross(edges[:,0],edges[:,1])
+  bevel=np.abs(normals[:,2])>.35*np.linalg.norm(normals,axis=1)
+  for colour,matte in [(maple,(140,108,62,2)),(action,(99,101,94,4))]:
+   materials[bevel & (materials==colour).all(axis=1)]=matte
+  return v,faces,materials
  if w=='smg10':
   gunmetal=(102,119,110,43);edge=(153,166,153,49);relief=(50,62,58,31)
   handle(relief)
