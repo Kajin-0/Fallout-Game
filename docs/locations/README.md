@@ -37,3 +37,9 @@ Freeze the approved block only. Future blocks can remain rough. A new discovery 
 ## Reuse
 
 Copy [the template](TEMPLATE.md) into a named location folder. Use stable project IDs and the column headings of the Vault City registers where helpful. Start with fresh rows. Never transfer another town's loot percentages, density, politics or architecture as a default. Mark genuinely irrelevant sections with a short reason. An unknown that changes player behavior needs an owner and a decision before implementation.
+
+## Doors on the street
+
+Visible ground-floor interiors share their exterior map by default. The supplied Vault City Courtyard shows how the C02 treatment rooms and C03 bar connect to the street beneath removable roofs. Retain the exterior as the party walks through a working leaf. Size or move the building around the people, usable furniture faces and return aisle. Check sight, collision, follower clearance, roof reveal and concealment in both directions. Record a round trip with stable area, continuous position and no reactivation. A hidden load, teleport, disconnected room or remote service menu fails that check.
+
+Use crossings for genuine changes of elevation, underground facilities, large distinct districts and travel. Record both landings and the permission boundary. Keep old save addresses until tested migration exists.
