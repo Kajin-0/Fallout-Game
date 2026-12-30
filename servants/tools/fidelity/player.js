@@ -79,7 +79,7 @@ function registeredTakes(registry,styled=false){
   // per source keeps aliases under the same eviction and failure policy.
   const pages=new Map();
   const jobs=rows.map(async ([key,{src,...take}])=>{
-   if(!pages.has(src))pages.set(src,loadImage('Registered '+skin+' '+key,src,45000,{lowPriority:true}));
+   if(!pages.has(src))pages.set(src,src===missile?.src&&missile.flight?missilePage():loadImage('Registered '+skin+' '+key,src,45000,{lowPriority:true}));
    const image=await pages.get(src);
    if(image.naturalWidth!==take.size[0]||image.naturalHeight!==take.size[1])throw Error('Unexpected plate size');
    return [key,{...take,src,image}];
@@ -326,31 +326,40 @@ function registeredTakes(registry,styled=false){
   blit(g,shot,volume,0,0,skin==='T51b'?h*164/170:h);
   g.restore();
  }
- function muzzle(a,skin,row,base){
-  if(firing.get(a)!==skin||!supported())return null;
-  const flame=a.mode.weapon==='flamer';
-  const shot=flame?ready.get(skin+'/heavy')?.['heavy/Flame']:ready.get(skin+'/rocketLauncher')?.['rocketLauncher/Launch'];
-  if(!shot)return null;
-  const [cell,,,mark]=shot.frames[flame?0:1][row];
-  const z=armorSize*(skin==='T51b'?164:.94*170)/310/cell[6];
+ function launcherPoint(skin,row,base,h){
+  const pose=registry[skin]?.['rocketLauncher/Launch']?.frames?.[1]?.[row];
+  if(!pose?.[3])return null;
+  const [cell,,,mark]=pose,z=h*(skin==='T51b'?164:170)/310/cell[6];
   return [base[0]+mark[0]*z,base[1]+mark[1]*z];
  }
- function rocket(g,a,sx,sy,tx,ty,age,life){
-  const skin=playerSkin();
-  if(firing.get(a)!==skin||!supported())return false;
-  const shot=ready.get(skin+'/rocketLauncher')?.['rocketLauncher/Launch'];
-  if(!shot?.flight)return false;
-  // Keep the existing packet flight interval, wall and miss endpoints.
-  // Use the same heading as the launcher. Pass this exact flight
-  // endpoint to the optional A03 plate without creating another hit.
-  window.fieldMotion?.arrival?.(g,a,tx,ty,age,life);
-  const t=age/(life*.68);
-  if(t<0||t>=1)return true;
-  const row=heading(player.dir,player.row);
-  const [[x,y,w,h,ox,oy,ppm]]=shot.flight[row];
-  const z=armorSize*(skin==='T51b'?164:.94*170)/310/ppm;
-  const u=sx+t*(tx-sx),v=sy+t*(ty-sy);
-  g.drawImage(shot.image,x,y,w,h,u-ox*z,v-oy*z,w*z,h*z);
+ function muzzle(a,skin,row,base){
+  if(!supported())return null;
+  if(a.mode.weapon==='rocketLauncher')return launcherPoint(skin,row,base,armorSize*(skin==='T51b'?1:.94));
+  if(firing.get(a)!==skin)return null;
+  const pose=ready.get(skin+'/heavy')?.['heavy/Flame']?.frames[0][row];
+  if(!pose)return null;
+  const [cell,,,mark]=pose,z=armorSize*(skin==='T51b'?164:.94*170)/310/cell[6];
+  return [base[0]+mark[0]*z,base[1]+mark[1]*z];
+ }
+ // One approved six-heading strip stays available across outfit changes
+ // and NPC turns, independently of the four resident equipment banks.
+ const missile=registry.Vault?.['rocketLauncher/Launch'];
+ let loadingMissile,missileImage;
+ function missilePage(){
+  return loadingMissile??=loadImage('Launcher projectile',missile.src,45000,{lowPriority:true}).then(image=>{
+   if(image.naturalWidth!==missile.size[0]||image.naturalHeight!==missile.size[1])throw Error('Unexpected projectile size');
+   missileImage=image;
+   return image;
+  }).catch(error=>{loadingMissile=null;throw error});
+ }
+ function readyRocket(){
+  if(missile?.flight)return missilePage().catch(()=>null);
+ }
+ function rocket(g,row,u,v){
+  if(!missileImage||!missile.flight[row])return false;
+  const [[x,y,w,h,ox,oy,ppm]]=missile.flight[row];
+  const z=armorSize*.94*170/310/ppm;
+  g.drawImage(missileImage,x,y,w,h,u-ox*z,v-oy*z,w*z,h*z);
   return true;
  }
  // Party shots resolve at contact. Borrow only the contact and return
@@ -965,5 +974,5 @@ function registeredTakes(registry,styled=false){
    if(window.mapperSession===session&&session.zone.mapper===m&&m.closeTo(item,player))m.use(item.id,item);
   });
  }
- return Object.freeze({guardArm,civilian,exchange,answer,cityAttack,partnerStrike,noteImpact,partnerHit,watchPartner,defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,rocket,humanIdle,streaming,jet});
+ return Object.freeze({guardArm,civilian,exchange,answer,cityAttack,partnerStrike,noteImpact,partnerHit,watchPartner,defend,armedAlly,closeAlly,noteReply,ally,allyLight,reach,prepare,portrait,native,carried,select,draw,discharge,gearFrame,projectile,muzzle,launcherPoint,readyRocket,rocket,humanIdle,streaming,jet});
 }

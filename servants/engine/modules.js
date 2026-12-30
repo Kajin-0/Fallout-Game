@@ -1517,7 +1517,116 @@ function drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,hitTarget){
   }
   ctx.restore();
 }
+// Tube lips on the Launch contact cell, in native pixels relative to
+// the signed foot pin. Rows are NE E SE SW W NW. The joined 109 page
+// has different art, double density and its own cropped registration.
+const launcherSockets={
+ SuperMutant:[[27,-79],[39.5,-64.75],[21.5,-53.25],[-25,-49],[-40,-72],[-12,-81.75]],
+ MutantLeather:[[26,-77],[36.5,-65.75],[21.25,-57.5],[-23.5,-52.5],[-40,-72.5],[-14,-78]],
+ FieldCombat:[[21.5,-59.25],[27,-46.5],[12.5,-38],[-15,-37.75],[-33.75,-50.5],[-20.25,-66.25]],
+ FieldLeather:[[21.5,-58.5],[35.5,-45.5],[13.5,-37.25],[-22,-37],[-34.5,-49.5],[-17.5,-65.5]],
+ FieldJacket:[[20.5,-59.5],[26.25,-47],[12.25,-37.5],[-14.75,-37.25],[-31.75,-51],[-20.25,-66.25]],
+ FieldMetal:[[22.25,-59.5],[26.25,-47],[12.5,-39],[-15.5,-39.75],[-33.75,-51.5],[-20.25,-66.75]]
+};
+const joinedLauncher=[[25.25,-75.25,89,156],[26.25,-63.25,93,150],[2,-56.75,107,175],
+ [-24.75,-62,119,185],[-26.25,-72.75,117,165],[-2.75,-79.5,93,166]];
+function launcherOrigin(t,row,a){
+ if(t===player)return flashPoint18(a);
+ const shift=window.fieldMotion?.displacement?.(t);
+ const x=t.x+(shift?.[0]||0),y=t.y+(shift?.[1]||0);
+ const mark=launcherSockets[t.skin]?.[row];
+ const f=mark&&window.sheetCast?.sample?.(t,['Rocket','Launch',2/8]);
+ if(f?.group==='Rocket'&&f.name==='Launch'){
+  if(t.skin==='SuperMutant'&&window.restoredCast?.active?.().includes('SuperMutant/Rocket/Launch')){
+   const [dx,dy,ox,oy]=joinedLauncher[row],k=f.k/2;
+   return [Math.round(x-ox*k)+(ox+2*dx)*k,Math.round(y-oy*k)+(oy+2*dy)*k];
+  }
+  const ox=f.cell[5],oy=f.cell[6];
+  return [Math.round(x+f.left)+(ox+mark[0])*Math.round(f.w*f.k)/f.w,
+          Math.round(y+f.top)+(oy+mark[1])*Math.round(f.h*f.k)/f.h];
+ }
+ const h=armorSize*(t.scale||.9);
+ const ally=window.actorTakes?.launcherPoint?.(t.skin,row,[Math.round(x),Math.round(y)],h);
+ if(ally)return ally;
+ const [dx,dy]=mark||launcherSockets.FieldCombat[row];
+ return [x+dx*h/62,y+dy*h/62];
+}
+
+// Freeze both points before hit reactions, then publish only a confirmed
+// discharge. Nothing in the painter advances combat, plays sound or rolls.
+function rocketAim(t,target,a){
+ if(!t||!target)return;
+ const row=t===player?heading(player.dir,player.row):t.dir??toward(target.x-t.x,target.y-t.y);
+ const [sx,sy]=launcherOrigin(t,row,a);
+ const [tx,ty]=target===player?[player.x,player.y-armorSize*.56]:targetAimPoint(target,a?.high,a?.part);
+ return {row,sx,sy,tx,ty,from:t.y,to:target.y,missLift:armorSize*(target===player?.36:.38)};
+}
+function rocketPresenter(){
+ const flight=.26*.68,blast=.384;
+ let live=[],owner,zone,room,session;
+ function clear(){
+  live=[];owner=state;zone=window.ACTIVE_ZONE_ID;room=state.room;session=window.mapperSession;
+ }
+ function sync(){
+  if(owner!==state||zone!==window.ACTIVE_ZONE_ID||room!==state.room||session!==window.mapperSession)clear();
+ }
+ function release(aim,result,wall){
+  if(!aim||!result||result.fumble||result.blocked&&!wall)return;
+  sync();
+  const shot={...aim,age:0,explode:!!(wall||result.hit)};
+  if(wall){
+   shot.tx=wall.x;shot.ty=wall.y-armorSize*.52;shot.to=wall.y;
+  }else if(!result.hit)shot.ty-=shot.missLift;
+  if(live.length>=16)live.shift();
+  live.push(shot);
+ }
+ function tick(dt){
+  sync();
+  if(live.length)live=live.filter(s=>(s.age+=dt)<flight+(s.explode?blast:0));
+ }
+ function paint(g,s,u){
+  const {sx,sy,tx,ty,row,age}=s;
+  if(age>=flight){
+   if(!reduced)window.fieldMotion?.detonation(g,s,tx,ty,age-flight);
+   return;
+  }
+  const dx=tx-sx,dy=ty-sy,x=sx+dx*u,y=sy+dy*u;
+  const len=Math.hypot(dx,dy)||1,nx=dx/len,ny=dy/len;
+  const size=armorSize/148;
+  g.save();
+  if(!reduced){
+   // Resample the wake in world space. A skipped paint cannot extend it.
+   const tail=(row===1||row===4?11:7)*size;
+   const span=Math.min(70*size,len*.32);
+   for(let i=6;i>=0;i--){
+    const back=tail+span*i/6;
+    if(back>len*u)continue;
+    g.fillStyle='rgba(171,159,138,'+(.53-.072*i)+')';
+    g.beginPath();g.arc(x-nx*back,y-ny*back-i*i*.14*size,(3+i*.65)*size,0,2*Math.PI);g.fill();
+   }
+   g.translate(x,y);g.rotate(Math.atan2(dy,dx));g.scale(size,size);
+   g.fillStyle='#e08132';g.beginPath();g.moveTo(-tail/size-13,0);g.lineTo(-4,-3.4);g.lineTo(-4,3.4);g.fill();
+   g.fillStyle='#fff0a3';g.fillRect(-tail/size-5,-1.4,9,2.8);
+  }
+  g.restore();
+  if(!window.actorTakes?.rocket?.(g,row,x,y)){
+   g.save();g.translate(x,y);g.rotate(Math.atan2(dy,dx));g.scale(size,size);
+   g.fillStyle='#413c2e';g.fillRect(-9,-3,17,6);
+   g.fillStyle='#b4ac82';g.fillRect(-8,-2,14,2);g.restore();
+  }
+ }
+ function enqueue(list,g){
+  sync();
+  for(const s of live){
+   const u=Math.min(1,s.age/flight);
+   list.push({y:s.from+(s.to-s.from)*u+1,draw:()=>paint(g,s,u)});
+  }
+ }
+ return {release,tick,enqueue,clear,get active(){return !!live.length}};
+}
+window.rocketFlights=rocketPresenter();
 function flash18(a){
+ if((a?.kind==='npcShoot'?a.weapon:a?.mode?.weapon)==='rocketLauncher')return;
  if(!a||!a.contact)return;
  if(a.wall && !goods[a.kind==='npcShoot'?a.weapon:a.mode?.weapon]?.weapon?.energy){
    const age=a.t-a.wind;
@@ -1549,13 +1658,11 @@ function flash18(a){
  if(w.energy){
    if(a.result?.fumble)return;
    const age=a.t-a.wind,plasma=w.energy==='plasma',life=energyShotLife2274(a.mode.weapon)||(plasma?.34:.26);
-   if(age>=life&&a.mode.weapon==='rocketLauncher')window.fieldMotion?.afterFlight(ctx,a,age);
    if(age<0||age>=life)return;
    const [x,y]=(a.muzzlePt ||= flashPoint18(a));
    const f=a.target||activeTarget()||state.combat.foe;
    const [tx,targetY]=targetAimPoint(a.wall||f,a.high,a.part),ty=targetY-(a.wall||a.result?.hit?0:armorSize*.38);
    if(a.mode.weapon==='flamer'&&window.actorTakes?.streaming?.(a))return;
-   if(a.mode.weapon==='rocketLauncher'&&window.actorTakes?.rocket?.(ctx,a,x,y,tx,ty,age,life))return;
    drawEnergyShot2274(x,y,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
    return;
  }
@@ -4447,7 +4554,9 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   if((isRanged||closeStrike)&&!recover&&cp===state.companion)
     window.actorTakes?.noteReply?.(window.mapperSession?.tactics?.reply(cp)||partyShot(cp),target,shotsUsed);
   const priorHP=target.hp;
+  const aim=wId==='rocketLauncher'&&!recover?rocketAim(cp,target):null;
   const res=Rules.npcAttack(cp,target.ac??8,target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType}:null);
+  if(aim)window.rocketFlights.release(aim,res);
   if(!res.hit||res.damage<target.hp||target.isFoe)witnessImpact([target],cp,true);
   const sfx=wId?weaponSfx2274(wId):{fire:'punch'};
   audio.play(sfx.fire||'punch');
@@ -4819,7 +4928,9 @@ function npcEnemyAction(e){
       c.attacks++;c.enemyAP-=w?5:3;
       e.dir=toward(cpTarget.x-e.x,cpTarget.y-e.y);syncNpcVisual(e);
       if(w?.capacity)team?.volley(e,wId);
+      const aim=wId==='rocketLauncher'?rocketAim(e,cpTarget):null;
       const res=Rules.npcAttack(e,cpTarget.ac??10,cpTarget,Math.random,team?.consume(e,w));
+      if(aim)window.rocketFlights.release(aim,res);
       if(res.fumble==='drop')dropCombatWeapon(e,wId);
       audio.play(w?weaponSfx2274(wId).fire:(e.skin==='Radscorpion'?'sting':'punch'));
       if(res.hit&&res.damage>0){
@@ -5373,6 +5484,7 @@ function makeImpact(a){
   }
 }
 function battleTick(dt){
+  window.rocketFlights.tick(dt);
   const c=state.combat,f=c.foe;
   window.mapperSession?.tactics?.tick(dt);
   if(partyVolley&&(!partyShot(partyVolley.attacker)||(partyVolley.t+=dt)>=partyVolley.span))
@@ -5447,7 +5559,11 @@ function battleTick(dt){
   if(a.kind==="kick"&&!a.contact&&a.t>=7/16)a.t=a.wind;
   if(a.wind&&!a.contact&&a.t>=a.wind){
     if(a.kind==='pistol'||a.kind==='punch')a.t=a.wind;
+    const aim=a.kind==='pistol'&&a.mode?.weapon==='rocketLauncher'
+      ?rocketAim(player,a.target||activeTarget()||c.foe,a)
+      :a.kind==='npcShoot'&&a.weapon==='rocketLauncher'?rocketAim(a.attacker||c.foe,a.mark||player,a):null;
     makeImpact(a);
+    if(aim&&a.contact)window.rocketFlights.release(aim,a.result,a.wall);
   }
   if(a.mode?.burst&&a.contact&&!a.result.fumble&&!a.burstClipPlayed){
     const gap=a.mode.weapon==='smg10'?.055:.13;
@@ -6420,6 +6536,7 @@ function findPath(a,b,blocked=null){
   return path;
 }
 function resetField(){
+  window.rocketFlights.clear();
   // Both starts are six walkable hexes from the radscorpion. On a phone,
   // use the upper diagonal to keep the courier and the keeper in view.
   const portrait=field.clientWidth<field.clientHeight;
@@ -6980,6 +7097,7 @@ function renderScene16(dt=0,view){
  // The Mapper plate is just the floor. The old painted Annex
  // already contains scenery and continues to use actor-only sorting.
  const annex=window.SERVANTS_ZONES?.processingAnnex?.mapper;
+ window.rocketFlights.enqueue(annexList,ctx);
  if(annex){
    annex.enqueue(annexList,ctx,player,dt);
    annex.sort(annexList);
@@ -7040,6 +7158,7 @@ function renderScene16(dt=0,view){
    }),
    {y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','keeper')],npc.y),draw:()=>{if(!state.story?.workStreet)unit(npc,1)}},{y:player.y,draw:()=>unit(player,0)},
    {y:!f.hp&&!inBattle()?-1:f.y-2,draw:scorpion}];
+ window.rocketFlights.enqueue(actors,ctx);
  if(apron){
    apron.enqueue(actors,ctx,player,dt,view);
    apron.sort(actors);
@@ -7073,7 +7192,7 @@ function frame(ms){
  const gateActive=!state.room&&window.ACTIVE_ZONE_ID==='processingGate';
  const gateAnim=gateActive&&(walker19.pose||crew.some(t=>t.pose));
  const ambientAnim=followSteps.size>0||!!yardDog?.moving?.()||!!window._zoneAnimating2274?.();
- if(!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!npcAnim&&!ambientAnim&&!floats16.length&&!gateAnim&&ms-previous<40){requestAnimationFrame(frame);return}
+ if(!window.rocketFlights.active&&!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!npcAnim&&!ambientAnim&&!floats16.length&&!gateAnim&&ms-previous<40){requestAnimationFrame(frame);return}
  const visitClock=window.mapperSession;
  if(visitClock?.chamberTime&&(visitClock.visit.flags.purging||visitClock.visit.flags['rescue-pending'])&&!visitClock.busy)
    visitClock.chamberTime(Math.max(0,ms-previous));
