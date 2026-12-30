@@ -1,0 +1,39 @@
+host,exit,destination,landing,runtime_from,runtime_to,strip_or_action,plan,source_side,arrival_side,preserve
+processing-apron,to-outer-court,outer-court,to-processing-apron,processingGate,outerCourtyard,toCourtyard,walk,01 laundry,C12 public lane,public apron departure
+processing-apron,to-stacks,stacks,to-processing-apron,processingGate,stacksTenements,toStacks,walk,03 wash,08 crew frontage,crew and rescue state
+processing-apron,to-annex,annex,to-processing-apron,processingGate,processingAnnex,hatch,gated,11 public jamb,C05 dry side,10 leave/card/death/latch
+outer-court,to-processing-apron,processing-apron,to-outer-court,outerCourtyard,processingGate,toProcessingGate,walk,C12 public lane,01 laundry,return hooks before resuming wash
+outer-court,to-stacks,stacks,to-outer-court,outerCourtyard,stacksTenements,toStacksFromYard,walk,west verge,C06 west approach,preserve western access until housing switch
+outer-court,to-citizens,citizens,to-outer-court,outerCourtyard,vcDowntown,toDowntown,retain,C11 forecourt,D14 inside,Stark challenge and inner papers
+outer-court,to-ridge,ridge,to-outer-court,outerCourtyard,vcPerimeterRidge,ridgeTrailProp,defer,C10 trailhead,R1 trail landing,trail discovery only
+outer-court,to-tavern,tavern,to-outer-court,outerCourtyard,vcSpittoon,spittoonDoor,walk,C03 street,C03a inside,door and night cast
+outer-court,to-diversion,diversion,to-outer-court,outerCourtyard,vcOrchard,lane-diversion,walk,C09 crop verge,C09 ditch,orchard origin only
+annex,to-processing-apron,processing-apron,to-annex,processingAnnex,processingGate,hatch,gated,C05 dry side,11 public jamb,loud break and greeting
+annex,to-mains,mains,to-annex,processingAnnex,maintenanceTunnels,pump,gated,C05 pump,U1 shaft foot,open conduit and discover
+stacks,to-processing-apron,processing-apron,to-stacks,stacksTenements,processingGate,toGateFromStacks,walk,08 crew frontage,03 wash,laundry greeting once
+stacks,to-outer-court,outer-court,to-stacks,stacksTenements,outerCourtyard,toCourtyardFromStacks,walk,C06 west approach,west verge,return short of stock throat
+stacks,to-mains,mains,to-stacks,stacksTenements,maintenanceTunnels,cellarHatch,relocate,07 upper,U1 cellar foot,physical cellar discovers
+mains,to-stacks,stacks,to-mains,maintenanceTunnels,stacksTenements,stacksLadder,relocate,U1 cellar foot,07 upper,surface by barrel without reissue
+mains,to-annex,annex,to-mains,maintenanceTunnels,processingAnnex,annexLadder,gated,U1 shaft foot,C05 pump,opened shaft exception only
+mains,to-overflow,overflow,to-mains,maintenanceTunnels,vcOverflowCistern,cisternDoor,defer,U1 bulkhead,U2 basin lip,bulkhead discovery
+citizens,to-outer-court,outer-court,to-citizens,vcDowntown,outerCourtyard,toCourtyardFromDowntown,retain,D14 inside,C11 forecourt,outside checkpoint clear of strip
+citizens,to-plaza,plaza,to-citizens,vcDowntown,vcCouncil,toCouncilPlaza,retain,Downtown civic edge,P06 approach,plaza visit only
+citizens,to-medbay,medbay,to-citizens,vcDowntown,vcVault8,vault8Gate,gated,D15 outside,V01 inside,medical authority or guard bypass
+citizens,to-service,service,to-citizens,vcDowntown,vcMaintenance,maintenanceDoor,relocate,D07a shopfront,D07a bench aisle,rebind D02a service action
+citizens,to-gardens,gardens,to-citizens,vcDowntown,vcGarden,lane-gardens,walk,D13 street,D13 garden path,garden origin only
+citizens,to-shops,shops,to-citizens,vcDowntown,vcAmenities,lane-shops,walk,D08a street,D08a queue,shop origin only
+citizens,to-assignments,assignments,to-citizens,vcDowntown,vcAllocation,lane-assignments,walk,D03 street,D03 waiting,assignment origin only
+plaza,to-citizens,citizens,to-plaza,vcCouncil,vcDowntown,toDowntownFromCouncil,retain,P06 approach,Downtown civic edge,return to street
+plaza,to-chamber,chamber,to-plaza,vcCouncil,vcCouncilChamber,auctionPodium,gated,P01a public hall,P01b hearing side,podium or authorized sitting
+chamber,to-plaza,plaza,to-chamber,vcCouncilChamber,vcCouncil,chamberExitDoor,gated,P01b hearing side,P01a public hall,ordinary hearing exit only
+tavern,to-outer-court,outer-court,to-tavern,vcSpittoon,outerCourtyard,spittoonExitDoor,walk,C03a inside,C03 street,leave by public door
+service,to-citizens,citizens,to-service,vcMaintenance,vcDowntown,maintExitDoor,relocate,D07a bench aisle,D07a shopfront,return to new frontage after old save check
+medbay,to-citizens,citizens,to-medbay,vcVault8,vcDowntown,vault8ExitDoor,gated,V01 inside,D15 outside,return outside blast door
+medbay,to-lab,lab,to-medbay,vcVault8,vcLaboratory,lane-lab,defer,V01 hall,V02a lab approach,lab origin only after medical entry
+overflow,to-mains,mains,to-overflow,vcOverflowCistern,maintenanceTunnels,cisternExitDoor,defer,U2 basin lip,U1 bulkhead,survivors and cleared state
+ridge,to-outer-court,outer-court,to-ridge,vcPerimeterRidge,outerCourtyard,ridgeExitTrail,defer,R1 trail landing,C10 trailhead,relay and battle state
+gardens,to-citizens,citizens,to-gardens,vcGarden,vcDowntown,lane-citizens,walk,D13 garden path,D13 street,return clear of hedge
+diversion,to-outer-court,outer-court,to-diversion,vcOrchard,outerCourtyard,lane-outer-court,walk,C09 ditch,C09 crop verge,return clear of wheel
+shops,to-citizens,citizens,to-shops,vcAmenities,vcDowntown,lane-citizens,walk,D08a queue,D08a street,return on sales side
+assignments,to-citizens,citizens,to-assignments,vcAllocation,vcDowntown,lane-citizens,walk,D03 waiting,D03 street,return clear of desk
+lab,to-medbay,medbay,to-lab,vcLaboratory,vcVault8,lane-medbay,defer,V02a lab approach,V01 hall,back to hall without lift

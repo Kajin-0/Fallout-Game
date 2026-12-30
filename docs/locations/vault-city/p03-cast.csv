@@ -1,0 +1,92 @@
+host,placement,binding,identity,label,occupation,target,shift,eligibility,fallback
+outer-court,post-courtyard-trader,courtyardTrader,courtyardTrader,Bram (Courtyard Trader),trade and stock,C01a outside stall,post,host active,same side
+outer-court,post-caravan-mira,caravanMira,caravanMira,Mira (Caravan Hand),freight and lien,C01 freight and hitch,post,host active,same side
+outer-court,post-barracks-servant,barracksServant,barracksServant,Nadia (Barracks Servant),laundry rescue,03 laundry,post,host active,same side
+outer-court,post-field-clerk,fieldClerk,fieldClerk,Clerk Taggart,press and papers,C07 press,post,06 to before 20,same side
+outer-court,post-inspector-krell,inspectorKrell,inspectorKrell,Acquisition Inspector Krell,loyalty inspection,C07 board approach,post,heat >= 4 and no loyaltyTestDone,same side
+outer-court,post-followers-medic,followersMedic,followersMedic,Dr. Lin (Followers Medic),clinic and rinse,C02a treatment,post,host active,same side
+outer-court,post-inner-gate-guard,innerGateGuard,innerGateGuard,Sergeant Stark (Inner Gate),papers and search,C11 checkpoint,post,host active,same side
+outer-court,post-caravan-scout,caravanScout,caravanScout,Caravan Master (Redding–Mojave Run),route offer,C01 freight and hitch,post,day >= 2,same side
+outer-court,post-day2-guard,day2Guard,day2Guard,Caravan Guard,day two escort,C01 freight and hitch,post,day >= 2,same side
+outer-court,post-yard-res1,yardRes1,yardRes1,Courtyard Resident,local traffic,C12 street,patrol,host active,same side
+outer-court,post-yard-res2,yardRes2,yardRes2,Courtyard Resident,local traffic,C12 street,patrol,host active,same side
+outer-court,post-yard-serv1,yardServ1,yardServ1,Servant,local traffic,03 laundry,patrol,host active,same side
+outer-court,post-yard-caravan1,yardCaravan1,yardCaravan1,Caravan Guard,freight security,C01 freight and hitch,post,host active,same side
+outer-court,post-yard-caravan2,yardCaravan2,yardCaravan2,Caravan Guard,freight security,C01 freight and hitch,patrol,host active,same side
+outer-court,post-yard-guard1,yardGuard1,yardGuard1,Vault City Guard,patrol or watch,C12 street,patrol,host active,same side
+outer-court,post-yard-guard2,yardGuard2,yardGuard2,Vault City Guard,patrol or watch,C11 checkpoint,duty,host active,same side
+outer-court,post-yard-lockdown1,yardLockdown1,yardLockdown1,Vault City Rapid-Response Guard,security response,C11 checkpoint,post,vcLockdown,same side
+outer-court,post-yard-lockdown2,yardLockdown2,yardLockdown2,Vault City Rapid-Response Guard,security response,C12 street,post,vcLockdown,same side
+stacks,post-scrap-rat,scrapRat,scrapRat,Scrap rat,threat,C06 isolated nest hold,post,host active,hold source
+stacks,post-rag-rat,ragRat,ragRat,Nest rat,threat,C06 isolated nest hold,post,host active,hold source
+stacks,post-tessa-stacks,tessaStacks,tessaStacks,Tessa (Ledger Scribe),seal delivery,08 scribe,post,host active,same side
+stacks,post-rico-stacks,ricoStacks,ricoStacks,Rico (Gate Lookout),barrel lookout,07 hatch lookout,post,host active,same side
+stacks,post-vex-stacks,vexStacks,vexStacks,Vex (Bell Runner),sabotage report,C06 salvage side,post,host active,same side
+stacks,post-jora-stacks,joraStacks,jora,Della (Modoc Farmhand),freed witness,C06 mess and west bed hold,post,joraFreed and no jora party or hold,hold source
+stacks,post-toma-stacks,tomaStacks,Toma,Toma (Recovered Stacks Servant),coat introduction,C06 mess and recovery,post,tomaSaved and alive,same side
+stacks,post-st-servant1,stServant1,stServant1,Servant,crew resident,C06 mess and recovery,patrol,host active,same side
+stacks,post-st-servant2,stServant2,stServant2,Edie Vale,baths and bed claim,03 laundry work,post,keep baths clock on dialogue,same side
+stacks,post-st-servant3,stServant3,stServant3,Servant,crew resident,west housing hold,patrol,host active,hold source
+stacks,post-st-servant4,stServant4,stServant4,Servant,crew resident,west housing hold,post,host active,hold source
+mains,post-tunnel-runner,tunnelRunner,bex,Trix (Gate Tunnel Runner),tunnel guide,U1 ladder route,post,no bex party or hold and backup alive,same side
+mains,post-tunnel-lurker,tunnelLurker,tunnelLurker,Griggs (Tunnel Scavenger),cache opposition,U1 ladder route,post,host active,same side
+citizens,post-deputy-rook,deputyRook,deputyRook,Deputy Commissioner Frank Castellano (NCR),NCR briefing,D02a reception,post,host active,same side
+citizens,post-corrections-guard,correctionsGuard,correctionsGuard,Corrections Officer Barkus,custody and release,D01 officer side,post,host active,same side
+citizens,post-prisoner-jora,prisonerJora,jora,Della (Detained Modoc Servant),detained witness,D01 Cell B inside,post,neither freed nor soldJora,same side
+citizens,post-vault8-guard,vault8Guard,vault8Guard,Vault 8 Gate Guard,medical authority,D15 blast guard,post,host active,same side
+citizens,post-permit-clerk,permitClerk,permitClerk,Dr. Hollis (Medical Supply Officer),medical supplies,D04 permits,post,chemDilemma not exposed,same side
+citizens,post-dt-citizen1,dtCitizen1,dtCitizen1,Vault City Citizen,local traffic,D13 walk,patrol,host active,same side
+citizens,post-dt-citizen2,dtCitizen2,dtCitizen2,Ione Bellis,baths case,D13 walk,patrol,keep baths clock on dialogue,same side
+citizens,post-dt-citizen3,dtCitizen3,dtCitizen3,Vault City Citizen,local traffic,D13 walk,patrol,host active,same side
+citizens,post-dt-servant1,dtServant1,dtServant1,Servant,local traffic,D13 walk,post,host active,same side
+citizens,post-dt-servant2,dtServant2,dtServant2,Servant,local traffic,D13 walk,patrol,host active,same side
+citizens,post-dt-guard1,dtGuard1,dtGuard1,Vault City Guard,patrol or watch,D14 street watch,patrol,host active,same side
+citizens,post-dt-guard2,dtGuard2,dtGuard2,Vault City Guard,patrol or watch,D14 street watch,post,host active,same side
+citizens,post-dt-lockdown1,dtLockdown1,dtLockdown1,Vault City Rapid-Response Guard,security response,D14 street watch,post,vcLockdown,same side
+citizens,post-dt-lockdown2,dtLockdown2,dtLockdown2,Vault City Rapid-Response Guard,security response,D14 street watch,post,vcLockdown,same side
+plaza,post-councilor-marsh,councilorMarsh,councilorMarsh,Councilor Adeline Marsh (Reformist),sponsor,P01c office,post,host active,same side
+plaza,post-council-guard,councilGuard,councilGuard,Council Honor Guard,civic watch,P01a examination,post,host active,same side
+plaza,post-proconsul-exam,proconsulExam,proconsulExam,Proconsul Mercer (Citizenship Examiner),citizenship exam,P01a examination,post,host active,same side
+plaza,post-cn-citizen1,cnCitizen1,cnCitizen1,Vault City Citizen,local traffic,P06 approach,patrol,host active,same side
+plaza,post-cn-citizen2,cnCitizen2,cnCitizen2,Vault City Citizen,local traffic,P06 approach,patrol,host active,same side
+plaza,post-cn-servant1,cnServant1,cnServant1,Servant,local traffic,P01i office,post,host active,same side
+plaza,post-cn-guard1,cnGuard1,cnGuard1,Vault City Guard,patrol or watch,P06 approach,patrol,host active,same side
+plaza,post-cn-lockdown1,cnLockdown1,cnLockdown1,Council Lockdown Guard,security response,P06 approach,post,vcLockdown,same side
+plaza,post-cn-lockdown2,cnLockdown2,cnLockdown2,Council Lockdown Guard,security response,P06 approach,post,vcLockdown,same side
+chamber,post-auction-clerk,auctionClerk,auctionClerk,Senior Auction Clerk Swanson,conduct auction,P01b sitting,post,hearing instance,same side
+chamber,post-chamber-marsh,chamberMarsh,councilorMarsh,Councilor Adeline Marsh (Reformist),reform bid,P01b sitting,post,hearing instance,same side
+chamber,post-chamber-corvus,chamberCorvus,chamberCorvus,Councilor Halvorsen (First-Citizen Bloc),First-Citizen bloc,P01b sitting,post,hearing instance,same side
+chamber,post-chamber-rook,chamberRook,deputyRook,Deputy Commissioner Frank Castellano (NCR),NCR bid,P01b sitting,post,hearing instance,same side
+chamber,post-chamber-guard,chamberGuard,chamberGuard,Council Chamber Honor Guard,hearing security,P01b sitting,post,hearing instance,same side
+tavern,post-curtis-bar,curtisBar,curtisBar,Curtis (Spittoon Bartender),tap service,C03a tap,post,host active,same side
+tavern,post-cass-visitor,cassVisitor,cassVisitor,Cass (Cassidy Caravans),caravan lead,C03a quiet end,post,host active,same side
+tavern,post-red-gambler,redGambler,redGambler,Red (Den Caravaneer),wager,C03a tables,post,host active,same side
+tavern,post-old-skeev,oldSkeev,oldSkeev,Old Skeev (Ex-Customs Forger),forgery,C03a quiet end,post,host active,same side
+tavern,post-dorn-bounty,dornBounty,dornBounty,Butch (Den Bounty Hunter),Della bounty,C03a quiet end,post,joraFreed and no dornResolved and prisoner alive,same side
+tavern,post-pit-promoter,pitPromoter,pitPromoter,Knuckles (Night Pit Promoter),night contests,C03a tables,post,night,same side
+tavern,post-bar-patron1,barPatron1,barPatron1,Bar Patron,tavern customer,C03a tables,post,host active,same side
+tavern,post-bar-patron2,barPatron2,barPatron2,Bar Patron,tavern customer,C03a tables,post,host active,same side
+tavern,post-bar-caravan1,barCaravan1,barCaravan1,Caravan Guard,tavern customer,C03a tables,post,host active,same side
+service,post-valerie-mech,valerieMech,valerieMech,Valerie (Master Mechanic),repairs,D07a bench,post,host active,same side
+medbay,post-dr-troy,drTroy,drTroy,Dr. Troy (Senior Physician),physician,V02b office,post,host active,same side
+medbay,post-citizen-phyllis,citizenPhyllis,citizenPhyllis,Phyllis (Vault 8 Citizen),medical floor,V02a treatment,post,host active,same side
+medbay,post-v8-citizen1,v8Citizen1,v8Citizen1,Vault City Citizen,local traffic,V01 intake,patrol,host active,same side
+overflow,post-cistern-scorp1,cisternScorp1,cisternScorp1,Cistern Radscorpion,threat,U2 brood,post,host active,same side
+overflow,post-cistern-scorp2,cisternScorp2,cisternScorp2,Cistern Radscorpion,threat,U2 brood,post,host active,same side
+overflow,post-cistern-scorp3,cisternScorp3,cisternScorp3,Cistern Brood Bull,threat,U2 brood,post,host active,same side
+overflow,post-bex-cistern,bexCistern,bex,Trix (Gate Tunnel Backup),conditional backup,U2 backup,post,bexCisternAlly and no bex party or hold and runner alive,same side
+ridge,post-halden-bos,haldenBos,haldenBos,Knight Torrence (Brotherhood of Steel),ridge confrontation,R1 approach,post,host active,same side
+ridge,post-hale-enclave,haleEnclave,haleEnclave,Corporal McAllister (Enclave Remnant),relay confrontation,R1 relay,post,haleOutcome neither bosDuel nor corvusSold,same side
+gardens,gardens-seams,gardens-seams,gardens-seams,Bernice,Washer,D13 walk,post,host active,same side
+gardens,gardens-canal,gardens-canal,gardens-canal,Alfonso,Retired inspector,D13 walk,post,host active,same side
+gardens,gardens-fruit,gardens-fruit,gardens-fruit,Winifred,"Citizen, retired",D13 walk,post,host active,same side
+gardens,gardens-wait,gardens-wait,gardens-wait,Dale,House attendant,D13 walk,post,host active,same side
+diversion,diversion-water,diversion-water,diversion-water,Alfred,Ditch rider,C09 ditch,post,host active,same side
+diversion,diversion-bend,diversion-bend,diversion-bend,Irma,Weeding detail,C09 ditch,post,host active,same side
+shops,shops-clerk,shops-clerk,shops-clerk,Claudette,Counter clerk,D08a sales,post,host active,same side
+shops,shops-starch,shops-starch,shops-starch,Gordon,Wardrobe services,D08a sales,post,host active,same side
+shops,shops-bar,shops-bar,shops-bar,Lyle,Soft drink counter,D08a sales,post,host active,same side
+assignments,assignments-relief,assignments-relief,assignments-relief,Patrick,Corrections detail,D03 desk,post,host active,same side
+assignments,assignments-coat,assignments-coat,assignments-coat,Marcella,Effects clerk,D03 desk,post,host active,same side
+lab,lab-tech,lab-tech,lab-tech,Elinor,Clinical technician,V02a lab,post,host active,same side
+lab,lab-work,lab-work,lab-work,Randall,Research orderly,V02a lab,post,host active,same side

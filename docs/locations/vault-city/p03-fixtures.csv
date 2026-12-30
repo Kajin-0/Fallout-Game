@@ -1,0 +1,83 @@
+host,district,object,dispatch,key,proposed_face,rule
+processing-apron,processingGate,annex-shutter,counter,hatch,11,preserve handler and side
+processing-apron,processingGate,chain,counter,cache,04F,preserve handler and side
+processing-apron,processingGate,crock,counter,dose,02,preserve handler and side
+processing-apron,processingGate,counter,counter,keeper,10,preserve handler and side
+processing-apron,processingGate,keypad,counter,console,09 public terminal,preserve handler and side
+processing-apron,processingGate,drain,counter,pump,05 / 06,preserve handler and side
+outer-court,outerCourtyard,triage,counter,courtyardAutoDoc,C02a,preserve handler and side
+outer-court,outerCourtyard,tap-entry,counter,spittoonDoor,C03a,preserve handler and side
+outer-court,outerCourtyard,survey-183244,counter,fenceDrums,C08,preserve handler and side
+outer-court,outerCourtyard,field-press,counter,stampPress,C07,preserve handler and side
+outer-court,outerCourtyard,ridge-1,counter,ridgeTrailProp,C10,preserve handler and side
+outer-court,outerCourtyard,rear,counter,bramBarrels,C01 stall,preserve handler and side
+outer-court,outerCourtyard,board,counter,canvasStall,C01 stall,preserve handler and side
+outer-court,outerCourtyard,post,counter,courtyardBountyBoard,C07 outside,preserve handler and side
+outer-court,outerCourtyard,bull,counter,packBrahmin,C08 outside,preserve handler and side
+outer-court,outerCourtyard,hitch,counter,packRail,C08 outside,preserve handler and side
+annex,processingAnnex,at-hatch,counter,hatch,C05 secure,preserve handler and side
+annex,processingAnnex,at-console,counter,console,C05 secure,preserve handler and side
+annex,processingAnnex,at-pump,counter,pump,C05 secure,preserve handler and side
+stacks,stacksTenements,at-notice-board,counter,noticeBoard,08 frontage,preserve handler and side
+stacks,stacksTenements,at-cellar-hatch,counter,cellarHatch,07,preserve handler and side
+mains,maintenanceTunnels,at-tunnel-cache,counter,tunnelCache,U1,preserve handler and side
+mains,maintenanceTunnels,at-gecko-manifold,counter,geckoManifold,U1,preserve handler and side
+mains,maintenanceTunnels,at-stacks-ladder,counter,stacksLadder,U1,preserve handler and side
+mains,maintenanceTunnels,at-annex-ladder,counter,annexLadder,U1,preserve handler and side
+mains,maintenanceTunnels,at-cistern-door,counter,cisternDoor,U1,preserve handler and side
+citizens,vcDowntown,at-corrections-armory,counter,correctionsArmory,D01 custody,preserve handler and side
+citizens,vcDowntown,at-vault8-gate,counter,vault8Gate,D15,preserve handler and side
+citizens,vcDowntown,at-force-field-emitter,counter,forceFieldEmitter,D01 custody,preserve handler and side
+citizens,vcDowntown,at-patron-registry,counter,patronRegistry,D02a records hold,preserve handler and side
+citizens,vcDowntown,at-maintenance-door,counter,maintenanceDoor,D07a,preserve handler and side
+citizens,vcDowntown,at-probate-crime-scene,counter,probateCrimeScene,D13 hedge,preserve handler and side
+plaza,vcCouncil,at-auction-podium,counter,auctionPodium,P01a public,preserve handler and side
+chamber,vcCouncilChamber,at-auction-lectern,counter,auctionLectern,P01b controlled,preserve handler and side
+chamber,vcCouncilChamber,at-chamber-hatch,counter,chamberHatch,P01b controlled,preserve handler and side
+chamber,vcCouncilChamber,at-chamber-relay,counter,chamberRelay,P01b controlled,preserve handler and side
+chamber,vcCouncilChamber,at-chamber-exit-door,counter,chamberExitDoor,P01b controlled,preserve handler and side
+tavern,vcSpittoon,at-tap,counter,tap,C03a,preserve handler and side
+tavern,vcSpittoon,at-bottle-crate,counter,bottleCrate,C03a,preserve handler and side
+tavern,vcSpittoon,at-casks,counter,casks,C03a,preserve handler and side
+tavern,vcSpittoon,at-booth,counter,booth,C03a,preserve handler and side
+tavern,vcSpittoon,at-spittoon-exit-door,counter,spittoonExitDoor,C03a,preserve handler and side
+tavern,vcSpittoon,at-nixon-doll-shelf,counter,nixonDollShelf,C03a,preserve handler and side
+tavern,vcSpittoon,at-gambling-table,counter,gamblingTable,C03a,preserve handler and side
+service,vcMaintenance,at-spanners,counter,spanners,D07a,preserve handler and side
+service,vcMaintenance,at-calipers,counter,calipers,D07a,preserve handler and side
+service,vcMaintenance,at-drill,counter,drill,D07a,preserve handler and side
+service,vcMaintenance,at-solder,counter,solder,D07a,preserve handler and side
+service,vcMaintenance,at-copper,counter,copper,D07a,preserve handler and side
+service,vcMaintenance,at-lockers,counter,lockers,D07b,preserve handler and side
+service,vcMaintenance,at-bins,counter,bins,D07b,preserve handler and side
+service,vcMaintenance,at-insulators,counter,insulators,D07a,preserve handler and side
+service,vcMaintenance,at-oil,counter,oil,D07a,preserve handler and side
+service,vcMaintenance,at-hose,counter,hose,D07a,preserve handler and side
+service,vcMaintenance,at-welder,counter,welder,D07a,preserve handler and side
+service,vcMaintenance,at-gas,counter,gas,D07a,preserve handler and side
+service,vcMaintenance,at-fuses,counter,fuses,D07a,preserve handler and side
+service,vcMaintenance,at-boxes,counter,boxes,D07b,preserve handler and side
+service,vcMaintenance,at-toolbox,counter,toolbox,D07a,preserve handler and side
+service,vcMaintenance,at-drain,counter,drain,D07a,preserve handler and side
+service,vcMaintenance,at-maint-exit-door,counter,maintExitDoor,D07a,preserve handler and side
+service,vcMaintenance,at-weapon-bench,counter,weaponBench,D07a,preserve handler and side
+service,vcMaintenance,at-maint-terminal,counter,maintTerminal,D07a,preserve handler and side
+medbay,vcVault8,at-files,counter,files,V02b,preserve handler and side
+medbay,vcVault8,at-vault8-computer,counter,vault8Computer,V02b,preserve handler and side
+medbay,vcVault8,at-intake,counter,intake,V01,preserve handler and side
+medbay,vcVault8,at-service-lift,counter,serviceLift,V03,preserve handler and side
+medbay,vcVault8,at-vault8-auto-doc,counter,vault8AutoDoc,V02a,preserve handler and side
+medbay,vcVault8,at-vault8-med-locker,counter,vault8MedLocker,V02a,preserve handler and side
+medbay,vcVault8,at-bed,counter,bed,V02a,preserve handler and side
+medbay,vcVault8,at-vault8-exit-door,counter,vault8ExitDoor,V01,preserve handler and side
+medbay,vcVault8,at-vault8-water-chips,counter,vault8WaterChips,V02b,preserve handler and side
+overflow,vcOverflowCistern,at-cistern-exit-door,counter,cisternExitDoor,U2,preserve handler and side
+overflow,vcOverflowCistern,at-connar-footlocker,counter,connarFootlocker,U2,preserve handler and side
+ridge,vcPerimeterRidge,at-ridge-exit-trail,counter,ridgeExitTrail,R1,preserve handler and side
+ridge,vcPerimeterRidge,at-relay-beacon,counter,relayBeacon,R1,preserve handler and side
+ridge,vcPerimeterRidge,at-ridge-waybill,counter,ridgeWaybill,R1,preserve handler and side
+gardens,vcGarden,watering,once,gardens-watering,D13,townWorks +1 minute
+diversion,vcOrchard,wheel,once,diversion-wheel,C09,townWorks +1 minute
+shops,vcAmenities,serve-cold,once,shops-serve-cold,D08a,townWorks +1 minute
+assignments,vcAllocation,box,once,assignments-box,D03,townWorks +1 minute
+lab,vcLaboratory,rinse,once,lab-rinse,V02a lab,townWorks +1 minute

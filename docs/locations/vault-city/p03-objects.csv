@@ -1,0 +1,35 @@
+host,field,count,members
+processing-apron,door,1,records-door
+processing-apron,detail,18,salvage-2=mailSlot salvage-3=stoop eave-1=hinges mesh-5=coil gap-1=wicket post-1=porter red=scanner see-district=district see-cistern-pipe=cisternPipe beam=dies see-bundles=bundles see-lash=lash eaves=canvas shelter=market tinder=warmth see-sacks=sacks see-queue=queue rim=slab
+outer-court,door,13,survey-79992 survey-88652 survey-91296 survey-99520 barracks-front-2 survey-126684 survey-133364 survey-151148 survey-152032 survey-156964 survey-185004 field-front-1 survey-197540
+outer-court,detail,19,barracks-vent=fans barracks-cot-a=berth barracks-bucket=ration barracks-lucky=hatchMark barracks-cot-b=wool gate-1=sight stop=bean barracks-linen=awningBed wheel=feet bags=pallet field-stamp=weigh field-reading=bellLamp see-camera=camera field-filing=safety field-reserves=firearm field-plant=badge drums=hawk trader-2=pin west=shine
+outer-court,examine,16,survey-56056 survey-56672 survey-57640 survey-59516 survey-62236 survey-65716 survey-79552 survey-121472 survey-125092 survey-126316 survey-145400 survey-145928 survey-182392 survey-184124 survey-196740 survey-212576
+annex,detail,11,long-1=mouse desk=bodySlot returns=inTray see-manifest=manifest see-rake=rake see-angle=angle see-file=file see-belly=belly see-back=back see-grill=grill see-tube-light=tubeLight
+stacks,door,3,twelve-porch eight-porch eleven-porch
+stacks,detail,20,hall-2=stake hall-4=dust see-stew=stew see-stool=stool see-lantern=lantern see-fire=fire see-hand-print=handPrint see-draw=draw see-ladder=ladder see-tins=tins see-screw=screw see-tat=tat see-nails=nails see-hatch-box=hatchBox see-shade=shade see-rounds=rounds see-scorch=scorch see-fall=fall see-pillows=pillows see-rags=rags
+stacks,examine,4,eleven-tub twelve-tools twelve-fold eight-machine
+mains,detail,14,see-tally=tally see-filing=filing see-plan=plan see-duct=duct see-dosage=dosage see-offcut=offcut see-battery=battery see-drip=drip see-steam=steam see-knuckle=knuckle see-food-rail=foodRail see-eaters=eaters see-bolt=bolt see-shoulder=shoulder
+citizens,door,25,dormer-porch survey-112016 survey-133400 survey-141924 survey-152848 survey-179876 survey-184112 survey-190332 survey-191744 survey-191924 survey-204484 survey-204752 survey-215452 survey-217040 survey-219596 survey-226576 survey-234672 survey-252464 survey-263696 survey-268384 survey-268740 survey-300424 survey-318288 survey-321460 survey-322696
+citizens,detail,19,see-office=office see-retained=retained see-flap=flap see-palm=palm see-lower=lower see-cot=cot see-prize=prize see-upper=upper see-summer=summer see-grounder=grounder see-coupon=coupon see-vtrack=vtrack see-pit=pit see-spit=spit see-fine=fine see-stool-pigeon=stoolPigeon see-razor=razor works-3=ledge end-2=stele
+citizens,examine,39,survey-50868 survey-90544 dormer-key survey-107524 survey-116156 survey-117388 survey-120188 survey-155228 survey-164556 survey-164832 survey-165108 survey-165912 survey-168376 survey-169472 survey-171056 survey-177196 survey-179340 survey-183056 survey-184732 survey-187024 survey-187736 survey-193512 survey-199912 survey-206692 survey-210084 survey-216160 survey-218628 survey-219508 survey-219864 survey-221540 survey-224816 survey-231420 survey-231784 survey-234496 survey-237756 survey-260056 survey-324372 survey-329128 survey-330212
+plaza,door,26,survey-91832 survey-92452 survey-93072 survey-93692 survey-97644 survey-101520 survey-102404 survey-118140 dome-2 survey-157732 survey-165852 survey-166256 survey-167052 survey-167848 survey-176048 survey-181468 survey-185160 survey-186972 survey-188120 survey-191772 survey-197868 survey-199280 survey-208364 survey-209640 survey-214836 survey-239956
+plaza,detail,14,see-north-fan=northFan see-shroud=shroud dome-3=councilBus see-equal=equal see-garland=garland see-two=two see-block=block see-seal=seal see-gold=gold see-wash-tub=washTub dome-1=mortar see-skirt=skirt see-litter=litter see-meet=meet
+plaza,examine,20,survey-77248 survey-77600 survey-77952 survey-78304 survey-81688 survey-104432 survey-107652 survey-121048 survey-147516 survey-170228 survey-194064 survey-194856 survey-200780 survey-203348 survey-216600 survey-216960 survey-223840 survey-228488 survey-237096 survey-238348
+chamber,detail,12,see-gear=gear see-left=left see-dais=dais see-glow=glow see-riser=riser see-shadow=shadow see-word=word see-water=water see-bell-cord=bellCord see-seal-tag=sealTag see-sitting=sitting see-quiet=quiet
+tavern,detail,18,see-glasses=glasses see-stool-bar=stoolBar see-cheap=cheap see-burn=burn see-purse=purse see-money=money see-bells=bells see-red-sun=redSun see-ad=ad see-arc=arc see-cup=cup see-nail=nail see-backbar=backbar see-date=date see-stash=stash see-wait=wait see-dead-drop=deadDrop see-swill=swill
+service,detail,15,see-mend=mend see-vise=vise see-vent=vent see-rack-light=rackLight see-black-box=blackBox see-dents=dents see-store-roof=storeRoof see-hinge=hinge see-yard-line=yardLine see-swarf=swarf see-bar=bar see-rivet=rivet see-spares=spares see-wash=wash see-tube=tube
+medbay,door,3,survey-144480 survey-146860 survey-152936
+medbay,detail,17,see-left-bed=leftBed see-parcel=parcel see-loose=loose see-dosimeter=dosimeter see-mix=mix see-dewar=dewar see-ribs=ribs see-glove=glove see-record=record see-cupboard=cupboard see-vials=vials see-smile=smile see-stripe=stripe see-seat=seat see-apron=apron see-tissue=tissue see-sill=sill
+medbay,examine,2,survey-143424 survey-167692
+overflow,detail,12,see-connar=connar see-spent=spent see-mouth=mouth see-time=time see-latch=latch see-reflux=reflux see-shale=shale see-stretch=stretch see-red-glow=redGlow see-wirewalk=wirewalk see-swill-pool=swillPool see-tooth=tooth
+ridge,detail,13,bunker-2=cross cable-1=corner see-cold-ash=coldAsh see-stand=stand see-foot=foot see-satellite=satellite see-masts=masts see-door-spring=doorSpring see-crate=crate see-run=run see-metering=metering see-ambush=ambush see-bin=bin
+gardens,door,12,radio-porch practice-porch wash-porch nest-porch glaze-porch signal-porch parcel-porch first-porch end-porch corner-porch over-porch sundial-porch
+gardens,examine,16,radio-set practice-desk wash-hot nest-cot glaze-rack signal-board parcel-paper first-gift low-drain end-meals corner-screen over-dresser sundial-bed wait watering honey
+diversion,door,3,house-porch water-porch hands-porch
+diversion,examine,5,house-spade hands-wardrobe split wheel both
+shops,door,4,counter-porch tailor-porch serve-porch member-porch
+shops,examine,3,tailor-uniforms serve-cold waste
+assignments,door,4,office-porch store-porch night-porch watch-porch
+assignments,examine,3,store-things night-food box
+lab,door,3,control-porch staff-porch wash-porch
+lab,examine,3,control-bed lift rinse
