@@ -902,7 +902,7 @@ class Soundscape {
 // Keep the route, combat checkpoint and equipped hand independent of the prop.
 let motion20=null;
 function syncDose20(){
- const t=targets.dose,hidden=!!(state.room||state.tookDose||window.ACTIVE_ZONE_ID!=='processingGate');
+ const t=targets.dose,hidden=!!(state.story?.workStreet||state.room||state.tookDose||window.ACTIVE_ZONE_ID!=='processingGate');
  $('#dose20').hidden=hidden;
  t.marker.hidden=hidden;
  t.marker.style.display=hidden?'none':'';
@@ -2246,7 +2246,10 @@ function syncZoneHostility2274(zoneId=window.ACTIVE_ZONE_ID,fromZone=null,restor
 }
 window.syncZoneHostility2274=syncZoneHostility2274;
 
-function npcKey(zoneId,id){return (zoneId||window.ACTIVE_ZONE_ID||'processingGate')+':'+id}
+function deskZone2274(zone,id){
+ return id==='keeper'&&zone==='processingGate'&&state?.story?.workStreet?'outerCourtyard':zone;
+}
+function npcKey(zoneId,id){return deskZone2274(zoneId||window.ACTIVE_ZONE_ID||'processingGate',id)+':'+id}
 function isNpcDead(id,zoneId=window.ACTIVE_ZONE_ID){
   if(id==='yardDog')return zoneId==='outerCourtyard'&&!!state.dog?.dead;
   if(state?.npcCombat?.[npcKey(zoneId,id)]?.dead)return true;
@@ -2284,6 +2287,7 @@ function getNpcSource(id,zoneId=window.ACTIVE_ZONE_ID){
   };
 }
 function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
+  zoneId=deskZone2274(zoneId,id);
   if(id==='yardDog')return zoneId===ACTIVE_ZONE_ID?yardDog.here():null;
   if(!state)return null;
   state.npcCombat??={};
@@ -2384,6 +2388,7 @@ function getZoneHumanCombatants(zoneId=window.ACTIVE_ZONE_ID){
   const list=[];
   if(zoneId==='processingGate'&&!state?.room){
     for(const id of ['keeper','cook','fitter','clerk','walker21']){
+      if(id==='keeper'&&state.story?.workStreet)continue;
       if(id==='walker21'&&(state.companion?.id==='kess'||window.frontierExit?.held?.('kess')))continue;
       const t=getNpcCombatant(id,zoneId);
       if(t)list.push(t);
@@ -2915,6 +2920,7 @@ function resumeWatch(){
 }
 
 window.startHostileEncounter=function startHostileEncounter(zoneId,actorIds,barkLine=''){
+  zoneId=deskZone2274(zoneId,actorIds);
   const ids=Array.isArray(actorIds)?actorIds:[actorIds];
   let primary=null;
   for(const aid of ids){
@@ -6692,6 +6698,8 @@ window.bestTalkCell2274=function bestTalkCell2274(actorPos,fallbackAnchor=null,o
   return anchorCell||activeNearest(actorPos.x,actorPos.y);
 };
 function go(id){
+  if(ACTIVE_ZONE_ID==='processingGate'&&state.story?.workStreet&&
+     ['keeper','dose','cache','hatch','pump','console'].includes(id))return;
   if(motion20||gate18||tryFieldSkill(id))return;
   const atkCursor=yardMode16==='attack'||field.classList.contains('attack-mode');
   const combatant=resolveTargetById(id);
@@ -6991,7 +6999,7 @@ function renderScene16(dt=0,view){
  const toma=targets.dose;
  const cpGate=typeof companionPresentHere==='function'?companionPresentHere():null;
  const actors=[
-   ...(window.ACTIVE_ZONE_ID==='processingGate'&&toma&&art.reactions?.Jacket&&!state.story?.tomaSaved?[{
+   ...(window.ACTIVE_ZONE_ID==='processingGate'&&!state.story?.workStreet&&toma&&art.reactions?.Jacket&&!state.story?.tomaSaved?[{
      y:toma.y+12,
      draw:()=>{
        drawCast('Jacket',2,204,toma.x,toma.y+12,armorSize*.92,false,'dose');
@@ -7020,7 +7028,7 @@ function renderScene16(dt=0,view){
          :drawCast(t.skin,t.row,t.pose,t.x,t.feet,armorSize*t.scale,false,t.id,t.appearance)
      };
    }),
-   {y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','keeper')],npc.y),draw:()=>unit(npc,1)},{y:player.y,draw:()=>unit(player,0)},
+   {y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','keeper')],npc.y),draw:()=>{if(!state.story?.workStreet)unit(npc,1)}},{y:player.y,draw:()=>unit(player,0)},
    {y:!f.hp&&!inBattle()?-1:f.y-2,draw:scorpion}];
  if(apron){
    apron.enqueue(actors,ctx,player,dt,view);
@@ -8438,7 +8446,7 @@ function collectNearbyLootables2274(anchor,currentId,currentName,currentStock,cu
     add({id:'enemy',name:'Radscorpion',stock:foeCorpse.loot ||= {},wallet:foeCorpse.loot,x:foeCorpse.x,y:foeCorpse.y});
   }
   // 5. Nearby unlocked containers
-  if(zId==='processingGate'&&!state.room&&state.story?.lockerUnlocked&&state.cacheBag&&targets?.cache&&(near(targets.cache.x,targets.cache.y)||currentId==='cache')){
+  if(zId==='processingGate'&&!state.story?.workStreet&&!state.room&&state.story?.lockerUnlocked&&state.cacheBag&&targets?.cache&&(near(targets.cache.x,targets.cache.y)||currentId==='cache')){
     add({id:'cache',name:"Connar's Locker",stock:state.cacheBag,wallet:state.cacheBag,x:targets.cache.x,y:targets.cache.y});
   }
   if(zId==='processingAnnex'&&state.story?.annexArmoryOpen&&state.annexStock){
@@ -8477,7 +8485,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   if(!canManage())return;
   if(!spend(Rules.price('inventory')))return;
  }
- const nearby=!storage&&!steal?collectNearbyLootables2274(opts?.anchor||null,id,name,stock,wallet):{list:[],index:0,anchor:null};
+ const nearby=!fitting&&!steal?collectNearbyLootables2274(opts?.anchor||null,id,name,stock,wallet):{list:[],index:0,anchor:null};
  const curEntry=nearby.list[nearby.index];
  const isGround=id==='ground';
  if(isGround&&curEntry?.stock)stock=curEntry.stock;

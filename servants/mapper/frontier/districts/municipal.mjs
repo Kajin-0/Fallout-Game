@@ -9,6 +9,7 @@ import {manifest,ensure} from '../../project.mjs'
 import {actorSource,zoneFor,passingPlace} from '../../zone.mjs'
 import {surveyTown,migrateLot,pair,shift,free} from './doors.mjs'
 import {clearance} from '../apron.mjs'
+import {streetMap,streetArt,start,staffStreet,bindStreet,paintStreet,publicReturn,door} from './work-street.mjs'
 import {fitCourtyard,searchCourtyard} from './courtyard.mjs'
 
 const xy=c=>({x:c.x,y:c.y})
@@ -77,6 +78,23 @@ function counters(z,{m,s,refs,signs},approach){
   }
 }
 function runDesk(z,m,key,item){
+  if(state.story.workStreet&&z.id==='outerCourtyard'&&!state.story.imprisoned){
+    if(key==='keeper')return talk()
+    if(item.street){
+      if(key==='dose')return collect20()
+      if(key==='hatch'){
+        const leaf=m.scene.ids.get(door).o
+        const toggle=()=>runDesk(z,m,'part-'+door,{subject:door})
+        if(m.insideOffice())return toggle()
+        return window.useProcessingDoor2274(leaf.door.open,toggle)
+      }
+      if(key==='cache')return reachFixture2274(item,()=>inspectCache())
+      if(key==='cellarHatch'||key==='toolBarrel')return window.runZoneAction('stacksTenements',key)
+      if(key==='console')return terminal()
+      if(key==='pump')return inspectPump()
+      if(key==='gauge')return window.readWashGauge2274()
+    }
+  }
   if(state.story.imprisoned||!key.startsWith('part-'))return window.runZoneAction(z.id,key,item)
   const o=m.scene.ids.get(item.subject)?.o
   if(!o)return
@@ -154,19 +172,22 @@ function configure(table,z,reg,art,regional){
     }
     requestIdleCallback(batch)
   }
-  const prepare=()=>{
-    const objects=src.objects.map(o=>{
+  const court=z.id==='outerCourtyard'&&m.survey?.source==='vctyctyd'&&m.elevation===0
+  const prepare=street=>{
+    const plan=street&&court?streetMap(src):src
+    const objects=plan.objects.filter(o=>!street||
+      !(z.id==='processingGate'&&['chain','tag'].includes(o.id)||z.id==='stacksTenements'&&o.id==='at-cellar-hatch')).map(o=>{
       if(!o.door)return o
       const saved=state?.story?.cityDoors?.[z.id+'/'+o.id]
       return {...o,door:{...o.door,...typeof saved==='boolean'&&{open:saved}}}
     })
-    const match=initial&&objects.every(o=>{
+    const match=!street&&initial&&objects.every(o=>{
       if(!o.door)return true
       const other=initial.ids.get(o.id).o.door
       return o.door.open===other.open&&o.door.locked===other.locked
     })
     const scene=match?{...initial,map:{...initial.map,exits:[]}}
-      :initial?.surveyFloor&&z.id==='outerCourtyard'
+      :!street&&initial?.surveyFloor&&z.id==='outerCourtyard'
         ?W.takeSurvey(initial,new Map(objects.filter(o=>o.door).map(o=>[o.id,o.door])))
         :W.compile({...src,objects},reg)
     initial=null
@@ -176,8 +197,10 @@ function configure(table,z,reg,art,regional){
     const zone=zoneFor(scene,visual,art)
     if(m.survey)z.actorSize=zone.actorSize
     const live=z.mapper=zone.mapper
+    live.workStreet=street
     live.ground=visual.base
-    const {approach,closeTo}=live
+    fixPosts(z,live,scene)
+    const {approach,closeTo,hidden}=live
     const resolve=()=>{
       if(z.crossings){
         z.exits=sections(live.scene,z.crossings)
@@ -196,6 +219,13 @@ function configure(table,z,reg,art,regional){
       const ok=c=>c&&reachable.has(c.row*4096+c.col)
       live.cells=doors.length?live.scene.allCells.filter(ok):live.scene.cells
       fitCourtyard(z,live,{approach,closeTo})
+      if(street&&z.id==='stacksTenements')delete z.zoneProps.cellarHatch
+      if(street&&court){
+        live.hidden=hidden
+        bindStreet(z,live)
+        const enqueue=live.enqueue
+        live.enqueue=(list,g,...rest)=>{enqueue(list,g,...rest);paintStreet(live,list,g,art)}
+      }
       const locate=live.cellAt
       live.cellAt=(x,y)=>{
         const c=locate(x,y)
@@ -208,11 +238,15 @@ function configure(table,z,reg,art,regional){
     live.arrival=cell=>{
       const busy=W.occupancy(live.scene,live.actors())
       const clear=c=>!busy.has(c)&&!window.isPointOnExit2274(c)
+      if(street&&court){
+        for(const t of state.traps||[])if(t.armed&&t.zoneId===z.id)busy.add(live.scene.at(t))
+        const landing=publicReturn(z,live.scene,cell,clear)
+        if(landing)return landing
+      }
       if(clear(cell))return cell
       return free(live.cells,cell,c=>clear(c)&&!live.trace(cell,c,'move'))||
         free(live.cells,cell,clear)||cell
     }
-    fixPosts(z,live,scene)
     live.workStep=a=>workStep(a,live,state.clockMin,
       {x:player.x,y:player.y,nextCell:route[0]},window.isPointOnExit2274)
     live.use=(key,item)=>runDesk(z,live,key,item)
@@ -224,7 +258,8 @@ function configure(table,z,reg,art,regional){
   z.activate=()=>{
     const old=z.mapper
     const altered=old&&doors.some(o=>(state?.story?.cityDoors?.[z.id+'/'+o.id]??o.door.open)!==old.scene.ids.get(o.id).o.door.open)
-    const live=!old||altered?prepare():old
+    const street=!!state?.story?.workStreet&&(court||z.id==='processingGate'||z.id==='stacksTenements')
+    const live=!old||altered||old.workStreet!==street?prepare(street):old
     live.reveal.clear()
     migrateLot(state,z.id,live.scene,live.cells,z.zoneActors)
     for(const a of z.zoneActors||[])if(a.duty){
@@ -284,6 +319,7 @@ function configure(table,z,reg,art,regional){
   const near=point=>W.approach(s,point,s.start,busy,tree??=W.paths(s.start,{occupied:busy}))
   cast(z,table,near)
   staffPosts(z,table)
+  if(court){staffStreet(z,m);z.workStart=pair(W.hex(m,...start));z.workReturn=pair(W.hex(m,117,167));z.workLadder=pair(W.hex(m,130,162))}
   counters(z,table,near)
   if(m.district==='processingGate')clearance(s,z,0,SERVANTS_NPCS)
 }
@@ -291,6 +327,8 @@ function configure(table,z,reg,art,regional){
 export async function installTown({kit,drafts}){
   const index=surveyTown(drafts,kit.reg,SERVANTS_ZONES,DistrictDetails)
   const ids=[...new Set(drafts.flatMap(m=>manifest(m,kit.reg).pieces))]
+  if(drafts.some(m=>m.id==='outer-court'&&m.survey?.source==='vctyctyd'))
+    ids.push(...streetArt.filter(id=>!ids.includes(id)))
   await kit.prepare(ids)
   const art=new Map(ids.map(id=>[id,kit.art.get(id)]))
   const regional=drafts.some(m=>m.survey)

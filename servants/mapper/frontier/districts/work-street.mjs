@@ -1,0 +1,135 @@
+// New M01 campaigns only. Keep the previous edition and its save addresses
+// intact. These are hex addresses on the surveyed ground floor.
+import {hex,occupancy,paths} from '../../world.mjs'
+
+export const start=[121,155],door='survey-152032'
+const fittings=[
+  ['wash-screen','oilcloth',125,150,.82,[0,-16]],
+  ['wash-shade','lean-to',124,150,1,[28,-12]],
+  ['wash-bed','bedroll',125,151,1],
+  ['wash-post','shirt-pole',123,157,1],
+  ['wash-tub','basin',124,158,.85],
+  ['wash-gauge','gauge-post',125,145,.84],
+  ['wash-grille','round-grate',122,145,1],
+  ['wash-line','hose',123,145,.8],
+  ['chain','sv-i61-135',124,173,1],
+  ['works-hatch','square-hatch',130,163,1],
+  ['works-drum','drum',131,164,.85,[18,0]],
+  ['service-counter','clean-steel-desk',119,162,.8,[38,0]],
+  ['service-screen','crt',119,162,.84,[45,-60]],
+  ['service-sign','yellow-board',119,165,.78]
+]
+export const streetArt=[...fittings.map(row=>row[1]),'angled-zinc-sheet']
+const xy=c=>[c.x,c.y]
+const at=(map,col,row)=>hex(map,col,row)
+const flat=new Set(['wash-line','wash-grille','service-screen'])
+export function streetMap(map){
+  if(map.id!=='outer-court'||map.elevation!==0||map.survey?.source!=='vctyctyd')return map
+  // Only the corner in front of the locker fades. Its wire and lamp
+  // retain the original footprints, line of sight and collision.
+  const foreground=new Set(['survey-165640','survey-165728','survey-165816','survey-165904'])
+  const objects=map.objects.map(o=>foreground.has(o.id)?{...o,wireFront:true}:o).concat(fittings.map(([id,proto,col,row,scale,offset])=>{
+    const {x,y}=at(map,col,row)
+    return {id,proto,x,y,scale,...offset&&{offset},solid:!flat.has(id),sight:false,
+      ...id!=='chain'&&{foot:[28,12]}}
+  }))
+  return {...map,objects}
+}
+const stops={
+  dose:['wash-bed','Toma','Toma lies under the wash awning. Two ways out to the clinic.',[124,151],[125,152],[124,152]],
+  cache:['chain',"Connar’s locker",'Two chalk ticks below the hood. The latch faces the lane, outside the wire.',[124,172],[123,173]],
+  pump:['wash-grille','Storm grate','Chalk ticks on the return pipe. The grille is bolted down.',[121,145],[122,146],[122,144]],
+  gauge:['wash-gauge','Return gauge','The pipe on the rinse line runs to the clinic.',[124,145],[125,146],[125,144]],
+  cellarHatch:['works-hatch','Stacks cellar hatch','A ladder below the open trapdoor. A chain hangs under the barrel.',[130,162],[129,163],[130,164]],
+  toolBarrel:['works-drum','Tool barrel','A length of chain runs underneath the barrel to the hatch.',[131,163],[130,164],[132,164]],
+  console:['service-counter','Processing counter','Public intake terminal. The checkpoint is around the corner.',[120,163],[120,162],[119,163]],
+  laundry:['wash-post','Stacks laundry','Laundry dries beside the rinse tub. Two chalk ticks point down the lane toward the fence.']
+}
+function address(map,key){return xy(at(map,...stops[key][3]))}
+
+// Never search across a wall for a public return. Even with d09 open,
+// the door hex and its inward neighbors are outside this search.
+export function publicReturn(z,scene,cell,clear){
+  const same=([x,y])=>cell.x===x&&cell.y===y
+  const checkpoint=same(z.workReturn)
+  if(!checkpoint&&!same(z.workLadder)&&!same(z.workStart))return
+  const seen=new Set([cell])
+  for(const p of seen){
+    if(clear(p))return p
+    for(const next of p.near){
+      if(checkpoint&&next.y<cell.y)continue
+      if(!scene.trace(cell,next,'move'))seen.add(next)
+    }
+  }
+}
+export function staffStreet(z,m){
+  const {x,y}=at(m,118,167)
+  const post=SERVANTS_ZONES.processingGate.targets.keeper
+  z.zoneActors.push({id:'keeper',name:post.name,label:post.label,examine:post.examine,
+    skin:SERVANTS_NPCS.keeper.skin||'Combat',appearance:SERVANTS_NPCS.keeper.appearance,
+    dir:4,x,y,_homeX:x,_homeY:y,_homeDir:4,showWhen:()=>!!state.story?.workStreet})
+}
+export function bindStreet(z,m){
+  const {map,ids}=m.scene
+  const {approach,closeTo,hidden}=m
+  for(const [id,[subject,name,examine,...sides]] of Object.entries(stops)){
+    const {o,rect:r}=ids.get(subject)
+    const look=id==='laundry'
+    const ground=id==='dose'||id==='pump'||id==='cellarHatch'
+    const y=id==='dose'?o.y-22:r.y+r.h*.5
+    z.zoneProps[id]={subject,name,examine,look,street:true,reach:ground?'pickup':'use',
+      x:id==='console'?o.x+38:id==='toolBarrel'?o.x+18:o.x,y,hit:id==='dose'?[152,74]:[Math.min(142,r.w*.9),Math.max(50,r.h*.8)],
+      label:(look?'Look at ':id==='dose'?'Help ':'Use ')+name,
+      goal:{id:subject,x:o.x,y:o.y},anchor:look?xy(o):address(map,id)}
+  }
+  const leaf=z.zoneProps['part-'+door]
+  delete z.zoneProps['part-'+door]
+  z.zoneProps.hatch={...leaf,street:true,label:'Processing checkpoint',name:'Processing checkpoint',
+    examine:'Vance checks clearance here. The public counter is around the corner.'}
+  const faces=item=>{
+    const sides=item.subject===door?[[117,167]]:stops[item.id||item.actionId]?.slice(3)||[]
+    return sides.map(p=>m.scene.at(at(map,...p))).filter(c=>c&&!m.trace(c,item.goal,'interact',item.subject))
+  }
+  for(const id of [...Object.keys(stops),'hatch'])z.zoneProps[id].actionId=id
+  // The roof overhang covers the refusal hex as well as the office.
+  const inside=()=>player.y<ids.get(door).o.y&&m.roomAt(player)===m.roomAt(ids.get('survey-145928').o)
+  m.approach=(item,from)=>{
+    if(!item.street||item.subject===door&&inside())return approach(item,from)
+    const occupied=occupancy(m.scene,m.actors()),sides=faces(item).filter(c=>!occupied.has(c))
+    if(sides.includes(from))return from
+    const {cost}=paths(from,{occupied})
+    return sides.filter(c=>cost.has(c)).sort((a,b)=>cost.get(a)-cost.get(b))[0]
+  }
+  m.closeTo=(item,p)=>item.street&&!(item.subject===door&&inside())?faces(item).includes(p.cell):closeTo(item,p)
+  m.hidden=item=>item?.street?false:hidden(item)
+  m.insideOffice=inside
+  m.fitting={image:m.fixtureImage('chain'),lid(open){
+    const motion=m.container('chain',open)
+    audio.play(open?'lockerOpen':'lockerClose')
+    renderScene16()
+    return motion
+  }}
+}
+export function paintStreet(m,list,g,art){
+  // The short awning and the weather hood share existing zinc artwork.
+  // The supports, not the overhang, occupy the working hexes.
+  const sheet=art.get('angled-zinc-sheet')?.image
+  if(sheet)for(const [id,dx,dy,w,h] of [['wash-bed',-196,-243,318,140],['chain',-59,-246,119,56]]){
+    const {x,y}=m.scene.ids.get(id).o
+    list.push({y:y+11,draw:()=>g.drawImage(sheet,x+dx,y+dy,w,h)})
+  }
+  if(!state.story.tomaSaved){
+    const {x,y}=m.scene.ids.get('wash-bed').o
+    list.push({y:y+10,draw:()=>drawCast('Jacket',2,204,x,y+10,armorSize*.92,false,'dose')})
+  }
+  // Paint the same two short witness marks on the case and the drain.
+  for(const [id,dy] of [['chain',-92],['wash-grille',-8]]){
+    const {x,y}=m.scene.ids.get(id).o
+    list.push({y:y+1,draw:()=>{
+      g.save();g.translate(x,y+dy);g.strokeStyle='#e9e4bd';g.lineWidth=3
+      g.beginPath()
+      for(const dx of [-14,-4]){g.moveTo(dx,5);g.lineTo(dx+6,-6)}
+      g.stroke();g.restore()
+    }})
+  }
+}

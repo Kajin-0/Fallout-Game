@@ -585,7 +585,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       }
     }
     // Also check Gate Guard Vance in Processing Gate (non-zoneActor core NPC)
-    if (!nearGuard && zId === 'processingGate' && state?.area !== 'room' && typeof npc === 'object' && npc &&
+    if (!nearGuard && !state.story?.workStreet && zId === 'processingGate' && state?.area !== 'room' && typeof npc === 'object' && npc &&
         typeof isNpcDead === 'function' && !isNpcDead('keeper', 'processingGate') &&
         Math.hypot(npc.x - player.x, npc.y - player.y) < 260 &&
         !(typeof window.traceWall === 'function' && window.traceWall(npc, player))) {
@@ -1564,7 +1564,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (doseEl) doseEl.hidden = !showGateActors || !!state.tookDose;
     for (const [id, t] of Object.entries(targets)) {
       if (t.marker) {
-        const visible = (showGateActors && !(id === 'dose' && state.tookDose)) || (isAnnex && !!fittings[id]);
+        const visible = (showGateActors && !(state.story?.workStreet&&['dose','keeper','cache','hatch','pump','console'].includes(id)) && !(id === 'dose' && state.tookDose)) || (isAnnex && !!fittings[id]);
         t.marker.hidden = !visible;
         t.marker.style.display = visible ? '' : 'none';
       }
@@ -1601,7 +1601,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       syncMusicZone16();
       update('Entered ' + z.title + '.');
       if ((!z.mapper || z.five) && from!==zoneId) window.notifyDistrictLife?.('arrival',from);
-      if (showGateActors && ['outerCourtyard','stacksTenements'].includes(from) &&
+      if (showGateActors && !state.story?.workStreet && ['outerCourtyard','stacksTenements'].includes(from) &&
           !state.story.act1Outcome && !state.story.chiefServant && !isNpcDead('keeper','processingGate') &&
           !getNpcCombatant('keeper','processingGate')?.hostile && !state.story.vcWantedMurder && !state.story.vcLockdown)
         update('Vance checks your tag against the laundry roll. “Nine accounted for. Back to your detail.”');

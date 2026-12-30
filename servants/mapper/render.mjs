@@ -689,7 +689,8 @@ export function artwork(scene,art,previous) {
       // Use its own projected side test across the whole adjoining course.
       const localized=ward||!scene.map.survey&&art.get(e.p.id)?.visibility
       const mask=e.p.flat?null:e.p.survey?local:cover?(localized?local:fitting):null
-      const opacity=!localized && !civic && !e.p.survey && cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
+      const opacity=e.o.wireFront&&actor&&actor.y<e.o.y&&actor.y>e.o.y-700&&Math.abs(actor.x-e.o.x)<630?.18:
+        !localized && !civic && !e.p.survey && cover && actor.y-r.y>12 && !(cut && e.o.cutaway)
         ? (covered.has((e.support||e).group) ? .22 : .49) : 1
       const lamp=e.p.loop
       let phase=0

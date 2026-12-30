@@ -55,18 +55,37 @@ export async function connect(hooks,tell){
     passTime(minutes)
     hooks.clock(state.clockMin)
   }
+  function startStreet(){
+    const z=SERVANTS_ZONES.outerCourtyard
+    if(!z.workStart||hooks.preview)return
+    state.story.workStreet=true
+    // Only a new claimant gets the new opening. A load always uses the
+    // saved district, version and side of the threshold.
+    const old=state.npcCombat?.['processingGate:keeper']
+    if(old){
+      delete state.npcCombat[old.key]
+      old.key='outerCourtyard:keeper';old.zoneId=z.id
+      const post=z.zoneActors.find(a=>a.id==='keeper')
+      Object.assign(old,{x:post.x,y:post.y,cell:null})
+      state.npcCombat[old.key]=old
+    }
+    window.travelToZone(z.id,z.workStart,true)
+    player.dir=-1;player.row=1
+    renderScene16()
+  }
   const create=applyCharacter2274
   window.applyCharacter2274=draft=>{
     create(draft)
     // Legacy intake builds omit the field. Never infer it from clothing.
     state.profile.sex??=draft.sex??'male'
+    startStreet()
     hooks.started()
   }
   window.openSaveLoad21=()=>{if(!modal.classList.contains('bootlock2274'))hide();hooks.menu()}
   const reset=restart
   window.restart=options=>{
     reset(options)
-    if(options?.keepCharacter!==false&&ready)hooks.started()
+    if(options?.keepCharacter!==false&&ready){startStreet();hooks.started()}
   }
   const dismiss=dismissCompanion2274
   window.dismissCompanion2274=()=>{

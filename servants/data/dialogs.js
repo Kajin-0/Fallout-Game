@@ -325,14 +325,20 @@ window.initServantsModule = function initServantsModule() {
   };
 
   const origCrossDoor = crossDoor;
+  const street=()=>!!state.story?.workStreet&&ACTIVE_ZONE_ID==='outerCourtyard';
+  const onDuty=()=>state.story?.workStreet?street():ACTIVE_ZONE_ID==='processingGate';
+  function dutyZone(id){
+    return street()&&['cache','dose','hatch','console','pump'].includes(id)?'processingGate':ACTIVE_ZONE_ID;
+  }
   crossDoor = function (room) {
     if (typeof window.travelToZone === 'function') {
       const s = st();
-      if (!window.travelToZone(room ? 'processingAnnex' : 'processingGate',
-        room ? Z.processingAnnex.start : Z.processingGate.targets.hatch.anchor)) return;
+      const court=s.workStreet&&Z.outerCourtyard;
+      if (!window.travelToZone(room ? 'processingAnnex' : court?'outerCourtyard':'processingGate',
+        room ? Z.processingAnnex.start : court?court.workReturn : Z.processingGate.targets.hatch.anchor)) return;
       update(room
         ? 'You slip inside the Servant Processing Annex. The Intake Terminal hums on the left; a hazard floor grate marks the sealed conduit on the right.'
-        : 'Back in the Servant Processing yard. The Stacks tarps snap in the dry wind.');
+        : s.workStreet?'Back on the street outside the Processing checkpoint.':'Back in the Servant Processing yard. The Stacks tarps snap in the dry wind.');
       if (!room && s.annexLoudBreak && !s.vanceConfrontedLoud && !isNpcDead('keeper', 'processingGate')) {
         s.vanceConfrontedLoud = true;
         const vChoices = life.buttons('annexNoise',{title:'Vault City Patrol',name:'Vance',skin:'Vault'});
@@ -663,7 +669,7 @@ window.initServantsModule = function initServantsModule() {
   // 7. Dying Servant Toma (Stacks Alcove — `dose` hotspot; Day 2+ consequence if ignored!)
   function talkToma() {
     const s = st();
-    const tomaSpot = targets.dose;
+    const tomaSpot = street()?Z.outerCourtyard.zoneProps.dose:targets.dose;
     const help = () => life.buttons('dose',{title:'The Stacks   /   Under the awning',name:'Toma',skin:'LongHairJacket',opts:{actor:tomaSpot}});
     if (s.metToma) {
       if (!s.tomaSaved && s.day > 1) s.tomaDead = true;
@@ -799,12 +805,13 @@ window.initServantsModule = function initServantsModule() {
     }
     if (id === 'connarKey') {
       hide();
-      if (window.ACTIVE_ZONE_ID === 'processingGate') return window.useCacheKey2274();
+      if (onDuty()) return window.useCacheKey2274();
       return show('Access   /   Vault City', goods[id].name, goods[id].description + ' Return to the Servant Processing Gate yard to unlock Connar’s Locker.', [['Put away.', hide]]);
     }
     if (id === 'annexCard') {
       hide();
-      if (window.ACTIVE_ZONE_ID === 'processingGate') return go('hatch');
+      if (street()) return window.triggerZonePropClick('hatch');
+      if (onDuty()) return go('hatch');
       return show('Access   /   Vault City', goods[id].name, goods[id].description + ' Use this at the VC 08 blast doors in the Servant Processing yard.', [['Put away.', hide]]);
     }
     if (id === 'cellKey') {
@@ -837,7 +844,7 @@ window.initServantsModule = function initServantsModule() {
     }
     if (id === 'wrench') {
       hide();
-      if (window.ACTIVE_ZONE_ID === 'processingGate' && !st().lockerUnlocked) return window.forceCacheLock2274();
+      if (onDuty() && !st().lockerUnlocked) return window.forceCacheLock2274();
       if (window.ACTIVE_ZONE_ID === 'processingAnnex') return go('pump');
       if (window.ACTIVE_ZONE_ID === 'maintenanceTunnels') return window.runZoneAction('maintenanceTunnels', 'geckoManifold');
       return show('Tool   /   Wrench', 'Heavy Wrench', 'A heavy steel spanner with a square jaw. Ideal for unbolting the Gecko Conduit floor grate inside the Processing Annex or working valves in the Maintenance Tunnels.', [['Put away.', hide]]);
@@ -872,7 +879,17 @@ window.initServantsModule = function initServantsModule() {
 
   function approachCacheAction2274(actionFn) {
     if (inBattle()) return warn('Finish combat before working the lock.');
-    if (window.ACTIVE_ZONE_ID !== 'processingGate' || state.room) return;
+    if (!onDuty()||state.room||motion20||gate18)return;
+    if(street()){
+      const z=Z.outerCourtyard,t=z.zoneProps.cache,m=z.mapper,owner=state;
+      const dest=m.approach(t,player.cell);
+      if(!dest)return warn('No clear approach to the latch.');
+      const run=()=>{
+        if(state===owner&&street()&&m===z.mapper&&player.cell===dest)reachFixture2274(t,actionFn);
+      };
+      if(player.cell===dest)return run();
+      return navigate(dest,{skillUse:run});
+    }
     const t = targets.cache;
     const nearTarget = player.cell === t.cell || t.cell.near.includes(player.cell);
     const run = () => {
@@ -896,7 +913,7 @@ window.initServantsModule = function initServantsModule() {
 
   window.forceCacheLock2274 = function forceCacheLock2274() {
     const s = st();
-    if (s.lockerUnlocked) return openCacheLoot();
+    if (s.lockerUnlocked) return street()?window.triggerZonePropClick('cache'):openCacheLoot();
     if (!state.bag.wrench && !hasStat('ST', 8)) {
       audio.play('locked');
       return update('You need a Heavy Wrench or high Strength (ST 8) to break the padlock hasp.');
@@ -966,7 +983,7 @@ window.initServantsModule = function initServantsModule() {
     finally { if (!modal.open) checkDay3Summons2274(); }
   };
   function applyItemOnTarget(itemId, id, meta = null) {
-    const s = st(), z = ACTIVE_ZONE_ID;
+    const s = st(), z = dutyZone(id?.replace?.(/^(zactor:|zprop:)/, ''));
     if (inBattle() || modal.open || !(state.bag?.[itemId] > 0)) return;
     const rawId = typeof id === 'string' ? id.replace(/^(zactor:|zprop:)/, '') : id;
     const npcTgt = meta?.actor || (typeof resolveStealTarget22 === 'function' ? resolveStealTarget22(id) : null);
@@ -1060,7 +1077,7 @@ window.initServantsModule = function initServantsModule() {
     return update('That does nothing.');
   }
   function applySkill(skill,id,meta=null){
-    const s=st(), z=ACTIVE_ZONE_ID;
+    const s=st(), z=dutyZone(id?.replace?.(/^(zactor:|zprop:)/, ''));
     if(inBattle()||modal.open)return;
     const rawId = typeof id === 'string' ? id.replace(/^(zactor:|zprop:)/, '') : id;
     const npcTgt = meta?.actor || (typeof resolveStealTarget22 === 'function' ? resolveStealTarget22(id) : null);
@@ -1240,7 +1257,8 @@ window.initServantsModule = function initServantsModule() {
     state.searched = true;
     st().stacksStocked = true;
     if (state.cacheBag.connarLedger) update('Two chalk marks on the binding match the yard grate.');
-    loot22('cache', "Connar's Locker", state.cacheBag);
+    loot22('cache', "Connar's Locker", state.cacheBag,false,state.cacheBag,
+      street()?{fitting:Z.outerCourtyard.mapper.fitting}:null);
   }
 
   // 8b. Fallout 2 Hostile / Witnessed-Murder Dialogue Lockout (blocks friendly conversation with hostile/furious NPCs!)
@@ -1972,6 +1990,13 @@ window.initServantsModule = function initServantsModule() {
   };
 
   // 12. Yard Gate (`hatch`), Storm Grate (`pump`), & Checkpoint Terminal (`console`)
+  window.useProcessingDoor2274=(open,toggle)=>{
+    if(open)return toggle();
+    if(!st().annexAccess&&!state.bag.annexCard&&!isNpcDead('keeper','processingGate'))return inspectHatch();
+    show('Processing Gate','Annex checkpoint','Records in front. Work detail through to the Annex.',[
+      ['Enter the Processing Annex.',()=>{hide();inspectHatch();}],
+      ['Open the records office.',()=>{hide();toggle();}],['Step back.',hide]]);
+  };
   inspectHatch = function () {
     const s = st();
     if (s.annexAccess || state.bag.annexCard || isNpcDead('keeper', 'processingGate')) {
@@ -2014,12 +2039,26 @@ window.initServantsModule = function initServantsModule() {
           : 'Heavy riveted blast doors seal the Servant Processing Annex. Gate Guard Vance watches the approach.', opts);
   };
 
+  window.readWashGauge2274=()=>{
+    const s=st();
+    if(!s.conduitChecked||!(state.bag.connarLedger||s.pellLedgerShown||s.docketRead||s.lockerUnlocked||s.gaugeSeen))
+      return update('The cover is down. Check the chalk on the storm grate beside the pipe.');
+    if(s.returnGauge)return update('The blockage is in the Annex.');
+    s.gaugeSeen=true;
+    show('Water detail','Return line',
+      'The needle sits at zero. A bent stop could give a false reading. The pipe bears the same green cross as the Courtyard clinic.',
+      [['Follow the pipe.', () => {hide();update('Check the rinse line at the Courtyard clinic.');}]]);
+  };
   inspectPump = function () {
     const s = st();
     s.conduitChecked = true;
     const opts = [];
     if (!s.returnGauge && !s.gaugeSeen && (state.bag.connarLedger || s.pellLedgerShown || s.docketRead || s.lockerUnlocked)) {
       opts.push(['Lift the cover under the two chalk ticks.', () => {
+        if(street()){
+          hide();
+          return window.triggerZonePropClick('gauge');
+        }
         s.gaugeSeen=true;
         show('Water detail','Return line',
           'The needle sits at zero. A bent stop could give a false reading. The pipe bears the same green cross as the Courtyard clinic.',
@@ -3246,11 +3285,18 @@ window.initServantsModule = function initServantsModule() {
           '• AUCTION NOTICE: Lot #09 goes on the block at Central Council ' + daysLeftText() + '.',
           [...life.buttons(id,{name:'Community Board'}),['Step away.', hide]]);
       }
+      if(id==='toolBarrel'&&street()){
+        if(s.toolIssued||state.bag.wrench)return update('Only a length of chain remains.');
+        if(!(s.gaugeSeen||s.tomaSpokeStacks||s.pellLedgerShown||s.returnGauge))
+          return update('A chain rattles under the rain barrel.');
+        s.toolIssued=true;state.bag.wrench=1;
+        audio.play('pickup');return update('A heavy wrench. The jaws fit the Annex grate.');
+      }
       if (id === 'cellarHatch') {
         return show('The Stacks Tenements', 'Hidden Cellar Trapdoor',
           'Cold air rises through the planks.'+(!s.toolIssued?' A chain rattles under the rain barrel.':''),
           [
-            ...(!s.toolIssued&&!state.bag.wrench&&(s.gaugeSeen||s.tomaSpokeStacks||s.pellLedgerShown||s.returnGauge)
+            ...(!street()&&!s.toolIssued&&!state.bag.wrench&&(s.gaugeSeen||s.tomaSpokeStacks||s.pellLedgerShown||s.returnGauge)
               ? [['Pull the chain out from under the barrel.',()=>{
                 if(s.toolIssued||state.bag.wrench)return hide();
                 s.toolIssued=true;state.bag.wrench=1;
@@ -3482,7 +3528,7 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'stacksLadder') {
         hide();
-        return window.travelToZone('stacksTenements', [955, 565]);
+        return s.workStreet?window.travelToZone('outerCourtyard',Z.outerCourtyard.workLadder):window.travelToZone('stacksTenements', [955, 565]);
       }
       if (id === 'annexLadder') {
         if (!s.conduitOpened) {
@@ -5882,13 +5928,13 @@ window.initServantsModule = function initServantsModule() {
     if (to === 'vcOverflowCistern' && !s.cisternDiscovered &&
         !(via === bulkhead && from === 'maintenanceTunnels')) return 'Enter the cistern through the tunnel bulkhead first.';
     if (to === 'maintenanceTunnels') {
-      if (via === cellar && from === 'stacksTenements') return '';
+      if (via === cellar && (s.workStreet?from==='outerCourtyard':from==='stacksTenements')) return '';
       if (via === shaft && from === 'processingAnnex' && s.conduitOpened) return '';
       if (!s.tunnelsDiscovered) return 'Find a way down through the Stacks or the Annex first.';
     }
     if (to === 'processingAnnex' && !s.annexAccess && !state.bag.annexCard && !isNpcDead('keeper','processingGate') &&
         !(via === shaft && from === 'maintenanceTunnels' && s.conduitOpened)) {
-      return 'The Annex gate is locked. Speak to Vance in the Processing yard.';
+      return s.workStreet?'The Annex is locked. Speak to Vance at the Courtyard counter.':'The Annex gate is locked. Speak to Vance in the Processing yard.';
     }
     if (crossingGate(to) && !innerPapers(s)) return s.passRevoked
       ? 'Your pass was revoked. Speak to Stark at the Inner Gate.'
