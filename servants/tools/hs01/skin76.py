@@ -181,10 +181,20 @@ def fair_surface(v, faces, weights, body, head, shells, spacing=0.012, radius=0.
     d = filtered(1.0)
     for j in np.where(w[body].max(0) > 0)[0]:
         w[body, j] = filtered(weights[body, j]) / d
+    # Adjacent in space is not adjacent on the skin. Below the axilla
+    # permit no diffusion between the dangling arms and the thighs/trunk.
+    reach = 1 - smooth((p[:, 2] - 0.97) / 0.21)
+    for start in (12, 44):
+        active = weights[body, start : start + 9].sum(1)
+        mask = active > 0.5
+        w[body[~mask], start : start + 9] *= 1 - reach[~mask, None]
+        w[body[mask], :start] *= 1 - reach[mask, None]
+        w[body[mask], start + 9 :] *= 1 - reach[mask, None]
+    w[body] /= w[body].sum(1)[:, None]
     # Retain the original rigid head partition, using distance on the rest
     # mesh to extend a continuous attachment into the upper collar.
     dist = cKDTree(v[head]).query(p)[0]
-    mix = 1 - smooth((dist - 0.012) / 0.106)
+    mix = 1 - smooth((dist - 0.008) / 0.135)
     w[body] *= 1 - mix[:, None]
     w[body, 11] += mix
     # At each overlapping wrist shell the cuff and first palm ring share
@@ -195,7 +205,7 @@ def fair_surface(v, faces, weights, body, head, shells, spacing=0.012, radius=0.
         blend = np.zeros(w.shape[1])
         blend[k - 1 : k + 1] = [0.63, 0.37]
         d = norm(p - wrist)
-        m = 1 - smooth((d - 0.056) / 0.078)
+        m = (1 - smooth((d - 0.056) / 0.078)) * (weights[body, k - 4 : k + 1].sum(1) > 0.5)
         w[body] *= 1 - m[:, None]
         w[body] += m[:, None] * blend
         w[ids[:16]] = blend

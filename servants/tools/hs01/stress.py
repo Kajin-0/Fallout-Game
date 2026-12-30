@@ -109,7 +109,7 @@ def clearances(rig, p):
     return gap
 
 
-def stress(mo, seed=160104, n=10000):
+def proposals(mo, seed=160104, n=10000):
     rng = np.random.default_rng(seed)
     groups = [
         ["pelvis", "lumbar", "thoracic"],
@@ -143,6 +143,11 @@ def stress(mo, seed=160104, n=10000):
                 ctrl[k],
                 0.57 * ctrl[f + "PIP." + s] + rng.uniform(-4, 4, n),
             )
+    return ctrl, groups, group
+
+
+def stress(mo, seed=160104, n=10000):
+    ctrl, groups, group = proposals(mo, seed, n)
     ok, reasons, _, _ = mo.inspect(ctrl)
     trials = []
     for i in range(n):
