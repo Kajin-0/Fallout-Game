@@ -6,6 +6,14 @@
 
 Plan each inhabited location around what a player can discover, change and return to. Write the plan before modifying the street. Use a small brief for a roadside stop and linked room, people, storage and test records for a city. Keep one current version in this directory, with review decisions in its history. Link it from the project progress record.
 
+## Construction evidence
+
+Identify a supplied site and floor before designing a block. Trace a worker from the lane to the working face and back. Mark the public side, privacy boundary, access to maintenance and what each empty space allows. Follow the roof and the floor separately through each turn. Test where the inhabitants can actually walk.
+
+Document each proposed assembly by function, orientation and contact with its neighbours. A tool may have been renamed and its replacement may even depict another subject. Inspect both. Withhold unsupported fittings and unresolved variants from automatic building. Require a source, support and receiving surface for an effect. Keep the opening, lock and interaction with the working part.
+
+Review a placed copy and a deliberately broken one, save and reopen, then inspect both sides at the ordinary game camera. Include door motion, cutaway, an occupied approach and an older save. Record any changed footprint and the route still available to a saved actor. See the [turnout and Stacks comparisons](../../servants/mapper/SCALE03.md).
+
 ## Five review questions
 
 1. **Why here?** Identify who needs this place, who keeps it running and who loses if it changes. Give a player who ignores the main plot a reason to enter and a reason to return. Define the feeling on arrival and one choice worth remembering.

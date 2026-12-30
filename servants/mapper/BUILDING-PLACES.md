@@ -5,6 +5,14 @@
 3. Use the [district palettes](district-palettes.mjs) as a starting shelf. Verify the original silhouette, pivot and physical sides. Check the matching old sheet cell against its remastered neighbourhood and assemble the whole return. Keep the original if the remaster damages a seam. Avoid kit names as evidence of function.
 4. Test both faces of each door, night light, cutaways, companions, occupied approaches, fire lanes, broad deliberate exits and an old save. Compare day and night to the pre-change campaign at normal zoom. Test the editor copy separately.
 
+## Working with a return or a recess
+
+In the room tool choose **Footprint**. A rectangle still works well for a shed. Use an L for a recessed approach beside a work face, a T for a projecting central bay, or a U around an open court. Allow four courses in each direction for the L and six across for the T and U. Place furniture individually after shaping. For a scripted opening, `offset` selects the parallel wall and `at` measures along that exposed section. Reject overhangs, unmatched spans, doorways on absent walls and furniture in the recess. Walk into the recess from the street and check where the roof lifts.
+
+Inspect the actual selector in **Recover original assemblies**. Compare the leaf at rest and in motion, the two adjoining panels, feet and head. On a long fence use straight pieces between confirmed junctions. Check each approach to a gate separately. On a pipe run follow the two end conditions through to the tank, valve, working aisle and receiver. Compare original and restored paint. A part tagged as a course, corner or terminal serves a different purpose in each position.
+
+Run `node test-places.mjs /path/to/kit` and `node test-library.mjs /path/to/kit`. Move a coupling, check the joint warning and restore it. Edit a shaped room, save, reopen and use F5. Compare the actual floor, roof cut, contact, clearance and the path past a waiting character from both sides in normal gameplay. [SCALE03](SCALE03.md) distinguishes the shipped applications from candidates still under review.
+
 ## Examples from the supplied maps
 
 * **Vault City** uses the adobe and window courses heavily downtown. Fences dominate the perimeter count in the Courtyard. At the Field Post a chair sits beside the desk with an approach on the other side. In the clinic the repeated bed stations leave a shared aisle. Downtown stores lockers in a short bank facing work surfaces. The Council uses a continuous border around the paved public landing. Vault rooms put the controls along the service wall and leave the walk to the elevator bare.

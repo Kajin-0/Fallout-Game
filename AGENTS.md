@@ -87,6 +87,8 @@ Use lightweight development previews. Before full coverage, verify a short voice
 
 ### World and story
 
+- **Evidence for new construction.** Before drawing a room or run, inspect a supplied site on its actual floor. Record its purpose, occupied sides, roof, threshold and both ends of each joint. Compare the original frame and restored paint with the proposed use. Require a physical support and a reason for every fitting, including a supply and receiver for flowing water. Keep uncertain parts out of automatic selection. Check compatible axes, material, spacing, swing and cutaway as one structure. Exercise a bad example and a good one in Mapper, edit, save, reopen and play. Review normal-scale gameplay from both approaches with people present. See the [field examples](servants/mapper/SCALE03.md).
+
 - **Connected elevations.** Keep the original floor pins and slope on both axes. Register the whole supported room, including return, header, moving keys, roof, mounts, masks and inverse pick. Keep the drafting plane on incomplete support. Compare the [SCALE02 checks](servants/mapper/SCALE02.md) against baseline, including sight, shot, cover, interaction, sound and lighting channels. A change in paint height alone must never turn a seat into cover or change reach. Validate each replacement family together and keep the original set available.
 
 - **Fixture integrity.** Check the original room, frame and support in Mapper before using an old search alias. Compare floor prints and actor-relative visible size in both directions with the roof on and off. Keep uncertain assemblies out of the recommended shelf.
