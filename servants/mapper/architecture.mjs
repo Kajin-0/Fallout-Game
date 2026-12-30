@@ -64,13 +64,15 @@ function course(d,reg,e,kit,feature,dice,patched){
   const seats=[]
   for(let i=0;i<=e.length-width;i++)if(fill(i)&&fill(e.length-i-width))seats.push(i)
   expect(seats.length,'No compatible '+axis.toUpperCase()+' span at '+e.side+'. Try even dimensions.')
-  const seat=feature?seats[Math.floor(dice()*seats.length)]:0
+  const seat=feature?.gap?1:feature?seats[Math.floor(dice()*seats.length)]:0
   let at=e.start
   function put(id,door){
     const [i,j]=u?[at,e.offset]:[e.offset,at]
     const fields=kit===kits.farm?{}:{group:'shell',cutaway:e.side==='front'||e.side==='left'||e.inner}
     if(door){
       fields.door={open:false,locked:false}
+      if(e.side==='partition')fields.door.partition=true
+      if(id==='frame')fields.door.leaf='staff-door-u'
       fields.label=e.side==='partition'?'Inner door':'Street door'
       expect(reg.has(W.leafId(fields,reg.get(id))),'Missing matching door leaf.')
     }
@@ -88,28 +90,29 @@ function furnish(d,opts,dice){
   const {purpose,width:w,depth:h,rooms,density}=opts
   const far=dice()<.5?1:w-1
   function place(id,proto,x,y,label,more={}){
-    const o=B.part(id,proto,x,y,{group:'shell',sight:false,...more})
+    const o=B.part(id,proto,x,y,{group:'shell',designPrint:true,sight:false,...more})
     if(label)Object.assign(o,{label,examine:label})
     d.objects.push(o)
     return o
   }
-  const shelf=()=>place('store','green-locker',far,.77,'Steel locker',{container:true})
+  const center=rooms===2&&h===6&&opts.shape==='ell'?(w-2)/2:w/2
+  const shelf=()=>place('store','green-locker',far,.92,'Steel locker',{container:true})
   if(purpose==='farm'){
     place('rest','narrow-bed-and-pillow',w-far,1.16,'Bed and pillow')
     shelf()
-    if(density==='working')place('meal','oak-dining-table',w/2,rooms===2?4.32:2.6,'Kitchen table')
+    if(density==='working')place('meal','oak-dining-table',center,rooms===2?4.15:2.84,'Kitchen table',{foot:[84,35]})
   }else if(purpose==='pump'){
-    const x=far===1?1.65:w-2.35
-    const base=place('valve','rotary-pump',x,1.05,'Pump housing')
+    const x=w-1.83
+    const base=place('valve','rotary-pump',x,1.35,'Pump housing')
     d.objects.push({id:'pipe',proto:'bend-pipe',x:base.x+75.52,y:base.y+58.56,
       scale:.81,group:'shell',solid:false,sight:false})
-    place('supply','cistern',w-far,.92,'Water tank')
-    place('drain','iron-grate',x,2.32,'Drain grate',{solid:false})
-    if(density==='working')place('tools','green-locker',w-1,h-1.25,'Tool locker',{container:true})
+    place('supply','cistern',2.37,1.37,'Water tank',{foot:[121,50]})
+    place('drain','iron-grate',x,2.44,'Drain grate',{solid:false})
+    if(density==='working')place('tools','green-locker',w-1,h-2.65,'Tool locker',{container:true})
   }else{
     const trade=purpose==='trade'
-    const x=w/2+(dice()<.5?-.45:.45),y=rooms===2?4.75:2.52
-    place('desk',trade?'oak-dining-table':'metal-manager-desk',x,y,trade?'Trading table':'Public desk')
+    const x=center+(dice()<.5?-.45:.45),y=rooms===2?4.38:2.69
+    place('desk',trade?'oak-dining-table':'office',x,y,trade?'Trading table':'Public desk',{foot:trade?[84,35]:[77,30]})
     shelf()
     if(density==='working'){
       if(rooms===2)place('rear','table',w-far,1.2,trade?'Sorting table':'Records table')
@@ -122,6 +125,9 @@ function plot(d,reg,dice){
   for(const [side,start,offset,length] of [['back',1,-4,4],['left',-4,1,3],['right',-4,5,3],['front',1,-1,4]]){
     course(d,reg,{side,start,offset,length},kits.farm,side==='front'?{gap:2}:null,dice,false)
   }
+  // Plant the rear bed. Keep the middle course and cart opening empty.
+  for(let i=0;i<4;i++)d.objects.push(B.part('maize-'+i,i%2?'thin-sweetcorn':'dried-corn',1.54+i,-3.42,
+    {solid:true,sight:false,foot:[12,8],designPrint:true}))
   for(let u=1;u<5;u++)for(let v=-4;v< -1;v++)d.floor.push([u,v,v===-2?'loam':'dark-loess'])
 }
 function draft(reg,o,dice){
@@ -154,7 +160,7 @@ function draft(reg,o,dice){
 }
 
 export function generate(reg,options={}){
-  const o={purpose:'farm',width:6,depth:6,side:'front',rooms:1,shape:'square',
+  const o={purpose:'farm',width:options.purpose==='pump'?8:6,depth:6,side:'front',rooms:1,shape:'square',
     seed:1,density:'working',condition:'sound',plot:false,...options}
   o.profile=o.profile||defaults[o.purpose]
   const {width:w,depth:h,shape,profile,purpose,rooms,side,seed}=o
@@ -162,14 +168,31 @@ export function generate(reg,options={}){
   expect(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,'Use a whole seed from 0 to 4294967295.')
   expect(Number.isInteger(w)&&w>=6&&w<=12&&Number.isInteger(h)&&h>=5&&h<=10,'Allow 6–12 courses across and 5–10 deep.')
   expect(rooms===1||rooms===2&&h>=6,'A second room needs a depth of at least six.')
+  expect(!(shape==='court'&&rooms===2&&h===6&&(purpose==='trade'||purpose==='office'||purpose==='farm'&&o.density==='working')),
+    'Allow depth seven for a furnished hall before the courtyard wings.')
+  expect(purpose!=='pump'||w>=8,'Allow eight courses across for the water tank and pump.')
   expect(!o.plot||purpose==='farm','The field belongs to a cottage.')
   expect(['front','back','left','right'].includes(side),'Pick a supported entrance side.')
   expect(['working','light'].includes(o.density)&&['sound','mended'].includes(o.condition),'Unknown furnishing or repair treatment.')
   expect(profiles[profile].material!=='cast'||!(w%2||h%2),'Masonry uses paired courses. Choose even dimensions.')
   const dice=random(seed)
-  const d=draft(reg,o,dice)
-  d.plan=o
-  return d
+  const site=W.blank(reg,2500,1440)
+  site.spatial=1
+  site.spawn=[4,18]
+  let last
+  // Validate a complete suggestion on a standard pin before offering
+  // it. Reject rather than dropping a room or silently moving a post.
+  for(let trial=0;trial<8;trial++){
+    const d=draft(reg,o,dice)
+    d.plan={...o,trial}
+    const test={...site,terrain:{...site.terrain},objects:[]}
+    const copy=B.instance(test,reg,d,W.project(test,0,1))
+    try{
+      inspectBuilding(test,reg,d,copy)
+      return d
+    }catch(err){last=err}
+  }
+  throw last
 }
 
 // Verify against the actual draft, after snapping. A different origin can
@@ -181,6 +204,11 @@ export function inspectBuilding(map,reg,d,placed){
   const root=members.find(o=>o.prefab.local==='roof-0-0')
   const uv=p=>W.unproject({origin:[root.x,root.y]},p)
   const warnings=[]
+  expect(members.length===d.objects.length,'Incomplete building. Check the selected components.')
+  for(const o of members){
+    const piece=d.objects.find(p=>p.id===o.prefab.local)
+    expect(piece&&piece.proto===o.proto,'Part does not match the approved assembly at '+o.prefab.local+'.')
+  }
   if(d.plan.purpose==='pump'){
     const pins=installation(members,reg,warnings)
     expect(!warnings.length&&pins.size===2,'Restore both registered pump contacts.')
@@ -190,6 +218,13 @@ export function inspectBuilding(map,reg,d,placed){
   expect(scene.start,'Move the building clear of the start hex.')
   const reachable=new Set(scene.cells),inside=c=>scene.roofCells.get(W.roomAddress(map,c))===root.group
   const floor=scene.cells.filter(inside)
+  const walked=[0,0]
+  for(const c of floor)walked[uv(c)[1]<3?0:1]++
+  if(d.plan.rooms===2)expect(walked.every(n=>n>=4),'Clear the path through the partition.')
+  for(const o of work){
+    expect(scene.roofCells.get(W.roomAddress(map,o))===root.group,'Fit the '+o.label+' inside the occupied floor.')
+    expect(!reg.get(o.proto).fitIssue,'Check restored frame for '+o.label+'.')
+  }
   expect(floor.length>=6*d.plan.rooms,'No walk into the building from the start. Move it one tile.')
   const pins={}
   for(const o of members.filter(o=>o.door)){

@@ -180,6 +180,7 @@ export function validate(map, reg) {
     if ('label' in obj) require(typeof obj.label === 'string' && obj.label.length <= 48, 'Invalid object label')
     if ('group' in obj) require(validId(obj.group), 'Invalid room ID')
     if ('bundle' in obj) require(validId(obj.bundle), 'Invalid selection group')
+    if('designPrint' in obj)require(p.layer==='props'&&obj.designPrint===true,'Invalid standalone print')
     if ('worldFrame' in obj) require(typeof obj.worldFrame==='boolean','Invalid world basis on '+obj.id)
     if ('scaleFromFrame' in obj) require(typeof obj.scaleFromFrame==='boolean','Invalid scale basis on '+obj.id)
     if ('pivot' in obj) require(p.layer==='props' && pair(obj.pivot) &&
@@ -336,7 +337,7 @@ export function describe(o, reg, map, parent) {
   const dx = wall ? vx*p.span : 0, dy = wall ? vy*p.span : 0
   const anchor = {x:x+dx/2+(roof?80:0),y:y+dy/2+(roof?12:0)}
   const z = roof || o.onRoof ? heightOfRoof(map||{}) : 0
-  const game=!!(map?.[inPlay]||map?.survey)
+  const game=!!(map?.[inPlay]||map?.survey||o.designPrint)
   const {loose,width,height,pivot,registration,source}=physicalFrame(p,o,exception(p,o),game)
   const px=game&&loose?kitX:sx,py=game&&loose?kitY:sy
   const scale=o.scale??1,w=width*scale*px,h=roof?72:py*scale*height

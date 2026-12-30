@@ -444,7 +444,9 @@ export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=fals
       g.clip()
     }
     const moving=nativeLeaf(e,asset)
-    if(!moving&&e.leaf)drawPiece(g,e.leaf,art,0,opacity*(1-cut),0,mask)
+    // A partition stays up under the common roof. Its closed leaf
+    // must remain visible while either room is occupied.
+    if(!moving&&e.leaf)drawPiece(g,e.leaf,art,0,e.o.door.partition?opacity:opacity*(1-cut),0,mask)
     plane(g,e)
     if(moving){
       const step=fixtureStep??(e.o.door.open?asset.travel.count-1:0)

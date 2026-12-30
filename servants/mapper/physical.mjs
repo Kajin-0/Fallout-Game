@@ -146,8 +146,14 @@ const fittedFrames=[
   ["green-supply-case","iceche.frm","u",[28,27],[0,0],[0,0,28,27],[0,0,102,102],[102,102],[0.5,0.745],"13a913d41e76db7a37bca0a374d78d07b59ea02ec801996ae37d3bc5b6a097c4"],
   ["drawers","sttable.frm","u",[69,62],[-25,17],[0,0,69,62],[2,2,228,206],[230,207],[0.5,0.8],"69bd62ad4fa3d49ee02096e0383f0a66eacc4543bb5aa5a8d8aa37632c27a806"],
 ]
+// Opt-in standalone prints. Old lots also use the small installed tank
+// and table. Never change those merely because a sheet was replaced.
+const standalone=[
+  ["oak-dining-table","ss101.frm","u",[95,69],[-5,15],[0,0,95,69],[0,0,286,202],[287,202],[0.5,0.674],"e2af72dcd4085e87a2f21debed50e8d1c95febb731a51ef8141c14c83eecda26"],
+  ["cistern","watrtank.frm","u",[218,116],[97,34],[0,0,218,116],[1,1,653,359],[654,360],[0.4,0.74],"10880aa889b2a91544de7a9162e55eaebba6fe89b66bbef3e7abc8ecd8a80dbd"]
+]
 const registry=new Map()
-for(const [id,source,view,size,offset,ink,bounds,pixels,contact,hash] of frames.concat(fittedFrames)){
+for(const [id,source,view,size,offset,ink,bounds,pixels,contact,hash] of frames.concat(fittedFrames,standalone)){
   // Retain the surveyed paint contact at the authored pin. Normalize
   // complete visible extents, including transparent *interior* pixels.
   // The original signed pin identifies the source hex, which can differ
@@ -155,13 +161,14 @@ for(const [id,source,view,size,offset,ink,bounds,pixels,contact,hash] of frames.
   const [width,height]=pixels.map((n,i)=>2*n*(ink[i+2]-ink[i])/(bounds[i+2]-bounds[i]))
   registry.set(id,{source,view,size,offset,ink,bounds,pixels,contact,hash,width,height})
 }
+const optional=new Set(standalone.map(([key])=>key))
 export function measured(p){
   const f=registry.get(p.id)
   if(!f||p.frameFit||p.survey)return p
   if(p.orientation!==f.view||p.rgbaSHA256!==f.hash||
      !f.pixels.every((v,i)=>p.pixels[i]===v&&p.pivot[i]===f.contact[i]))
     return {...p,fitIssue:'STALE_SILHOUETTE'}
-  return {...p,measured:f}
+  return optional.has(p.id)?{...p,standalone:f}:{...p,measured:f}
 }
 
 // These pieces entered the campaign with a collision profile inferred from
@@ -190,7 +197,7 @@ export function physicalFrame(p,o,reason,game){
     !(o.pivot&&o.scaleFromFrame&&!o.worldFrame))
   const source=shared||!!(game&&loose&&p.measured?.contour)
   const frame=shared?{width:p.frameFit.native[0],height:p.frameFit.native[1],
-    pivot:fit.pin.map((v,i)=>v/p.frameFit.native[i])}:fit||(loose&&game&&p.measured)
+    pivot:fit.pin.map((v,i)=>v/p.frameFit.native[i])}:fit||(loose&&game&&(p.measured||o.designPrint&&p.standalone))
   const pixels=p.calibration?.original?p.frameFit.pixels:p.pixels
   return {loose,source,registration:reason||seat||(fit?'registered frame':frame?'measured ink':'catalog contact'),
     width:frame?.width??p.width,height:frame?.height||p.height||p.width*pixels[1]/pixels[0],

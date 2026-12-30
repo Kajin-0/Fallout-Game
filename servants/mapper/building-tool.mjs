@@ -65,18 +65,23 @@ export function buildingTool(api,kit,place){
       const config={purpose:value('purpose'),width:number('across'),depth:number('deep'),rooms:Number(value('rooms')),
         profile:value('region'),shape:value('outline'),density:value('density'),side:value('entrySide'),
         plot:$('fieldPlot').checked,condition:value('repair')}
+      let issue
       for(let i=0;i<3;i++){
         const seed=(number('seed')+i)>>>0
-        const d=generate(reg,{...config,seed})
+        let d
+        try{d=generate(reg,{...config,seed})}catch(e){issue=e;continue}
         options.push(d)
         const el=document.createElement('button')
-        el.dataset.index=i
+        const slot=options.length-1
+        el.dataset.index=slot
         el.innerHTML='<canvas width="240" height="172"></canvas>Seed '+seed+' · '+d.floor.length+' tiles'
-        el.onclick=()=>choose(i)
+        el.onclick=()=>choose(slot)
         $('variants').appendChild(el)
         preview(el.firstChild,d,reg)
       }
+      if(!options.length)throw issue
       choose(0)
+      if(issue)$('planNote').textContent+=' Skipped an invalid plan. '+issue.message
       $('commitForm').disabled=false
       $('formError').hidden=true
     }catch(e){$('planNote').textContent=e.message}
@@ -85,6 +90,7 @@ export function buildingTool(api,kit,place){
     if(e.target.id==='purpose'){
       const k=value('purpose')
       $('region').value=defaults[k]
+      $('across').value=k==='pump'?8:6
       $('fieldPlot').checked=k==='farm'
       $('fieldPlot').disabled=k!=='farm'
     }
