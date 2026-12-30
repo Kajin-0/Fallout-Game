@@ -32,7 +32,7 @@ These are desired stations within approved story locations. Use current actor ID
 
 Four levels of attention are sufficient. Principals retain full stateful conversations. Secondary residents know one useful thing and can respond to its resolution. Ordinary workers have a task, a local opinion and a reaction. Background residents carry out a short readable action and can be examined. No anonymous copies of named residents.
 
-Use 30–40 Courtyard, 25–35 Downtown, 15–20 Council, 15–20 accessible Vault and 5–10 peripheral people only as an exploratory capacity study for a mature city. An approximate total of 90–120 is a hypothesis. The ranges are independent and neither their sum nor the 91 staged placements establishes an active population. Count distinct living people in reachable space at a fixed time, excluding animals, hostiles, off-duty aliases and hidden states. Do not add crowds to hit a number.
+Follow the [historical census and revised population targets](population.md). Plan for **150 distinct human NPCs** (140–160 across the mature city and periphery). Allocate 42 to the Courtyard, 50 Downtown, 44 to Council, 6 to Vault 8 and 8 to peripheral sites. Count each person once by home district. Measure shift attendance separately. Keep existing story gates and use current residents first.
 
 At the approved scale, inspect each public approach on an ordinary shift. Expect a visible purpose, a person to ask or a destination worth visiting. At night distinguish a closed office from an abandoned district through light, an occupied post or a readable opening condition. A deliberate empty chamber can convey privilege. An empty clinic at noon requires an explanation.
 
