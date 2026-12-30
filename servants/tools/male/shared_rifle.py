@@ -85,12 +85,12 @@ class Profile:
             w = signed_power(np.cos(theta), power-.13)
             shoulder = (u-748)/110
             valley = (h-582.7)/13.9
-            depth = 1 - np.abs(shoulder)**6 - np.abs(valley)**2
+            depth = 1 - np.abs(shoulder)**8 - np.abs(valley)**2
             hollow = np.clip(depth*1.5,0,1)
             hollow *= hollow*(3-2*hollow)
-            d = (width-7.7*hollow)*w*(1-.027*np.maximum(0,-v))
+            d = (width-6.8*hollow)*w*(1-.027*np.maximum(0,-v))
             # Saddle for the top rail. The heel of the panel sweeps down.
-            h += 9*np.clip((u-862)/20,0,1)*np.clip((584-h)/16,0,1)*np.abs(w)
+            h += 8*np.clip((u-862)/20,0,1)*np.clip((584-h)/16,0,1)*np.abs(w)
         if grain and cheek:
             # Cut the grip across the grain before fitting its end face.
             ceiling = 700.5 - (u-1403)*.29
@@ -109,6 +109,13 @@ class Profile:
                     - line - 10*knot - 18*np.maximum(0,p)**2
                     + 9*np.exp(-((l-1440)/99)**2))
             tone += rng.normal(0,1.4,tone.shape) + 3*np.sin(l/43+7*a)
+            # Broken pores follow each growth band across the carving.
+            pores = np.sin(85*a+2*np.sin(l/38+7*a)+.021*l)
+            tone += 3.8*pores + 2.3*np.sin(44*a + l/13) - 6*p
+            tone -= 11*np.maximum(0,pores)**7*(.5+.5*np.sin(l/14 + a*3))
+            if cheek:
+                tone -= 10*knot*np.cos(24*p + (l-1584)/15)
+                tone -= 7*np.clip((l-1625)/70,0,1)
             if not cheek:
                 tone -= 10*(hollow[1:]+hollow[:-1])
                 tone += 12*np.exp(-((h[:-1]-593)/4)**2)*(np.abs(shoulder[:-1])<1)
@@ -116,11 +123,11 @@ class Profile:
         # Roll off the lower cheeks and pull in the toe. Keep a full comb.
         if cheek:
             vlimit = np.clip((h-656)/115,0,1)
-            d *= 1 - .079*vlimit + .047*np.clip((h-739)/31,0,1)
-            d *= 1 - .039*np.clip((h-619)/31,0,1)
+            d *= 1 - .106*vlimit + .047*np.clip((h-739)/31,0,1)
+            d *= 1 - .048*np.clip((h-619)/31,0,1)
         if crown:
             # The crown arches over the flat receiver walls.
-            lift = np.clip((558-h)/(558-top),0,1)
+            lift = np.clip((560-h)/(560-top),0,1)
             d *= np.sqrt(1-.93*lift**2)
             if recess is not None:
                 d *= 1 + .035*np.exp(-((h-559)/8)**2)
@@ -128,7 +135,7 @@ class Profile:
             # Fine mottling in the blued finish.
             shade = np.random.default_rng(82).normal(0,1.7,(len(data)-1,n,1))
             side = (h[:-1]+h[1:])*.5
-            shade[:,:,0] += 8*np.exp(-((side-547)/3)**2)-16*np.clip((side-612)/5,0,1)
+            shade[:,:,0] += 13*np.exp(-((side-547)/3)**2)-16*np.clip((side-612)/5,0,1)
             color = np.array(color) + shade*[1.,.93,.91,.2]
         self.shell(np.stack((u,h,d),-1), color)
 
@@ -202,9 +209,11 @@ def metalwork(m):
              [DARK,LIP,STEEL,GAP,DARK,TUBE,DARK,TUBE,DARK,STEEL,TUBE,DARK,TUBE,TUBE],
              center=(0,603.8,0))
     m.turned([(510.4,3.7),(511.5,4.3)],GAP,20,(0,603.8,0))
-    m.body([(531.8,542,622,20,.65,0),(533.6,539,625,22.2,.60,0),
-            (535.5,538,626,23.2,.64,0),(552,538,626,23.2,.64,0),
+    m.body([(531.8,542,622,20,.65,0),(533.6,539,625,22.2,.75,0),
+            (535.5,538,626,23.2,.79,0),(552,538,626,23.2,.79,0),
             (555,539,625,22.6,.62,0),(556,541,623,20,.62,0)],STEEL,48)
+    m.body([(628,568,590,8,.57,0),(631,566,594,12,.55,0),
+            (639,564,594,15,.53,0)],DARK,20)
     m.body([(915,573,591,21,.53,0),(919,574,592,24,.44,0),
             (1006,573,592,25,.44,0)],DARK)
     m.body([(334,537,542,8,.6,0),(336,533,542,8,.55,0),
@@ -231,6 +240,11 @@ def metalwork(m):
             (1230,536.3,624,29.4,.55,-3),(1258,544,625,29.6,.60,-12),
             (1278,552.4,625,29.5,.60,-18),(1282,554.5,625,28.9,.62,-21)],
            STEEL,72,spacing=6,recess=groove, crown=True)
+    # Narrow bottom reveal and beveled dark insert.
+    m.body([(1037,618,621,13,.5,0),(1043,618,624,20,.52,0),
+            (1129,618,625,20,.52,0),(1138,618,625,14,.52,0)],GAP)
+    m.body([(1053,621,625,9,.55,0),(1058,621,625.5,14,.52,0),
+            (1126,621,626,14,.52,0),(1135,621,626,10,.52,0)],STEEL)
     m.turned([(1040,3),(1044,5.8),(1148,5.8),(1152,3)],
              [GAP,TUBE,GAP],28,(0,548,22))
     for x,z,r in [(1179,605.5,4.3),(1248,605.2,5.1)]:
@@ -244,7 +258,7 @@ def metalwork(m):
 
 def guard(m):
     m.body([(1034,613,622,12,.6,0),(1044,615,624,17,.53,0),
-            (1054,618,625,19,.48,0),(1251,618,628,19,.5,0),
+            (1054,618,623,17,.48,0),(1251,618,625,17,.5,0),
             (1264,619,630,16,.5,0)], TUBE)
     m.body([(1128,621,625,8,.55,0),(1135,623,628,10,.55,0),
             (1277,624,629,10,.55,0),(1289,625,630,7,.6,0),
@@ -258,7 +272,7 @@ def guard(m):
         f = .5 + .5*signed_power(np.sin(angle),.47)
         m.shell(np.stack((a+(c-a)*f,b+(d-b)*f,w*signed_power(np.cos(angle),.5)),-1), color)
 
-    strip([(1133,628,1201,626,9),(1154,635,1188,632,10),(1165,645,1182,641,10),
+    strip([(1133,627,1201,626,9),(1155,632,1188,632,10),(1168,641,1182,641,10),
            (1174,661,1181,656,10),(1183,668,1187,665,10),(1196,674,1198,669,10),
            (1219,676,1219,671,10),(1238,674,1236,670,10),(1250,668,1246,666,10),
            (1259,657,1253,654,10),(1264,643,1254,645,10),(1273,632,1243,631,10),

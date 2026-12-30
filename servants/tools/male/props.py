@@ -28,10 +28,10 @@ def model(w,skin=None):
  # The three inventory IDs share the approved Vault sidearm mesh, including
  # the material array. The rifle retains its existing per-family variant.
  if w in ('pistol','pistol223','plasmaPistol'):w='pistol'
- return _model(w,w=='huntingRifle' and skin=='Vault')
+ return _model(w)
 
 @lru_cache(None)
-def _model(w,vault_rifle):
+def _model(w):
  g=Geometry();tube=g.tube;box=g.box;l=length[w];b=back[w];z=bore[w]
  brass=(170,109,61,39);nickel=(161,166,161,65);coal=(37,38,38,29);blue=(53,61,69,59)
  tan=(177,134,91,11);walnut=(95,46,28,30);shade=(58,32,26,20)
@@ -80,7 +80,7 @@ def _model(w,vault_rifle):
   tube([0,-.034,-.109],.03,.014,iron,12,turn=rot(72))
   cable([[0,.004,-.03],[0,.067,-.029],[0,.088,-.008],[0,.089,cap]],.006,iron)
   cable([[0,.046,.048],[0,.048,.018],[0,.061,.009]],.005,nickel)
- if w=='pistol' or vault_rifle:
+ if w=='pistol':
   from r14.profiles14 import design
   return design(g,w,l,z,b,cable)
  if w=='spear':
