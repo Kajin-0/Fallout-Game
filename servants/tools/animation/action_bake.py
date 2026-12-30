@@ -50,6 +50,9 @@ def receipt(q,b):
 
 
 def bake(q,b,key,take):
+    if key=='smg10/Inspect':
+        from smg_review import land_inspection
+        take=land_inspection(take)
     info=[]
     atlas=[]
     frames=[]
@@ -114,6 +117,10 @@ def render(masters,folder,output,name,keys,scale=1.):
         stem=key.replace('/','-')
         index=dest/(stem+'.json')
         inputs=[signature,key,revision(take)]
+        if key.startswith('smg10/'):
+            import smg_review
+            if smg_review.selected():
+                inputs.extend([file_hash(smg_review.__file__),file_hash(smg_review.selected())])
         if any('magazine' in row for row in take.meta):
             inputs.append(file_hash(Path(__file__).with_name('components.py')))
         sig=digest(inputs)

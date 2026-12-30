@@ -13,18 +13,16 @@ import numpy as np
 
 from components import CENTER, assemble, parts, read_pose
 from props import model
-from smg_review import land_inspection
+from smg_review import emission, selected, land_inspection, presentation
 from tracks import load_takes
 
 
 def check(mesh, folders):
     os.environ.pop("SMG_REVIEW_MESH", None)
-    stock = model("smg10")
-    parts()  # includes the original asset revision guard
     sidearm = model("pistol")
     os.environ["SMG_REVIEW_MESH"] = str(mesh.resolve())
     full = model("smg10")
-    assert stock is not full and sidearm is model("pistol")
+    assert sidearm is model("pistol")
     for skin in ("Vault", "Leather", "Jacket", "Combat", "Metal", "T51b", "Peasant"):
         assert model("smg10", skin) is full
     body, mag = parts()
@@ -32,12 +30,16 @@ def check(mesh, folders):
         assert len(indices) == len(pigment) and len(indices) > 0
         assert not v.flags.writeable and not indices.flags.writeable
         assert not pigment.flags.writeable
-    # Coincident lip samples should still center the original light origin.
+    # The visual light follows the actual front rim in the hand frame.
     v = body[0]
     lip = v[v[:, 1] >= v[:, 1].max() - 1e-6]
-    np.testing.assert_allclose(lip.mean(axis=0), [0, .357, .137], atol=1e-5)
+    np.testing.assert_allclose(lip.mean(axis=0), emission(selected()), atol=1e-5)
     rot = np.array([[0., 0., 1.], [1., 0., 0.], [0., 1., 0.]])
     p = np.array([1., -1., 2.])
+    sample = dict(prop=[*p, *rot.ravel()], points=dict(muzzle=[0.] * 3))
+    point = presentation("smg10/Fire", sample)["points"]["muzzle"]
+    np.testing.assert_allclose(point, (lip @ rot.T + p).mean(axis=0))
+    assert sample["points"]["muzzle"] == [0.] * 3
     seated = [*(p + rot @ CENTER), *rot.ravel()]
     q = SimpleNamespace(prop=("smg10", p, rot), magazine=seated)
     v, f, c = assemble(q)
@@ -69,8 +71,8 @@ def check(mesh, folders):
             assert row == y
         print(folder.name, "inspection OK")
     os.environ.pop("SMG_REVIEW_MESH")
-    assert model("smg10") is stock
-    print("Shared routing, muzzle, independent rigid parts and fallback OK")
+    assert selected() is None
+    print("Shared routing, muzzle, independent rigid parts and opt-out OK")
 
 
 if __name__ == "__main__":

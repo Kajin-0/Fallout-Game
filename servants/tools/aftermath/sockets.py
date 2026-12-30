@@ -80,6 +80,9 @@ class Equipped(Resident):
         return pos,miss
 
     def fit(self,key,points,axes,oldroot,row):
+        if key.startswith('smg10/'):
+            from smg_review import presentation
+            row=presentation(key,row)
         self.family=key.split('/')[0]
         v,prop,m,proof=super().fit(key,points,axes,oldroot,row)
         if prop is not None:

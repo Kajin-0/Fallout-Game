@@ -66,3 +66,26 @@ def land_inspection(take):
         if floor < -1.0e-5 or (index == end and abs(floor) > 1.0e-5):
             raise ValueError("Magazine flight would intersect ground")
     return samples
+
+
+@lru_cache(maxsize=2)
+def emission(file):
+    """Read the circular front rim of the selected exterior in grip space."""
+    v = assets(file)[1][0][0]
+    lip = v[v[:, 1] >= v[:, 1].max() - 1e-6].astype(float)
+    if len(lip) < 8 or np.ptp(lip[:, (0, 2)], axis=0).min() <= 0:
+        raise ValueError("Missing muzzle rim")
+    origin = lip.mean(axis=0)
+    origin.flags.writeable = False
+    return origin
+
+
+def presentation(key, row):
+    """Retain the pose and cue. Place only the visual marker on the review lip."""
+    if not key.startswith("smg10/") or not selected() or row.get("prop") is None:
+        return row
+    if "muzzle" not in row.get("points", {}):
+        return row
+    transform = np.asarray(row["prop"])
+    lip = transform[:3] + transform[3:].reshape(3, 3) @ emission(selected())
+    return {**row, "points": {**row["points"], "muzzle": lip.tolist()}}
