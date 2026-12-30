@@ -202,71 +202,134 @@ def carry(s, load):
     return [palm, *fingers, thumb]
 
 
-def low_stock(s, load):
-    """Cradle the butt wrist from underneath during cross-body carry.
-
-    The long axis of the palm crosses the wood. Thumb is proximal on
-    the heel side of the stock. Fingers curl up its outside face.
-    """
+def over_stock(s, load):
+    """Cross the comb from the inside. Thumb stays inboard of the wood."""
     g = s - 1
     palm = np.array(
-        [[-98, -65, 9], [-77, -51, 5], [-49, -38, -2], [-22, -29, -10], [0, -24, -11], [12, -22, -10]], float
+        [[-87, -58, 144], [-65, -49, 141], [-34, -38, 135], [-4, -27, 130], [15, -23, 123], [28, -20, 113]],
+        float,
     )
-    palm[:, 0] *= s
-    palm[:, 1] += g * np.array([-52, -43, -27, -10, 0, 4])
-    palm[:, 2] -= g * np.array([0, 5, 10, 16, 17, 16])
-    palm[:3, 2] += load * np.array([10, 7, 3])
-    palm[2:, 2] += np.array([0.85, 1.5, 1.6, 1.5]) * (1 - 1.8 * g)
+    palm[:, 0] += g * np.array([-89, -67, -38, -8, 10, 16])
+    palm[:, 1] += g * np.array([-38, -29, -22, -9, 0, 1])
+    palm[:, 2] += g * np.array([26, 26, 26, 22, 21, 20])
+    # Flex toward the butt with the raised stock. Keep the pads seated.
+    flex = np.clip((load - 0.06) / 0.37, 0, 1)
+    palm[:3] += flex * np.array([[13, -33, 10], [10, -28, 8], [3, -10, 3]])
+    palm[:3, 2] += load * np.array([7, 5, 2])
+    palm[2:, 2] -= np.array([1.4, 2.5, 2.2, 1.8]) + 2.5 * g
+    palm[2:, 2] += flex * 1.15
     fingers = []
     for i in range(4):
-        digit = np.array(
+        d = np.array(
             [
-                [2, 0, -7],
-                [14, 0, -5],
-                [25, 0, 1],
-                [31, 0, 11],
-                [35, 0, 23],
-                [35, 0, 37],
-                [34, 0, 51],
-                [31, 0, 62],
+                [20, 0, 119],
+                [31, 0, 112],
+                [36, 0, 102],
+                [36, 0, 89],
+                [36, 0, 75],
+                [35, 0, 60],
+                [33, 0, 48],
+                [30, 0, 39],
             ],
             float,
         )
-        digit[:, 1] = s * (-32 + 21 * i) - 23 + np.linspace(0, 1.4 * i - 2, 8)
-        digit[:, 0] += g * np.array([0, 5, 11, 15, 15, 17, 17, 19])
-        digit[:, 2] += g * np.array([-14, -14, -14, -11, 0, 10, 21, 33])
-        digit[:, 2] += np.array([11, 11, 10, 9, 7, 6, 5, 4]) * [1, 0.44, 0.0, 0.12][i]
-        digit[:, 2] -= np.linspace(0, 13, 8) * (i == 3)
-        digit[-3:, 0] -= load * np.array([0.2, 0.55, 1.4])
-        digit[2:, 0] -= np.array([0.7, 1.4, 2.65, 3.2, 2.6, 1.5]) * (1 + 3 * g)
-        fingers.append(digit)
+        d[:, 1] = -22 + s * (33 - 22 * i) + np.linspace(0, 5 - i * 3, 8)
+        d[:, 0] += g * np.array([8, 14, 17, 17, 16, 15, 13, 10])
+        d[:, 2] += g * np.linspace(16, -62, 8)
+        d[:, 2] += np.linspace(0, 10, 8) * (i == 3)
+        d[3:, 0] -= np.array([1, 1, 1, 1, 0]) * i * 0.65
+        d[4:, 1] += np.array([1, 3, 6, 8]) * (i == 0)
+        d[4:, 0] -= load * np.array([0.3, 0.6, 0.7, 1.0])
+        d[:, 0] -= np.array([0, 0, 0.3, 0.9, 1, 1, 1, 0.7]) * ([4.1, 1.1, 2.55, 3.1][i] + g * 10)
+        fingers.append(d)
     thumb = np.array(
         [
-            [-48, -50, 4],
-            [-45, -68, 17],
-            [-42, -76, 31],
-            [-38, -79, 48],
-            [-35, -78, 63],
-            [-32, -72, 75],
-            [-26, -62, 84],
+            [-45, -23, 129],
+            [-42, -4, 123],
+            [-39, 10, 113],
+            [-38, 22, 100],
+            [-37, 28, 86],
+            [-36, 31, 72],
+            [-34, 33, 61],
         ],
         float,
     )
-    thumb[:, 0] -= g * np.array([33, 22, 20, 16, 16, 13, 11])
-    thumb[:, 1] -= g * np.array([30, 36, 33, 30, 26, 20, 16])
-    thumb[:, 2] += g * np.linspace(-6, 19, 7)
-    thumb[4:, 1] += load * np.array([1, 2, 4])
+    thumb[:, 0] -= g * np.array([36, 26, 20, 17, 15, 12, 10])
+    thumb[:, 1] += g * np.array([4, 12, 23, 33, 41, 45, 49])
+    thumb[:, 2] += g * np.linspace(18, -11, 7)
+    thumb[1:, 0] += np.array([1.5, 2, 2.5, 2.9, 3.1, 3.0])
+    thumb[-3:, 1] += load * np.array([1, 2, 3])
+    return [palm, *fingers, thumb]
+
+
+def saddle(s, load):
+    """Roll the wrist forward on the stock, retaining the thumb on the inside."""
+    g = s - 1
+    palm = np.array(
+        [[-28, -106, 168], [-14, -84, 154], [3, -56, 140], [19, -33, 123], [32, -16, 108], [39, -2, 92]],
+        float,
+    )
+    palm += g * np.array(
+        [[-42, -95, 55], [-31, -72, 49], [-12, -45, 39], [12, -21, 34], [21, -7, 21], [21, 6, 12]]
+    )
+    palm[:3, 2] += load * np.array([7, 5, 2])
+    fingers = []
+    for i in range(4):
+        d = np.array(
+            [
+                [36, 0, 104],
+                [39, 0, 92],
+                [40, 0, 79],
+                [39, 0, 66],
+                [37, 0, 53],
+                [35, 0, 41],
+                [32, 0, 29],
+                [29, 0, 21],
+            ],
+            float,
+        )
+        d[:, 1] = -6 + s * (30 - 20 * i) + np.linspace(0, 27 - 5 * i, 8)
+        d[:, 2] += (1.5 - i) * s * 10
+        d[:, 0] += g * np.array([18, 18, 15, 15, 15, 15, 15, 15])
+        d[:, 2] += g * np.linspace(16, -62, 8)
+        if i == 0:
+            d[:, 1] += np.linspace(0, 40, 8)
+            d[:, 2] += np.array([0, 2, 3, 5, 7, 10, 15, 19])
+        d[4:, 0] -= load * np.array([0.3, 0.6, 0.7, 1.0])
+        d[:, 0] -= np.array([0.34, 0.8, 1, 1, 1, 1, 0.7, 0.3]) * ([4, 5, 3, 3.5][i] + g * 11)
+        fingers.append(d)
+    thumb = np.array(
+        [
+            [-16, -42, 139],
+            [-28, -24, 130],
+            [-36, -10, 119],
+            [-38, 3, 105],
+            [-38, 13, 92],
+            [-37, 19, 79],
+            [-35, 23, 68],
+        ],
+        float,
+    )
+    thumb[:, 0] -= g * np.array([28, 20, 20, 17, 15, 12, 10])
+    thumb[:, 1] += g * np.array([-5, 2, 13, 23, 31, 35, 39])
+    thumb[:, 2] += g * np.linspace(25, -9, 7)
+    thumb[-3:, 1] += load * np.array([1, 2, 3])
+    thumb[1:, 0] += np.array([1.0, 2.0, 3.0, 4.0, 4.0, 4.0])
     return [palm, *fingers, thumb]
 
 
 def guides(kind, s, load, seat):
-    if kind in ("stock", "level"):
+    if kind in ("stock", "level", "pivot"):
         paths = stock(s, load, seat)
-        if kind == "level":
-            paths[0][:3] += s * np.array([[7, -29, -61], [5, -23, -49], [3, -12, -25]])
+        if kind in ("level", "pivot"):
+            paths[0][:3] += (
+                (0.5 if kind == "pivot" else 1.0)
+                * s
+                * np.array([[7, -29, -61], [5, -23, -49], [3, -12, -25]])
+            )
         seat = 0
     else:
-        paths = {"low": low_stock, "cradle": cradle, "carry": carry}[kind](s, load)
+        paths = {"saddle": saddle, "wrap": over_stock, "cradle": cradle, "carry": carry}[kind](s, load)
     return [(p + [0, seat, 0]) * 0.001 for p in paths]
 
 
@@ -278,7 +341,9 @@ def transport(v, groups, paths, kind, reach):
         src = v[groups == g].reshape(len(course), -1, 3).astype(float)
         rings = src - src.mean(axis=1, keepdims=True)
         tangent = np.gradient(course, axis=0)
-        ref = np.eye(3)[2 if kind in ("stock", "level") else 1]
+        ref = np.eye(3)[2 if kind in ("stock", "level", "pivot") else 1]
+        if kind == "saddle" and g == 0:
+            ref = unit(np.array([-0.67, 0.70, 0.74]))
         dest = []
         for center, direction, ring in zip(course, tangent, rings):
             y = unit(direction)
@@ -294,7 +359,15 @@ def transport(v, groups, paths, kind, reach):
 
 @lru_cache(256)
 def local_hand(name, side, kind, load, seat):
-    source = {"level": "stock", "low": "stock", "stock": "stock", "cradle": "under-", "carry": "over+"}[kind]
+    source = {
+        "pivot": "stock",
+        "saddle": "stock",
+        "level": "stock",
+        "wrap": "stock",
+        "stock": "stock",
+        "cradle": "under-",
+        "carry": "over+",
+    }[kind]
     v, tri, c, g = hands.geometry(name, side, source)
     paths = guides(kind, hands.size(name), load, seat)
     return transport(v, g, paths, kind, seat), tri, c, g
@@ -309,7 +382,9 @@ def posed(q, j, spec):
 def hand_frame(spec, s):
     palm = guides(spec[0], s, *spec[1:])[0]
     direction = unit(palm[4] - palm[1])
-    radial = np.eye(3)[2 if spec[0] in ("stock", "level") else 1]
+    radial = np.eye(3)[2 if spec[0] in ("stock", "level", "pivot") else 1]
+    if spec[0] == "saddle":
+        radial = unit(np.array([-0.67, 0.70, 0.74]))
     x = unit(np.cross(direction, radial))
     return palm[1], np.column_stack((x, direction, np.cross(x, direction)))
 
@@ -320,10 +395,26 @@ def grip(q, j):
     kind = q.shapes[j].rstrip("+-")
     inc = F[2, 1]
     # A small wrist roll and digit flex respond to the original articulation.
-    # No key-number dependence, so duplicate holds close exactly.
+    # Shared entry points and loop closures retain identical grips.
     if j == 5 and kind in ("stock", "trigger"):
         # The signed approach of the original elbow distinguishes
-        # an underhand carry from a shouldered reach.
+        # a cross-body hold from a shouldered reach.
+        # Roll over the comb while the support hand controls the fore-end.
+        # Use the existing holds in each registered action.
+        beat = q.tag.split("/")[-1]
+        load = round(float(inc), 3)
+        if beat == ("Raise2" if q.power else "Raise1"):
+            return ["saddle", load, 0]
+        if beat == "Raise2" and not q.power:
+            return ["stock", load, 0]
+        if beat in ("Raise3", "Lower1"):
+            return ["pivot", load, 0]
+        if beat == "Lower2":
+            return ["saddle", load, 0]
+        if (beat in ("Draw6", "Unequip1") and q.power) or (
+            beat in ("Draw7", "Unequip1") and q.name == "Peasant"
+        ):
+            return ["saddle", load, 0]
         approach = ((q.p[6] - center) @ F)[0]
         # A deep cuirass leaves no room between the ribs and the
         # firing line. Use the outer grip with a flatter wrist there.
@@ -335,7 +426,7 @@ def grip(q, j):
         if q.name == "Peasant" and "Draw" in q.tag and inc > 0.7:
             inside = False
         if "Dodge" in q.tag or inside:
-            return ["low", round(float(np.clip(inc * 0.7, -0.6, 0.6)), 3), 0]
+            return ["wrap", round(float(np.clip(inc * 0.7, -0.6, 0.6)), 3), 0]
         if not q.power and any(beat in q.tag for beat in ("Raise", "Fire", "Lower")):
             return ["level", round(float(inc), 3), 0]
         cross = -((q.p[4] - center) @ F)[0]
@@ -401,7 +492,7 @@ def swivel(q, j, target, frame, inspection=False, hold=None):
     reach = local - wrist
     out = (target - circle) / b
     cost += (0.006 if inspection else 0.104 if j == 5 else 0.026) * (1 - out @ frame[:, 1]) ** 2
-    if j == 5 and not inspection and hold not in ("level", "low"):
+    if j == 5 and not inspection and hold not in ("level", "pivot", "wrap", "saddle"):
         for p in [
             [0, -0.245, 0.067],
             [0, -0.20, 0.064],
@@ -433,12 +524,12 @@ def swivel(q, j, target, frame, inspection=False, hold=None):
             )
             - np.linalg.norm(offset, axis=1),
         ) ** 2
-    if hold in ("low", "carry"):
+    if hold in ("wrap", "carry"):
         # Follow the source upper arm and its clearance to the ribs.
         # Resolve the elbow circle with a mild wrist-direction preference.
         diff = circle - q.p[j + 1]
         diff[:, 0] += np.clip(q.p[j + 1, 0] - q.p[j, 0] - 0.055, 0, 0.060) * 0.75
-        if hold == "low" and "Dodge" in q.tag:
+        if hold == "wrap" and "Dodge" in q.tag:
             # Avoid the single-frame flip of the old elbow pole at the
             # top of the dodge. Lift with the barrel, then settle back.
             t = np.clip((F[2, 1] - 0.25) / 0.47, 0, 1)
@@ -448,13 +539,21 @@ def swivel(q, j, target, frame, inspection=False, hold=None):
         for pt in (circle, 0.60 * circle + 0.40 * target, 0.25 * circle + 0.75 * target):
             offset = pt - chest - ((pt - chest) @ spine)[:, None] * spine
             cost += 72 * np.maximum(0, (0.31 if q.power else 0.28) - np.linalg.norm(offset, axis=1)) ** 2
-        cost += 0.018 * (1 - out @ frame[:, 1]) ** 2
-    if hold == "low":
+        cost += (0.09 if hold == "wrap" else 0.018) * (1 - out @ frame[:, 1]) ** 2
+    if hold == "wrap":
         # In a folded stance, a broad torso can trap the near forearm.
         # Keep the elbow on the outside of the hand.
         axis_out = unit(q.p[j] - root)
         cost += 8 * np.maximum(0, 0.04 - (circle - target) @ axis_out) ** 2
-    if hold == "level":
+    if hold == "saddle":
+        # Bias the first rising key toward the idle elbow. The stock
+        # already turns visibly while the elbow is still below the ribs.
+        pole = q.p[j + 1].copy()
+        if "Raise" in q.tag and not q.power:
+            pole -= np.array([0.052, 0.054, 0.072])
+        cost = 2.2 * np.sum((circle - pole) ** 2, axis=1) + 4 * np.sum((start - q.p[j]) ** 2, axis=1)
+        cost += 0.18 * (1 - out @ frame[:, 1]) ** 2
+    if hold in ("level", "pivot"):
         # Guide the elbow down, just outboard of the armor and stock.
         guide = q.p[j] + (0.90 if q.power else 0.65) * a * F[:, 0] - 0.87 * a * spine
         cost = np.sum((circle - guide) ** 2, axis=1) + 2 * np.sum((start - q.p[j]) ** 2, axis=1)
@@ -568,7 +667,7 @@ def adjust(q, surface=None):
             continue
         candidates = swivel(q, j, target, frame, inspection, spec and spec[0])
         best = float("inf")
-        deep_cuff = j == 5 and spec and spec[0] == "low" and "Dodge" in q.tag
+        deep_cuff = j == 5 and spec and spec[0] == "wrap" and "Dodge" in q.tag
         for chain in probe_chains(candidates, q.p[j] if deep_cuff else None):
             m = arm_matrices(q, j, chain, frame, inspection)
             q.stored[j - 1 : j + 3] = m

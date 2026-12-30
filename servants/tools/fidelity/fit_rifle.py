@@ -19,9 +19,14 @@ from tracks import encode, load_takes, revision, write_takes
 
 def carry_clearance(actor, key, i, row):
     """Ease the stock past the padded waist on the lowering arc only."""
-    if actor != "Peasant" or key != "huntingRifle/Lower" or i not in (1, 2, 3):
+    if key != "huntingRifle/Lower" or i not in (1, 2, 3):
         return row
-    step = np.array([0.022 if i == 2 else 0.010, 0, 0])
+    if actor == "Peasant":
+        step = np.array([0.022 if i == 2 else 0.010, 0, 0])
+    elif actor == "T51b":
+        step = np.array([0.019, 0.020, 0]) * (1.0 if i == 2 else 0.45)
+    else:
+        return row
     prop = list(row["prop"])
     prop[:3] = (prop[:3] + step).tolist()
     points = dict(row["points"])
@@ -45,7 +50,7 @@ def fit(rig, surface, key, take):
         rows[i] = dict(row, rifle_hold=hold)
         if not np.array_equal(poses[i, np.r_[:4, 12 : len(m)]], m[np.r_[:4, 12 : len(m)]]):
             raise ValueError("Non-arm controller changed")
-    return Take(poses, rows, take.source + " + shared rifle posture review")
+    return Take(poses, rows, take.source + " + shared rifle overhand review")
 
 
 def build(masters, actor, output, sources):
