@@ -315,6 +315,11 @@ def swivel(q, j, target, frame, inspection=False):
     # Evaluate distances to the stock, the chest and the inside of the elbow.
     continuity = np.linalg.norm(circle - q.p[j + 1], axis=1)
     cost = 0.38 * continuity**2 + 3.0 * np.sum((start - q.p[j]) ** 2, axis=1)
+    # As the grip opens and closes, take the elbow partway toward
+    # the carrying arc. Follow the existing release position at the wrist.
+    if inspection and q.shapes[j] == "part":
+        hint = q.p[j + 1] + np.array([0.13, 0.065, 0.125])
+        cost += 0.66 * np.sum((circle - hint) ** 2, axis=1)
     local = (circle - center) @ F
     wrist = (target - center) @ F
     reach = local - wrist
@@ -332,6 +337,11 @@ def swivel(q, j, target, frame, inspection=False):
             t = np.clip(reach @ (p - wrist) / (b * b), 0, 1)
             d = np.linalg.norm(wrist + reach * t[:, None] - p, axis=1)
             room = (0.050 + 0.038 * t) * (1.55 if q.power else 1.0) + 0.052
+            # At rest the stock rises toward the firing shoulder.
+            # Use a closer clearance estimate on the narrow wrist of
+            # the stock. The deformed sleeve still has the final veto.
+            if not q.power:
+                room -= 0.020 * max(0, 1 - abs(p[1] + 0.065) / 0.22)
             cost += 95 * np.maximum(0, room - d) ** 2
     chest = q.p[1]
     spine = unit(q.p[2] - chest)
@@ -361,7 +371,7 @@ def inspection_target(q, triangles):
     if q.power and q.shapes[5] == "action":
         offset = q.prop[2] @ np.array([0.043, 0, 0.052])
         v = v + offset
-    for amount in np.arange(0.003, 0.064, 0.003):
+    for amount in np.arange(0.003, 0.115, 0.003):
         if (crossings((v + amount * direction)[f], triangles) >= 0).any():
             lo, hi = amount - 0.003, amount
             for _ in range(5):
