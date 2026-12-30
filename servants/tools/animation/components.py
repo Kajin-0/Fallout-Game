@@ -24,8 +24,14 @@ def read_pose(values):
     return p,r
 
 
-@lru_cache(1)
 def parts():
+    from smg_review import selected,assets
+    file=selected()
+    return assets(file)[1] if file else _legacy_parts()
+
+
+@lru_cache(1)
+def _legacy_parts():
     v,t,c=model('smg10')
     if hashlib.sha256(b''.join(a.tobytes() for a in (v,t,c))).hexdigest()!=SMG:
         raise ValueError('SMG revision changed. Review magazine group.')

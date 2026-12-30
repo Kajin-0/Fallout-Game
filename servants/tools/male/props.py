@@ -28,6 +28,10 @@ def model(w,skin=None):
  # The three inventory IDs share the approved Vault sidearm mesh, including
  # the material array. All rifle users share one family mesh.
  if w in ('pistol','pistol223','plasmaPistol'):w='pistol'
+ if w=='smg10':
+  from smg_review import selected,assets
+  file=selected()
+  if file:return assets(file)[0]
  return _model(w)
 
 @lru_cache(None)
