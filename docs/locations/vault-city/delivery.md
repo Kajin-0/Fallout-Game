@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P06](p06.md) adds work, waiting and overheard remarks to the [corrected street](p05r2.md). Check the four shifts and story reactions manually. Stop here for player review.
+**Current state** · [P06R](p06r.md) is ready for manual review. Check the rescue walk, customer side of each counter and the change of watch. The optional finds pass has not begun.
 
 ## Ordered work
 
@@ -14,7 +14,8 @@
 | P05 | Build just the approved starting street, safe spawn, public return, Toma, locker, real hatch and controlled Annex route. | New character walks the loop and back with Vance refusing, then permitting. Verify old start and inside saves, no accidental transfers. |
 | P05R | Integrate C05, C03 and west Stacks. | [Review the three round trips, retained routes and tests](p05r.md). |
 | P05R2 | Correct opening props, room assembly, actor loss and floor cost. | [Review installed art, placement tests, matched walks and wall-clock measurements](p05r2.md). |
-| P06 | [Review the inhabited street](p06.md). Reuse eight existing residents and keep authored gates. | Compare shifts, rescue, death, absence, lockdown, party movement, restored orders and live performance. Manual review pending. |
+| P06 | [Review the inhabited street](p06.md). Reuse eight existing residents and keep authored gates. | Compare shifts, rescue, death, absence, lockdown, party movement, restored orders and live performance. See the subsequent corrections below. |
+| P06R | [Review the rescue, service and workday corrections](p06r.md). | Trace one Jacket from the awning to the bunk. Check both sides of the bar, the stall, closing and next morning. Stop for player review. |
 | P07 | Author optional finds, tune value and verify existing property and theft behavior. | Legal, hidden and witnessed runs. Price ledger, no second rewards, one stateful discovery and a preserved deposit. |
 | P08 | Connect clinic, trade, rail, board and Spittoon to visible activity. | Demonstrate a purchase, care, rumor, wager or refusal and return after a clock change. Test approved skill alternatives. |
 | P09 | Freeze expansion. Play from character creation through the first fifteen minutes. | Uncut cold run and two divergent replays. Resolve blockers and obtain a direct playability verdict before touching Downtown. |
