@@ -9,6 +9,7 @@ The player has worked here for two winters. A stranger at the keyboard should be
 
 | Read in order | What to decide |
 | --- | --- |
+| [P02 survey and opening choice](p02-survey.md) | Historical and current rooms, door key, crossings, conflicts and the pending A or B choice |
 | [Street and room plan](street.md) | First ten minutes, all 18 map records, room uses, residents, access and return |
 | [Searching and ownership](search.md) | Why furniture is inert, restoration by object, contents, crime and persistent state |
 | [People and consequences](people.md) | Who is present, how a day changes, choices, skill opportunities and the twelve outcomes |
@@ -44,4 +45,4 @@ The most important sight in town should be two neighbors receiving different tre
 
 From a new save a player can tell where they work, approach or ignore Toma, reach a useful person, open an ordinary container and return home without an overlay, a forced conversation or a loading screen between neighboring workstations. A second player can spend the same time stealing, gambling or following a clue and see different consequences. A returning player finds the items they left behind, people responding to their actions and a recognizable way out.
 
-Keep the first release small. No new district, art campaign, camera change, editor feature, main story rewrite or automatic quest tutorial is needed to prove this design. The first decision after review is whether to start **P01 only**.
+Keep the first release small. No new district, art campaign, camera change, editor feature, main story rewrite or automatic quest tutorial is needed to prove this design. P01 awaits player review. The [P02 selection](p02-survey.md) is open. Neither layout has been built.

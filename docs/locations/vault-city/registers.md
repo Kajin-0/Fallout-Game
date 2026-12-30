@@ -16,6 +16,10 @@ The tables capture project identifiers and review fields. Blank values mean unre
 3. For each survey host, read corresponding site maps, select container-marked objects and compare within the correct floor. Identify duplicate, replaced, occluded and unreachable units before proposing use. Check for a second interaction at the same footprint. Preserve manual review fields when refreshing by stable key. Diff orphaned keys instead of dropping them.
 4. Check the seven unmatched suffixes individually. Courtyard 74956 and 182032, Downtown 68172, 70328, 89716 and 104140, Council 123288. Identify how each disappeared, what replaced it and whether inventory already exists elsewhere. Inspect visually similar shelves even when the importer found nothing.
 
+## P02 survey overlay
+
+The [survey](p02-survey.md) adds a [room key](p02-rooms.csv), [door key](p02-doors.csv) and [directed crossing crosswalk](p02-crossings.csv) at `ef580e9`. Use the original host and exit to join the routes. Use host, floor 0 and survey suffix to look up storage leads. Keep open fields open until an actual decision. The survey does not change a route, inventory, identity or save.
+
 ## P02 and P03 working records
 
 For every building assign a stable project room ID, historical use with evidence, present tenant, story reason, approach, working sides, exits, roof group, restricted face, shift, nighttime behavior and nearest public landmark. Separate closed rooms from inaccessible scenery. Attach an annotated daylight and roof-cutaway view to the private review. Show both candidate opening fits with the same framing. Mark exact entry cells only after access and collision checks.

@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** — design submitted for review. P01 implemented and awaiting player review. P02 through P15 unstarted. No approval inferred from publication. No persistent mode. One explicitly authorized pass, then stop. Review can reject a technically passing pass.
+**Current state** — design submitted for review. P01 implemented and awaiting player review. P02 surveyed and awaiting a layout choice. P03 through P15 unstarted. No approval inferred from publication. No persistent mode. One explicitly authorized pass, then stop. Review can reject a technically passing pass.
 
 ## Ordered work
 
@@ -32,6 +32,14 @@ M01 routes both Field menu choices and F7 to Travel Records. Before the fix, occ
 3. Reopen M01 in the same profile, host and port. Check I stays empty, II loads and I accepts a new save. Previous can still load the earlier version of I.
 
 Linux Chromium on an isolated M01 release stage passed these steps, empty manual slots, export and reimport, a synthetic v21 copy, malformed import, stale entries and storage failures. Run `qa_journals.cjs` with the local Mapper URL and a private `GATE_PROOF` directory. Windows remains unverified. Stop here for review.
+
+## P02 • User selection pending
+
+30 December 2026 · Survey only · Baseline `ef580e9` · [Survey result](p02-survey.md) at `51c3129`. Authorization covered research and proposals. No fit has been approved.
+
+Compared the four supplied floors with the P01 M01 stage (runtime checkpoint `cc8f417`, CAM01 and existing overlays). Verified 13,513 installed files and 174 aliases. Checked 36 places, 73 spaces including open approaches, both sides of 67 doors, 78 comparable storage candidates, 91 placements, 18 records and 38 directed references. Traced scripted routes separately. Walked the current street and clinic with pointer input in Chromium. Recorded the same centered CAM01 view for each proposal. The private historical atlas, A, B and comparison contain annotated mockups. No new building or scene was tested.
+
+**Choose A or B.** A keeps the clinic intact. B gives the bunk privacy but needs a new service aperture. The first estimates of 69 and 119 steps put the locker away from the fence mentioned by Toma. The recommended adjustment moves the only locker to 04F, giving 93 and 123 estimated steps respectively. The guard is screened on approach in both. Keeper clearance, secure equipment fit, party and queue clearance, patrol visibility, night behavior and the proposed cellar landing are unproven. Keep all existing interiors and permissions. Stop for review.
 
 ## Acceptance instruments
 

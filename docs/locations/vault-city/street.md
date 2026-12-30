@@ -1,5 +1,5 @@
 # The Courtyard first
-[VC03](README.md) • Proposed spatial brief • Exact doors and footprints await P02
+[VC03](README.md) • Proposed spatial brief • [P02 room key and fit findings](p02-survey.md) • Selection pending
 
 ## Play the first ten minutes on paper
 
