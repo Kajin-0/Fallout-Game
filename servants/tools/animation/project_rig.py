@@ -80,6 +80,7 @@ class Controls(Rig):
         self.stored=None
         self.rifle_hold = {}
         self.ease_yoke = False
+        self.support_blend = 0.
         super().rest()
 
     def matrices(self):
@@ -91,6 +92,7 @@ class Controls(Rig):
     def restore(self, key, index, m, row):
         self.rest()
         self.ease_yoke = self.name == "Vault" and row.get("rifle_yoke",False)
+        self.support_blend = row.get("rifle_support", 0.) if self.ease_yoke else 0.
         self.rifle_hold = row.get('rifle_hold', {})
         self.stored = m.astype('d')
         self.tag = key+str(index)
@@ -209,6 +211,9 @@ class LockedRig(Controls):
         body = self.skin().astype('d')
         neck, mix = self.rifle_collar() if self.ease_yoke else (self.collar, self.mix)
         body[neck] += mix*(transform(self.v[neck],m)-body[neck])
+        if self.support_blend:
+            from rifle_sleeve import sleeve
+            sleeve(self, body, self.support_blend)
         full = s.assemble(body,m)
         local = s.audit(full,m)
         quantized = s.audit(full.astype('f'),m,raster=True)

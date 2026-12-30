@@ -414,6 +414,12 @@ def guides(kind, s, load, seat):
                 * np.array([[7, -29, -61], [5, -23, -49], [3, -12, -25]])
             )
         seat = 0
+    elif kind == "support":
+        # Keep every finger and the thumb fixed to the wood. Articulate
+        # the heel back towards the elbow as the stock comes forward.
+        paths = cradle(s, load)
+        paths[0][:3] += seat * np.array([[-3, -46, 18], [-2, -38, 15], [-1, -14, 5]])
+        seat = 362
     elif kind == "stride":
         paths = carry(s, load, True)
     else:
@@ -460,11 +466,18 @@ def local_hand(name, side, kind, load, seat):
         "wrap": "stock",
         "stock": "stock",
         "cradle": "under-",
+        "support": "under-",
         "stride": "over+",
         "carry": "over+",
     }[kind]
     v, tri, c, g = hands.geometry(name, side, source)
     paths = guides(kind, hands.size(name), load, seat)
+    if kind == "support":
+        base = guides("cradle", hands.size(name), load, 362)
+        hand = transport(v, g, base, "cradle", 362)
+        palm = hand[g == 0].reshape(6, -1, 3)
+        hand[g == 0] = (palm + (paths[0] - base[0])[:, None]).reshape(-1, 3)
+        return hand, tri, c, g
     if kind == "lift":
         # Flex at the heel without twisting the ring frames at the
         # knuckles as the wrist passes forward through the lift.

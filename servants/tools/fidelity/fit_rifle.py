@@ -13,6 +13,7 @@ import numpy as np
 from body_motion import Take
 from pauldron import ShellRig
 from rifle_pose import adjust
+from rifle_stance import adjust_stance
 from surface import Surface
 from tracks import encode, load_takes, revision, write_takes
 
@@ -148,8 +149,10 @@ def fit(rig, surface, key, take):
             continue
         poses[i], hold = adjust(rig, surface)
         rows[i] = dict(row, rifle_hold=hold, rifle_yoke=rig.name == "Vault")
-        if not np.array_equal(poses[i, 12:], m[12:]):
-            raise ValueError("Leg controller changed")
+        poses[i], rows[i] = adjust_stance(rig, key, i, poses[i], rows[i], surface)
+        feet = [14, 15, 18, 19]
+        if not np.array_equal(poses[i, feet], m[feet]):
+            raise ValueError("Foot controller changed")
     return Take(poses, rows, take.source + " + shared rifle firing and stance review")
 
 
