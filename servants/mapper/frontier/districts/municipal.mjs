@@ -2,6 +2,7 @@
 // clock or an NPC record is stored in the editor document.
 import {reviewPlacements} from '../../placement-review.mjs'
 import {cityEdges,sections,inside,localPath} from '../../borders.mjs'
+import {workday} from './workday.mjs'
 import {staffPosts,workStep} from './duty.mjs'
 import {openStreets} from './arrivals.mjs'
 import * as W from '../../world.mjs'
@@ -238,7 +239,10 @@ function configure(table,z,reg,art,regional){
       if(street&&court){
         live.hidden=hidden
         bindStreet(z,live)
-        if(block)bindCourt(z,live,()=>runDesk(z,live,'part-'+door,{subject:door}))
+        if(block){
+          bindCourt(z,live,()=>runDesk(z,live,'part-'+door,{subject:door}))
+          live.workday=workday(z,live)
+        }
         const enqueue=live.enqueue
         live.enqueue=(list,g,...rest)=>{enqueue(list,g,...rest);paintStreet(live,list,g,art)}
       }

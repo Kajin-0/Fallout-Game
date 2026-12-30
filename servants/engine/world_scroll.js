@@ -509,14 +509,17 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (a.showWhen && !a.showWhen()) continue;
       const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(a.id, zId) : null;
       if (ct?.dead || ct?.hostile) { a._movingPose = 0; if (ct && !ct.moved) ct.movingPose = 0; continue; }
-      if (a.duty && (ct?.moved || ct?.prone)) {
+      const shift = ct && z.mapper?.workday?.has(a.id) && z.mapper.workday;
+      if ((a.duty || shift) && (ct?.moved || ct?.prone || ct?.downed || ct?.ko)) {
         a._movingPose = 0;
         a._foot = null;
-      } else if (a.patrol?.length >= 2 || a.duty) {
+      } else if (a.patrol?.length >= 2 || a.duty || shift) {
         if (a._patrolIdx == null) { a._patrolIdx = 1; a._pauseT = 1.2 + Math.random() * 2.5; }
         const hoveredOrTalking = tracked === 'zactor:' + a.id || pendingZoneAction?.item?.id === a.id || now < (a._holdUntil || 0);
         const usesEightPose = (typeof cityCast === 'object' && cityCast.has(a.skin)) || (ct && maleMotion.equipped(ct));
+        if (shift) a._pauseT = 0;
         if (hoveredOrTalking) {
+          if (shift && ct.workOrder) ct.workOrder.reach = 0;
           a._movingPose = 0;
           if (ct && !ct.moved) ct.movingPose = 0;
           if (pendingZoneAction?.item?.id === a.id || Math.hypot(a.x - player.x, a.y - player.y) < 140) {
@@ -530,16 +533,19 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         } else {
           // Resolve a single clear step on the live door graph. A held
           // post still participates in the ordinary guard checks below.
-          const to = a.duty ? (a._foot ??= z.mapper.workStep(a)) : a.patrol[a._patrolIdx];
+          const to = shift ? shift.tick(a,ct,dt,false,player,window.isPointOnExit2274) :
+            a.duty ? (a._foot ??= z.mapper.workStep(a)) : a.patrol[a._patrolIdx];
           const [tx, ty] = to || [a.x,a.y];
           const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
           if (d < 8) {
             a.x = tx; a.y = ty;
-            if (!a.duty || !to) {
+            if (!(a.duty || shift) || !to) {
               a._movingPose = 0;
               if (ct && !ct.moved) ct.movingPose = 0;
             }
-            if (a.duty) {
+            if (shift) {
+              if (to) delete ct.workOrder.next;
+            } else if (a.duty) {
               a._foot = null;
               if (!to && !(a._pauseT > 0)) a._pauseT = 1;
             } else {
@@ -1368,7 +1374,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             ctx.restore();
             const id = Appearance.clean(a.appearance);
             const skin = a.skin || 'Peasant';
-            castFrame(ctx, skin, aDir, a._movingPose || 0, ax, ay, h, id);
+            const reach = z.mapper?.workday && !inBattle() && !reduced && !ct?.weapon &&
+              !ct?.hostile && !ct?.moved && skin === 'Jacket' && art.interactions?.[skin] && ct?.workOrder?.reach;
+            const pose = reach > 0 ? 409 + Math.min(10, Math.floor((1 - reach) * 11)) : a._movingPose || 0;
+            castFrame(ctx, skin, aDir, pose, ax, ay, h, id);
           }
         });
       }

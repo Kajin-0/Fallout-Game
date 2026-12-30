@@ -6510,6 +6510,14 @@ window.initServantsModule = function initServantsModule() {
       if (state.room || inBattle() || modal.open || state.ending) window.stopTalkingHeadBark2274?.();
       return;
     }
+    const shift = window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper?.workday;
+    if (shift) {
+      // Keep the classic float queue. Suppress speech through a closed roof
+      // and never start a second voice on top of a warning or a reply.
+      shift.talk(dt, player, floats16.some(fl => fl.kind === 'bark'),
+        (who, line) => spawnFloat16(who, line, 'bark'));
+      return;
+    }
     nextBark16 -= dt;
     if (nextBark16 > 0) return;
     nextBark16 = (['outerCourtyard', 'vcDowntown', 'vcCouncil', 'stacksTenements', 'vcSpittoon'].includes(window.ACTIVE_ZONE_ID) ? 5.5 : 10) + Math.random() * 4.5;

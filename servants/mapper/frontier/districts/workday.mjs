@@ -1,0 +1,236 @@
+// Courtyard work orders for the connected street. A watch changes the next
+// errand, never the worker's position. Addresses survive a new door graph.
+import {hex,occupancy,route} from '../../world.mjs'
+import {watch} from './duty.mjs'
+
+const stop=(x,y,face,seconds=0,reach=false)=>({x,y,face,seconds,reach})
+const bundle=stop(125,159,'barracksServant',4),wash=stop(123,151,[125,150],7)
+const rail=stop(119,172,[118,172],9,true),load=stop(133,184,[137,184],6)
+const ledger=stop(120,166,[120,165],6),wait=stop(121,165,[120,165],7)
+const trade=stop(105,145,'courtyardTrader',10),water=stop(125,146,[124,144],8)
+const bar=stop(139,146,'barPatron1'),porch=stop(136,153,[141,150])
+const wire=stop(126,170,[124,173],5),corner=stop(121,168,'keeper',7)
+const post=stop(134,176,[140,173],6),muster=stop(128,177,[134,182],5)
+const permit=stop(100,119,'innerGateGuard',12)
+const day={
+  washHand:[bundle,wash,stop(126,159,'barracksServant',6)],
+  stackPorter:[wait,ledger,stop(108,176,[104,177],5)],
+  yardServ1:[stop(121,164,[120,165],6),stop(124,160,'barracksServant',6)],
+  yardRes1:[trade,stop(109,144,'courtyardTrader',5)],
+  yardRes2:[water],
+  freightRunner:[load,rail],
+  gatePetitioner:[permit],
+  yardGuard1:[wire,corner,post,muster]
+}
+const afternoon={
+  ...day,washHand:[wash,bundle],stackPorter:[ledger,stop(105,176,[104,177],8)],
+  yardGuard1:[post,corner,wire,muster]
+}
+const evening={
+  washHand:[bundle,stop(108,176,[107,174])],
+  stackPorter:[stop(105,176,[104,177])],
+  yardServ1:[stop(126,160,'barracksServant')],
+  yardRes2:[{...porch,seconds:1},bar],
+  yardGuard1:[corner,wire,muster]
+}
+const night={
+  washHand:[stop(108,176,[107,174])],
+  yardServ1:[stop(108,178,[107,174])],
+  yardGuard1:[wire,post,corner,muster]
+}
+const alarm={yardGuard1:[corner,post,wire]}
+const watches=[day,afternoon,evening,night,alarm]
+const reserved=[[124,151],[125,152],[124,152],[121,155],[117,167],
+  [120,163],[120,164],[123,173],[124,172],[130,162],[129,163],[130,164]]
+const fit=(c,p)=>c&&c.col===p.x&&c.row===p.y
+const active=t=>t&&t.hp>0&&!t.dead&&!t.hostile&&!t.downed&&!t.ko&&!t.prone&&!t.moved
+
+// Keep a single hop, its destination and the remaining work time in the
+// ordinary NPC save. Cached routes, reservations and the reply queue are local.
+export function workday(z,live){
+  const s=live.scene,byId=new Map(z.zoneActors.map(a=>[a.id,a]))
+  const cell=([x,y])=>s.at(hex(s.map,x,y))
+  const taken=new Set(reserved.map(cell).filter(Boolean))
+  const routes=new WeakMap()
+  const present=id=>{
+    const a=byId.get(id)
+    if(!a||a.hiddenWhen?.()||a.showWhen&&!a.showWhen())return
+    const t=state.npcCombat?.[z.id+':'+id]
+    if(active(t))return t
+  }
+  const shift=()=>state.story.vcLockdown?4:watch(state.clockMin)
+  const open=()=>s.ids.get('survey-151148').o.door.open
+  const goalFor=(a,j)=>{
+    const plan=watches[j.shift][a.id]||[]
+    let goal=plan[j.index]
+    if(goal===bar&&!open())goal=porch
+    if(goal===trade&&!present('courtyardTrader'))goal=null
+    if(!goal){
+      const h=s.at({x:a._homeX,y:a._homeY})
+      if(!h)return
+      goal=stop(h.col,h.row,null)
+    }
+    return goal
+  }
+  const step=(a,t,player,edge)=>{
+    const j=t.workOrder,at=s.at(a)
+    if(!at)return
+    // Finish the current edge before redirecting a worker. Recheck the
+    // actual edge after reload or a door change, including halfway across.
+    if(j.next){
+      const c=cell(j.next)
+      if(c&&(at===c||at.near.includes(c))&&!s.trace(a,c,'move'))return [c.x,c.y]
+      delete j.next
+      routes.delete(t)
+    }
+    const period=shift()
+    if(j.shift!==period){
+      j.shift=period;j.index=0
+      routes.delete(t)
+    }
+    const goal=goalFor(a,j)
+    if(!goal)return
+    if(fit(at,goal)&&at.x===a.x&&at.y===a.y){
+      const face=Array.isArray(goal.face)?hex(s.map,...goal.face):goal.face&&present(goal.face)
+      t.dir=a.dir=face?toward(face.x-a.x,face.y-a.y):a._homeDir
+      j.at=[goal.x,goal.y]
+      j.left=goal.seconds?goal.seconds+Math.random()*2.8:2.5
+      if(goal.seconds){
+        j.index++
+        if(a.id==='yardGuard1')j.index%=watches[period][a.id].length
+        if(goal.reach&&!t.weapon)j.reach=1
+      }
+      return
+    }
+    const occupied=occupancy(s,[...live.actors(),player])
+    for(const id of Object.keys(day)){
+      const other=present(id)
+      if(other!==t&&other?.workOrder?.next)occupied.add(cell(other.workOrder.next))
+    }
+    for(const c of taken)occupied.add(c)
+    occupied.delete(at)
+    let path=routes.get(t)
+    const dest=cell([goal.x,goal.y])
+    if(!dest||occupied.has(dest))return
+    if(path?.at(-1)!==dest||!at.near.includes(path[0])||occupied.has(path[0])){
+      path=route(at,dest,{occupied,limit:48})
+      if(!path)return
+      routes.set(t,path)
+    }
+    const next=path.shift()||dest
+    if(edge(next)||live.siteAt(next)==='processingAnnex'||s.trace(a,next,'move'))return
+    j.next=[next.col,next.row]
+    delete j.at
+    return [next.x,next.y]
+  }
+  function tick(a,t,dt,held,player,edge){
+    const j=t.workOrder??={left:.45+Math.random()*1.5}
+    if(!active(t)||state.story.imprisoned||state.ending||held){
+      delete j.reach
+      return
+    }
+    if(j.shift!=null&&j.shift!==shift())j.left=0
+    if(j.left>0){
+      j.left-=dt
+      if(j.reach>0)j.reach=Math.max(0,j.reach-dt)
+      return
+    }
+    j.reach=0
+    const to=step(a,t,player,edge)
+    if(!to&&j.left<=0)j.left=1+Math.random()*.7
+    return to
+  }
+  return {has:id=>Object.hasOwn(day,id),tick,talk:conversation(z,live,present,shift)}
+}
+
+// Participants must still be at the same work face when the reply is due.
+// Only ordinary overhead text is used. No actor can start a conversation.
+export function exchange(story,period,atBar,at,absent){
+  if(period===4)return [
+    ['seal','yardGuard1','Clear the lane. Keep both hands out.'],
+    ['shutters','barracksServant','Put the baskets down. Walk away.'],
+    ['lock','curtisBar','Nobody leaves a glass by the window.']
+  ]
+  if(atBar)return [
+    ['milk','barPatron1','What did Cassidy pour you here, Curtis?',
+      'curtisBar','Milk. I was a kid. Whiskey’s twenty now.'],
+    ['dam','barCaravan1','Heard the NCR’s hauling wire to the Dam.',
+      'barPatron1','Heard that too. From a man selling wire.'],
+    ['jug','yardRes2','Just water. I brought my own jug.',
+      'barPatron1','Best thing to bring to this bar.']
+  ]
+  const lines=[]
+  if(story.tomaSaved&&!absent('tomaStacks'))
+    lines.push(['dry','barracksServant','Toma made it. Save him a dry sheet.','washHand','He can have mine.'])
+  else if(story.tomaDead||!story.tomaSaved&&story.day>1)
+    lines.push(['fold','barracksServant','Leave Toma’s bundle tied. Please.'])
+  if(absent('barracksServant'))lines.push(['short','washHand','No Nadia. Two bundles for me.'])
+  if(period<2&&at('washHand',125,159))
+    lines.push(['count','washHand','They dock us for torn sheets.','barracksServant','Give me that end. I can hide a seam.'])
+  if(at('stackPorter',121,165)||at('stackPorter',120,166))
+    lines.push(['queue','stackPorter','They sent me up with the bunk tally.',
+      'keeper','Tally goes through. You wait here.'])
+  if(at('gatePetitioner',100,119))
+    lines.push(['clinic','gatePetitioner','My pass expired. Where do I get patched?',
+      'innerGateGuard','Andrew’s old Auto-Doc. Outside these gates.'])
+  if(at('yardRes1',105,145))
+    lines.push(['price','yardRes1','How much for the sack, Bram?','courtyardTrader','Empty or full of promises?'])
+  if(at('yardGuard1',121,168))
+    lines.push(['badges','yardGuard1','Citizens through. Bonds to the counter.'])
+  if(period===3)lines.push(['night','keeper','Night shift. Show me your clearance.'])
+  return lines
+}
+
+function conversation(z,m,present,period){
+  let owner,reply,delay=0
+  function visible(t,p){
+    if(!t||m.hidden(t)||Math.hypot(t.x-p.x,(t.y-p.y)*1.8)>710)return false
+    const x=t.x*sceneScale+offsetX,y=t.y*sceneScale+offsetY
+    return x>176&&x<field.clientWidth-176&&y>145&&y<field.clientHeight-5&&
+      !m.scene.trace(p,t,'sight')
+  }
+  const at=(id,x,y)=>{
+    const pos=present(id)?.workOrder?.at
+    return pos?.[0]===x&&pos[1]===y
+  }
+  function pair(line,p){
+    const [,id,,other]=line,a=present(id),b=other&&present(other)
+    if(!visible(a,p)||other&&(!visible(b,p)||Math.hypot(a.x-b.x,(a.y-b.y)*1.8)>390||
+      m.scene.trace(a,b,'sight')))return
+    return [a,b]
+  }
+  return function talk(dt,p,blocked,say){
+    if(owner!==state){owner=state;reply=null;delay=.8}
+    if(state.story.imprisoned){reply=null;return}
+    delay-=dt
+    if(delay>0||blocked)return
+    delay=.45
+    const hour=period(),bar=m.siteAt(p.cell)==='vcSpittoon'
+    const lines=exchange(state.story,hour,bar,at,id=>
+      !!state.npcCombat[z.id+':'+id]?.dead||byCondition(id))
+    function byCondition(id){
+      const a=z.zoneActors.find(a=>a.id===id)
+      return !a||a.hiddenWhen?.()||a.showWhen&&!a.showWhen()
+    }
+    if(reply){
+      const line=reply
+      reply=null
+      const actors=pair(line,p)
+      if(actors&&lines.some(l=>l[0]===line[0]))say(actors[1],line[4])
+      delay=10+Math.random()*5
+      return
+    }
+    for(const line of lines){
+      const actors=pair(line,p)
+      if(!actors)continue
+      const [a,b]=actors
+      if(a.overheard?.includes(line[0]))continue
+      a.overheard??=[]
+      a.overheard.push(line[0])
+      say(a,line[2])
+      if(b){reply=line;delay=2.9}
+      else delay=8+Math.random()*4
+      return
+    }
+  }
+}
