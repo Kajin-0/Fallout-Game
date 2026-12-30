@@ -125,7 +125,7 @@ recover('truncated and oversized JSON',()=>{
   assert.throws(()=>decodeSave('{',root,reg));assert.throws(()=>decodeSave(' '.repeat(2000001),root,reg))
 })
 recover('no writes while moving or during an exchange',()=>assert.throws(()=>snapshot({...s,api:{...s.api,free:()=>false}})))
-const records=new Map(),store={getItem:k=>records.get(k)??null,setItem:(k,v)=>records.set(k,v)}
+const records=new Map(),store={getItem:k=>records.get(k)??null,setItem:(k,v)=>records.set(k,v),removeItem:k=>records.delete(k)}
 const db=repository(root,reg,store)
 const revised=mutate(v=>{v.updated=11;v.hero.caps=1})
 recover('previous version survives corruption',()=>{
@@ -148,6 +148,37 @@ recover('other tab cannot overwrite a newer entry',()=>{
   const second=repository(root,reg,store)
   second.read('quick');db.write('quick',fresh)
   assert.throws(()=>second.write('quick',revised),/another window/)
+})
+recover('delete only the displayed manual entry, keep recovery and allow reuse',()=>{
+  const db=repository(root,reg,store,'manual')
+  db.write('one',fresh);db.write('two',fresh);db.write('one',revised)
+  const expected=new Map(records)
+  expected.delete(db.prefix+'one')
+  for(const id of ['auto','quick','prior.one','unknown'])assert.throws(()=>db.remove(id))
+  db.remove('one')
+  assert.deepEqual(records,expected)
+  assert.throws(()=>db.remove('one'))
+  db.write('one',fresh)
+  assert.deepEqual(db.read('one').record,fresh)
+})
+recover('stale, unreadable, missing and failed deletions cannot report success',()=>{
+  const db=repository(root,reg,store,'stale')
+  db.write('one',fresh);db.write('two',fresh)
+  const stale=repository(root,reg,store,'stale')
+  stale.read('one')
+  db.write('one',revised)
+  assert.throws(()=>stale.remove('one'),/changed/)
+  assert.throws(()=>stale.remove('two'),/changed/)
+  for(const removeItem of [()=>{},()=>{throw Error('Denied')}]){
+    const blocked=repository(root,reg,{...store,removeItem},'stale')
+    blocked.read('one')
+    assert.throws(()=>blocked.remove('one'),/verify deletion|Denied/)
+  }
+  assert.deepEqual(db.read('one').record,revised)
+  records.set(db.prefix+'three','{')
+  assert(db.read('three').error)
+  assert.throws(()=>db.remove('three'))
+  assert.equal(records.get(db.prefix+'three'),'{')
 })
 recover('release, local project, and legacy save namespaces isolated',()=>{
   records.set('servants.mapper.v1.draft','untouched')

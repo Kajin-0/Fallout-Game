@@ -1,5 +1,5 @@
 import {$,esc} from '../forms.mjs'
-import {slots} from '../saves.mjs'
+import {journals,slots} from '../saves.mjs'
 import {limit} from './records.mjs'
 
 const names={auto:'Automatic',quick:'Quick save',one:'Journal I',two:'Journal II',three:'Journal III'}
@@ -15,7 +15,7 @@ export function loadPanel(app){
   }
   function menu(){
     if(!app.repo||panel.open||app.busy)return
-    const free=app.free(),repo=app.repo
+    const free=app.free()
     $('where').textContent=app.current()
     $('detail').textContent=free?'F6 saves. F7 opens travel records. Automatic entries follow crossings and quiet play.':
       'Finish the current action before saving. You can still return to an earlier entry.'
@@ -23,15 +23,23 @@ export function loadPanel(app){
     if(app.autoPaused)$('detail').textContent='Automatic saving is paused in this tab. Use a separate journal or export a file.'
     result.textContent=''
     panel.showModal()
+    refresh(free)
+  }
+  function refresh(free){
+    const repo=app.repo,shown=new Map()
+    $('list').replaceChildren()
     try{
       $('list').innerHTML=slots.map(id=>{
         const {record:r,error:why}=repo.read(id)
         const prior=repo.read('prior.'+id)
+        const manual=journals.includes(id)
+        if(r)shown.set(id,name(r)+' · '+new Date(r.updated).toLocaleString())
         return '<article><div><strong>'+esc(names[id])+'</strong> '+(r?' · '+esc(name(r)):'')+
           '<small>'+esc(r?new Date(r.updated).toLocaleString():why?'Unreadable · '+why:'Empty')+'</small></div>'+
           (prior.record?'<button data-load="prior.'+id+'" title="'+esc(name(prior.record))+'">Previous</button>':'')+
           (r?'<button data-load="'+id+'">Load</button>':'')+
-          (['auto','quick'].includes(id)?'':'<button data-save="'+id+'"'+(free?'':' disabled')+'>Save</button>')+'</article>'
+          (manual?'<button data-save="'+id+'"'+(free?'':' disabled')+'>Save</button>':'')+
+          (manual&&r?'<button data-delete="'+id+'">Delete</button>':'')+'</article>'
       }).join('')
       // District saves on this origin remain untouched. Offer explicit import
       // only when the old envelope is present.
@@ -53,12 +61,24 @@ export function loadPanel(app){
       for(const button of panel.querySelectorAll('[data-save]'))button.onclick=()=>{
         try{
           const id=button.dataset.save
-          if(!repo.read(id).record||confirm('Replace this entry and keep the previous version?')){
+          if(!shown.has(id)||confirm('Replace '+names[id]+' and keep the previous version?')){
             app.write(id,true);close()
           }
         }catch(e){error(e)}
       }
-    }catch(e){result.textContent='Storage unavailable. Export to a file instead. '+e.message}
+      for(const button of panel.querySelectorAll('[data-delete]'))button.onclick=()=>{
+        const id=button.dataset.delete
+        if(!confirm('Delete '+names[id]+'?\n'+shown.get(id)+'\n\nOnly this entry will be deleted. Any previous version stays available.'))return
+        try{
+          repo.remove(id)
+          result.textContent=names[id]+' deleted.'
+          refresh(free)
+        }catch(e){error(e)}
+      }
+    }catch(e){
+      $('list').replaceChildren()
+      result.textContent='Storage unavailable. Export to a file instead. '+e.message
+    }
   }
   $('close').onclick=close
   panel.oncancel=()=>app.focus()

@@ -7,7 +7,8 @@ import * as W from './world.mjs'
 import {integer,object,counts,validFlags,stages,supplies,suits,weapons} from './content.mjs'
 
 export const format='servants.journey',version=2,limit=2000000
-export const slots=['auto','quick','one','two','three']
+export const journals=['one','two','three']
+export const slots=['auto','quick',...journals]
 const fields=s=>s.split(' ')
 const playerKeys=fields('bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison rads firstAidUses doctorUses chems traps drops companion')
 const actorKeys=fields('x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm aided withdrawn breaking')
@@ -257,7 +258,18 @@ export function slotStore(store,prefix,unpack){
     store.setItem(key(id),value)
     seen.set(id,value)
   }
-  return {read,write,unpack,prefix,latest(){
+  function remove(id){
+    check(journals.includes(id),'Only manual journals can be deleted.')
+    // Compare with the bytes presented for confirmation. Do not read()
+    // here, as that would accept a replacement from another window.
+    const value=seen.get(id)
+    check(value!=null&&raw(id)===value,'This slot changed. Reopen the save list.')
+    unpack(value)
+    store.removeItem(key(id))
+    check(raw(id)===null,'Could not verify deletion. Reopen the save list.')
+    seen.set(id,null)
+  }
+  return {read,write,remove,unpack,prefix,latest(){
     const valid=[],errors=[]
     for(const id of slots){
       let slot=read(id)
