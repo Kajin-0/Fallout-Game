@@ -4,7 +4,7 @@ Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**VC03 · P03 frozen for review.** The User selected A with a single fence-side locker 04F. [City and opening plan](docs/locations/vault-city/p03.md) · [Migration and storage holds](docs/locations/vault-city/p03-migration.md) · [Passes and status](docs/locations/vault-city/delivery.md) · [Location template](docs/locations/TEMPLATE.md). Recommend reserving W1 on the west work street. Housing capacity and secure C05 fit remain open. Legacy access stays live. No construction, conversion or P04 authorized.
+**VC03 · P04 ready for manual review.** [Courtyard storage](docs/locations/vault-city/p04.md) opens 18 existing units, including the two renamed fittings, without adding loot. [Delivery](docs/locations/vault-city/delivery.md) · [Design](docs/locations/vault-city/p03.md) · [Migration](docs/locations/vault-city/p03-migration.md). A with one fence-side locker 04F remains the selected plan. Connar stays at Processing. W1 housing and secure C05 fit remain open. All routes remain live. No relocation approved.
 
 **LD08 · Awaiting visual review.** Meter Row now uses a full opening and
 a swinging leaf. The screen stays behind the trays. The outside drums

@@ -1,7 +1,7 @@
 # Searching, property and the value of an empty shelf
 [VC03](README.md) • Interaction specification • [Storage register](storage.csv)
 
-**P03 scope.** The [in-place crosswalk](p03-migration.md) governs the 16 Courtyard units. Preserve script aliases and protect ownership. The older item suggestions below confer no stock, relocation or implementation approval. Connar's only locker is the separate 04F plan.
+**P04 in place.** See [verified dispositions](p04.md) and the [original P03 constraints](p03-migration.md). The 16 source candidates and two more existing desks now open with separate persistent inventories. The worksheet and economy suggestions below remain proposals. No new stock, ownership or theft rule. Connar's quest locker stays at Processing. 04F is a future location only.
 
 ## Diagnosis
 

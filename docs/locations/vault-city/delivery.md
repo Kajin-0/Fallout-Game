@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** — P01 implemented and awaiting player review. P02 decision recorded, A with one locker at 04F. P03 documentation frozen for review. P04 through P15 unstarted. No persistent mode or automatic continuation. Publication grants no implementation approval.
+**Current state** — P01 implemented, P02 decision recorded and P03 design frozen. The User approved P04 in place only. [Courtyard storage](p04.md) awaits manual review. P05 through P15 remain unstarted. No automatic continuation.
 
 ## Ordered work
 
@@ -50,6 +50,12 @@ Compared the four supplied floors with the P01 M01 stage (runtime checkpoint `cc
 Rechecked 18 bound records against P02, all 38 directions and the additional world road, 91 placements, 77 counters, five one-use actions, 97 doors, 202 details and 111 examine bindings. Matched 16 Courtyard storage identities including two script aliases. Checked unique keys, reverse sides, hearing references, document links and unchanged production. Private evidence consists of source comparisons, walking graphs, sight samples and footprint masks. No build, save migration or playable certification.
 
 **Review decision** — reserve W1 for two beds on the connected west street. No immediate tent wing passed the tested 5 × 4 footprints. W1 preserves the static 93-step loop and all 121 Courtyard margin cells. Full housing, larger W6, perimeter growth, threat isolation and C05 secure fit remain held. Test light, shelter, witnesses, follower clearance, landings and every displaced callback before any cutover. P04 would cover ordinary storage in place only. P05 relocation requires separate approval. Stop here.
+
+## P04 • In-place Courtyard search ready for manual review
+
+30 December 2026 · User authorized storage only. Baseline `287a39f`, first implementation `569a13c`, tested runtime `e826e7c`. [Decisions and reproduction](p04.md) · [Reviewed register](storage.csv). All 14 direct matches and two aliases opened, plus one paired computer desk and one street desk. Eighteen unique units, 49 tested working sides on the open grid. Existing authored and quest inventories stay separate. No new loot or movement of objects.
+
+Matched private videos show the previous descriptions and the new two-panel searches. Tested deposit and retrieval, quickload, restart and district return, separate neighboring stock, access denial, interruption, current scripts, work release and P01 controls in Linux Chromium. Isolated positions and injected edge cases are identified in the record. Manual and Windows review remain open. No approval for relocation or another pass.
 
 ## Acceptance instruments
 

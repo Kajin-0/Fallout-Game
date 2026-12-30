@@ -2,7 +2,7 @@
 
 [Vault City design and active checkpoint](vault-city/README.md) · [Copyable brief](TEMPLATE.md) · [Mapper construction](../../servants/mapper/BUILDING-PLACES.md) · [Story authority](../story/00_STORY_BIBLE.md)
 
-**Vault City · P03 review.** [A with 04F and the citywide plan](vault-city/p03.md) · [Save, event and storage schedule](vault-city/p03-migration.md) · [Decision record](vault-city/delivery.md). The historical city sets the physical plan. Preserve all current functions and working routes until replacements pass.
+**Vault City · P04 review.** [Search the existing Courtyard](vault-city/p04.md) · [A with 04F and the citywide plan](vault-city/p03.md) · [Save and event schedule](vault-city/p03-migration.md) · [Delivery](vault-city/delivery.md). All current functions and routes remain in place.
 
 Plan each inhabited location around what a player can discover, change and return to. Write the plan before modifying the street. Use a small brief for a roadside stop and linked room, people, storage and test records for a city. Keep one current version in this directory, with review decisions in its history. Link it from the project progress record.
 
