@@ -570,7 +570,7 @@ Object.assign(window.SERVANTS_ITEMS, {
   m60: weapon('M60','art/items/M60.webp',23,3500,7,18,26,35,50,['ammo762'],{skill:'bigGuns',twoHanded:true,ap:6,burst:10,burstRange:35}),
   vindicatorMinigun: weapon('Vindicator minigun','art/items/Vindicator_Minigun.webp',28,15250,7,14,19,30,100,['ammo47mm'],{skill:'bigGuns',twoHanded:true,ap:6,burst:25,burstRange:30}),
   flamer: weapon('Flamer','art/items/Flamer.webp',18,2000,6,45,90,5,5,['flamerFuel'],{skill:'bigGuns',twoHanded:true,ap:6,energy:'fire'}),
-  rocketLauncher: weapon('Rocket launcher','art/items/Rocket_Launcher.webp',15,2300,6,35,100,40,1,['rocketExplosive','rocketAP'],{skill:'bigGuns',twoHanded:true,ap:6,aoe:2,energy:'explode',perk:'Long Range'}),
+  rocketLauncher: weapon('Rocket launcher','art/items/Rocket_Launcher.webp',15,2300,6,35,100,40,1,['rocketExplosive','rocketAP'],{skill:'bigGuns',twoHanded:true,ap:6,aoe:3,energy:'explode',perk:'Long Range'}),
   laserRifleExt: weapon('Laser rifle (ext. cap.)','art/items/Laser_Rifle_Ext_Cap.webp',12,5000,6,25,50,45,24,['fusionCell'],{twoHanded:true,energy:'laser',perk:'Long Range'}),
   plasmaRifle: weapon('Plasma rifle','art/items/Plasma_Rifle.webp',12,4000,6,30,65,25,10,['fusionCell'],{twoHanded:true,energy:'plasma',perk:'Long Range'}),
   gatlingLaser: weapon('Gatling laser','art/items/Gatling_Laser.webp',24,7500,6,20,40,40,30,['fusionCell'],{twoHanded:true,ap:6,burst:10,burstRange:40,energy:'laser',perk:'Long Range'}),

@@ -23,9 +23,21 @@ function bench(){
     ACTIVE_ZONE_ID:'road',heading:i=>i,flashPoint18:a=>[a.x,a.y],
     targetAimPoint:t=>[t.x,t.y-60],makeImpact:a=>{a.contact=true;a.result=a.pending},
     loadImage:async(name,src)=>{loads.push(src);return {src,naturalWidth:128,naturalHeight:128}},
-    registry:{Vault:{'rocketLauncher/Launch':strip}},data:{floors:{},impact:explosion},
+    registry:{Vault:{'rocketLauncher/Launch':strip}},data:{endings:{},floors:{},impact:explosion},
     sheetCast:{sample:()=>({group:'Rocket',name:'Launch',cell:[0,12,18,103,105,-8,92],
       k:2,w:103,h:105,left:16,top:-184})},restoredCast:{active:()=>['SuperMutant/Rocket/Launch']}})
+  const sounds=[],labels=[],noop=()=>{},mag={rounds:1}
+  Object.assign(world,{Appearance:{clean:()=>""},HEX_DX:84,HEX_DY:32,goods:{rocketLauncher:{weapon:{aoe:3,min:35,max:100,range:40}}},
+    activeNearest:(x,y)=>({x,y,near:[]}),getZoneHumanCombatants:()=>[],companionPresentHere:()=>null,
+    yardDog:{here:()=>null},foeAlive:()=>false,weaponState:()=>mag,weaponSfx2274:()=>({fire:'launch'}),
+    audio:{play:k=>sounds.push(k)},traceChannel:()=>null,mapperSession:{sides:{legal:()=>true}},
+    renderSlot:noop,renderVitals:noop,update:noop,engageTarget:noop,witnessImpact:noop,
+    spawnFloat16:(t,text)=>labels.push(text),roadImpact:{flash:noop,settle:noop},syncNpcVisual:noop,
+    toward:(x,y)=>(Math.round(Math.atan2(y*2.31,x)*3/Math.PI)+7)%6,freeGround:()=>true,
+    hasTrait21:()=>false,playerKillConsequences:noop,localRange:(a,b)=>Math.hypot((b.x-a.x)/84,(b.y-a.y)/64),
+    applyAmmoAndTraitsDamage21:()=>55,playerSkin:()=>'Vault'})
+  world.state.hp=200
+  world.state.combat.active=true
   world.window=world
   vm.runInContext(read('tools/fidelity/player.js')+'\nwindow.actorTakes=registeredTakes(registry)',world)
   vm.runInContext(read('tools/coverage/field.js')+'\nwindow.fieldMotion=fieldClips(data)',world)
@@ -38,7 +50,7 @@ function bench(){
     for(const item of list)item.draw()
     return calls.slice()
   }
-  return {world,fx,draw,loads,ctx}
+  return {world,fx,draw,loads,ctx,sounds,labels,mag}
 }
 
 for(const [dir,label] of ['NE','E','SE','SW','W','NW'].entries()){
@@ -61,7 +73,7 @@ for(const [dir,label] of ['NE','E','SE','SW','W','NW'].entries()){
       assert.deepEqual(draw(),[['launch',dir,(x+tx)/2,(y+ty)/2]])
       fx.tick(flight/2)
       for(let k=0;k<8;k++){
-        assert.deepEqual(draw(),[['impact',k,tx,Math.round(ty)]])
+        assert.deepEqual(draw(),[['impact',k,tx,mine?474:384]])
         fx.tick(.048)
       }
       assert.deepEqual(draw(),[])
@@ -80,7 +92,7 @@ test('native signed pins, NPC vs NPC, companion socket and unsupported skin fall
       w.step({attacker:t,mark:{x:391,y:286},kind:'npcShoot',weapon:'rocketLauncher',pending:{hit:true},wind:.32,t:.36})
       assert.equal(draw()[0][1],dir)
       fx.tick(flight)
-      assert.deepEqual(draw(),[['impact',0,391,226]])
+      assert.deepEqual(draw(),[['impact',0,391,270]])
       fx.tick(1)
     }
   }
@@ -138,25 +150,114 @@ test('grenade strip keeps independent .52 second clock, laser bypasses rocket re
   assert.equal(fx.active,false)
 })
 
-test('direct companion fire and enemy replies use their actual participants, including recovery',async()=>{
+test('direct companion fire and attacks on the companion share the arrival gate',async()=>{
   const {world:w,fx,draw}=bench()
   await w.fieldMotion.prepare()
-  const shooter={dir:1,x:25,y:180,skin:'FieldCombat'},recipient={x:646,y:215}
+  const shooter={dir:1,x:25,y:180,skin:'FieldCombat'},recipient={x:646,y:215,hp:90}
   Object.assign(w,{cp:shooter,e:shooter,cpTarget:recipient,target:recipient,wId:'rocketLauncher',
-    ammoType:null,isRanged:true,shotsUsed:1,recover:false,team:null,w:{},Rules:{npcAttack:()=>({hit:true})}})
-  for(const prefix of ['const aim=wId===\'rocketLauncher\'&&!recover','const aim=wId===\'rocketLauncher\'?rocketAim(e,']){
-    const from=engine.indexOf(prefix),end='if(aim)window.rocketFlights.release(aim,res);'
-    assert.ok(from>=0)
-    const volley=engine.slice(from,engine.indexOf(end,from)+end.length)
-    vm.runInContext('{'+volley+'}',w)
+    ammoType:null,isRanged:true,shotsUsed:1,recover:false,team:null,w:{ammo:[]},c:w.state.combat,
+    Rules:{npcAttack:()=>({hit:true,damage:50})}})
+  const next=engine.slice(engine.indexOf('function nextAction('),engine.indexOf('function endTurn('))
+  vm.runInContext(next,w)
+  for(const [start,end] of [['const res=Rules.npcAttack(cp,','if(!res.hit||res.damage<target.hp'],
+    ['const shot=team?.consume(e,w);','if(res.fumble===\'drop\')dropCombatWeapon(e,wId);\n      audio.play']]){
+    const from=engine.indexOf(start)
+    assert.ok(from>0&&engine.indexOf(end,from)>from)
+    const volley=engine.slice(from,engine.indexOf(end,from))
+    w.state.companion=start.includes('cp,')?shooter:recipient
+    recipient.hp=90
+    vm.runInContext('(function(){'+volley+'})()',w)
     assert.deepEqual(draw(),[['launch',1,79,87]])
     fx.tick(flight)
-    assert.deepEqual(draw(),[['impact',0,646,155]])
+    assert.deepEqual(draw(),[['impact',0,646,199]])
+    w.rocketTick(w.c,.17)
+    assert.equal(recipient.hp,90)
+    w.rocketTick(w.c,.01)
+    assert.equal(recipient.hp,40)
     fx.clear()
-    if(prefix.includes('recover')){
-      w.recover=true
-      vm.runInContext('{'+volley+'}',w)
-      assert.equal(fx.active,false)
-    }
   }
+})
+
+const cell=(q,r)=>({x:84*q+42*r,y:32*r,near:[]})
+const ring=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]]
+test('37 hex footprint, complete outer ring excluded, closed doors, duplicate primaries and backwash',()=>{
+  const {world:w}=bench()
+  const o=cell(0,0),direct={...o},source=cell(2,0)
+  assert.match(read('data/items.js'),/rocketLauncher: weapon\(.*aoe:3/)
+  let n=0
+  for(let r=-4;r<=4;r++)for(let q=-4;q<=4;q++){
+    const t=cell(q,r)
+    const expected=(Math.abs(r)+Math.abs(q)+Math.abs(q+r))/2
+    assert.equal(w.rocketHex(o,t),expected)
+    const victims=w.rocketVictims(o,direct,source,[direct,direct,t,t])
+    assert.equal(victims.length,expected<=3?2:1)
+    if(victims.includes(t))n++
+    w.traceChannel=(a,b,k)=>b===t&&k==='damage'
+    assert.deepEqual(Array.from(w.rocketVictims(o,direct,source,[direct,t])),[direct])
+    w.traceChannel=()=>null
+  }
+  assert.equal(n,37)
+  const close=ring.map(pair=>cell(...pair))
+  const all=w.rocketVictims(o,direct,source,[cell(3,0),...close,source,direct])
+  assert.equal(all.length,8)
+  for(const t of [...close,direct,source])assert.ok(all.includes(t))
+})
+for(const hz of [60,30,15,4]){
+  test(hz+' Hz, no early HP, floats, sound, deaths or push, even without rendering',()=>{
+    const {world:w,fx,sounds,labels,mag}=bench()
+    const c=w.state.combat,dt=1/hz
+    const o=cell(0,0),edge=cell(3,0),outside=cell(4,0)
+    const near={...cell(-2,0),isNpc:true,hp:14}
+    const t={...o,isNpc:true,hp:200},survivor={...edge,hp:150},safe={...outside,hp:40}
+    edge.near=[outside]
+    Object.assign(w.player,cell(-6,0))
+    w.activeNearest=(x,y)=>[edge,outside,o].find(p=>p.x===x&&p.y===y)||{x,y,near:[]}
+    w.getZoneHumanCombatants=()=>[near,near,survivor,safe,t]
+    let xp=0
+    w.playerKillConsequences=()=>{xp++}
+    w.reduced=hz===15
+    const a={kind:'pistol',mode:{weapon:'rocketLauncher',shots:1},pending:{hit:true,damage:70},
+      wind:.355,t:.36,target:t,span:.9,x:20,y:30}
+    c.action=a
+    w.step(a);w.step(a)
+    assert.equal(mag.rounds,0)
+    assert.deepEqual(sounds,['launch'])
+    fx.clear()
+    for(let tick=0;tick<Math.ceil(flight*hz);tick++){
+      assert.deepEqual([t.hp,near.hp,survivor.hp,safe.hp],[200,14,150,40])
+      assert.equal(labels.length,0)
+      assert.equal(a.arrived,undefined)
+      assert.equal(xp,0)
+      w.rocketTick(c,0)
+      w.rocketTick(c,dt)
+    }
+    assert.equal(a.arrived,true)
+    w.rocketTick(c,1)
+    assert.deepEqual([t.hp,near.hp,survivor.hp,safe.hp],[130,0,95,40])
+    assert.equal(sounds.filter(x=>x==='explosion').length,1)
+    assert.equal(xp,1)
+    assert.equal(near.dead,true)
+    assert.equal(survivor.x,outside.x)
+    assert.equal(labels.filter(x=>x==='KNOCKBACK!').length,1)
+  })
+}
+test('clean miss flies beyond intended hex, walls stop splash on incoming side, zone change cancels',()=>{
+  const {world:w,fx}=bench()
+  const cells=Array.from({length:12},(_,q)=>cell(q,0))
+  w.activeNearest=(x,y)=>cells[Math.round(x/84)]
+  const [src,,,target,,other]=cells
+  const miss=w.rocketEnd(src,target,{hit:false},null,[target,other])
+  assert.equal(miss.cell,other)
+  assert.equal(miss.accidental,other)
+  const wall={x:140,y:0}
+  w.traceChannel=(a,b)=>b.x>=140?wall:null
+  const blocked=w.rocketEnd(src,target,{hit:false},wall,[])
+  assert.equal(blocked.cell,cells[1])
+  assert.equal(w.rocketVictims(blocked.cell,null,src,[target]).length,0)
+  w.traceChannel=()=>null
+  target.hp=80
+  w.rocketFire({},src,target,{hit:true,damage:60},'rocketAP')
+  w.ACTIVE_ZONE_ID='indoors';fx.tick(.4);w.rocketTick(w.state.combat,.4)
+  assert.equal(target.hp,80)
+  assert.equal(fx.active,false)
 })

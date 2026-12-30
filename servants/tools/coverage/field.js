@@ -129,6 +129,14 @@ function fieldClips(data){
  }
  // The radius here is for speculative reads only. Damage still uses
  // the live trace, occupants and position at the time of detonation.
+ function primeRocket(people){
+  const pages=new Set();
+  for(const t of people){
+   const take=supported(t===player?{skin:playerSkin(),appearance:state.appearance}:t)?.Explode;
+   if(take)pages.add(take);
+  }
+  return Promise.all([readyBlast(),...Array.from(pages).slice(0,3).map(load)]);
+ }
  function primeArea(center){
   const jobs=[readyBlast()],seen=new Set();
   const direct=center?.isNpc&&!center.dead&&supported(center)?.Explode;
@@ -410,7 +418,7 @@ function fieldClips(data){
   if(!burst||id==='huntingRifle'||!hasTrait21('bloodyMess'))return burst;
   return Promise.all([burst,load(incoming(id,'Explode'))]);
  }
- function struck(a,hp){
+ function struck(a,hp,carrier=a){
   const c=state.combat,hit=a.result;
   if(c.death||state.hp!==0||!a.contact||!hit?.hit||hit.fumble||!(hp>0&&hit.damage>=hp))return;
   // District scorpions and armed spear attacks also use npcPunch.
@@ -423,6 +431,14 @@ function fieldClips(data){
   const appearance=Appearance.clean(state.appearance);
   const row=heading(player.dir,player.row);
   const weapon=goods[a.weapon]?.weapon;
+  if(a.weapon==='rocketLauncher'&&hit.damageType==='explosive'){
+   const take=supported({skin,appearance})?.Explode;
+   if(take&&ready.has(take)){
+    playing.set(c,ready.get(take));
+    volleys.set(c,{take,clip:'Explode',attack:carrier,row,skin,appearance});
+   }
+   return;
+  }
   // The existing Bloody Mess cue is decisive. Native plates use the
   // player's own masks and skip the pre-contact key as on a claw hit.
   if(hit.critical&&(fist||weapon?.capacity&&!weapon.energy)&&humanDeathSfx2274(null,a,hit)==='deathChunk'){
@@ -455,9 +471,9 @@ function fieldClips(data){
   if(!entry||c.death||state.hp!==0||entry.skin!==skin||entry.row!==row||
      entry.appearance!==Appearance.clean(state.appearance))return;
   const {attack,take}=entry,a=c.action;
-  const before=attack.span-attack.wind,last=take.frames.length-1;
+  const startTime=attack.rocketAt??attack.wind,before=attack.span-startTime,last=take.frames.length-1;
   let phase;
-  if(a===attack)phase=(a.t-a.wind)/(before+.67);
+  if(a===attack)phase=(a.t-startTime)/(before+.67);
   else if(a?.kind==='down')phase=(before+a.t)/(before+a.span);
   else if(!a&&c.turn==='down')phase=1;
   else return;
@@ -557,13 +573,16 @@ function fieldClips(data){
  // cannot move a new target. Never shift the hex or rotate the actor.
  const pushes=new WeakMap();
  function pushed(a,t,to){
-  if(reduced||!t.isNpc||t.isFoe||t.isRat||t.isDog||t.skin==='Radscorpion')return;
+  if(reduced||!a.arrived&&(!t.isNpc||t.isFoe||t.isRat||t.isDog||t.skin==='Radscorpion'))return;
   const span=Math.min(.22,a.span-a.t);
-  if(span>0)pushes.set(a,{t,x:t.x-to.x,y:t.y-to.y,start:a.t,span});
+  if(span>0){
+   if(!pushes.has(a))pushes.set(a,new WeakMap());
+   pushes.get(a).set(t,{x:t.x-to.x,y:t.y-to.y,start:a.t,span});
+  }
  }
  function displacement(t){
-  const a=state.combat.action,p=pushes.get(a);
-  if(!p||p.t!==t||t.dead||a.t<p.start||a.t>=p.start+p.span)return;
+  const a=state.combat.action,p=pushes.get(a)?.get(t);
+  if(!p||t.dead||a.t<p.start||a.t>=p.start+p.span)return;
   const u=1-(a.t-p.start)/p.span;
   return [p.x*u*u,p.y*u*u];
  }
@@ -606,16 +625,16 @@ function fieldClips(data){
   draw(g,ready.get(data.impact),r,Math.round(b.x),Math.round(b.y)-16,armorSize*.94*170/310/r[6]);
   return key;
  }
- function detonation(g,a,x,y,age){
+ function detonation(g,a,x,y,age,scale=1){
   if(age<0||age>=.384||!data.impact||reduced||a.result?.fumble)return -1;
   const image=ready.get(data.impact);
   if(!image)return -1;
   const key=Math.min(7,Math.floor((age+1e-7)/.048));
   const r=data.impact.frames[key];
-  draw(g,image,r,Math.round(x),Math.round(y),armorSize*.94*170/310/r[6]);
+  draw(g,image,r,Math.round(x),Math.round(y),scale*armorSize*.94*170/310/r[6]);
   return key;
  }
  return {prepare,knockout,wasStanding,resting,spread,den,dogRest,ratEnding,prime,primeArea,fragment,burn,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
          cover,covered,preparePlayer,struck,fallenPlayer,
-         readyBlast,area,areaPlate,detonation,approach,trailFrame,rolling};
+         readyBlast,primeRocket,area,areaPlate,detonation,approach,trailFrame,rolling};
 }

@@ -635,7 +635,7 @@ const maleMotion = (() => {
  function actionPose(a){
   const c=state.combat,d=c.death;
   if(d){
-   const age=a?.kind==='down'?a.t:a?Math.max(0,a.t-a.wind):d.duration;
+   const age=a?.kind==='down'?a.t:a?Math.max(0,a.t-(a.rocketAt??a.wind)):d.duration;
    if(d.clip==='Ripped'||d.clip==='Explode')return shotPose(d,age);
    const i=d.first+Math.floor((age+1e-7)/step);
    if(i>=d.count){
