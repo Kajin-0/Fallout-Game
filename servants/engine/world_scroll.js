@@ -519,7 +519,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         const usesEightPose = (typeof cityCast === 'object' && cityCast.has(a.skin)) || (ct && maleMotion.equipped(ct));
         if (shift) a._pauseT = 0;
         if (hoveredOrTalking) {
-          if (shift && ct.workOrder) ct.workOrder.reach = 0;
+          if (shift) shift.tick(a,ct,dt,true);
           a._movingPose = 0;
           if (ct && !ct.moved) ct.movingPose = 0;
           if (pendingZoneAction?.item?.id === a.id || Math.hypot(a.x - player.x, a.y - player.y) < 140) {
@@ -533,7 +533,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         } else {
           // Resolve a single clear step on the live door graph. A held
           // post still participates in the ordinary guard checks below.
-          const to = shift ? shift.tick(a,ct,dt,false,player,window.isPointOnExit2274) :
+          const to = shift ? shift.tick(a,ct,dt,false,{x:player.x,y:player.y,nextCell:route[0]},window.isPointOnExit2274) :
             a.duty ? (a._foot ??= z.mapper.workStep(a)) : a.patrol[a._patrolIdx];
           const [tx, ty] = to || [a.x,a.y];
           const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
@@ -545,6 +545,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
             }
             if (shift) {
               if (to) delete ct.workOrder.next;
+              a._pauseT = ct.workOrder.left;
             } else if (a.duty) {
               a._foot = null;
               if (!to && !(a._pauseT > 0)) a._pauseT = 1;

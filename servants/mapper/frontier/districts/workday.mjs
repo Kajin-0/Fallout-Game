@@ -51,7 +51,12 @@ export function workday(z,live){
   const s=live.scene,byId=new Map(z.zoneActors.map(a=>[a.id,a]))
   const cell=([x,y])=>s.at(hex(s.map,x,y))
   const taken=new Set(reserved.map(cell).filter(Boolean))
-  const routes=new WeakMap()
+  const routes=new WeakMap(),legs=new WeakMap()
+  const leg=(t,c)=>{
+    const dest=[c.x,c.y]
+    legs.set(t,{key:t.workOrder.next,dest})
+    return dest
+  }
   const present=id=>{
     const a=byId.get(id)
     if(!a||a.hiddenWhen?.()||a.showWhen&&!a.showWhen())return
@@ -79,12 +84,13 @@ export function workday(z,live){
     // actual edge after reload or a door change, including halfway across.
     if(j.next){
       const c=cell(j.next)
-      if(c&&(at===c||at.near.includes(c))&&!s.trace(a,c,'move'))return [c.x,c.y]
+      if(c&&(at===c||at.near.includes(c))&&!s.trace(a,c,'move'))return leg(t,c)
       delete j.next
       routes.delete(t)
     }
     const period=shift()
-    if(j.shift!==period){
+    if(j.shift!==period||j.day!==state.story.day){
+      j.day=state.story.day
       j.shift=period;j.index=0
       routes.delete(t)
     }
@@ -121,7 +127,7 @@ export function workday(z,live){
     if(edge(next)||live.siteAt(next)==='processingAnnex'||s.trace(a,next,'move'))return
     j.next=[next.col,next.row]
     delete j.at
-    return [next.x,next.y]
+    return leg(t,next)
   }
   function tick(a,t,dt,held,player,edge){
     const j=t.workOrder??={left:.45+Math.random()*1.5}
@@ -129,7 +135,10 @@ export function workday(z,live){
       delete j.reach
       return
     }
-    if(j.shift!=null&&j.shift!==shift())j.left=0
+    // Reuse the validated edge while interpolating. A graph rebuild or
+    // deserialized worker cannot match the old weak key.
+    if(j.next&&legs.get(t)?.key===j.next)return legs.get(t).dest
+    if(j.shift!=null&&(j.shift!==shift()||j.day!==state.story.day))j.left=0
     if(j.left>0){
       j.left-=dt
       if(j.reach>0)j.reach=Math.max(0,j.reach-dt)
@@ -140,7 +149,8 @@ export function workday(z,live){
     if(!to&&j.left<=0)j.left=1+Math.random()*.7
     return to
   }
-  return {has:id=>Object.hasOwn(day,id),tick,talk:conversation(z,live,present,shift)}
+  const moving=t=>active(t)&&t.workOrder?.next?{...t,nextCell:cell(t.workOrder.next)}:t
+  return {has:id=>Object.hasOwn(day,id),tick,moving,talk:conversation(z,live,present,shift)}
 }
 
 // Participants must still be at the same work face when the reply is due.
@@ -161,9 +171,9 @@ export function exchange(story,period,atBar,at,absent){
   ]
   const lines=[]
   if(story.tomaSaved&&!absent('tomaStacks'))
-    lines.push(['dry','barracksServant','Toma made it. Save him a dry sheet.','washHand','He can have mine.'])
+    lines.push(['dry','washHand','Toma made it. He can have my dry sheet.'])
   else if(story.tomaDead||!story.tomaSaved&&story.day>1)
-    lines.push(['fold','barracksServant','Leave Toma’s bundle tied. Please.'])
+    lines.push(['fold','washHand','Leave Toma’s bundle tied. Please.'])
   if(absent('barracksServant'))lines.push(['short','washHand','No Nadia. Two bundles for me.'])
   if(period<2&&at('washHand',125,159))
     lines.push(['count','washHand','They dock us for torn sheets.','barracksServant','Give me that end. I can hide a seam.'])
@@ -206,6 +216,7 @@ function conversation(z,m,present,period){
     if(delay>0||blocked)return
     delay=.45
     const hour=period(),bar=m.siteAt(p.cell)==='vcSpittoon'
+    if(bar&&!reply&&(p.moving||m.reveal.get('eave-58-42')<.95))return
     const lines=exchange(state.story,hour,bar,at,id=>
       !!state.npcCombat[z.id+':'+id]?.dead||byCondition(id))
     function byCondition(id){
@@ -217,7 +228,7 @@ function conversation(z,m,present,period){
       reply=null
       const actors=pair(line,p)
       if(actors&&lines.some(l=>l[0]===line[0]))say(actors[1],line[4])
-      delay=10+Math.random()*5
+      delay=10+Math.random()*2
       return
     }
     for(const line of lines){

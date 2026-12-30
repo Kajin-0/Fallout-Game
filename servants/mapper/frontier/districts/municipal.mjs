@@ -106,7 +106,8 @@ function runDesk(z,m,key,item){
   if(o.door){
     try{
       const opened=!o.door.open
-      m.changeDoor(o.id,opened,[{...player,nextCell:route[0]},...m.actors()])
+      const actors=m.actors()
+      m.changeDoor(o.id,opened,[{...player,nextCell:route[0]},...(m.workday?actors.map(m.workday.moving):actors)])
       ;(state.story.cityDoors??={})[z.id+'/'+o.id]=opened
       window.rebuildZoneGrid(z.id)
       window.refreshZoneMarkers()

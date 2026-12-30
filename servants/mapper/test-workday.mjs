@@ -1,0 +1,92 @@
+// Run against an installed survey kit. Each tick below completes at most
+// one real graph edge. Browser checks exercise interpolation and the HUD.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {compile,hex,prototypes} from './world.mjs'
+import {edition} from './survey/edition.mjs'
+import {streetMap} from './frontier/districts/work-street.mjs'
+import {courtPlan,rooms} from './frontier/districts/buildings.mjs'
+import {workday,exchange} from './frontier/districts/workday.mjs'
+
+const read=id=>JSON.parse(readFileSync(join(process.argv[2],id+'.json')))
+const kit=read('catalog'),reg=prototypes({...kit,pieces:kit.pieces.concat(read('survey/pieces'))})
+const original=edition(read('charter-'+kit.charterHash),reg,read('survey/bound'))
+const plan=courtPlan(streetMap(original.maps.find(m=>m.id==='outer-court')))
+const closed=compile(plan,reg)
+const open=compile({...plan,objects:plan.objects.map(o=>o.id==='survey-151148'?
+  {...o,door:{...o.door,open:true}}:o)},reg)
+globalThis.state={story:{day:1},npcCombat:{},clockMin:510}
+globalThis.toward=(x,y)=>Math.atan2(y,x)
+const z={id:'outerCourtyard',zoneActors:[]}
+const population={washHand:[126,157],stackPorter:[107,177],yardServ1:[128,166],
+  yardGuard1:[128,177],gatePetitioner:[99,122],yardRes1:[110,134],yardRes2:[135,150],
+  freightRunner:[134,199],barracksServant:[125,160],courtyardTrader:[104,147],
+  keeper:[118,167],barPatron1:[141,145],innerGateGuard:[100,117]}
+const point=([col,row])=>hex(plan,col,row)
+for(const [id,coords] of Object.entries(population)){
+  const {x,y}=point(coords)
+  const a={id,x,y,hp:30,_homeX:x,_homeY:y,_homeDir:1}
+  z.zoneActors.push(a)
+  state.npcCombat[z.id+':'+id]=a
+}
+const player=point([121,155])
+const live=scene=>({scene,actors:()=>z.zoneActors,siteAt:rooms(scene)})
+let m=live(closed),jobs=workday(z,m)
+const actor=id=>state.npcCombat[z.id+':'+id]
+const pos=a=>[a.x,a.y]
+const seen=new Set()
+function walk(id,count=1){
+  const a=actor(id)
+  for(let i=0;i<count;i++){
+    const step=jobs.tick(a,a,1,false,player,()=>false)
+    if(a.workOrder.at)seen.add(id+'/'+a.workOrder.at)
+    if(!step)continue
+    const from=m.scene.at(a),to=m.scene.at({x:step[0],y:step[1]})
+    assert(from.near.includes(to),id+' jumped')
+    assert(!m.scene.trace(from,to,'move'))
+    assert.notEqual(m.siteAt(to),'processingAnnex')
+    assert(![[124,151],[125,152],[124,152],[117,167],[123,173],[124,172]]
+      .some(([x,y])=>x===to.col&&y===to.row))
+    ;[a.x,a.y]=step
+    delete a.workOrder.next
+  }
+}
+const workers=Object.keys(population).filter(jobs.has)
+for(let i=0;i<150;i++)for(const id of workers)walk(id)
+for(const visit of ['washHand/125,159','washHand/123,151','stackPorter/121,165','stackPorter/120,166',
+  'stackPorter/107,177','yardServ1/121,164','yardGuard1/121,168','yardGuard1/134,176',
+  'yardRes1/105,145','yardRes2/125,146','gatePetitioner/100,119','freightRunner/119,172'])
+  assert(seen.has(visit),visit)
+const guard=actor('yardGuard1'),at=pos(guard)
+for(const reason of ['moved','ko','prone','dead','hostile','downed']){
+  guard[reason]=true
+  walk(guard.id,12)
+  delete guard[reason]
+}
+state.story.imprisoned=true
+walk(guard.id,12)
+state.story.imprisoned=false
+assert.deepEqual(pos(guard),at)
+state.clockMin=990
+walk('yardRes2',50)
+const guest=actor('yardRes2')
+assert.deepEqual(guest.workOrder.at,[136,153])
+m=live(open)
+jobs=workday(z,m)
+walk(guest.id,40)
+assert.equal(m.siteAt(open.at(guest)),'vcSpittoon')
+state.clockMin=1260
+walk(guest.id,40)
+assert.deepEqual(pos(guest),[guest._homeX,guest._homeY])
+state.story.vcLockdown=true
+walk(guard.id,50)
+assert.equal(guard.workOrder.shift,4)
+const lines=(overrides,absent,period=0)=>exchange({...state.story,...overrides},period,false,
+  ()=>true,id=>id===absent).map(l=>l[0])
+assert(lines({tomaSaved:true}).includes('dry'))
+assert(!lines({tomaSaved:true},'tomaStacks').includes('dry'))
+assert(lines({tomaDead:true}).includes('fold'))
+assert(lines({},'barracksServant').includes('short'))
+assert(!lines({tomaSaved:true},null,4).includes('dry'))
+console.log('PASS',workers.length,'residents, both door states, public approaches, absence and custody')
