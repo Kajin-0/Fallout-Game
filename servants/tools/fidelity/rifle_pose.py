@@ -399,7 +399,7 @@ def guides(kind, s, load, seat):
         if kind == "lift":
             # As the butt arcs forward, fold the wrist towards the guard
             # and keep the fingers seated around the same section.
-            paths[0][:3] += np.array([[37, 62, 20], [26, 49, 14], [12, 21, 7]])
+            paths[0][:3] += np.array([[19, 52, 20], [12, 41, 14], [6, 16, 7]])
 
         if kind in ("level", "pivot"):
             paths[0][:3] += (
@@ -652,7 +652,7 @@ def swivel(q, j, target, frame, inspection=False, hold=None):
         # already turns visibly while the elbow is still below the ribs.
         pole = q.p[j + 1].copy()
         if "Raise" in q.tag and not q.power:
-            pole -= np.array([0.052, 0.054, 0.072])
+            pole -= np.array([0.079, 0.099, 0.090])
         cost = 2.2 * np.sum((circle - pole) ** 2, axis=1) + 4 * np.sum((start - q.p[j]) ** 2, axis=1)
         cost += 0.18 * (1 - out @ frame[:, 1]) ** 2
     if hold in ("level", "pivot"):

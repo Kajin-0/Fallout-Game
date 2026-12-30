@@ -25,7 +25,7 @@ def verify_stock_grip(vertices, groups, label):
     palm = centers(0, 6)
     digits = np.array([centers(j, 8) for j in range(1, 5)])
     thumb = centers(5, 7)
-    # The palm faces down during carry, in toward the wood during firing.
+    # The broad orientation check also covers releases into the carry.
     # Right hand only. The cross product points from the back to the palm.
     normal = np.cross(digits[0, 0] - digits[3, 0], palm[4] - palm[1])
     if not np.isfinite(normal).all() or np.linalg.norm(normal) < 1e-7:
@@ -34,6 +34,19 @@ def verify_stock_grip(vertices, groups, label):
     drop = np.mean(digits[1:, 0, 2] - digits[1:, -1, 2])
     if not ((z < 0 or x < 0) and z < 0.35 and drop > 0 and thumb[-1, 0] < 0):
         raise ValueError((*label, 'wrong grip orientation', x, z, drop))
+
+    if label[1].endswith('/Fire'):
+        # A sideways palm can pass the general carry check with the
+        # index alongside the guard. Inspect the wrap in the shared
+        # model's own coordinates, including discharge and recovery.
+        trigger = np.array([0.0, 0.103, 0.053])
+        if not (
+            z < -0.30 and palm[3, 2] > 0.110 and abs(palm[3, 0]) < 0.032
+            and thumb[0, 0] > 0 and thumb[-1, 0] < -0.020
+            and thumb[1, 2] > 0.110 and thumb[-1, 2] < 0.095
+            and drop > 0.070 and np.linalg.norm(digits[0, -1] - trigger) < 0.014
+        ):
+            raise ValueError((*label, 'check firing hand over comb and index at trigger'))
 
 
 def audit(root, folder, actor, overhand=False):

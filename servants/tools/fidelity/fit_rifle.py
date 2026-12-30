@@ -90,9 +90,9 @@ def address(actor, key, i, m, row):
             [[-0.023, 0, -0.022], [-0.115, -0.038, -0.035], [-0.121, 0.056, 0.04], [-0.109, 0.015, 0.063]]
         )[draw - 4]
         if draw == 5:
-            turn = axes @ rot(y=-24) @ axes.T
+            turn = rot(x=14) @ axes @ rot(y=-24) @ axes.T
         if draw == 6:
-            turn = align(axes[:, 1], np.array([0.18, -0.735, 0.654]))
+            turn = align(axes[:, 1], np.array([0.18, -0.735, 0.654])) @ axes @ rot(y=9) @ axes.T
         if draw == 7:
             turn = align(axes[:, 1], np.array([-0.24, 0.54, 0.807]))
     else:
