@@ -53,7 +53,9 @@ class Field:
         dx = np.abs(ids - 1 - g[:, None, :])
         factors = np.where(dx < 0.5, 0.75 - dx**2, 0.5 * (1.5 - dx) ** 2).prod(-1)
         N = len(r)
-        self.sample = csr_matrix((factors.ravel(), reverse.ravel(), np.arange(n + 1) * 27), shape=(n, N))
+        self.sample = csr_matrix(
+            (factors.ravel(), reverse.ravel(), np.arange(n + 1) * 27), shape=(n, N)
+        )
         w = local[:n].copy()
         # mask off the radial collar in the inherited head partition
         self.face = (w[:, 11] > 0.98) & ((z > 1.555) | ((z > 1.525) & (y > 0.072)))
@@ -69,7 +71,9 @@ class Field:
             d = norm(v - rig.points[j + 6])
             self.pin = np.maximum(self.pin, 1 - smooth((d - 0.052) / 0.095))
             own = (
-                smooth((s * x - 0.175) / 0.066) * smooth((1.403 - z) / 0.17) * smooth((z - 1.06) / 0.103)
+                smooth((s * x - 0.175) / 0.066)
+                * smooth((1.403 - z) / 0.17)
+                * smooth((z - 1.06) / 0.103)
             )
             own = np.maximum(own, (sleeve & (x * s > 0) & (z < 1.255)).astype(float))
             extra = own * w[:, 1:12].sum(1)
@@ -113,7 +117,9 @@ class Field:
             # split the arm at the fold
             part = group == 1 + (sign == -1)
             weight = masks[:, j - 2 : j + 6].sum(1)
-            test = np.where(part, 1.0, np.where(group == 0, smooth((sign * xx - 0.184) / 0.065), weight))
+            test = np.where(
+                part, 1.0, np.where(group == 0, smooth((sign * xx - 0.184) / 0.065), weight)
+            )
             q = under * (test - weight)
             masks[:, j - 2 : j + 6] *= np.where(q < 0, 1 + q / (weight + 1e-14), 1)[:, None]
             masks[:, :12] *= np.where(q > 0, np.maximum(1 - q / (masks[:, :12].sum(1) + 1e-14), 0), 1)[
@@ -183,6 +189,54 @@ class Field:
         e = edges(faces)
         i, j = np.vstack([e, e[:, ::-1]]).T
         conn = csr_matrix((np.ones(len(i)), (i, j)), shape=(len(rest), len(rest)))
+        # Localize larger head turns by the measured collar height and radius.
+        edge_len = norm(rest[i] - rest[j])
+        graph = csr_matrix((edge_len, (i, j)), shape=conn.shape)
+        radius = norm((v - rig.points[11])[:, :2])
+        self.twist = smooth((z - 1.49) / 0.064) * smooth((0.181 - radius) / 0.123)
+        self.twist = np.maximum(
+            self.twist,
+            smooth((z - 1.530) / 0.023)
+            * smooth((0.132 - abs(x)) / 0.038)
+            * smooth((y + 0.135) / 0.035),
+        )
+        self.twist[self.face] = 1
+        ids = np.flatnonzero((z > 1.355) & (z < 1.61) & (radius < 0.28))
+        c = conn[ids][:, ids]
+        gain = (
+            smooth((z - 1.415) / 0.066) * smooth((1.555 - z) / 0.012) * smooth((0.204 - radius) / 0.045)
+        )
+        gain[self.face] = 0
+        self.fairneck = (ids, diags(1 / np.maximum(c.sum(1).A1, 1)) @ c, gain[ids, None])
+        self.head[self.face] = 1
+        self.repairs = []
+        # A screened solve over the material surface bridges the grid split in
+        # the axilla. Use short rest edges more strongly than long ones.
+        for sign in [1, -1]:
+            pos = np.c_[x * sign - 0.21, (y + 0.065) * 0.64, (z - 1.255) * 0.76]
+            d = norm(pos)
+            gain = smooth((0.163 - d) / 0.064) * smooth((z - 1.058) / 0.10)
+            self.repairs.append(self.filter(graph, gain, 0.024))
+        zone = (
+            smooth((1.555 - z) / 0.01) * smooth((z - 1.425) / 0.066) * smooth((0.185 - radius) / 0.041)
+        )
+        zone[self.face] = 0
+        self.neck = self.filter(graph, zone, 0.012)
+        # Two very short edges in the rear neck transition can buckle at
+        # intermediate yaw. Transfer the local affine gradient over their
+        # neighborhood. The influence ends before the rigid face boundary.
+        loc = np.array([-0.076, -0.0833, 1.5469])
+        distance = norm((v - loc) * [1, 1, 1.5])
+        idx = np.flatnonzero(distance < 0.009)
+        basis = np.c_[v[idx] - loc, np.ones(len(idx))]
+        if self.face[idx].any():
+            raise ValueError("Neck repair overlaps the rigid face")
+        self.collar_patch = (idx, basis, np.linalg.pinv(basis), smooth((0.009 - distance[idx]) / 0.005))
+        self.bends = []
+        for index in [17, 49, 40, 72]:
+            r0 = norm(rest - rig.points[index])
+            ids = np.flatnonzero(r0 < 0.186)
+            self.bends.append((index, ids, smooth((0.186 - r0[ids]) / 0.105)))
         self.fair = []
         for side in [1, -1]:
             r = norm(np.c_[x * side - 0.214, (y + 0.047) * 0.53, (z - 1.255) * 0.84])
@@ -190,7 +244,9 @@ class Field:
             ids = np.where(r < rad)[0]
             amount = smooth((rad - r[ids]) / (rad * 0.45))
             # Preserve the elbow shaft while easing the transition into the axilla.
-            amount *= np.maximum(smooth((0.255 - abs(x[ids])) / 0.042), smooth((z[ids] - 1.230) / 0.057))
+            amount *= np.maximum(
+                smooth((0.255 - abs(x[ids])) / 0.042), smooth((z[ids] - 1.230) / 0.057)
+            )
             neighborhood = conn[ids][:, ids]
             neighborhood = diags(1 / np.maximum(neighborhood.sum(1).A1, 1)) @ neighborhood
             self.fair.append((ids, neighborhood, amount[:, None]))
@@ -222,6 +278,32 @@ class Field:
             A = np.c_[v[idx] - loc, np.ones(len(idx))]
             self.patches.append((idx, A, np.linalg.pinv(A), 1 - smooth((r[idx] - 0.012) / 0.035)))
         self.system = splu((self.lap + diags(wt)).tocsc(), permc_spec="MMD_AT_PLUS_A")
+
+    def filter(self, graph, gain, length):
+        n = len(gain)
+        mask = np.flatnonzero(gain > 1e-6)
+        mat = graph[:n, :n].copy()
+        mat.data = 1 / (0.002**2 + mat.data**2)
+        lap = (diags(mat.sum(1).A1) - mat).tocsr()[mask]
+        operator = diags(1 / (gain[mask] * length**2)) + lap[:, mask] * 0.33
+        return mask, lap, splu(operator.tocsc())
+
+    def hinge(self, v, xyz, world):
+        """Restore bend volume preferentially across the hinge, away from the crease."""
+        for j, ids, weight in self.bends:
+            parent = j - 3
+            before = world[parent, :, 1]
+            after = world[j, :, 1]
+            rel = np.arccos(np.clip(before @ after, -1, 1))
+            start = np.arccos(np.clip(self.rig.A[parent, :, 1] @ self.rig.A[j, :, 1], -1, 1))
+            gain = smooth((rel - start) / (2.6 - start))
+            if gain < 1e-10:
+                continue
+            axis = np.cross(before, after)
+            axis /= max(norm(axis), 1e-9)
+            c = xyz[j]
+            delta = v[ids] - c
+            v[ids] += gain * weight[:, None] * (0.046 * delta + 0.166 * (delta @ axis)[:, None] * axis)
 
     def deform(self, xyz, world, *, response=True):
         p = xyz.copy()
@@ -274,6 +356,8 @@ class Field:
         rot2 = a[11] @ self.rig.A[11].T
         t = self.head[:, None]
         rel = Rotation.from_matrix(rot2 @ rot.T).as_rotvec()
+        blend = smooth((norm(rel) - 0.38) / 0.67)
+        t = t + blend * (self.twist[:, None] - t)
         k = rel / (np.linalg.norm(rel) + 1e-22)
         theta = t * np.linalg.norm(rel)
         pi = (self.rig.points[11] - self.rig.points[7]) @ rot.T + p[7]
@@ -303,7 +387,22 @@ class Field:
             v[idx] += smooth((flex - 28) / 13) * gain[:, None] * (A @ (pinv @ v[idx]) - v[idx])
         for idx, A, pinv, gain in self.patches:
             v[idx] += gain[:, None] * (A @ (pinv @ v[idx]) - v[idx])
-        for j, (idx, op, gain) in zip([14, 46], self.fair):
+        if norm(rel) > 1e-8:
+            ids, op, weights = self.fairneck
+            cloth = v[ids]
+            gain = weights * 0.63 * smooth((norm(rel) - 0.38) / 0.55)
+            for _ in range(16):
+                cloth += gain * (op @ cloth - cloth)
+            v[ids] = cloth
+            ids, L, solver = self.neck
+            v[ids] -= 0.33 * smooth((norm(rel) - 0.30) / 0.27) * solver.solve(L @ v[: self.n])
+            idx, basis, inv, weights = self.collar_patch
+            v[idx] += (
+                smooth((norm(rel) - 0.30) / 0.075)
+                * weights[:, None]
+                * (basis @ (inv @ v[idx]) - v[idx])
+            )
+        for j, (idx, op, gain), repair in zip([14, 46], self.fair, self.repairs):
             axis = world[j] @ self.rig.A[j].T @ tors.T
             angle = norm(Rotation.from_matrix(axis).as_rotvec())
             strength = smooth((angle - 0.14) / 0.63)
@@ -312,4 +411,30 @@ class Field:
                 for _ in range(13):
                     active += 0.65 * strength * gain * (op @ active - active)
                 v[idx] = active
+                ids, L, solver = repair
+                v[ids] -= 0.33 * smooth((angle - 1.02) / 0.64) * solver.solve(L @ v[: self.n])
+                sleeve = gain
+                rise = smooth((angle - 0.98) / 0.94)
+                if rise > 0:
+                    # A single spatial narrowing in shoulder coordinates keeps
+                    # both sides of the inner sleeve and the fold together.
+                    axis = world[j, :, 1]
+                    diff = v[: self.n] - xyz[j]
+                    station = diff @ axis
+                    offset = diff - station[:, None] * axis
+                    reach = norm(offset)
+                    cut = smooth((station + 0.095) / 0.151) * smooth((0.28 - station) / 0.15)
+                    spread = smooth((reach - 0.068) / 0.098) * smooth((0.305 - reach) / 0.11)
+                    side = (v[: self.n] - xyz[7]) @ tors[:, 0] * (1 if j == 14 else -1)
+                    margin = smooth((side - 0.094) / 0.096) * smooth(
+                        (norm(v[: self.n] - xyz[11]) - 0.157) / 0.062
+                    )
+                    gain = 0.14 * rise * cut * spread * margin
+                    gain[self.face] = 0
+                    v[: self.n] -= gain[:, None] * offset
+                    active = v[idx]
+                    for _ in range(6):
+                        active += 0.62 * rise * sleeve * (op @ active - active)
+                    v[idx] = active
+        self.hinge(v, xyz, world)
         return v

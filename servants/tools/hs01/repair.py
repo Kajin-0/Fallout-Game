@@ -1,4 +1,4 @@
-"""Generate the R1 studies from retained private inputs.
+"""Generate the R2 studies from retained private inputs.
 
 Build the existing contact.cpp as for guarded.py. Call this module with
 the private directory, library and study number. No playback is available
@@ -39,9 +39,43 @@ def alternative(study):
     return {}
 
 
-def solve(generator, study, subdivisions=4):
-    ctrl = excursion(generator.motion, study, subdivisions=subdivisions)
-    goal = exercises()[study - 1][2]
+def reflect(key):
+    if key.endswith((".L", ".R")):
+        return key[:-1] + ("R" if key[-1] == "L" else "L")
+    return key
+
+
+def study_controls(motion, study, subdivisions=4, mirror=False, secondary=False):
+    goal = exercises()[study - 1][2].copy()
+    if secondary:
+        goal.update(alternative(study))
+    ctrl = excursion(motion, study, goal, subdivisions)
+    if not mirror:
+        return goal, ctrl
+    # Reflect the excursion *after* sampling. Roll and hinge studies have
+    # phased set-up motion, and the measured R16 rest sides are asymmetric.
+    reverse = {
+        "pelvisSide",
+        "pelvisTurn",
+        "thoracicTurn",
+        "lumbarTurn",
+        "neckTurn",
+        "headTurn",
+        "neckSide",
+        "headSide",
+    }
+    dest = {reflect(k): (-v if k in reverse else v) for k, v in goal.items()}
+    result = {}
+    for name, values in ctrl.items():
+        opposite = reflect(name)
+        span = goal[name] - motion.rest[name]
+        u = (values - motion.rest[name]) / span if span else np.zeros_like(values)
+        result[opposite] = motion.rest[opposite] + u * (dest[opposite] - motion.rest[opposite])
+    return dest, result
+
+
+def solve(generator, study, subdivisions=4, mirror=False):
+    goal, ctrl = study_controls(generator.motion, study, subdivisions, mirror)
     rejected = None
     try:
         track = generator.generate(ctrl)
@@ -49,8 +83,8 @@ def solve(generator, study, subdivisions=4):
         if not alternative(study):
             raise
         rejected = exc.indices
-        goal = goal | alternative(study)
-        track = generator.generate(excursion(generator.motion, study, goal, subdivisions))
+        goal, ctrl = study_controls(generator.motion, study, subdivisions, mirror, secondary=True)
+        track = generator.generate(ctrl)
     return goal, rejected, track
 
 
@@ -59,9 +93,10 @@ if __name__ == "__main__":
     cli.add_argument("directory", type=Path)
     cli.add_argument("library", type=Path)
     cli.add_argument("study", type=int, choices=range(1, 15))
+    cli.add_argument("--mirror", action="store_true")
     args = cli.parse_args()
     goal, rejected, (xyz, axes, records) = solve(
-        open_study(args.directory, args.library.resolve()), args.study
+        open_study(args.directory, args.library.resolve()), args.study, mirror=args.mirror
     )
     if rejected:
         print("Original proposal rejected at", len(rejected), "samples")
