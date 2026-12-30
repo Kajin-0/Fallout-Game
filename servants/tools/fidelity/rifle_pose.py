@@ -390,6 +390,12 @@ def firing(s, load):
     thumb += g * np.array(
         [[0, -11, 40], [-13, -2, 33], [-19, 7, 30], [-17, 18, 17], [-14, 24, 9], [-12, 31, 1], [-10, 32, 0]]
     )
+    # A thick gauntlet needs more clearance between the back of
+    # the hand and the cuff. Counter the turn at the knuckles.
+    shell = max(0, (s - 1.1) / 0.18)
+    palm[:3] += shell * np.array([[24.3, 0, -4], [18, 0, -4], [9.36, 0, -1.6]])
+    index[:2, 0] -= shell * np.array([8, 2])
+    fingers[-1][:2, 0] += shell * np.array([8, 3])
     return [palm, index, *fingers, thumb]
 
 

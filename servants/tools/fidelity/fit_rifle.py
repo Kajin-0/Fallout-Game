@@ -78,7 +78,10 @@ def address(actor, key, i, m, row):
         pivot = np.array(row["points"]["muzzle"])
         turn = (
             axes
-            @ rot(x=6.1 * fire * amount, z=(0.7 if actor == "Peasant" else -1.6) * fire * amount)
+            @ rot(
+                x=9 * fire if shell else 6.1 * fire * amount,
+                z=(0.7 if actor == "Peasant" else -1.6) * fire * amount,
+            )
             @ axes.T
         )
     elif clip == "Walk":
