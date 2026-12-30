@@ -3,6 +3,7 @@
 import * as B from './construction.mjs'
 import * as W from './world.mjs'
 import {destination} from './zone.mjs'
+import {requireReviewed} from './construction-review.mjs'
 import {installation} from './installation.mjs'
 
 export const purposes={farm:'Farm cottage',pump:'Pump house',trade:'Trading house',office:'Public office'}
@@ -156,6 +157,12 @@ function draft(reg,o,dice){
   }
   furnish(d,o,dice)
   if(o.plot)plot(d,reg,dice)
+  for(const key of new Set(d.floor.map(row=>row[2])))requireReviewed(reg.get(key))
+  for(const object of d.objects){
+    const part=reg.get(object.proto)
+    requireReviewed(part)
+    if(object.door)requireReviewed(reg.get(W.leafId(object,part)))
+  }
   return d
 }
 

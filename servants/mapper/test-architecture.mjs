@@ -74,3 +74,12 @@ for(const purpose of Object.keys(A.purposes))for(let n=0;n<trials;n++){
 }
 for(const k of Object.keys(A.purposes))assert(accepted.get(k)>=trials*.75,k)
 console.log({trials,accepted,rejected})
+
+// Even a locally marked approved flag must not override a stale source.
+for(const patch of [{legacyIssue:'Existing placements only.'},{rgbaSHA256:'stale'}]){
+  const bad=new Map(reg)
+  bad.set('cistern',{...reg.get('cistern'),approved:true,...patch})
+  assert.throws(()=>A.generate(bad,{purpose:'pump'}),/repaired tank/)
+  const old=W.encode(station.m,reg)
+  assert.equal(W.decode(old,bad).objects.length,station.m.objects.length)
+}

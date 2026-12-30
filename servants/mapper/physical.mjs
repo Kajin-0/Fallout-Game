@@ -150,7 +150,7 @@ const fittedFrames=[
 // and table. Never change those merely because a sheet was replaced.
 const standalone=[
   ["oak-dining-table","ss101.frm","u",[95,69],[-5,15],[0,0,95,69],[0,0,286,202],[287,202],[0.5,0.674],"e2af72dcd4085e87a2f21debed50e8d1c95febb731a51ef8141c14c83eecda26"],
-  ["cistern","watrtank.frm","u",[218,116],[97,34],[0,0,218,116],[1,1,653,359],[654,360],[0.4,0.74],"10880aa889b2a91544de7a9162e55eaebba6fe89b66bbef3e7abc8ecd8a80dbd"]
+  ["cistern","watrtank.frm","u",[218,116],[97,34],[0,0,218,116],[1,1,653,349],[654,360],[0.4,0.74],"47ace131c2c0a52bb6890bcc79cf886a5d6ca91eebf1ea59cbd03ff51463c02d"]
 ]
 const registry=new Map()
 for(const [id,source,view,size,offset,ink,bounds,pixels,contact,hash] of frames.concat(fittedFrames,standalone)){

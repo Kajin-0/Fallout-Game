@@ -72,7 +72,12 @@ def check(folder, previous):
         print("PASS", len(old["pieces"]), "prior record subsets, source indexes, art and thumbnails")
     print("PASS", len(pieces), "unique IDs, art, metadata, masks and decoded thumbnails")
     excluded = {p["id"] for p in pieces if p.get("legacyIssue")}
-    assert excluded == {"cistern"}
+    from repair_tank import before, after
+    tank = records['cistern']
+    if tank['rgbaSHA256'] == before:
+        assert excluded == {'cistern'}
+    else:
+        assert not excluded and tank['rgbaSHA256'] == after and 'native-base-repair' in tank['review']
     print("PASS", len(pieces)-len(excluded), "screened candidates after legacy exclusions", sorted(excluded))
     for key in ("layer", "family", "bank"):
         print(key, dict(Counter(p[key] for p in pieces)))
