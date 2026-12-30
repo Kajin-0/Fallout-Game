@@ -1373,6 +1373,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         });
       }
     }
+    window.rocketFlights?.enqueue(drawables,ctx);
     if(z.mapper?.sort)z.mapper.sort(drawables);
     else drawables.sort((a, b) => a.y - b.y);
     for (const d of drawables) d.draw();

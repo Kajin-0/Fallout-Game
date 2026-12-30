@@ -34,7 +34,7 @@ function fieldClips(data){
   return pending.get(take);
  }
  const prepare=()=>Promise.all([...Object.values(data.floors),...Object.values(data.lair||{}),
-  ...Object.values(data.canine||{}),data.roll].map(load));
+  ...Object.values(data.canine||{}),data.roll,data.impact].map(load).concat(window.actorTakes?.readyRocket?.()));
  function rolling(row,i){
   const page=ready.get(data.roll);
   if(!page||row<1||row>4)return;
@@ -591,10 +591,6 @@ function fieldClips(data){
   const layers=frames[key][t.dir??1];
   if(layers)return {page,layers,pose,key};
  }
- // The packet in the staged launcher already supplies a resolved
- // destination. Keep its last point fixed even if the target moves.
- // The WeakMap owns presentation only, with no volley or saved state.
- const blasts=new WeakMap();
  const readyBlast=()=>load(data.impact);
  // The existing grenade and rocket use the same explosive class and
  // radius. Keep the resolved grenade centre and the complete .52 window.
@@ -619,20 +615,7 @@ function fieldClips(data){
   draw(g,image,r,Math.round(x),Math.round(y),armorSize*.94*170/310/r[6]);
   return key;
  }
- function arrival(g,a,tx,ty,age,life){
-  if(!data.impact||reduced||(!a.wall&&!a.result?.hit)||a.result?.fumble)return;
-  let b=blasts.get(a);
-  if(!b){
-   b={tx,ty,end:life*.68};
-   blasts.set(a,b);
-  }
-  if(age>=b.end)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
- }
- function afterFlight(g,a,age){
-  const b=blasts.get(a);
-  if(b)window.fieldMotion.detonation(g,a,b.tx,b.ty,age-b.end);
- }
  return {prepare,knockout,wasStanding,resting,spread,den,dogRest,ratEnding,prime,primeArea,fragment,burn,finish,endTime,terminal,readyCity,cityFalls,knock,city,pushed,displacement,
          cover,covered,preparePlayer,struck,fallenPlayer,
-         readyBlast,area,areaPlate,detonation,arrival,afterFlight,approach,trailFrame,rolling};
+         readyBlast,area,areaPlate,detonation,approach,trailFrame,rolling};
 }
