@@ -4,7 +4,7 @@ Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**VC03 · P05 ready for manual review.** [Play the new opening](docs/locations/vault-city/p05.md) from a fresh M01 character. A with one 04F cache is live in the historical Courtyard. Older saves keep their original routes. [P04 storage](docs/locations/vault-city/p04.md) shares the restored Use action. W1 remains reserved. [Delivery](docs/locations/vault-city/delivery.md) stops here.
+**VC03 · P05R ready for manual review.** [Walk the three thresholds](docs/locations/vault-city/p05r.md) with a new M01 claimant. Older saves retain their original routes. P06 has not started.
 
 **LD08 · Awaiting visual review.** Meter Row now uses a full opening and
 a swinging leaf. The screen stays behind the trays. The outside drums

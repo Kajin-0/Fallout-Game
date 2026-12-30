@@ -5,10 +5,11 @@
 
 The player has worked here for two winters. A stranger at the keyboard should be able to find the wash crew, get help for an injured man and find the way back by watching the street. Someone playing for the second time should know whose desk to try while the clerk is away.
 
-**P05 awaits player review.** The User chose A with a single 04F locker outside C08 wire. New M01 games start on the C06 wash frontage. Vance controls the C05 threshold to the existing Annex. Both clinic rooms remain. Old campaigns keep their routes. [P03](p03.md) remains the plan for the wider city, including the proposed west sleeping frontage. No additional layout or retirement is approved.
+**[P05R awaits player review](p05r.md).** New M01 characters start at C06 with A and the single 04F cache. Walk through C05 into the Annex, into C03 for the Spittoon and west for the Stacks. The clinic, well and livestock gate remain. Prior characters keep their saved edition. The [wider proposal](p03.md) remains on hold.
 
 | Read in order | What to decide |
 | --- | --- |
+| [P05R continuous rooms](p05r.md) | Current opening, [crossing audit](p05r-crossings.csv), evidence and review limits |
 | [P05 playable street](p05.md) | New Game, 04F, guard and cellar returns, search motion and holds |
 | [P04 searchable Courtyard](p04.md) | Live units, protected surfaces, tests and manual review |
 | [P03 city and opening plan](p03.md) | Approved anchors, W1 recommendation, alternative capacity and all 18 destinations |

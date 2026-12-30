@@ -1,0 +1,40 @@
+host,exit,destination,landing,runtime_from,runtime_to,strip_or_action,fresh_class,reason
+processing-apron,to-outer-court,outer-court,to-processing-apron,processingGate,outerCourtyard,toCourtyard,district,Separate hazard and work yard. Preserve scorpion and work crew. The public checkpoint belongs at C05.
+processing-apron,to-stacks,stacks,to-processing-apron,processingGate,stacksTenements,toStacks,legacy-only,Retire the second residential shortcut in fresh games. Use the existing yard to court crossing and the public west lane.
+processing-apron,to-annex,annex,to-processing-apron,processingGate,processingAnnex,hatch,walk,C05 d09 both ways on the Courtyard. Leave the separate service yard by its public border.
+outer-court,to-processing-apron,processing-apron,to-outer-court,outerCourtyard,processingGate,toProcessingGate,district,Separate hazard and work yard. Preserve scorpion and work crew. The public checkpoint belongs at C05.
+outer-court,to-stacks,stacks,to-outer-court,outerCourtyard,stacksTenements,toStacksFromYard,walk,West street and actual bunkhouse leaf. No border.
+outer-court,to-citizens,citizens,to-outer-court,outerCourtyard,vcDowntown,toDowntown,district,Inner Gate and return. Preserve Stark and the checkpoint.
+outer-court,to-ridge,ridge,to-outer-court,outerCourtyard,vcPerimeterRidge,ridgeTrailProp,district,Trail to distinct perimeter. Discover from C10.
+outer-court,to-tavern,tavern,to-outer-court,outerCourtyard,vcSpittoon,spittoonDoor,walk,C03 d08 or d10. Retain the sign and back office.
+outer-court,to-diversion,diversion,to-outer-court,outerCourtyard,vcOrchard,lane-diversion,district,Orchard margin and reverse. Retain district pending wider redesign.
+annex,to-processing-apron,processing-apron,to-annex,processingAnnex,processingGate,hatch,walk,C05 d09 both ways on the Courtyard. Leave the separate service yard by its public border.
+annex,to-mains,mains,to-annex,processingAnnex,maintenanceTunnels,pump,real elevation,Unbolted shaft only. Reverse to the dry interior on the Courtyard without granting credentials.
+stacks,to-processing-apron,processing-apron,to-stacks,stacksTenements,processingGate,toGateFromStacks,legacy-only,Retire the second residential shortcut in fresh games. Use the existing yard to court crossing and the public west lane.
+stacks,to-outer-court,outer-court,to-stacks,stacksTenements,outerCourtyard,toCourtyardFromStacks,walk,West street and actual bunkhouse leaf. No border.
+stacks,to-mains,mains,to-stacks,stacksTenements,maintenanceTunnels,cellarHatch,real elevation,C06 cellar hatch and Stacks ladder. Keep hatch and chain conditions.
+mains,to-stacks,stacks,to-mains,maintenanceTunnels,stacksTenements,stacksLadder,real elevation,C06 cellar hatch and Stacks ladder. Keep hatch and chain conditions.
+mains,to-annex,annex,to-mains,maintenanceTunnels,processingAnnex,annexLadder,real elevation,Unbolted shaft only. Reverse to the dry interior on the Courtyard without granting credentials.
+mains,to-overflow,overflow,to-mains,maintenanceTunnels,vcOverflowCistern,cisternDoor,real elevation,Underground bulkhead pair. First discovery on foot.
+citizens,to-outer-court,outer-court,to-citizens,vcDowntown,outerCourtyard,toCourtyardFromDowntown,district,Inner Gate and return. Preserve Stark and the checkpoint.
+citizens,to-plaza,plaza,to-citizens,vcDowntown,vcCouncil,toCouncilPlaza,district,Civic district approach and reverse.
+citizens,to-medbay,medbay,to-citizens,vcDowntown,vcVault8,vault8Gate,real elevation,Guarded Vault 8 descent and blast door return. Keep access checks.
+citizens,to-service,service,to-citizens,vcDowntown,vcMaintenance,maintenanceDoor,scripted exception,Workshop action and return. Defer physical service block redesign.
+citizens,to-gardens,gardens,to-citizens,vcDowntown,vcGarden,lane-gardens,district,Garden edge and reverse. Retain district pending wider redesign.
+citizens,to-shops,shops,to-citizens,vcDowntown,vcAmenities,lane-shops,scripted exception,Existing trading block crossing and reverse. Defer ground-floor integration.
+citizens,to-assignments,assignments,to-citizens,vcDowntown,vcAllocation,lane-assignments,scripted exception,Existing allocation office crossing and reverse. Defer ground-floor integration.
+plaza,to-citizens,citizens,to-plaza,vcCouncil,vcDowntown,toDowntownFromCouncil,district,Civic district approach and reverse.
+plaza,to-chamber,chamber,to-plaza,vcCouncil,vcCouncilChamber,auctionPodium,scripted exception,Podium and chamber exit. Preserve summons and hearing until the civic block is rebuilt.
+chamber,to-plaza,plaza,to-chamber,vcCouncilChamber,vcCouncil,chamberExitDoor,scripted exception,Podium and chamber exit. Preserve summons and hearing until the civic block is rebuilt.
+tavern,to-outer-court,outer-court,to-tavern,vcSpittoon,outerCourtyard,spittoonExitDoor,walk,C03 d08 or d10. Retain the sign and back office.
+service,to-citizens,citizens,to-service,vcMaintenance,vcDowntown,maintExitDoor,scripted exception,Workshop action and return. Defer physical service block redesign.
+medbay,to-citizens,citizens,to-medbay,vcVault8,vcDowntown,vault8ExitDoor,real elevation,Guarded Vault 8 descent and blast door return. Keep access checks.
+medbay,to-lab,lab,to-medbay,vcVault8,vcLaboratory,lane-lab,scripted exception,Current indoor passage and return. Defer Vault 8 floor redesign.
+overflow,to-mains,mains,to-overflow,vcOverflowCistern,maintenanceTunnels,cisternExitDoor,real elevation,Underground bulkhead pair. First discovery on foot.
+ridge,to-outer-court,outer-court,to-ridge,vcPerimeterRidge,outerCourtyard,ridgeExitTrail,district,Trail to distinct perimeter. Discover from C10.
+gardens,to-citizens,citizens,to-gardens,vcGarden,vcDowntown,lane-citizens,district,Garden edge and reverse. Retain district pending wider redesign.
+diversion,to-outer-court,outer-court,to-diversion,vcOrchard,outerCourtyard,lane-outer-court,district,Orchard margin and reverse. Retain district pending wider redesign.
+shops,to-citizens,citizens,to-shops,vcAmenities,vcDowntown,lane-citizens,scripted exception,Existing trading block crossing and reverse. Defer ground-floor integration.
+assignments,to-citizens,citizens,to-assignments,vcAllocation,vcDowntown,lane-citizens,scripted exception,Existing allocation office crossing and reverse. Defer ground-floor integration.
+lab,to-medbay,medbay,to-lab,vcLaboratory,vcVault8,lane-medbay,scripted exception,Current indoor passage and return. Defer Vault 8 floor redesign.
+outer-court,C12,world,city return,outerCourtyard,world,road,road,One world route outside the 38. Retain return to the city and command eligibility.

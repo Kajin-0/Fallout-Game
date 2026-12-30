@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** — [P05](p05.md) is ready for manual review. A with 04F is live for fresh campaigns. The earlier route remains available to existing saves. P01–P04 evidence remains below. Stop here.
+**Current state** · [P05R](p05r.md) supersedes the P05 ground-floor holds for these three premises only. All eight corrective steps are recorded for manual review. Keep P06 on hold.
 
 ## Ordered work
 
@@ -12,6 +12,7 @@
 | P03 | Freeze opening design, record identity and state destinations for all displaced functions. Classify all 18 records, 38 directions and scripted moves. | No unknown binding in the affected block. Review actor schedules, travel conditions, save migration and held areas. Explicit approval before relocation. |
 | P04 | Implement ordinary Courtyard storage in place. Restore every approved unit, investigate both missing records and exercise named overrides. | Show empty, occupied, locked, already emptied and quest cases. Verify all 16 source dispositions and added lookalikes. Keep content modest. |
 | P05 | Build just the approved starting street, safe spawn, public return, Toma, locker, real hatch and controlled Annex route. | New character walks the loop and back with Vance refusing, then permitting. Verify old start and inside saves, no accidental transfers. |
+| P05R | Integrate C05, C03 and west Stacks. | [Review the three round trips, retained routes and tests](p05r.md). |
 | P06 | Staff the street. Reuse existing residents first. Add only approved work, waiting and response changes. | Day, night, rescue, death, absence and lockdown comparison. No duplicate identities, inaccessible workers or blocked companion routes. |
 | P07 | Author optional finds, tune value and verify existing property and theft behavior. | Legal, hidden and witnessed runs. Price ledger, no second rewards, one stateful discovery and a preserved deposit. |
 | P08 | Connect clinic, trade, rail, board and Spittoon to visible activity. | Demonstrate a purchase, care, rumor, wager or refusal and return after a clock change. Test approved skill alternatives. |
@@ -60,6 +61,10 @@ Matched private videos show the previous descriptions and the new two-panel sear
 ## P05 • Courtyard opening and Use
 
 30 December 2026 · Based on P04 `21aec29`. The User authorized this opening, animation correction and gameplay evidence. [Placement, compatibility, tests and limitations](p05.md). Use a fresh character for A. Continue a pre-P05 character to check the old edition. W1, longer-term staffing, permanent secure capacity and layout retirements remain held. Private recordings and receipts stay outside the repository.
+
+## P05R • Three connected ground floors
+
+30 December 2026 · [Walks and test record](p05r.md) · [Crossing register](p05r-crossings.csv). Fresh M01 campaigns use the expanded C05 office, C03 tavern and west bunkhouse on the same Courtyard floor. Preserve all previous save editions. Review the loaded street, foreground masks, party clearance and measured frame cost. The approval supersedes the W1 reservation above for the constructed opening only.
 
 ## Acceptance instruments
 
