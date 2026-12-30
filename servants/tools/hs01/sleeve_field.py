@@ -189,6 +189,8 @@ class Field:
             rad = 0.15
             ids = np.where(r < rad)[0]
             amount = smooth((rad - r[ids]) / (rad * 0.45))
+            # Preserve the elbow shaft while easing the transition into the axilla.
+            amount *= np.maximum(smooth((0.255 - abs(x[ids])) / 0.042), smooth((z[ids] - 1.230) / 0.057))
             neighborhood = conn[ids][:, ids]
             neighborhood = diags(1 / np.maximum(neighborhood.sum(1).A1, 1)) @ neighborhood
             self.fair.append((ids, neighborhood, amount[:, None]))
