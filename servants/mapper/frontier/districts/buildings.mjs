@@ -1,12 +1,14 @@
 // Evolution of the surveyed tin office. Translate whole wall runs by the
 // survey's tile basis. Keep the jambs, swing, corners and end caps together.
 import {hex,address} from '../../world.mjs'
+import {door} from './work-street.mjs'
 
 const west=[139620,143580,146292,148244,149740,152300]
 const shell=[139092,139180,139268,139356,139444,139532,141204,143492,
   145752,147744,151768,151856,151944,152032,152124,152212]
 const move=(o,u)=>({...o,x:o.x+126*u,y:o.y-32*u})
 export const bunkDoor='bunks-152032'
+const entrances=[door,bunkDoor,'survey-151148','survey-156964']
 export const courtArt=['sv-s19-212','sv-i106-198','sv-i102-187','boxes','camp-coals','hall-bench','oil-light',
   'twins','can-stack','receipt','lidded','register','slat-case']
 export function courtPlan(map){
@@ -130,10 +132,11 @@ export function movePosts(z,map){
 export function rooms(scene){
   // Use the actual enclosed graph, never the roof overhang. Partition with
   // exterior leaves excluded even when restoring an already open door.
-  const blocked=new Set(['survey-152032',bunkDoor,'survey-151148','survey-156964']
+  const blocked=new Set(entrances
     .map(id=>scene.at(scene.ids.get(id).o)))
   const sites=new Map()
-  for(const [site,x,y] of [['processingAnnex',116,164],['vcSpittoon',141,148],['stacksTenements',105,172]]){
+  for(const [site,x,y] of [['processingAnnex',116,164],['vcSpittoon',141,148],
+    ['vcSpittoon',146,131],['stacksTenements',105,172]]){
     const seen=new Set([scene.at(hex(scene.map,x,y))])
     for(const c of seen){
       sites.set(c.row*4096+c.col,site)
@@ -144,15 +147,12 @@ export function rooms(scene){
 }
 export function bindCourt(z,m,toggle){
   const {ids}=m.scene
-  // The two short roofs project over the street by a tile. Cut at
+  // The three street roofs project over the street by a tile. Cut at
   // the actual threshold, leaving the exterior return fully covered.
   m.scene.entrance=(group,actor)=>{
-    if(group!=='bunkhouse'&&group!=='eave-42-45')return true
+    if(group!=='bunkhouse'&&group!=='eave-42-45'&&group!=='eave-58-42')return true
     const c=m.scene.at(actor)
-    return c&&(m.siteAt(c)||[bunkDoor,'survey-152032'].some(id=>{
-      const o=ids.get(id).o
-      return o.x===c.x&&o.y===c.y&&o.door.open
-    }))
+    return !!c&&(!!m.siteAt(c)||m.sills.has(c))
   }
   delete z.zoneProps.spittoonDoor
   for(const [detail,subject] of Object.entries(clues)){
@@ -165,9 +165,16 @@ export function bindCourt(z,m,toggle){
   }
   const {hidden,closeTo,approach}=m
   const office=c=>m.siteAt(c)==='processingAnnex'
+  const checkpoint=ids.get(door).o
+  m.sills=new Set(entrances.map(id=>m.scene.at(ids.get(id).o)).filter(Boolean))
   m.insideOffice=()=>office(player.cell)
+  m.admitted=()=>state.story.annexAccess||state.bag.annexCard||isNpcDead('keeper','processingGate')
+  m.secureOffice=()=>{if(checkpoint.door.open)toggle()}
+  // An open leaf can be occupied by a follower when a pass is revoked.
+  // Guard the actual crossing as well as the latch, leaving egress free.
+  m.stoppedAtOffice=(a,b)=>b.x===checkpoint.x&&b.y===checkpoint.y&&!office(a)&&!m.admitted()
   m.openOffice=()=>{
-    if(!ids.get('survey-152032').o.door.open&&m.closeTo(z.zoneProps.hatch,player))toggle()
+    if(!ids.get(door).o.door.open&&m.closeTo(z.zoneProps.hatch,player))toggle()
   }
   for(const [id,[subject,title,note]] of Object.entries(posts)){
     const {o,rect:r}=ids.get(subject),site=zones.get(id)

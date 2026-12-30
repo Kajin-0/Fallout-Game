@@ -382,6 +382,7 @@ window.initServantsModule = function initServantsModule() {
           delete state.bag.raidLedger;
           delete state.bag.annexCard;
           s.annexAccess = false;
+          if(courtMap())courtMap().secureOffice();
           if (hadLedger) s.raidLedgerCopied = false;
           addHeat(2, 'Vance revokes your Annex card and confiscates Acquisition paperwork!');
           audio.play('denied');
@@ -402,13 +403,22 @@ window.initServantsModule = function initServantsModule() {
     const m=courtMap();
     if(!m)return;
     const here=m.siteAt(to),there=m.siteAt(from);
-    if(here&&here!==there){
+    // A step onto the sill can be reversed. Spend an arrival/exit only
+    // on the far side, including at the tavern's second entrance.
+    if(m.sills.has(to)){
+      if(!m.sills.has(from))m.enteredFrom=there;
+      return;
+    }
+    const source=m.sills.has(from)?m.enteredFrom:there;
+    m.enteredFrom=null;
+    if(source===here)return;
+    if(source)life.event('arrival',source);
+    if(here){
       (st().visitedCity??={})[here]=true;
       life.event('arrival','outerCourtyard');
     }
-    const leaf=m.scene.ids.get('survey-152032').o;
-    if(from.x===leaf.x&&from.y===leaf.y&&!here){
-      if(!st().annexAccess&&!state.bag.annexCard&&!isNpcDead('keeper','processingGate'))m.use('part-'+leaf.id,{subject:leaf.id});
+    if(source==='processingAnnex'&&!here){
+      if(!m.admitted())m.secureOffice();
       if(st().annexLoudBreak&&!st().vanceConfrontedLoud&&!isNpcDead('keeper','processingGate')){
         route=[];player.moving=false;
         confrontVance(st());
@@ -1252,7 +1262,11 @@ window.initServantsModule = function initServantsModule() {
         return update('The surgical arm steadies. The Auto-Doc can treat wounds again.');
       }
     }
-    if(courtMap()&&z==='processingAnnex'&&rawId!=='annexPump')return houseAction('console',rawId);
+    if(courtMap()&&z==='processingAnnex'){
+      if(!courtMap().insideOffice()||!courtMap().closeTo(Z.outerCourtyard.zoneProps[rawId],player))
+        return warn('Move closer to the workstation.');
+      if(rawId!=='annexPump')return houseAction('console',rawId);
+    }
     if(z==='processingAnnex'&&skill==='repair'&&(rawId==='pump'||rawId==='annexPump')){
       if(s.conduitOpened)return houseAction('pump');
       if(isJammed('conduitHand'))return warn('The bolt is rounded. You need a wrench.');

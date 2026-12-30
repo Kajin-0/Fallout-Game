@@ -32,8 +32,9 @@ export function openStreets(){
         for(const a of crew)add(Appearance.page(a.appearance))
         add(Appearance.page(npc.appearance))
       }
-      if(ward.id==='stacksTenements'){
+      if(ward.id==='stacksTenements'||ward.id==='outerCourtyard'&&ward.mapper?.buildings){
         for(const a of ward.zoneActors){
+          if(ward.id==='outerCourtyard'&&ward.buildingFor(a.id)!=='stacksTenements')continue
           if(cityCast.has(a.skin))add(cityCast.page(a.skin))
           if(a.skin==='Rat')add(rats.page())
           if(a.appearance&&!a.hiddenWhen?.()&&(!a.showWhen||a.showWhen()))add(Appearance.page(a.appearance))

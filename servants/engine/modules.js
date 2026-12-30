@@ -2024,7 +2024,7 @@ const PERSONA_GROUPS_2274 = [
 ];
 function personaPeers2274(zoneId,id){
   for(const grp of PERSONA_GROUPS_2274){
-    if(grp.some(([z,a])=>deskZone2274(z,a)===zoneId&&a===id))return grp;
+    if(grp.some(([z,a])=>a===id&&deskZone2274(z,a)===zoneId))return grp;
   }
   return null;
 }
@@ -2247,7 +2247,7 @@ function syncZoneHostility2274(zoneId=window.ACTIVE_ZONE_ID,fromZone=null,restor
 window.syncZoneHostility2274=syncZoneHostility2274;
 
 function deskZone2274(zone,id){
- if(state?.story?.courtBuildings&&window.SERVANTS_ZONES?.outerCourtyard?.buildingFor?.(id)===zone)return 'outerCourtyard';
+ if(zone!=='outerCourtyard'&&state?.story?.courtBuildings&&window.SERVANTS_ZONES?.outerCourtyard?.buildingFor?.(id)===zone)return 'outerCourtyard';
  return id==='keeper'&&zone==='processingGate'&&state?.story?.workStreet?'outerCourtyard':zone;
 }
 function npcKey(zoneId,id){return deskZone2274(zoneId||window.ACTIVE_ZONE_ID||'processingGate',id)+':'+id}
@@ -2896,7 +2896,7 @@ function resumeWatch(){
     player.moving=false;player.step=-1;player.phase=0;
     return window.mapperSession.api.fight(t);
   }
-  const living=getZoneHumanCombatants().filter(t=>!t.dead&&t.hp>0&&!(t.ko>0)&&!window.unseenActor(t)&&t.hostile);
+  const living=getZoneHumanCombatants().filter(t=>!t.dead&&t.hp>0&&!(t.ko>0)&&t.hostile&&!window.unseenActor(t));
   if(!living.length)return false;
   // Authentic Fallout 2 perception radius (fallout2-ce combat_ai.cc isWithinPerception: facing cone + PE + LOS + Sneak)
   const patrol=living.filter(t=>{
@@ -6850,6 +6850,11 @@ function advance(dt){
  let budget=dt/(player.running?.18:.32);
  while(budget>0&&route.length){
    const dest=route[0],dx=dest.x-player.x,dy=dest.y-player.y;
+   if(state.story?.courtBuildings&&window.ACTIVE_ZONE_ID==='outerCourtyard'&&
+      SERVANTS_ZONES.outerCourtyard.mapper.stoppedAtOffice(player.cell,dest)){
+     route=[];player.moving=false;player.step=-1;player.phase=0;
+     return warn('Speak to Vance for clearance.');
+   }
    // Four poses per step, including on the shorter projected diagonals.
    const width=dist(dest.x-player.cell.x,dest.y-player.cell.y)||1;
    const d=dist(dx,dy)/width,f=Math.min(1,budget/Math.max(d,.0001));

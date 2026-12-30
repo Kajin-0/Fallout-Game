@@ -26,7 +26,7 @@
     red:['vcSpittoon','redGambler'],
     corporal:['vcPerimeterRidge','haleEnclave']
   };
-  const opponent=(c,k)=>c.p.npcCombat?.[quarrels[k].join(':')];
+  const opponent=(c,k)=>c.p.npcCombat?.[k==='red'&&c.s.courtBuildings?'outerCourtyard:redGambler':quarrels[k].join(':')];
   // A grace period is good for one ordinary exit. Going back on the
   // agreement before leaving starts the same local fight as a direct threat.
   listeners.push((c,type,from)=>{
@@ -44,7 +44,7 @@
     const a=opponent(c,k);
     if(c.p.combat?.active||c.s.act1Outcome||!a||!a.hostile||a.dead||a.hp!==a.maxHP||a.ko||a.assaulted||a.reported)return false;
     if(a.witnessedCrime||Object.values(a.alerts||{}).some(x=>x>0)||c.s.caughtBy?.[a.id])return false;
-    return c.book.challenges?.[k]===true && c.zone!==a.zoneId &&
+    return c.book.challenges?.[k]===true && c.zone!==quarrels[k][0] &&
       !c.s.witnessedMurders?.[a.faction]&&!c.s.factionHostile?.[a.faction]&&!c.s.vcWantedMurder&&!c.s.vcLockdown;
   };
   const settle=k=>c=>{
