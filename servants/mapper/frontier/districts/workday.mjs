@@ -164,8 +164,10 @@ export function exchange(story,period,atBar,at,absent){
   if(atBar)return [
     ['milk','barPatron1','What did Cassidy pour you here, Curtis?',
       'curtisBar','Milk. I was a kid. Whiskey’s twenty now.'],
-    ['dam','barCaravan1','Heard the NCR’s hauling wire to the Dam.',
-      'barPatron1','Heard that too. From a man selling wire.'],
+    ...(!story.act1Outcome&&story.day===1?[
+      ['dam','barCaravan1','They say the NCR wants wire for the Dam.',
+        'barPatron1','Who told you? A man selling wire?']
+    ]:[]),
     ['jug','yardRes2','Just water. I brought my own jug.',
       'barPatron1','Best thing to bring to this bar.']
   ]
@@ -175,18 +177,33 @@ export function exchange(story,period,atBar,at,absent){
   else if(story.tomaDead||!story.tomaSaved&&story.day>1)
     lines.push(['fold','washHand','Leave Toma’s bundle tied. Please.'])
   if(absent('barracksServant'))lines.push(['short','washHand','No Nadia. Two bundles for me.'])
-  if(period<2&&at('washHand',125,159))
-    lines.push(['count','washHand','They dock us for torn sheets.','barracksServant','Give me that end. I can hide a seam.'])
-  if(at('stackPorter',121,165)||at('stackPorter',120,166))
-    lines.push(['queue','stackPorter','They sent me up with the bunk tally.',
-      'keeper','Tally goes through. You wait here.'])
+  const working=!story.act1Outcome&&!story.chiefServant
+  const backedUp=!story.conduitOpened&&!story.returnPaid
+  if(working&&period<2&&at('washHand',125,159)){
+    if(backedUp&&!story.gaugeSeen&&!story.returnGauge)
+      lines.push(['count','washHand','Third rinse. I can’t feel my fingers.',
+        'barracksServant','I’ll wring. Try the grate with two ticks.'])
+    else if(backedUp&&!story.returnGauge)
+      lines.push(['count','washHand','The clinic sheets came back wet again.',
+        'barracksServant','Try the rinse tank at the clinic.'])
+    else if(!backedUp)
+      lines.push(['count','washHand','They dock us for torn sheets.',
+        'barracksServant','Give me that end. I can hide a seam.'])
+  }
+  if(working&&(at('stackPorter',121,165)||at('stackPorter',120,166)))
+    lines.push(['queue','stackPorter','My name’s on the bunk tally. Can I pass?',
+      'keeper','That gets you a bed. I need clearance.'])
   if(at('gatePetitioner',100,119))
     lines.push(['clinic','gatePetitioner','My pass expired. Where do I get patched?',
       'innerGateGuard','Andrew’s old Auto-Doc. Outside these gates.'])
-  if(at('yardRes1',105,145))
-    lines.push(['price','yardRes1','How much for the sack, Bram?','courtyardTrader','Empty or full of promises?'])
-  if(at('yardGuard1',121,168))
-    lines.push(['badges','yardGuard1','Citizens through. Bonds to the counter.'])
+  if(at('yardRes1',105,145)&&!story.act1Outcome&&!absent('caravanMira'))
+    lines.push(story.bramRestockedDay2
+      ?['price','yardRes1','Your freight made it, Bram. Wire too?',
+        'courtyardTrader','Medicine. Still tying up with string.']
+      :['price','yardRes1','String on a freight crate, Bram?',
+        'courtyardTrader','Seen what they’re asking for wire?'])
+  if(working&&at('yardGuard1',121,168))
+    lines.push(['badges','yardGuard1','Citizens through. Wash tags wait here.'])
   if(period===3)lines.push(['night','keeper','Night shift. Show me your clearance.'])
   return lines
 }
@@ -227,7 +244,7 @@ function conversation(z,m,present,period){
       const line=reply
       reply=null
       const actors=pair(line,p)
-      if(actors&&lines.some(l=>l[0]===line[0]))say(actors[1],line[4])
+      if(actors&&lines.some(l=>l[0]===line[0]&&l[4]===line[4]))say(actors[1],line[4])
       delay=10+Math.random()*2
       return
     }

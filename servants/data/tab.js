@@ -8,7 +8,10 @@
   const shoes=c=>circle(c)&&(c.d.woodenFoot||c.d.spikes||c.d.evens);
   const bare={quest:'soles',xp:35,reason:'settling the bet on the spare boots'};
   cast.barPatron1={line:'Don’t kick under the table — if anybody asks, I’m still wearing my boots.'};
-  cast.barCaravan1={line:'Stood eight hours guarding a stalled caravan today and barely cleared two caps. Going to make it back right here.'};
+  cast.barCaravan1={line:c=>c.zone==='vcSpittoon'&&c.s.courtBuildings&&c.s.day===1&&
+    !c.s.act1Outcome&&!c.s.vcLockdown&&!c.q.soles
+    ? 'Eight hours standing by a wagon for two caps. Driver blamed the wait on NCR freight for the Dam. This morning he blamed the axle.'
+    : 'Stood eight hours guarding a stalled caravan today and barely cleared two caps. Going to make it back right here.'};
   add('barPatron1',[
     {id:'woodenFoot',when:circle,more:true,ask:'“How much of your gear did you bet away?”',simple:'“Where did your boots go?”',
       line:'Everything up to my knees. That caravan guard bet me I couldn’t walk a straight chalk line — and my wife’s outside looking for me. Don’t turn around.'},
