@@ -178,3 +178,27 @@ Expect 4,440 registered directional exposures and 720 distance samples,
 including 552 dodge exposures and 198 dodge anchors. Verify the first
 landing and weapon returns in play. Keep any staged equipment local to
 the browser fixture. This release does not grant items or enable loadouts.
+
+## FX01 shared launcher presentation
+
+Use the verified A08-109-R125 installation with its original signed pins,
+equipment banks, map overlays and private audio. Build outside the checkout.
+
+```sh
+python3 servants/tools/updates/rocket_update.py "$M01_R125" "$FRESH_OUTPUT" \
+  --prior "$R125_UPDATE" --start "$VC03_P04" --start "$VC03_P05" --start "$VC03_P05R"
+node --test servants/mapper/test_rocket.mjs servants/mapper/test_equipment109.mjs
+```
+
+The three earlier directories supply original manifest ordering for rollback.
+Omit the archive options for a staging overlay alone. Verify the copied game
+with WorldMapper and exercise a cold NPC launch before equipping the player.
+
+The combat resolver owns contact, spending, sounds, damage and eligibility.
+The renderer samples the firing socket and target before reactions, then uses
+the confirmed result or obstruction. The projectile reaches the destination
+176.8 ms after release. Hits and wall stops use eight 48 ms blast cells.
+An ordinary miss flies past without a blast. Check both shooters in all six
+directions, a third-party target and the closed door on the QA range. When
+replacing launcher art, recheck the native tube marks and joined 109 key 2
+pins in modules.js against the new registration. Keep fixtures out of the game.

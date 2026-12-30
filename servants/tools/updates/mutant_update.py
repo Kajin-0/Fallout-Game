@@ -129,6 +129,11 @@ def archive(prior, base, starts, files, out, *, equipment=False):
     previous = TITLE if equipment else 'A08-Restored'
     lock = ('5b098f91a1458d04be7d7dffaab0af5d381cfac86a5c59c6548c4e279f9397e2' if equipment
             else '14b5495423c9f0b6c4c03be38c107aa0b71f9769af3e14fcf128294bc5ff7bba')
+    cumulative(prior, base, starts, files, out, title, previous, lock,
+               'Includes restored actors, reviewed district art and the updated shadow and movement layers.\n')
+
+
+def cumulative(prior, base, starts, files, out, title, previous, lock, description):
     # Recover each earlier inventory exactly from the signed-off release's
     # rollback table. Never execute code from an archive or use it as game art.
     require(digest(prior.read_bytes()) == lock, 'Expected the reviewed '+previous+' archive')
@@ -156,18 +161,26 @@ def archive(prior, base, starts, files, out, *, equipment=False):
         versions[name] = {SUMS: raw}
         seen.add(digest(raw))
 
+    # Some earlier releases used a different line order. Only accept an
+    # original manifest when both its byte hash and its entire table agree.
+    originals = {}
+    for root in starts:
+        data = (root/SUMS).read_bytes()
+        originals[digest(data)] = data
     for state in plan['states']:
         rows = inventory(raw)
         for item in state['changes']:
             if item['path'] != SUMS:
                 rows[item['path']] = item['before']
         old = ''.join(f'{h}  {k}\n' for k, h in sorted(rows.items()) if h).encode()
-        require(digest(old) == state['inventory'], state['name'])
+        if digest(old) != state['inventory']:
+            original = originals.get(state['inventory'])
+            require(original and inventory(original) == inventory(old), state['name'])
+            old = original
         add(state['name'], old)
     for root in [*starts, base]:
         add('M01-'+digest((root/SUMS).read_bytes())[:8], (root/SUMS).read_bytes())
-    emit(plan['verifiers'], versions, files, git('rev-parse', 'HEAD'), out, title,
-         'Includes restored actors, reviewed district art and the updated shadow and movement layers.\n')
+    emit(plan['verifiers'], versions, files, git('rev-parse', 'HEAD'), out, title, description)
 
 
 def main():
