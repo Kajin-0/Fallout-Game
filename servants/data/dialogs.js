@@ -134,7 +134,8 @@ window.initServantsModule = function initServantsModule() {
     return playerSkin() === 'Vault';
   }
   function hasSkill(id, minVal) {
-    return skillVal16(id) >= minVal;
+    const bonus = (id === 'lockpick' || id === 'repair') && typeof toolSkillBonus2274 === 'function' ? toolSkillBonus2274(id) : 0;
+    return (skillVal16(id) + bonus) >= minVal;
   }
   function hasStat(code, minVal) {
     const map = { ST: 'strength', PE: 'perception', EN: 'endurance', CH: 'charisma', IN: 'intelligence', AG: 'agility', LK: 'luck' };
@@ -873,27 +874,30 @@ window.initServantsModule = function initServantsModule() {
     if (goods[id]?.chem || goods[id]?.antidoteChem || goods[id]?.jetCure || goods[id]?.radCure) {
       return useChem2274(id);
     }
-    if (id === 'doctorsBag' && (state.crippled || state.poison > 0) && (state.bag[id] || 0) > 0) {
+    if (id === 'doctorsBag' && (hasCrippledLimb2274() || state.poison > 0) && (state.bag[id] || 0) > 0) {
       const fromPack = modal.open && modal.classList.contains('inventory');
       if (inBattle() && !fromPack && !spend(2)) return;
       state.bag[id] -= 1;
       if (!state.bag[id]) delete state.bag[id];
-      const curedP = state.poison > 0, curedC = !!state.crippled;
-      state.poison = 0; state.crippled = null;
+      const curedP = state.poison > 0, curedC = hasCrippledLimb2274();
+      state.poison = 0; clearCrippled2274();
       const gain = Math.min(state.maxHP - state.hp, goods[id].heal || 20);
       state.hp += gain;
       audio.play('stimpak');
       spawnFloat16(player, curedC ? 'MENDED' : 'CURED', 'heal');
-      renderVitals(); renderSlot();
+      renderVitals(); renderSlot(); renderStatus16();
       hide();
-      return update("Used Doctor's Bag — " + [curedC && 'crippled limb splinted', curedP && 'venom purged', gain && ('+' + gain + ' HP')].filter(Boolean).join(', ') + '.');
+      return update("Used Doctor's Bag — " + [curedC && 'crippled limbs splinted', curedP && 'venom purged', gain && ('+' + gain + ' HP')].filter(Boolean).join(', ') + '.');
     }
     if (id === 'geigerCounter') {
       startAudio(); audio.play('tick');
-      const rads = state.rads || 0;
+      const rs = typeof radiationStage2274 === 'function' ? radiationStage2274(state) : { rads: state.rads || 0, name: 'Clean', desc: 'Nominal.' };
       const radRes = Math.min(95, 2 * effectiveStat2274('endurance') + (typeof chemMod2274 === 'function' ? chemMod2274('radRes') : 0));
+      const pendingFlush = (state.radFlush || []).reduce((acc, ev) => acc + (ev.amount || 0), 0);
       return show('Electronics   /   Geiger Counter', 'Wattz C-Radz Geiger Counter',
-        'The Geiger counter ticks quietly in your palm.\n\n• Absorbed Dose: ' + rads + ' rem (' + (rads === 0 ? 'Clean' : rads < 100 ? 'Mild' : 'Elevated') + ')\n• Radiation Resistance: ' + radRes + '%\n• Ambient Reading: Vault City perimeter reads nominal background radiation.',
+        'The Geiger counter ticks quietly in your palm.\n\n• Absorbed Dose: ' + rs.rads + ' rem (' + rs.name + ')\n• Status: ' + rs.desc +
+        (pendingFlush ? '\n• Active RadAway IV: −' + pendingFlush + ' rem flushing over next few hours' : '') +
+        '\n• Radiation Resistance: ' + radRes + '%\n• Ambient Reading: Vault City perimeter reads nominal background radiation.',
         [['Put away.', hide]]);
     }
     if (id === 'mine' || id === 'dynamite') {
@@ -1138,25 +1142,27 @@ window.initServantsModule = function initServantsModule() {
       if (rawId === 'player') return useItem(itemId);
       if (z === 'processingGate' && rawId === 'dose') return talkToma();
       if (rawId === 'companion' && state.companion && !state.companion.dead) {
-        const cp = state.companion;
-        if (cp.hp >= cp.maxHP) { audio.play('tick'); return update(cp.name + ' is already at full health.'); }
+        const cp = meta?.actor || state.companion;
+        if (cp.hp >= cp.maxHP && itemId !== 'super') { audio.play('tick'); return update(cp.name + ' is already at full health.'); }
         const gain = Math.min(cp.maxHP - cp.hp, item.heal || 15);
         cp.hp += gain;
         state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
         if (!state.bag[itemId]) delete state.bag[itemId];
+        if (itemId === 'super' && typeof queueSuperStimpak2274 === 'function') queueSuperStimpak2274(cp);
         audio.play((itemId === 'shot' || itemId === 'super' || itemId === 'antidote' || itemId === 'doctorsBag' || itemId === 'firstAidKit' || itemId === 'fieldMedicKit') ? 'stimpak' : 'pickup');
-        spawnFloat16(cp, '+' + gain + ' HP', 'heal');
-        return update('You use ' + item.name + ' on ' + cp.name + ' (+' + gain + ' HP).');
+        spawnFloat16(cp, gain ? ('+' + gain + ' HP') : 'INJECTED', 'heal');
+        return update('You use ' + item.name + ' on ' + cp.name + (gain ? ' (+' + gain + ' HP).' : '.'));
       }
       if (npcTgt && !npcTgt.dead && !npcTgt.hostile && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
-        if (npcTgt.hp >= npcTgt.maxHP) { audio.play('tick'); return update(npcTgt.name + ' does not need healing.'); }
+        if (npcTgt.hp >= npcTgt.maxHP && itemId !== 'super') { audio.play('tick'); return update(npcTgt.name + ' does not need healing.'); }
         const gain = Math.min(npcTgt.maxHP - npcTgt.hp, item.heal || 15);
         npcTgt.hp += gain;
         state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
         if (!state.bag[itemId]) delete state.bag[itemId];
+        if (itemId === 'super' && typeof queueSuperStimpak2274 === 'function') queueSuperStimpak2274(npcTgt);
         audio.play((itemId === 'shot' || itemId === 'super' || itemId === 'antidote' || itemId === 'doctorsBag' || itemId === 'firstAidKit' || itemId === 'fieldMedicKit') ? 'stimpak' : 'pickup');
-        spawnFloat16(npcTgt, '+' + gain + ' HP', 'heal');
-        return update('You use ' + item.name + ' on ' + npcTgt.name + ' (+' + gain + ' HP).');
+        spawnFloat16(npcTgt, gain ? ('+' + gain + ' HP') : 'INJECTED', 'heal');
+        return update('You use ' + item.name + ' on ' + npcTgt.name + (gain ? ' (+' + gain + ' HP).' : '.'));
       }
       audio.play('tick');
       return update('That does nothing.');
@@ -1316,7 +1322,9 @@ window.initServantsModule = function initServantsModule() {
         return update('The lock is jammed.');
       }
       workMinutes(10);
-      const r = skillRoll16('lockpick', 10 + (meta?.toolBonus || 0));
+      const baseLockTool = typeof toolSkillBonus2274 === 'function' ? toolSkillBonus2274('lockpick') : 0;
+      const extraTool = Math.max(0, (meta?.toolBonus || 0) - baseLockTool);
+      const r = skillRoll16('lockpick', 10 + extraTool);
       if (r.ok) {
         s.lockerUnlocked = true;
         startAudio();
@@ -1342,7 +1350,9 @@ window.initServantsModule = function initServantsModule() {
         if(s.courtyardAutoDocFixed)return update('The servo is running smoothly.');
         if(isJammed('courtyardDoc')&&!state.bag.wrench)return warn('The housing needs a wrench now.');
         workMinutes(15);
-        if(!state.bag.wrench&&!s.districtLife?.acts.kiln&&!skillRoll16('repair',s.districtLife?.acts.countBraid?25:5).ok){
+        const baseRepTool = typeof toolSkillBonus2274 === 'function' ? toolSkillBonus2274('repair') : 0;
+        const extraRep = Math.max(0, (meta?.toolBonus || 0) - baseRepTool);
+        if(!state.bag.wrench&&!s.districtLife?.acts.kiln&&!skillRoll16('repair',(s.districtLife?.acts.countBraid?25:5)+extraRep).ok){
           jam('courtyardDoc');audio.play('denied');
           return harmPlayer(8,'The relay shorts. Bring a wrench to brace the housing. (−8 HP)');
         }
@@ -1360,7 +1370,9 @@ window.initServantsModule = function initServantsModule() {
       if(s.conduitOpened)return houseAction('pump');
       if(isJammed('conduitHand'))return warn('The bolt is rounded. You need a wrench.');
       workMinutes(15);
-      if(!skillRoll16('repair',25).ok){
+      const baseRepTool = typeof toolSkillBonus2274 === 'function' ? toolSkillBonus2274('repair') : 0;
+      const extraRep = Math.max(0, (meta?.toolBonus || 0) - baseRepTool);
+      if(!skillRoll16('repair',25+extraRep).ok){
         jam('conduitHand');audio.play('denied');
         return update('The bolt rounds off. Look for tools by the Stacks cellar.');
       }
@@ -2629,7 +2641,7 @@ window.initServantsModule = function initServantsModule() {
         state.merchants ??= defaultMerchants21();
         state.merchants[key] ??= {...structuredClone(work.shop), name:zActor.name, actorKey:zoneId+':'+id};
         openBarter21(key, () => runZoneAction(zoneId,id));
-      }]);
+      }, '', 'barter']);
       choices.push(['Walk away.', hide]);
       return localTalk(id,zActor.role,zActor.name,zActor.skin,work.reply,choices);
     }
@@ -5150,7 +5162,8 @@ window.initServantsModule = function initServantsModule() {
         }
         const rollDice = (stake) => {
           if (state.caps < stake) return warn('Need ' + stake + ' caps to wager.');
-          const luckBonus = ((state.profile?.luck ?? 5) - 5) * 0.04 + Math.min(0.18, skillVal16('gambling') / 350);
+          const effLk = typeof effectiveStat2274 === 'function' ? effectiveStat2274('luck') : (state.profile?.luck ?? 5);
+          const luckBonus = (effLk - 5) * 0.04 + Math.min(0.18, skillVal16('gambling') / 350);
           const winChance = s.redCaught ? 0.56 + luckBonus : 0.36 + luckBonus; // Red's dice are weighted until caught!
           const won = Math.random() < Math.max(0.12, Math.min(0.85, winChance));
           if (won) {
@@ -5173,7 +5186,8 @@ window.initServantsModule = function initServantsModule() {
         if (!s.redHighStakes && state.caps >= 50 && hasSkill('gambling', 50)) {
           rOpts.push(['“Enough nickel-and-dime throws, Red. Fifty caps on the wood — clean cup, high-roller odds.”', () => {
             s.redHighStakes = true;
-            const odd = Math.min(0.88, 0.55 + ((state.profile?.luck ?? 5) - 5) * 0.04 + Math.min(0.22, (skillVal16('gambling') - 40) / 220));
+            const effLk = typeof effectiveStat2274 === 'function' ? effectiveStat2274('luck') : (state.profile?.luck ?? 5);
+            const odd = Math.min(0.88, 0.55 + (effLk - 5) * 0.04 + Math.min(0.22, (skillVal16('gambling') - 40) / 220));
             if (Math.random() < odd) {
               state.caps += 75;
               audio.play('capClink');
@@ -6552,9 +6566,10 @@ window.initServantsModule = function initServantsModule() {
     } else if (tab === 'rest') {
       const restGate = typeof canRest21 === 'function' ? canRest21() : { ok: !inBattle(), why: 'Cannot rest in combat.' };
       const enVal = typeof effectiveStat2274 === 'function' ? effectiveStat2274('endurance') : (state.profile?.endurance ?? 5);
-      const hpPerHr = Math.max(4, Math.floor(enVal / 2) + 3);
+      const healRate = Math.max(1, Math.floor(enVal / 3));
       crtHtml = '<h4>Alarm Clock &amp; Rest</h4>' +
-        '<p class="pip21-log">Recovery: ' + hpPerHr + ' HP/hr (EN ' + enVal + ').' + (state.poison ? ' Poison severity: ' + state.poison + '.' : '') +
+        '<p class="pip21-log">Healing Rate: ' + healRate + ' HP / 3h (EN ' + enVal + ').' + (state.poison ? ' Poison severity: ' + state.poison + '.' : '') +
+        ((state.rads || 0) > 0 ? ' Radiation: ' + state.rads + ' rem.' : '') +
         (state.companion && !state.companion.dead && !state.companion.downed ? ' Party rests together.' : '') + '</p>' +
         (!restGate.ok ? '<p class="pip21-log" style="color:#ff7e5e">! ' + restGate.why + '</p>' : '') +
         '<div class="pip21-restgrid">' +
@@ -6601,7 +6616,7 @@ window.initServantsModule = function initServantsModule() {
       const restGate = typeof canRest21 === 'function' ? canRest21() : { ok: !inBattle(), why: 'Cannot rest in combat.' };
       if (!restGate.ok) { audio.play('denied'); return warn(restGate.why); }
       const enVal = typeof effectiveStat2274 === 'function' ? effectiveStat2274('endurance') : (state.profile?.endurance ?? 5);
-      const hpPerHr = Math.max(4, Math.floor(enVal / 2) + 3);
+      const healRate = Math.max(1, Math.floor(enVal / 3));
       const code = b.dataset.rest;
       const curMin = state.clockMin % 1440;
       let deltaMin = 60;
@@ -6613,7 +6628,8 @@ window.initServantsModule = function initServantsModule() {
         deltaMin = target > curMin ? target - curMin : (1440 - curMin) + target;
       } else {
         const raw = Number(code);
-        const hrs = raw > 0 ? raw : Math.max(1, Math.ceil((state.maxHP - state.hp) / hpPerHr));
+        const needCycles = Math.max(1, Math.ceil((state.maxHP - state.hp) / healRate));
+        const hrs = raw > 0 ? raw : Math.min(24, needCycles * 3);
         deltaMin = hrs * 60;
       }
       const hrs = Math.max(1, Math.round(deltaMin / 60));
@@ -6639,11 +6655,15 @@ window.initServantsModule = function initServantsModule() {
         }
       }
       if (typeof tickChems2274 === 'function') tickChems2274();
-      const healed = Math.min(state.maxHP - state.hp, hrs * hpPerHr);
+      // Authentic Fallout 2 Healing Rate: healRate HP per 3 hours rested (minimum 1 HP if resting <3h is 0, matching core.js:3094)
+      const restGain = Math.floor((deltaMin / 180) * healRate);
+      const healed = Math.min(state.maxHP - state.hp, restGain);
       state.hp += healed;
-      const cp = state.companion;
-      if (cp && !cp.dead && !cp.downed && cp.hp < cp.maxHP) {
-        cp.hp = Math.min(cp.maxHP, cp.hp + hrs * hpPerHr);
+      const party = typeof allCompanions2274 === 'function' ? allCompanions2274(state) : (state.companion ? [state.companion] : []);
+      for (const cp of party) {
+        if (cp && !cp.dead && !cp.downed && cp.hp < cp.maxHP && restGain > 0) {
+          cp.hp = Math.min(cp.maxHP, cp.hp + restGain);
+        }
       }
       renderVitals(); syncSky21();
       window.refreshZoneMarkers?.();

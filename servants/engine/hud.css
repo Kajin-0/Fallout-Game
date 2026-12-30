@@ -1117,6 +1117,7 @@ body #deck.hud16{position:relative;display:flex;flex:none;align-items:center;jus
 #deck.hud16 #points{height:100%;display:flex;justify-content:space-between;align-items:center;gap:0;box-shadow:none;background:none;padding:0}
 #deck.hud16 #points i{all:unset;flex:none;display:block;height:100%;aspect-ratio:1;border-radius:50%}
 #deck.hud16 #points .lit{background:radial-gradient(circle at 38% 34%,#d6ff9c,#74ee24 32%,#087a0c 72%);box-shadow:0 0 .48cqw #65ee2678}
+#deck.hud16 #points .lit.over10{background:radial-gradient(circle at 36% 32%,#fffde0,#ffe45e 34%,#b3830c 74%);box-shadow:0 0 .56cqw #ffe45eaa}
 #deck.hud16 #ap{position:absolute;opacity:0;pointer-events:none}
 #deck.hud16 .instrument #slot{left:41.9%;top:31.5%;width:28.3%;height:57.2%;border-radius:2%;overflow:hidden;background:transparent;box-shadow:none;border:none;font:normal 2.06cqw/1 Panel;color:#ebc462!important;text-shadow:.08cqw .08cqw #211809,-.06cqw -.06cqw #312515}
 #deck.hud16 .instrument #slot:hover{background-color:#f4c8750d;box-shadow:inset 0 0 .6cqw #e3c56150}
@@ -1416,6 +1417,10 @@ body #deck.hud16{position:relative;display:flex;flex:none;align-items:center;jus
 .pill16.crippled21 i{background:#ff7e1f;box-shadow:0 0 6px #ff7e1f}
 .pill16.level21{border-color:#8f822b;color:#ffe970}
 .pill16.level21 i{background:#ffd738;box-shadow:0 0 6px #ffd738}
+.pill16.radiated21{border-color:#5a8f28;color:#c4ff6e}
+.pill16.radiated21 i{background:#9eff38;box-shadow:0 0 6px #8dff28}
+.pill16.addicted21{border-color:#8b3a62;color:#ff8ec8}
+.pill16.addicted21 i{background:#ff4da6;box-shadow:0 0 6px #ff4da6}
 
 /* Active Fallout 2 condition rows in Character Sheet */
 .cr-cond.active21{color:#ff785c!important;text-shadow:0 0 6px #ff301877}

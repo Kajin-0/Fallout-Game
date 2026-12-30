@@ -226,7 +226,7 @@ function weapon(name, art, weight, value, minST, min, max, range, capacity, ammo
       (options.perk?' '+options.perk+'.':'')+(options.note?' '+options.note:'')};
 }
 Object.assign(window.SERVANTS_ITEMS, {
-  spear: weapon('Spear','art/items/Spear.webp',4,80,4,3,10,2,0,[],{throwable:false}),
+  spear: weapon('Spear','art/items/Spear.webp',4,80,4,3,10,2,0,[],{twoHanded:true,throwable:false}),
   throwingSpear: weapon('Throwing spear','art/items/Spear.webp',3,55,4,4,12,8,0,[],{throwOnly:true,ap:6,recoverable:true,spearFlight:true,note:'Balanced weighted throwing spear built for throwing. Recoverable after impact.'}),
   smg10: weapon('10mm SMG','art/items/10mm_SMG.webp',5,1000,4,5,12,25,30,['ammo','ammoAP'],{burst:10,burstRange:20}),
   huntingRifle: weapon('Hunting rifle','art/items/Hunting_Rifle.webp',9,1000,5,8,20,40,10,['fmj223'],{twoHanded:true,perk:'Long Range'}),
@@ -569,18 +569,18 @@ Object.assign(window.SERVANTS_ITEMS, {
   lightSupportWeapon: weapon('Light support weapon','art/items/Light_Support_Weapon.webp',20,4750,6,20,30,40,30,['fmj223'],{skill:'bigGuns',twoHanded:true,ap:6,burst:10,burstRange:40}),
   m60: weapon('M60','art/items/M60.webp',23,3500,7,18,26,35,50,['ammo762'],{skill:'bigGuns',twoHanded:true,ap:6,burst:10,burstRange:35}),
   vindicatorMinigun: weapon('Vindicator minigun','art/items/Vindicator_Minigun.webp',28,15250,7,14,19,30,100,['ammo47mm'],{skill:'bigGuns',twoHanded:true,ap:6,burst:25,burstRange:30}),
-  flamer: weapon('Flamer','art/items/Flamer.webp',18,2000,6,45,90,5,5,['flamerFuel'],{skill:'bigGuns',twoHanded:true,ap:6,energy:'fire'}),
+  flamer: weapon('Flamer','art/items/Flamer.webp',18,2000,6,45,90,5,5,['flamerFuel'],{skill:'bigGuns',twoHanded:true,ap:6,aoe:2,cone:true,energy:'fire',note:'Projects a short cone of burning fuel that scorches targets in the flame arc.'}),
   rocketLauncher: weapon('Rocket launcher','art/items/Rocket_Launcher.webp',15,2300,6,35,100,40,1,['rocketExplosive','rocketAP'],{skill:'bigGuns',twoHanded:true,ap:6,aoe:3,energy:'explode',perk:'Long Range'}),
   laserRifleExt: weapon('Laser rifle (ext. cap.)','art/items/Laser_Rifle_Ext_Cap.webp',12,5000,6,25,50,45,24,['fusionCell'],{twoHanded:true,energy:'laser',perk:'Long Range'}),
   plasmaRifle: weapon('Plasma rifle','art/items/Plasma_Rifle.webp',12,4000,6,30,65,25,10,['fusionCell'],{twoHanded:true,energy:'plasma',perk:'Long Range'}),
   gatlingLaser: weapon('Gatling laser','art/items/Gatling_Laser.webp',24,7500,6,20,40,40,30,['fusionCell'],{twoHanded:true,ap:6,burst:10,burstRange:40,energy:'laser',perk:'Long Range'}),
   pulsePistol: weapon('YK32 pulse pistol','art/items/YK32_Pulse_Pistol.webp',5,12500,3,32,46,15,5,['smallCell'],{ap:4,energy:'electrical',perk:'Penetrate'}),
   pulseRifle: weapon('YK42B pulse rifle','art/items/YK42B_Pulse_Rifle.webp',9,17500,6,54,78,30,10,['fusionCell'],{twoHanded:true,energy:'electrical',perk:'Penetrate'}),
-  sharpenedSpear: weapon('Sharpened spear','art/items/Sharpened_Spear.webp',4,100,4,4,12,2,0,[],{throwable:false}),
+  sharpenedSpear: weapon('Sharpened spear','art/items/Sharpened_Spear.webp',4,100,4,4,12,2,0,[],{twoHanded:true,throwable:false}),
   ripper: weapon('Ripper','art/items/Ripper.webp',2,900,4,15,32,1,0,[],{throwable:false,perk:'Penetrate',note:'Motorized vibroblade (canonically draws Small Energy Cells, 30 charges).'}),
   megaPowerFist: weapon('Mega power fist','art/items/Mega_Power_Fist.webp',7,2200,1,20,40,1,0,[],{skill:'unarmed',ap:3,throwable:false,perk:'Penetrate',note:'BeatCo "Big Frigger" servo-gauntlet (canonically 25 Small Energy Cell charges).'}),
   plasmaGrenade: weapon('Plasma grenade','art/items/Plasma_Grenade.webp',1,300,4,40,90,15,0,[],{throwOnly:true,ap:4,aoe:2,energy:'plasma'}),
-  pulseGrenade: weapon('Pulse grenade','art/items/Pulse_Grenade.webp',1,250,4,100,150,15,0,[],{throwOnly:true,ap:4,aoe:2,energy:'emp'}),
+  pulseGrenade: weapon('Pulse grenade','art/items/Pulse_Grenade.webp',1,250,4,100,150,15,0,[],{throwOnly:true,ap:4,aoe:2,energy:'emp',note:'Electromagnetic pulse charge: devastating to robots, turrets, and powered armor; harmless to unarmored organic targets.'}),
   flare: weapon('Flare','art/items/Flare.webp',1,35,0,1,1,15,0,[],{throwOnly:true,ap:1,perk:'Accurate',note:'Chemical flare that illuminates dark areas when lit or thrown.'}),
 
   // Chems, Medical, Food & Drink (14 — including Beer matched to upgraded beer.webp)

@@ -141,6 +141,11 @@ export function residents(session){
         const sn=typeof skillVal16==='function'?skillVal16('sneak'):(api.state.profile?.skills?.sneak??25)
         maxDist=sn>=pe*10?Math.max(1,Math.floor(maxDist/4)-(sn>120?1:0)):Math.max(1,Math.floor(maxDist*2/3))
       }
+      // Outdoor night darkness shrinks enemy detection radius by 25% unless target is lit by a Flare
+      const litByFlare=typeof window!=='undefined'&&typeof window.isLitByFlare2274==='function'&&window.isLitByFlare2274(api.player)
+      if(!m.indoor&&typeof window!=='undefined'&&typeof window.isNight2274==='function'&&window.isNight2274()&&!litByFlare){
+        maxDist=Math.max(1,Math.floor(maxDist*0.75))
+      }
       // Ordinary camps have a territorial boundary as well as facing
       // and Sneak checks. Neither exit starts inside the defended ground.
       if(session.sides)maxDist=Math.min(maxDist,authored)

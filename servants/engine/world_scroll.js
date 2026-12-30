@@ -32,7 +32,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   window.nearestExitCell2274 = function nearestExitCell2274(ex, pt) {
     if (!ex || !currentZone()?.exits?.includes(ex)) return null;
     const start = player.moving && route.length ? route[0] : player.cell;
-    const cost = state.crippled==='leg' ? 2 : 1;
+    const cost = typeof moveStepCost2274 === 'function' ? moveStepCost2274() : (state.crippled==='leg' ? 2 : 1);
     const steps = inBattle() ? Math.floor((state.combat.ap+(state.combat.freeMoveAP||0))/cost) : Infinity;
     const distance = c => (c.x-pt.x)**2+2.4*(c.y-pt.y)**2;
     const candidates = (ex.tiles || activeGrid().filter(c=>onExitPt(ex,c.x,c.y))).slice();
@@ -604,9 +604,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       nearGuard = { id: 'keeper', name: 'Gate Guard Vance', x: npc.x, y: npc.y };
     }
     // Authentic Fallout 2 Vault City Ordinance 4: weapons stowed in your satchel stay out of sight,
-    // but walking around any guarded Vault City district with a drawn weapon draws patrol enforcement!
+    // but walking around any guarded Vault City district with a drawn weapon draws patrol enforcement (respecting Sneak)!
     const drawnWep = typeof handAction === 'function' ? handAction(state) : null;
-    if (nearGuard && drawnWep && goods[drawnWep]?.weapon && !state?.story?.chiefServant) {
+    const guardSpotsPlayer = nearGuard && (!state.sneak || (typeof window.fo2WithinPerception2274 === 'function'
+      ? window.fo2WithinPerception2274(nearGuard, player, { frontCap: 6, backCap: 2 })
+      : true));
+    if (guardSpotsPlayer && drawnWep && goods[drawnWep]?.weapon && !state?.story?.chiefServant) {
       dtWeaponTimer += dt;
       if (!state.story.downtownWeaponWarned && dtWeaponTimer >= 0.8) {
         state.story.downtownWeaponWarned = true;
@@ -1246,9 +1249,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     ctx.drawImage(rim,x-256,y-350);
   }
   function drawOutlines(z){
-    const cp=companionPresentHere();
-    const onCompanion=cp&&!tracked&&worldMouse16&&field.classList.contains('pointing')&&
-      Math.abs(worldMouse16.x-cp.x)<35&&worldMouse16.y<cp.y+5&&worldMouse16.y>cp.y-armorSize*.9;
+    const partyHere=typeof companionsPresentHere2274==='function'?companionsPresentHere2274():(companionPresentHere()?[companionPresentHere()]:[]);
+    const onComp=partyHere.find(cp=>cp&&!tracked&&worldMouse16&&field.classList.contains('pointing')&&
+      Math.abs(worldMouse16.x-cp.x)<35&&worldMouse16.y<cp.y+5&&worldMouse16.y>cp.y-armorSize*.9);
+    const onCompanion=!!onComp;
     if(!inBattle()&&yardMode16!=='attack'&&!tracked&&!shiftPeek16&&!onCompanion)return;
     const custom=isCustomZone();
     const actors=custom?zoneMarkers.filter(m=>m.kind==='actor'&&!m.el.hidden)
@@ -1262,7 +1266,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       const ambient=a&&!needsPose(t,a)?a:null;
       outline(t,armorSize*(a?.scale||t.scale||.90),hovered,covered,ambient);
     }
-    if(cp&&!cp.dead)outline(cp,armorSize*(cp.scale||.90),onCompanion||tracked==='companion',false);
+    for(const cp of partyHere){
+      if(cp&&!cp.dead)outline(cp,armorSize*(cp.scale||.90),onComp===cp||tracked==='companion'||tracked===('companion:'+cp.id),false);
+    }
   }
   function needsPose(ct,a){
     return a.skin==='Radscorpion'||ct&&(window.impactMotion?.active(ct)||window.sheetCast?.uses(ct)||ct.isDog||ct.isRat||ct.isWild||cityCast.has(ct.skin)||ct.dead||
@@ -1316,8 +1322,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if(m.el.hidden!==hide)m.el.hidden=hide;
     }
     yardDog.enqueue(drawables);
-    const activeComp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
-    if (activeComp) {
+    const activeParty = typeof companionsPresentHere2274 === 'function' ? companionsPresentHere2274() : (typeof companionPresentHere === 'function' && companionPresentHere() ? [companionPresentHere()] : []);
+    for (const activeComp of activeParty) {
       drawables.push({
         y: activeComp.y, actor:activeComp,
         draw: () => {
