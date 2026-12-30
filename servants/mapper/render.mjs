@@ -123,7 +123,7 @@ export async function loadKit(options={}) {
     const color=print?.original?(p.coat&&obtain(p.coat.base)):print&&slice(print)
     const [image,city]=await Promise.all([obtain(p),color||null])
     const name=p.survey&&p.tags[2]
-    const travel=name&&p.tags.includes('turn-0')?await leaf(name):
+    const travel=name&&p.tags.includes('turn-0')?await leaf(name==='locker1'?'green-locker':name):
       !p.survey&&reference?.fixtures?.[p.id]?await leaf(p.id):null
     // The registered blast face has no matching return. Door leaves
     // and fence posts likewise need the alpha of the rest of the set.
@@ -627,7 +627,11 @@ export function artwork(scene,art,previous) {
   const held=previous?.held||new Set()
   function container(id,open){
     const e=scene.ids.get(id)
-    if(!e?.o.container||e.p.id!=='green-locker'||held.has(id)===open)return
+    if(!e||held.has(id)===open)return
+    if(e.p.survey){
+      if(scene.map.id!=='outer-court'||scene.map.elevation!==0||scene.map.survey?.source!=='vctyctyd'||
+         !['locker1','locker4','footlkr3'].includes(e.p.tags[2]))return
+    }else if(!e.o.container||e.p.id!=='green-locker')return
     const leaf=art.get(e.p.id)?.travel
     if(!leaf)return
     const now=performance.now(),last=slides.get(id),end=leaf.count-1
@@ -710,7 +714,10 @@ export function artwork(scene,art,previous) {
           fixtureStep=step
         }
       }
-      list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity,phase,mask,prints,fixtureStep)})
+      if(e.p.survey&&fixtureStep!=null){
+        const leaf=art.get(e.p.id).travel
+        list.push({y,entry:e,draw:()=>drawLeaf(g,e,leaf,fixtureStep)})
+      }else list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity,phase,mask,prints,fixtureStep)})
     }
     for (const [id,roof] of roofs) {
       if(frame&&(roof.x+(roof.w??roof.top.width)<frame.x||roof.y+(roof.h??roof.top.height)<frame.y||roof.x>frame.r||roof.y>frame.b))continue

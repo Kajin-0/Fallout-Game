@@ -8450,6 +8450,7 @@ window.collectNearbyLootables2274=collectNearbyLootables2274;
 
 function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  const storage=opts?.storage;
+ const takeOnly=storage&&!storage.deposit;
  const labelText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
  if(!ready||state.ending||(!storage&&state.room&&id!=='armory'&&id!=='companion'&&id!=='ground'&&!id.startsWith('npc:'))||!stock)return;
  if(!storage&&inBattle()&&!opts?.cycleFree){
@@ -8464,7 +8465,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  const stealActor=steal&&(wallet?.isNpc?wallet:resolveStealTarget22(id.startsWith('npc:')?id.slice(4):id));
  const catalog={caps:{name:'NCR dollars',description:'Gold coins issued by the New California Republic. Each coin is worth one NCR dollar.'},...goods};
  const tokens=new Map();
- if(storage)for(const key of Object.keys(wallet.tokens)){
+ if(storage?.tokens)for(const key of Object.keys(wallet.tokens)){
    const id='@'+tokens.size;
    tokens.set(id,key);
    catalog[id]={name:storage.tokens[key]||key,description:'Quest item'};
@@ -8491,7 +8492,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  const facingInfo=steal&&stealActor?stealFacingMod22(stealActor):{mod:0,label:''};
  const isLockerSound=!storage&&!steal&&(id==='cache'||/locker|footlocker|armory|safe|cabinet/i.test(id+' '+name));
  hint('');startAudio();if(!storage)audio.play(opts?.cycleFree?'tick':isLockerSound?'lockerOpen':'lootOpen');
- modal.className=storage?'loot22 field-stock':'loot22';modal.setAttribute('aria-label',(steal?'Steal from ':'Search ')+name);
+ modal.className=takeOnly?'loot22 field-stock':'loot22';modal.setAttribute('aria-label',(steal?'Steal from ':'Search ')+name);
  const close=()=>{
   if(closed)return;
   closed=true;pane.onkeydown=null;modal.removeAttribute('aria-label');
@@ -8561,7 +8562,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   line.textContent=steal?('Steal '+skillVal16('steal')+'%'+(facingInfo.label?' · '+facingInfo.label:'')):'Wt '+totalWeight21()+'/'+carryWeight21();
   notice.append(line,document.createElement('br'),text);
  }
- const start=()=>tell(storage?'Click or drag from the right to take items.':steal?'Taking or planting larger stacks is riskier. Plant Timed Dynamite for a Shady Sands Shuffle.':nearby.list.length>1?'Drag or click items. Use ◀ / ▶ or Tab to cycle nearby bodies & containers.':'Drag between columns or click an item.');
+ const start=()=>tell(takeOnly?'Click or drag from the right to take items.':steal?'Taking or planting larger stacks is riskier. Plant Timed Dynamite for a Shady Sands Shuffle.':nearby.list.length>1?'Drag or click items. Use ◀ / ▶ or Tab to cycle nearby bodies & containers.':'Drag between columns or click an item.');
  function redraw(){
   for(const s of [0,1]){
    const items=list(s),col=panels[s],max=Math.max(0,items.length-6);
@@ -8570,7 +8571,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
     const n=count(s,k);
     const label=labelText(catalog[k].name);
     const pic=k==='caps'?'<span class="lootArt money24" aria-hidden="true"></span>':tokens.has(k)?'':icon(k);
-    return '<button type="button" draggable="'+(!storage||s===1)+'" data-side="'+s+'" data-loot="'+k+'" aria-label="'+(s?'Take ':steal?'Plant ':storage?'In pack ':'Store ')+label+' ×'+n+'">'+(pic||'<span class="stock-label">'+label+'</span>')+(n>1||storage?'<b>×'+n+'</b>':'')+'</button>';
+    return '<button type="button" draggable="'+(!takeOnly||s===1)+'" data-side="'+s+'" data-loot="'+k+'" aria-label="'+(s?'Take ':steal?'Plant ':takeOnly?'In pack ':'Store ')+label+' ×'+n+'">'+(pic||'<span class="stock-label">'+label+'</span>')+(n>1||storage?'<b>×'+n+'</b>':'')+'</button>';
    }).join('')||'<span class="empty">Empty</span>';
    for(const btn of base.querySelectorAll('.scroll[data-side="'+s+'"]')){
     const step=+btn.dataset.step;
@@ -8583,10 +8584,10 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   const items=[...base.querySelectorAll('[data-loot]')];
   for(const b of items){
    const s=+b.dataset.side,k=b.dataset.loot;
-   b.onclick=storage&&!s?()=>tell(catalog[k].name+' ×'+count(s,k)):()=>request(s,k);
+   b.onclick=takeOnly&&!s?()=>tell(catalog[k].name+' ×'+count(s,k)):()=>request(s,k);
    b.onpointerenter=b.onfocus=()=>{focus=s;tell(catalog[k].name+' · '+count(s,k)+' · '+stackWeight(k,count(s,k))+' lb')};
   }
-  wireItemDrag(storage?items.filter(b=>b.dataset.side==='1'):items,panels,(b,t)=>t!==panels[+b.dataset.side],b=>request(+b.dataset.side,b.dataset.loot));
+  wireItemDrag(takeOnly?items.filter(b=>b.dataset.side==='1'):items,panels,(b,t)=>t!==panels[+b.dataset.side],b=>request(+b.dataset.side,b.dataset.loot));
   for(const b of items)b.oncontextmenu=e=>{
    e.preventDefault();const k=b.dataset.loot;
    tell(catalog[k].name+' · '+catalog[k].description);
@@ -8594,7 +8595,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  }
  function scroll(s,n){if(qty||receipt)return;focus=s;page[s]+=n;redraw()}
  function valid(s,k,n){
-  return (!storage||s===1)&&!modal.classList.contains('opening2274')&&!receipt&&!closed&&modal.open&&base.isConnected&&eligible(k,s)&&Number.isInteger(n)&&n>=1&&n<=count(s,k);
+  return (!takeOnly||s===1)&&!modal.classList.contains('opening2274')&&!receipt&&!closed&&modal.open&&base.isConnected&&eligible(k,s)&&Number.isInteger(n)&&n>=1&&n<=count(s,k);
  }
  function move(s,k,n){
   if(isGround){
@@ -8692,7 +8693,8 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
    }
   }
   if(storage){
-    if(!storage.take(selection(k,n)))return;
+    const apply=s?storage.take:storage.deposit;
+    if(!apply(selection(k,n))){if(storage.error)tell(storage.error);return}
   }else move(s,k,n);
   audio.play('pickup');
   const message=(steal?(s?'Stole ':'Planted '):(s?'Took ':'Stored '))+catalog[k].name+(n>1?' ×'+n:'')+'.';
@@ -8727,7 +8729,8 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   const items=list(1),owner=state;
   if(!items.length)return;
   if(storage){
-   if(modal.classList.contains('opening2274')||!storage.take(null))return;
+   if(modal.classList.contains('opening2274'))return;
+   if(!storage.take(null)){if(storage.error)tell(storage.error);return}
    audio.play('pickup');
    close();
    return;

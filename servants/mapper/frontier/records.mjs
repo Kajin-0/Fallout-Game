@@ -10,6 +10,7 @@ import {checkSurvey,adoptSurvey} from './explore.mjs'
 import {upgradeStops} from './shoulders.mjs'
 import {inspectStops} from './stops.mjs'
 import {inspect} from './roads.mjs'
+import {validCourtyard} from './districts/courtyard.mjs'
 // A campaign owns one Servants state and two independent spatial cursors.
 // It never merges inventories. A visit owns the mapper actors, doors and
 // trades. The original 21 serializer still owns district NPCs and stock.
@@ -87,6 +88,7 @@ function validateState(s,rules,root,location){
   check(!s.story?.origin||['unverified',...origins].includes(s.story.origin),'Unknown origin')
   check(!s.story?.act1Outcome||outcomes.includes(s.story.act1Outcome),'Unknown Auction ruling')
   check(!s.story||object(s.story),'Invalid district record')
+  check(validCourtyard(s.story?.courtyardStorage,items),'Invalid Courtyard inventory')
   for(const key of ['cityDoors','townWorks','districtGrid','visitedCity']){
     const changes=s.story?.[key]
     check(changes==null||object(changes)&&Object.entries(changes).every(([k,v])=>

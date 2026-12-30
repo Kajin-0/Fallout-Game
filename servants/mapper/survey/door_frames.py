@@ -46,6 +46,8 @@ def leaves(dat):
 def fixtures(dat):
     # Different views of a similar cabinet are not interchangeable.
     return strips(dat, [('green-locker', 'items/locker1', 4, 10),
+                        ('locker4', 'items/locker4', 4, 10),
+                        ('footlkr3', 'items/footlkr3', 4, 10),
                         ('frame', 'scenery/wdoor1', 7, 9)])
 
 

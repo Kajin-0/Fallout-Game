@@ -9,6 +9,7 @@ import {manifest,ensure} from '../../project.mjs'
 import {actorSource,zoneFor,passingPlace} from '../../zone.mjs'
 import {surveyTown,migrateLot,pair,shift,free} from './doors.mjs'
 import {clearance} from '../apron.mjs'
+import {fitCourtyard,searchCourtyard} from './courtyard.mjs'
 
 const xy=c=>({x:c.x,y:c.y})
 const text=t=>String(t).replace(/[<>&]/g,'')
@@ -79,6 +80,7 @@ function runDesk(z,m,key,item){
   if(state.story.imprisoned||!key.startsWith('part-'))return window.runZoneAction(z.id,key,item)
   const o=m.scene.ids.get(item.subject)?.o
   if(!o)return
+  if(item.courtyard)return searchCourtyard(z,m,item)
   if(o.door){
     try{
       const opened=!o.door.open
@@ -175,6 +177,7 @@ function configure(table,z,reg,art,regional){
     if(m.survey)z.actorSize=zone.actorSize
     const live=z.mapper=zone.mapper
     live.ground=visual.base
+    const {approach,closeTo}=live
     const resolve=()=>{
       if(z.crossings){
         z.exits=sections(live.scene,z.crossings)
@@ -192,6 +195,7 @@ function configure(table,z,reg,art,regional){
       // hex behind a window or inside the thickness of a corner.
       const ok=c=>c&&reachable.has(c.row*4096+c.col)
       live.cells=doors.length?live.scene.allCells.filter(ok):live.scene.cells
+      fitCourtyard(z,live,{approach,closeTo})
       const locate=live.cellAt
       live.cellAt=(x,y)=>{
         const c=locate(x,y)
