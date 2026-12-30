@@ -4,6 +4,8 @@ Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**ARCH01 · Manual review.** [Generate, edit, export and walk four building types](servants/mapper/ARCH01.md). Try the two-room farm with seed 24. The constrained generator accepted 357 of 384 site trials. Historical prediction is below target. Only standalone draft tank and table sizes changed. Campaign towns remain intact.
+
 **SCALE02 · Partial calibration for review.** [Joined elevations, pump contacts, replacement and audit results](servants/mapper/SCALE02.md). Inspect the turnout, the seven moving door keys and the remaining installations. 83 maps use the revised elevation. 404 of 493 baseline asset keys still have at least one open placement.
 
 **SCALE01 · Manual review.** [World registration and replacement results](servants/mapper/SCALE01.md). Compare the turnout workroom, cart and crops. The common brush and game frame now agree across the compiled inventory. Review the held pump installation and joined walls separately.

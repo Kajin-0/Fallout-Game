@@ -1,5 +1,7 @@
 # Building a street in Mapper
 
+For a new detached draft try [seeded buildings](ARCH01.md) in **Build**. Check a whole historical example on the correct floor before extending the available families. A repeated neighbor gives a candidate. Confirm the material, signed contact, support, span, clear passage and actual use before admitting it. Reopen the export and walk both ways in F5.
+
 1. Trace the supplied district and its approaches first. Separate the archived objects from later actors, quest fittings and changes to access. A roof group can span several rooms. Check the actual doors and cutaway before treating it as a household.
 2. Choose the room's job, public approach, working side, service access and clear return. Block both elevations of a threshold, walls, returns, floor and roof before furniture. Compare two arrangements in the ordinary player camera. Use the existing 96/−24 and 64/48 axes on native pages. Preserve survey pins on historical floors.
 3. Use the [district palettes](district-palettes.mjs) as a starting shelf. Verify the original silhouette, pivot and physical sides. Check the matching old sheet cell against its remastered neighbourhood and assemble the whole return. Keep the original if the remaster damages a seam. Avoid kit names as evidence of function.
