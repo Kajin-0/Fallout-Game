@@ -1,3 +1,4 @@
+import {printDefaults} from './drafting.mjs'
 import * as W from './world.mjs'
 import * as X from './project.mjs'
 import {drawPiece,path} from './render.mjs'
@@ -94,7 +95,7 @@ export async function inspect(api,id,desk){
     g.beginPath();g.moveTo(x-11,y);g.lineTo(x+11,y);g.moveTo(x,y-11);g.lineTo(x,y+11);g.stroke()
   }
   function scale(){
-    const e=W.describePlacement({x:0,y:0,id:'preview',proto:p.id},kit.reg)
+    const e=W.describePlacement({x:0,y:0,id:'preview',proto:p.id,...printDefaults(p)},kit.reg)
     const r=e.rect,l=Math.min(-30,r.x-20),t=Math.min(-160,r.y-18)
     const g=canvas(Math.max(224,Math.ceil(r.x+r.w-l+25)),Math.ceil(Math.max(48,r.y+r.h+26)-t))
     g.translate(-l,-t)

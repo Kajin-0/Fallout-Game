@@ -48,6 +48,7 @@ function choose(value) {
 function defaults() {
   const p=brush()
   return {
+    ...D.printDefaults(p),
     ...(ui.room && ['roof','walls'].includes(p.layer)?{group:ui.room}:{}),
     ...(p.layer==='walls' && ui.cutWalls?{cutaway:true}:{})
   }
@@ -246,7 +247,7 @@ function fittingHint(p,en){
     ' survey units · '+(p.coat?'registered paint':'original')+'</p>'+old
   const c=p.calibration,r=p.frameFit
   if(p.measured){
-    const a=en||W.describePlacement({proto:p.id,x:0,y:0},kit.reg,doc)
+    const a=en||W.describePlacement({proto:p.id,x:0,y:0,...D.printDefaults(p)},kit.reg,doc)
     return '<p class="note" data-fit>'+escape(p.measured.source+' · '+a.registration)+'<br>'+
       [a.rect.w,a.rect.h].map(n=>Number(n.toFixed(2))).join(' × ')+' world units</p>'+old
   }

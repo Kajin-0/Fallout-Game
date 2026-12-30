@@ -1,3 +1,4 @@
+import {nativeView} from './native-geometry.mjs'
 import {exception} from './frame-fit.mjs'
 // Editor operations are independent of the DOM. Only the result of a gesture
 // reaches map history, even for a brush stroke, a linked move or a room copy.
@@ -181,6 +182,12 @@ export function wallRun(scene,p,start,end,free,zoom) {
   return result
 }
 
+// Only new, standalone subjects receive a native print. Preserve custom
+// installations, imported scale controls and every existing draft.
+export function printDefaults(p) {
+  return p?.layer==='props'&&nativeView(p)?.loose?{designPrint:true}:{}
+}
+
 export function stamps(map,reg,brush,points,defaults) {
   const ids=[]
   for (const point of points) {
@@ -195,7 +202,7 @@ export function stamps(map,reg,brush,points,defaults) {
       ids.push(prior.id)
       continue
     }
-    const obj={...W.instance(map,piece.id,point),...defaults}
+    const obj={...W.instance(map,piece.id,point),...printDefaults(piece),...defaults}
     if(piece.survey&&piece.opening)obj.door={open:false}
     map.objects.push(obj)
     ids.push(obj.id)
