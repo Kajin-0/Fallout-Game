@@ -16,7 +16,12 @@ function unit(key,proto,name,sides,extra={}){
 }
 unit(56056,'sv-i75-152','Wooden shelves',shelf)
 unit(56672,'sv-i75-152','Wooden shelves',shelf)
-unit(59516,'sv-i78-155','Wooden shelves',book)
+// Each pair has a continuous surface. Use a single marker and stock key.
+// The display end of the shelf is already within the main shelf silhouette.
+unit(59516,'sv-i78-155','Wooden shelves',book,
+  {end:['survey-65184','sv-i79-156'],hit:[.54,.5,.88,.7]})
+unit(57112,'sv-s406-404','Computer desk',[[84,0],[126,32],[126,-32]],
+  {end:['survey-61972','sv-s407-405'],hit:[1,.77,1.46,.56]})
 unit(57640,'sv-i58-132','Locker',locker,{lid:true})
 unit(62236,'sv-i58-132','Locker',locker,{lid:true})
 unit(65716,'sv-i84-169','Table supplies',[[42,32],[0,64],[-42,32]],
@@ -63,6 +68,10 @@ export function fitCourtyard(z,m,ordinary=m){
   for(const [id,u] of units){
     const e=ids.get(id),o=e?.o
     if(!available(o,u))continue
+    if(u.end){
+      const [id,proto]=u.end,end=ids.get(id)?.o
+      if(!available(end,{proto})||end.x!==o.x+84||end.y!==o.y+64)continue
+    }
     if(u.support){
       const base=ids.get(u.support)?.o
       if(base?.x!==o.x||base.y!==o.y)continue
