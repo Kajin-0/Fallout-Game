@@ -2798,7 +2798,11 @@ function deskZone2274(zone,id){
  if(zone!=='outerCourtyard'&&state?.story?.courtBuildings&&window.SERVANTS_ZONES?.outerCourtyard?.buildingFor?.(id)===zone)return 'outerCourtyard';
  return id==='keeper'&&zone==='processingGate'&&state?.story?.workStreet?'outerCourtyard':zone;
 }
-function npcKey(zoneId,id){return deskZone2274(zoneId||window.ACTIVE_ZONE_ID||'processingGate',id)+':'+id}
+function npcKey(zoneId,id){
+  const place=deskZone2274(zoneId||window.ACTIVE_ZONE_ID||'processingGate',id);
+  const visitor=place==='vcOrchard'&&window.SERVANTS_ZONES?.vcOrchard?.visitors?.has(id);
+  return (visitor?'outerCourtyard':place)+':'+id;
+}
 function isNpcDead(id,zoneId=window.ACTIVE_ZONE_ID){
   if(id==='yardDog')return zoneId==='outerCourtyard'&&!!state.dog?.dead;
   if(state?.npcCombat?.[npcKey(zoneId,id)]?.dead)return true;

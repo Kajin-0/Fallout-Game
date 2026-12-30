@@ -504,6 +504,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (!z) return;
     const zId = z.id;
     let nearGuard = null;
+    z.turnout?.advance(z.id,dt);
     if (state.story.tomaRecovery?.phase==='waiting') z.mapper?.workday?.beginRescue();
     for (const a of (isCustomZone() && z.zoneActors ? z.zoneActors : [])) {
       if (a.hiddenWhen && a.hiddenWhen()) continue;

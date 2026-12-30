@@ -145,14 +145,14 @@ export function migrateLot(state,id,s,cells=s.cells,actors=[]){
     }else if(t.isNpc)t.cell=cell
   }
   for(const k of ['drops','traps'])for(const d of state[k]||[])if(d.zoneId===id)settle(d,k)
-  for(const t of Object.values(state.npcCombat||{}))if(t.zoneId===id){
+  for(const t of Object.values(state.npcCombat||{}))if(t.zoneId===id&&!t.journey?.to){
     const a=posts.get(t.id)
     // Only the first import of an older room relocates an undisturbed
     // civilian to the corresponding new post. Preserve combat moves.
     // Off-screen deaths and alarms in v21 can contain a verdict but
     // no position. Restore only the missing location from the post.
     const missing=!Number.isFinite(t.x)||!Number.isFinite(t.y)
-    if(a&&(missing||!currentBook&&!t.hostile&&!t.dead&&!t.moved&&!t.isRat)){
+    if(a&&(missing||!currentBook&&!t.journey&&!t.hostile&&!t.dead&&!t.moved&&!t.isRat)){
       t.x=a._homeX??a.x;t.y=a._homeY??a.y
     }
     if(!Number.isFinite(t.x)||!Number.isFinite(t.y))continue

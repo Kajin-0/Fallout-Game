@@ -3,6 +3,7 @@
 import {reviewPlacements} from '../../placement-review.mjs'
 import {cityEdges,sections,inside,localPath} from '../../borders.mjs'
 import {posts,reviewOccupations} from './occupations.mjs'
+import {installTurnout} from './turnout.mjs'
 import {workday} from './workday.mjs'
 import {staffPosts,workStep} from './duty.mjs'
 import {openStreets} from './arrivals.mjs'
@@ -132,7 +133,7 @@ function fixPosts(z,m,scene){
   m.followCorners=true
   m.actors=()=>[
     ...(z.zoneActors||[]).filter(a=>!a.hiddenWhen?.()&&(!a.showWhen||a.showWhen()))
-      .map(a=>state.npcCombat?.[z.id+':'+a.id]||a),
+      .map(a=>state.npcCombat?.[(z.visitors?.has(a.id)?'outerCourtyard':z.id)+':'+a.id]||a),
     z.dogStops&&state.dog?.isDog&&state.dog,
     companionPresentHere()&&{...state.companion,nextCell:followSteps.get(state.companion)?.to}
   ].filter(Boolean)
@@ -290,6 +291,7 @@ function configure(table,z,reg,art,regional){
       return free(live.cells,cell,c=>clear(c)&&!live.trace(cell,c,'move'))||
         free(live.cells,cell,clear)||cell
     }
+    if(z.visitors&&state?.story?.courtBuildings)live.workday=workday(z,live)
     live.workStep=a=>workStep(a,live,state.clockMin,
       {x:player.x,y:player.y,nextCell:route[0]},window.isPointOnExit2274)
     live.use=(key,item)=>runDesk(z,live,key,item)
@@ -303,7 +305,8 @@ function configure(table,z,reg,art,regional){
     const buildings=!!state?.story?.courtBuildings&&(court||z.id==='processingGate')
     if(court)z.selectRoster?.(buildings)
     const bunkChanged=court&&buildings&&old?.buildings&&!!state.story.cityDoors?.[z.id+'/'+bunkDoor]!==old.scene.ids.get(bunkDoor).o.door.open
-    const altered=bunkChanged||old&&doors.some(o=>(state?.story?.cityDoors?.[z.id+'/'+o.id]??o.door.open)!==old.scene.ids.get(o.id).o.door.open)
+    const visitorsChanged=z.visitors&&!!state?.story?.courtBuildings!==!!old?.workday
+    const altered=visitorsChanged||bunkChanged||old&&doors.some(o=>(state?.story?.cityDoors?.[z.id+'/'+o.id]??o.door.open)!==old.scene.ids.get(o.id).o.door.open)
     const street=!!state?.story?.workStreet&&(court||z.id==='processingGate'||z.id==='stacksTenements')
     const live=!old||altered||old.workStreet!==street||old.buildings!==buildings?prepare(street,buildings):old
     live.reveal.clear()
@@ -317,6 +320,7 @@ function configure(table,z,reg,art,regional){
       }
       state.story.courtPosts=true
     }
+    if(window.ACTIVE_ZONE_ID===z.id)z.turnout?.advance(z.id,0,true)
     migrateLot(state,z.id,live.scene,live.cells,z.zoneActors)
     for(const a of z.zoneActors||[])if(a.duty){
       a._foot=null
@@ -412,6 +416,8 @@ export async function installTown({kit,drafts}){
   if(yard.workStart){
     const {m}=index.get(yard.id)
     movePosts(yard,m)
+    const orchard=SERVANTS_ZONES.vcOrchard
+    if(orchard)installTurnout(yard,orchard,index.get(orchard.id).s)
     yard.workShaft=pair(W.hex(m,113,165))
   }
   // The old character screen and restart both begin on the yard.
