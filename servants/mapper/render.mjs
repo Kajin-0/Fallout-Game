@@ -412,7 +412,7 @@ export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=fals
     if(fixtureStep>0&&e.o.container&&asset.travel){
       const [ox,oy]=e.o.offset||[0,0]
       const scale=2*(e.o.scale??1)
-      drawStrip(g,asset.travel,fixtureStep,e.anchor.x+ox,e.anchor.y+oy,scale,scale)
+      drawStrip(g,asset.travel,fixtureStep,e.anchor.x+ox,e.anchor.y+oy,scale*e.artX,scale*e.artY)
       g.restore()
       return
     }
@@ -462,7 +462,7 @@ export function roofAt(scene,actor,altitude=0) {
 export function overhead(scene,actor) {
   if(!scene.map.spatial)return roofAt(scene,actor,ROOF-26)
   const result=new Set()
-  const side=scene.map.survey?13*kitX:13, height=scene.map.survey?actorHeight:148
+  const side=13*kitX, height=actorHeight
   if(scene.roofCells.size)for(const x of [actor.x,actor.x-side,actor.x+side]){
     const point={x,y:actor.y}
     for(let h=4;h<=height;h+=18){

@@ -293,7 +293,7 @@ window.initServantsModule = function initServantsModule() {
     resetWalker19();
     route = []; particles = []; floats16 = []; plan = null; pointer = null;
     pan = portrait ? (836 - (start.x + npc.x) / 2) * sceneScale : 0;
-    setSize(window._userScaleOverride || z.actorSize || 148);
+    setSize(window._userScaleOverride || WORLD_ACTOR_HEIGHT);
     hint('');
     syncDose20();
     window.refreshZoneMarkers();

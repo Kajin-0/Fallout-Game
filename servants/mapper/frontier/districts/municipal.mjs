@@ -209,13 +209,13 @@ function configure(table,z,reg,art,regional){
     const scene=match?{...initial,map:{...initial.map,exits:[]}}
       :!street&&initial?.surveyFloor&&z.id==='outerCourtyard'
         ?W.takeSurvey(initial,new Map(objects.filter(o=>o.door).map(o=>[o.id,o.door])))
-        :W.compile({...plan,objects},reg)
+        :W.compilePlay({...plan,objects},reg)
     initial=null
     if(match&&paint&&!paint.base)paint.base=R.floor(scene,art,paint.rows)
     const visual=R.artwork(scene,art,match?paint:null)
     paint=null
     const zone=zoneFor(scene,visual,art)
-    if(m.survey)z.actorSize=zone.actorSize
+    z.actorSize=zone.actorSize
     const live=z.mapper=zone.mapper
     live.workStreet=street
     live.buildings=buildings
@@ -396,7 +396,7 @@ export async function installTown({kit,drafts}){
   const arrive=openStreets()
   for(const [id,table] of index){
     const {m,s}=table
-    const z=SERVANTS_ZONES[id]??={id,title:m.title,start:pair(s.start),actorSize:148,
+    const z=SERVANTS_ZONES[id]??={id,title:m.title,start:pair(s.start),
       zoneActors:[],zoneProps:{},walkPoly:[[0,0],[m.width,0],[m.width,m.height],[0,m.height]]}
     configure(table,z,kit.reg,art,regional)
     const mount=z.activate

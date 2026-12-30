@@ -124,7 +124,7 @@ export function passingPlace(scene,edges=[]){
 export function zoneFor(scene,visual,art) {
   const {map}=scene
   const zone={
-    id:'mapper-'+map.id,title:map.title.replace(/[&<>]/g,''),width:map.width,height:map.height,actorSize:map.survey?actorHeight:148,
+    id:'mapper-'+map.id,title:map.title.replace(/[&<>]/g,''),width:map.width,height:map.height,actorSize:actorHeight,
     start:[scene.start.x,scene.start.y],gridYStart:map.hexY,
     indoor:!!map.indoor,zoneActors:map.spatial?(map.actors||[]).map(actorSource):[],buildings:[],exits:[],walls:[],
     mapper:{}

@@ -1578,8 +1578,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (z.five && state.story) (state.story.visitedCity??={})[zoneId]=true;
     window.setWorldSize(z.width || 1672, z.height || 941);
     if (!window._userScaleOverride && typeof setSize === 'function') {
-      // A survey and a hand-built district can use different art scales.
-      if (!z.mapper?.ground || armorSize !== (z.actorSize || 148)) setSize(z.actorSize || 148, false);
+      // A legacy plate still needs its markers placed. Changing the
+      // source of the floor must never switch the actor atlas or stride.
+      if (!z.mapper?.ground || armorSize !== WORLD_ACTOR_HEIGHT) setSize(WORLD_ACTOR_HEIGHT, false);
     }
 
     window.rebuildZoneGrid(zoneId);

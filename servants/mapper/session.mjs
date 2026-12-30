@@ -53,7 +53,7 @@ export async function prepare(map,kit,plates,provisional){
   // A graph prepared en route is consumed once. A graph previously used
   // by an actor is never reused. Door and furniture changes cancel the draft.
   const staged=provisional&&provisional.key===id
-  const scene=staged?provisional.scene:W.compile(map,kit.reg)
+  const scene=staged?provisional.scene:W.compilePlay(map,kit.reg)
   X.ensure(scene.start,'Blocked start in '+map.title)
   const built=performance.now()
   // A crossing can catch the last few shadows being painted. Take the
@@ -126,7 +126,7 @@ export async function anticipate(root,kit,frame,bridge,visit,id,live){
   const map=regionMap(root,visit||{regions:{}},id)
   const key=plateKey(map)
   const pieces=X.manifest(map,kit.reg).pieces
-  const floor=()=>prime(plates,kit,pieces,map,key,()=>({key,scene:W.compile(map,kit.reg)}),live)
+  const floor=()=>prime(plates,kit,pieces,map,key,()=>({key,scene:W.compilePlay(map,kit.reg)}),live)
   await Promise.all([bridge.preload(map,bitmaps,live),floor()])
   if(live())kit.prune()
 }
@@ -240,7 +240,7 @@ export function createSession(root,kit,frame,options={}){
         if(root.m01&&next.survey&&next.site==='gecko')
           kit.reserveSurvey?.(pieces.length+X.manifest(session.map,kit.reg).pieces.length)
         const map=regionMap(root,visit,next.id)
-        const draft=provisional={key:plateKey(map),scene:W.compile(map,kit.reg)}
+        const draft=provisional={key:plateKey(map),scene:W.compilePlay(map,kit.reg)}
         await prime(plates,kit,pieces,map,draft.key,()=>draft,live)
       }
       const start=performance.now()

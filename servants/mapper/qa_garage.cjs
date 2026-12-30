@@ -94,7 +94,7 @@ async function run(){
         window.pathFrame=requestAnimationFrame(log)
         return {id:z.id,size:z.actorSize,skin:playerSkin(),map:g.scene.map,shared:g.cells.every((c,i)=>cells[i]===c),cells:cells.length}
       })
-      assert.equal(live.id,'mapper-'+id);assert.equal(live.size,148);assert.equal(live.skin,'Vault')
+      assert.equal(live.id,'mapper-'+id);assert.equal(live.size,197);assert.equal(live.skin,'Vault')
       assert.deepEqual(live.map,doc)
       assert(live.shared && live.cells===g.cells.length)
       const ms=Math.round(performance.now()-time)

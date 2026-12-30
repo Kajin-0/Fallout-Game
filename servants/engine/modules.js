@@ -7449,12 +7449,17 @@ function workShift(dt){
 }
 const npc={x:1036,y:540};
 let lastWidth=0,lastHeight=0;
-let now=0,sceneScale=1,offsetX=0,offsetY=0,armorSize=148,pan=0,gridOn=false,hintTimer,tracked='',pointer,swipe,ready=false,player,plan,route,particles,previous=0;
+let now=0,sceneScale=1,offsetX=0,offsetY=0,pan=0,gridOn=false,hintTimer,tracked='',pointer,swipe,ready=false,player,plan,route,particles,previous=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const limit=(x,low,high)=>Math.max(low,Math.min(high,x));
 // Authentic Fallout 2 trimetric projection (yaw 30 deg, pitch 25.66 deg, sin(phi) = sqrt(3)/4 = 0.433):
 // 1 / sin(25.66 deg) = 2.3094; at 84px horizontal hex step, vertical row step is (3/8)*84 = 31.5 -> 32px.
 const HEX_DX=84,HEX_DY=32,HEX_RX=48.5,HEX_RY=21.33;
+// Actor sheets use the Mapper's double-size (24 units per row) basis.
+// One registration for every playable grid. Individual rigs, clothes and
+// creatures still apply their own scale and signed ground pin at draw time.
+const WORLD_ACTOR_HEIGHT=Math.round(148*HEX_DY/(2*12));
+let armorSize=WORLD_ACTOR_HEIGHT;
 const dist=(x,y)=>Math.hypot(x,y*2.31);
 const inside=(x,y)=>{
   const border=[[81,620],[292,562],[460,489],[477,355],[598,366],[681,411],[888,386],[1112,417],[1290,481],[1364,520],[1364,615],[1535,660],[1340,754],[1230,824],[311,824],[181,705],[78,664]];

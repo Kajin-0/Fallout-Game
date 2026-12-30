@@ -326,9 +326,16 @@ export function describe(o, reg, map) {
   const anchor = {x:x+dx/2+(roof?80:0),y:y+dy/2+(roof?12:0)}
   const z = roof || o.onRoof ? heightOfRoof(map||{}) : 0
   const fit=p.calibration&&!exception(p,o)?p.calibration:null
-  const scale=o.scale??1, w=(fit?.width??p.width)*scale*sx
+  // Loose furniture is registered in 2x source pixels even on a native
+  // floor. Convert the visible frame about its pin, never the saved hex,
+  // hand-cut footprint or wall joint. Survey art and seated assemblies
+  // already have their own fit. Keep contiguous floor runs at their pitch.
+  const loose=map?.[inPlay]&&!map.survey&&p.layer==='props'&&!p.flat&&!o.onRoof&&!o.offset&&
+    !o.pivot&&!p.loop&&!exception(p,o)&&(!o.scale||o.scale===1||o.scaleFromFrame)
+  const px=loose?kitX:sx,py=loose?kitY:sy
+  const scale=o.scale??1, w=(fit?.width??p.width)*scale*px
   const pixels=p.calibration?.original?p.frameFit.pixels:p.pixels
-  const h=roof?72:sy*scale*(fit?.height||p.height||p.width*pixels[1]/pixels[0])
+  const h=roof?72:py*scale*(fit?.height||p.height||p.width*pixels[1]/pixels[0])
   const pivot = o.pivot || fit?.pivot || p.pivot
   const foot = (o.foot || p.foot).map((v,i)=>v*scale*(o.foot?1:i?sy:sx))
   const slope = o.slope ?? (p.slope ?? (foot[0]>55*sx ? -.16 : 0))*sy/sx
@@ -363,7 +370,7 @@ export function describe(o, reg, map) {
     const id=leafId(o,p),half=(reg.get(id)?.span||1)/2
     if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-half/p.span),y:y+dy*((a+b)/2-half/p.span)},reg,map)
   }
-  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,artY:sy,rise:z,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'}
+  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,artX:px,artY:py,rise:z,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'}
 }
 
 // Only registered views can rotate a painted object. Preserve its floor pin.
@@ -399,6 +406,13 @@ function geometry(map,entries,floor){
 
 // Apply changes on the runtime copy. Keep cells that have not changed so
 // existing player, follower and AI references still refer to the same graph.
+// Mark a transient play copy, never the editor document or its export.
+// A door or fixture revision keeps this symbol through object spread.
+const inPlay=Symbol('play')
+export function compilePlay(map,reg){
+  return compile(map.survey?map:{...map,[inPlay]:true},reg)
+}
+
 export function compile(map, reg, previous=null) {
   return connect(map,reg,previous,survey(map,reg))
 }
