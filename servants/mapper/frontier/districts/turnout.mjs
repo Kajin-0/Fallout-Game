@@ -50,7 +50,7 @@ export function installTurnout(court,orchard,orchardScene){
     const candidates=strip.filter(c=>c.near.some(n=>!blocked.has(n)&&
       (place===field?n.x>c.x:n.x<c.x&&n.y>=c.y)))
     const aims=place===field?[1,31]:[144,119]
-    const target=at(s,aims)
+    const target=at(s,aims)||strip[Math.floor(strip.length/2)]
     candidates.sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y))
     return entry[place]={graph:s.byHex,blocked,candidates}
   }
@@ -63,7 +63,9 @@ export function installTurnout(court,orchard,orchardScene){
       const [,,p,face]=errands[t.id]
       return {x:p[0],y:p[1],face}
     }
-    const c=lanes(t.zoneId,s).candidates[0]
+    const {candidates}=lanes(t.zoneId,s)
+    const taken=busy(t.zoneId,s,t,t.zoneId===window.ACTIVE_ZONE_ID)
+    const c=candidates.find(p=>rests(t,p))||candidates.find(p=>!taken.has(p))
     if(c)return {x:c.col,y:c.row,exit:true}
   }
   function leave(t){
@@ -88,7 +90,7 @@ export function installTurnout(court,orchard,orchardScene){
     const taken=occupancy(s,list.filter(t=>t.id!==who.id))
     if(visible){
       taken.add(s.at(player))
-      if(player.moving&&player.cell)taken.add(player.cell)
+      if(player.moving&&globalThis.route?.[0])taken.add(s.at(globalThis.route[0]))
     }
     for(const a of list)if(a!==who&&a.workOrder?.next)taken.add(at(s,a.workOrder.next))
     return taken
@@ -194,4 +196,19 @@ export function installTurnout(court,orchard,orchardScene){
     }
   }
   court.turnout=orchard.turnout={advance,destination,stop,lanes}
+}
+
+// A home key may differ from a current map only on this reciprocal
+// passage. The importer must never accept a second inventory on arrival.
+export function residentKey(k,t,connected){
+  const q=t.journey
+  if(!q)return k===t.zoneId+':'+t.id&&!(t.zoneId===field&&Object.hasOwn(errands,t.id))
+  if(!connected||!Object.hasOwn(errands,t.id)||k!==key(t.id)||t.key!==k||
+    !Number.isSafeInteger(t.turnoutDay)||t.turnoutDay<0||
+    q.back!==t.turnoutDay*1440+errands[t.id][1]||!Number.isFinite(q.minute)||q.minute<0||
+    !Number.isFinite(q.credit??0)||(q.credit??0)<0||(q.credit??0)>2||
+    !Number.isFinite(t.x)||!Number.isFinite(t.y))return false
+  if(q.to!==undefined&&(q.to!==other(t.zoneId)||!Number.isFinite(q.left)||q.left<0||q.left>2*seconds))return false
+  if(q.phase==='out')return t.zoneId===yard
+  return t.zoneId===field&&(q.phase==='return'||q.phase==='work'&&!q.to)
 }

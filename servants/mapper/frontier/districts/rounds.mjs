@@ -9,7 +9,7 @@ const beds=stop(102,172,'tessaStacks',5)
 export const rounds={
   washHand:[[0,stop(108,176,[107,174])],[355,linen,pitch],[419,null],
     [720,linen,stop(121,164,'keeper',6),cook],[800,pitch,linen],[966,null],[1084,linen,stop(108,176,[107,174])]],
-  lineMender:[[0],[393,stop(127,158,'barracksServant',6)],[553,stop(127,149,[129,152])],
+  lineMender:[[0,stop(110,176,[106,173])],[393,stop(127,158,'barracksServant',6)],[553,stop(127,149,[129,152])],
     [733,stop(124,148,[124,144],8),stop(127,158,'barracksServant')],[967],[1096,stop(110,176,[106,173])]],
   stackPorter:[[0],[378,forms,stop(120,166,[120,165],7)],[487,null],
     [727,stop(120,166,[120,165],6),stop(105,176,[104,177])],[810,forms],[963,stop(105,176,[104,177])],[1110]],
@@ -28,8 +28,8 @@ export const rounds={
   freightRunner:[[0],[375,null],[721,stop(119,172,[118,172],9,true),stop(122,166,'keeper')],[950,stop(133,184,[137,184],6)],[1147]],
   gatePetitioner:[[0],[470,null],[710,stop(107,140,[105,146],8)],[829,stop(100,119,'innerGateGuard')],[1077]],
   barCaravan1:[[0,stop(135,155,[133,160])],[135,stop(116,171,[118,172])],[350],[745,stop(139,142,'curtisBar',9)],[967],[1200,null]],
-  barPatron1:[[0,stop(138,143,'cassVisitor')],[116,stop(136,154,[133,155])],[511],[732,cups],[1040],[1204,null]],
-  barPatron2:[[0,stop(146,147,'pitPromoter')],[128,stop(138,156,[137,160])],[537],[751,stop(144,147,'redGambler',10)],[1085],[1213,null]]
+  barPatron1:[[0,stop(138,143,'cassVisitor')],[116,stop(136,154,[133,155])],[511],[732,cups],[1040],[1204,null],[1372,stop(142,143,'barPatron2')]],
+  barPatron2:[[0,stop(146,147,'pitPromoter')],[128,stop(138,156,[137,160])],[537],[751,stop(144,147,'redGambler',10)],[1085],[1213,null],[1388,stop(144,147,'redGambler')]]
 }
 // null inherits the original encounter-sensitive watch (including the
 // next shipment). Overnight watches span midnight without replaying.

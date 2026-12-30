@@ -11,6 +11,7 @@ import {upgradeStops} from './shoulders.mjs'
 import {inspectStops} from './stops.mjs'
 import {inspect} from './roads.mjs'
 import {validCourtyard} from './districts/courtyard.mjs'
+import {residentKey} from './districts/turnout.mjs'
 // A campaign owns one Servants state and two independent spatial cursors.
 // It never merges inventories. A visit owns the mapper actors, doors and
 // trades. The original 21 serializer still owns district NPCs and stock.
@@ -110,7 +111,7 @@ function validateState(s,rules,root,location){
     }
   }
   for(const [k,t] of Object.entries(s.npcCombat||{})){
-    check(districts[t.zoneId]&&k===t.zoneId+':'+t.id&&integer(t.hp,0,9999)&&
+    check(districts[t.zoneId]&&residentKey(k,t,s.story?.courtBuildings)&&integer(t.hp,0,9999)&&
       typeof t.dead==='boolean'&&bag(t.loot||{}),'Invalid district resident '+k)
   }
   for(const [k,b] of Object.entries(s.merchants||{})){
