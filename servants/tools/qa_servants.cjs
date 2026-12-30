@@ -241,7 +241,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.getByRole('button',{name:/Pull the chain/i}).click();
   await ev(()=>{travelToZone('outerCourtyard');runZoneAction('outerCourtyard','followersMedic')});
   await p.getByRole('button',{name:/wash water/i}).click();
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await ev(()=>runZoneAction('outerCourtyard','courtyardAutoDoc'));
   await p.getByRole('button',{name:/Fill the tank/i}).click();
   await ev(()=>{travelToZone('processingGate');shiftTalk('fitter')});
@@ -299,7 +299,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => modal.open && pane.textContent.includes('who signed the shift slip'));
   await p.locator('.choices button', { hasText: 'Clerk Lindner' }).click();
   await p.waitForFunction(() => modal.open && (pane.textContent.includes('temporary Annex card') || pane.textContent.includes('Back behind the yellow line')));
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open);
   await ev(() => { delete state.story.burned.vance; });
   ok(true, 'Correct deduction answer on Gate Guard Vance executes skillRoll16 cleanly with zero ReferenceError');
@@ -692,7 +692,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Auto-Doc'));
   await p.locator('.choices button', { hasText: 'Dr. Lin' }).click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Diverted Auto-Doc Medpack'));
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open);
   ok(await ev(() => state.story.chemDilemma === 'smuggled' && !!state.bag.autoDocMeds),
     'Dr. Hollis Medical Supply Dilemma replaces Form 14-A/14-B and hands over Diverted Auto-Doc Medpack');
@@ -705,12 +705,12 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Followers'));
   await p.locator('.choices button', { hasText: 'Auto-Doc Medpack' }).click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('antibiotic cartridges'));
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open);
   await ev(() => { window.runZoneAction('outerCourtyard', 'followersMedic'); });
   await p.locator('.choices button', { hasText: 'Radscorpion Tail' }).click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('antivenom'));
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open);
   ok(await ev(() => state.story.chemDilemma === 'delivered' && state.story.tailOutcome === 'followers' && !state.bag.autoDocMeds && !state.bag.tail),
     'Dr. Lin receives smuggled Auto-Doc Medpack and brews Stacks antivenom from Radscorpion Tail cleanly');
@@ -1101,7 +1101,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   });
   await p.locator('.choices button', { hasText: 'Connar’s Ledger and the names' }).click();
   await p.locator('.choices button', { hasText: 'Hand over Connar’s Ledger' }).click();
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open);
   const traitor = await ev(() => ({
     chief: !!state.story.chiefServant,
@@ -1177,7 +1177,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await ev(() => { runZoneAction('vcSpittoon', 'cassVisitor'); });
   await p.locator('.choices button', { hasText: 'Slide Cass a bottle' }).click();
   await p.waitForFunction(() => modal.open && pane.textContent.includes('pacifists'));
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open);
   ok(await ev(() => state.story.metCurtis && state.story.metCass && state.story.cassDrinkShared && state.story.nixonInspected),
     'The Spittoon: Curtis, Mr. Nixon doll, and 30-year-old Rose of Sharon Cassidy cameo all resolve cleanly');
@@ -1185,7 +1185,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   // Old Skeev cheap trap -> VAULT CTIY -> call out for clean Vault-stock pass!
   await ev(() => { runZoneAction('vcSpittoon', 'oldSkeev'); });
   await p.locator('.choices button', { hasText: '60 caps' }).click();
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open && !!state.bag.skeevBadPass);
   const badPassRead = await ev(() => { useItem('skeevBadPass'); const t = pane.textContent; hide(); return t.includes('VAULT CTIY'); });
   ok(badPassRead, 'Old Skeev’s cheap 60-cap Day Pass reveals misspelled VAULT CTIY trap when inspected');
@@ -1221,7 +1221,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button', { hasText: 'Heavy Wrench' }).click();
   await p.locator('.choices button', { hasText: 'weapon upgrades' }).click();
   await p.locator('.choices button', { hasText: 'Mount Scoped Optics' }).click();
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open);
   const moddedRifle = await ev(() => {
     const m = mode18('huntingRifle');
@@ -1255,7 +1255,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
 
   await ev(() => { state.profile.charisma = 7; runZoneAction('vcVault8', 'citizenPhyllis'); });
   await p.locator('.choices button', { hasText: 'archive prompts' }).click();
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open && state.story.phyllisCode);
 
   await ev(() => { state.profile.skills = { ...(state.profile.skills || {}), science: 55 }; runZoneAction('vcVault8', 'vault8Computer'); });
@@ -1362,7 +1362,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   const sciBefore = await ev(() => skillVal16('science'));
   await ev(() => { runZoneAction('vcPerimeterRidge', 'haldenBos'); });
   await p.locator('.choices button', { hasText: 'Navarro Relay 04 Patrol Log' }).click();
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open && state.story.bosRecognized && !!state.bag.bookScience);
   const sciAfter = await ev(() => { useItem('bookScience'); return skillVal16('science'); });
   ok(sciAfter === sciBefore + 8, 'Torrence awards Big Book of Science (+8% Science) for Relay 04 Patrol Log: ' + sciBefore + ' -> ' + sciAfter);
@@ -1415,7 +1415,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   // Clue 1: Dr. Troy inside Vault 8
   await ev(() => { travelToZone('vcVault8', [615, 445]); runZoneAction('vcVault8', 'drTroy'); });
   await p.locator('.choices button', { hasText: 'probate clerk Guthrie' }).click();
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open && state.story.murderClues.autopsy === true);
 
   // Clue 2: Maintenance Diagnostic Console (Aide Pass #04 at 02:15)
@@ -1427,13 +1427,13 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   // Clue 3: Curtis in The Spittoon (planted Stacks knife)
   await ev(() => { travelToZone('vcSpittoon', [665, 495]); runZoneAction('vcSpittoon', 'curtisBar'); });
   await p.locator('.choices button', { hasText: 'rusted Stacks knife' }).click();
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open && state.story.murderClues.knife === true);
 
   // Expose Councilor Halvorsen to Marsh -> Council Scandal Second Auction Victory!
   await ev(() => { travelToZone('vcCouncil', [715, 690]); runZoneAction('vcCouncil', 'councilorMarsh'); });
   await p.locator('.choices button', { hasText: 'probate clerk Guthrie murdered' }).click();
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open && state.story.murderOutcome === 'exposed');
 
   await ev(() => { travelToZone('vcCouncilChamber', [940, 530]); runZoneAction('vcCouncilChamber', 'auctionClerk'); });
@@ -1687,7 +1687,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     runZoneAction('outerCourtyard', 'followersMedic');
   });
   await p.locator('.choices button', { hasText: 'detox me' }).click();
-  await p.locator('.choices button').first().click();
+  await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open && Object.keys(state.chems.addicted).length === 0);
   ok(true, 'Dr. Lin cleanly detoxes Chem Addiction at the Followers Courtyard clinic');
 

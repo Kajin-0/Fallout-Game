@@ -14,33 +14,54 @@ export function field(session){
   const resident=id=>session.map.actors?.find(a=>a.id===id)
   const back=()=>api.hide()
   const text=(...lines)=>lines.filter(Boolean).join('\n')
-  function talk(id,source,node){
+  function resolveLine(id,source,key,isRoot,shut,actor){
+    const d=root.dialogues[id]
+    if(!d)return null
+    const special=actor&&!isRoot&&session.sideLine?.(source,null,key,shut)
+    const base=special||d.charter&&session.charterLine?.(id,key,source)||response(session,d,key)
+    if(!base)return null
+    return actor&&isRoot&&session.sideLine?.(source,base,null,shut)||base
+  }
+  function activeChoices(line,source,actor,shut){
+    return (line?.choices||[]).filter(c=>{
+      if(!matches(session,c.when))return false
+      if(c.trade&&(!source?.shop||shut)||c.follow&&(!actor||api.state.companion))return false
+      return true
+    })
+  }
+  const isExitChoice=c=>!(c.next||c.trade||c.follow||c.fight||c.apply||typeof c.exchange==='function')
+  function talk(id,source,node,conv){
     const d=root.dialogues[id],actor=source&&resident(source.id)?api.actor(source.id):null
     if(actor&&(actor.dead||actor.hostile))return back()
+    const isRoot=!node
+    const returning=isRoot&&!!conv?.returning
     const key=node||entry(session,d)
     const title=source?.name||(source?name(source):session.map.title)
     const options=[]
     const shut=actor&&(session.closing?.(source)||tradingHours(source,api.state.clockMin,session))
-    const special=actor&&node&&session.sideLine?.(source,null,node,shut)
-    const base=special||d.charter&&session.charterLine?.(id,key,source)||response(session,d,key)
-    if(!base)return back()
-    const line=actor&&!node&&session.sideLine?.(source,base,null,shut)||base
+    const line=resolveLine(id,source,key,isRoot,shut,actor)
+    if(!line)return back()
     if(actor){
-      if(!node)visit.seen[actor.id]=(visit.seen[actor.id]||0)+1
+      if(isRoot&&!returning)visit.seen[actor.id]=(visit.seen[actor.id]||0)+1
       session.area.memory[actor.id]=key
     }
-    for(const c of line.choices){
-      if(!matches(session,c.when))continue
-      if(c.trade&&(!source?.shop||shut)||c.follow&&(!actor||api.state.companion))continue
+    const visible=activeChoices(line,source,actor,shut)
+    const nextConv=isRoot
+      ? {rootKey:key,lastHubText:line.text,forcedExit:false}
+      : {rootKey:conv?.rootKey??entry(session,d),lastHubText:conv?.lastHubText??'',forcedExit:!!conv?.forcedExit}
+    for(const c of visible){
       options.push([c.label,()=>{
-        if(!matches(session,c.when))return talk(id,source)
-        if(!matches(session,c.test))return talk(id,source,c.fail)
+        if(!matches(session,c.when))return talk(id,source,undefined,{...nextConv,returning:true})
+        if(!matches(session,c.test))return talk(id,source,c.fail,{...nextConv,forcedExit:!!(c.failForceExit||nextConv.forcedExit)})
         if(c.follow&&session.room&&!session.room(actor.id)){
           api.hide();api.warn('No berth. Check the wagon at a safe stop.');return
         }
         if(typeof c.exchange==='function'?!c.exchange():!apply(session,c.apply))return
-        if(c.trade)return trade(source,()=>talk(id,source))
-        if(c.next)return talk(id,source,c.next)
+        if(c.trade)return trade(source,()=>talk(id,source,undefined,{...nextConv,returning:true}))
+        if(c.next){
+          const forced=!!(c.apply?.alarm||c.close||c.forceExit||(actor&&(actor.dead||actor.hostile))||api.battle?.())
+          return talk(id,source,c.next,{...nextConv,forcedExit:forced})
+        }
         back()
         if(c.follow&&actor){
           api.join(actor,source)
@@ -50,15 +71,38 @@ export function field(session){
       },'',c.trade?'barter':''])
     }
     if(!options.length)options.push(['Leave.',back])
+    if(!isRoot&&actor&&!actor.dead&&!actor.hostile&&!api.battle?.()&&
+       !nextConv.forcedExit&&!line.plate&&!line.pen&&!line.forceExit&&
+       !visit.flags.signed&&!visit.away?.[actor.id]){
+      const hubKey=entry(session,d)
+      const alreadyBack=visible.some(c=>c.next===hubKey||c.next==='start'||c.fight)
+      if(key!==hubKey&&!alreadyBack){
+        const hubLine=resolveLine(id,source,hubKey,true,shut,actor)
+        const hubVisible=activeChoices(hubLine,source,actor,shut)
+        const hasMore=hubVisible.some(c=>{
+          if(c.apply?.once&&visit.rewards[c.apply.once])return false
+          return c.next?c.next!==key:(c.trade||c.follow||c.apply||typeof c.exchange==='function')
+        })
+        if(hasMore){
+          const low=typeof api.stat==='function'&&api.stat('intelligence')<=3
+          const askMore=[low?'More?':'Can I ask you something else?',()=>talk(id,source,undefined,{...nextConv,returning:true})]
+          let at=visible.length
+          while(at>0&&isExitChoice(visible[at-1]))at--
+          options.splice(at,0,askMore)
+        }
+      }
+    }
     if(line.plate&&api.plate)return api.plate(line.plate,options)
     const timed=line.choices.some(c=>c.apply?.minutes>=1440&&matches(session,c.when))
     // Keep the speaker's first line in the classic dialogue window.
     // The work charge still shows on the response, with the watch in the transcript.
+    const sameHub=returning&&conv.rootKey===key&&conv.lastHubText===line.text
+    const spoken=sameHub?'“What else?”':line.text
     const notice=timed?'Clock before work · '+api.clock():''
-    const words=timed?(session.root.charter?line.text+'\n\n'+notice:notice+'\n\n'+line.text):line.text
+    const words=timed?(session.root.charter?spoken+'\n\n'+notice:notice+'\n\n'+spoken):spoken
     const shift=actor&&currentShift(source,api.state.clockMin,session)
-    const greeting=!node&&actor&&(session.account?.(source)||(present(actor,shift,session.zone.mapper.scene)?shift?.line:''))
-    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,words),options,'dialogue',undefined,actor,{id,node:key,quote:line.text,latch:latchTake(id,key,line.text),courier:courierTake(id,key,line.text)})
+    const greeting=isRoot&&!returning&&actor&&(session.account?.(source)||(present(actor,shift,session.zone.mapper.scene)?shift?.line:''))
+    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,words),options,'dialogue',undefined,actor,{id,node:key,quote:spoken,latch:latchTake(id,key,spoken),courier:courierTake(id,key,spoken)})
     if(line.pen)api.pen?.()
   }
   function trade(a,done=back){

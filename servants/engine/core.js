@@ -127,6 +127,7 @@ function releaseLid2274(){
 function hide(){
   releaseLid2274();
   stopTalkingHead2274();
+  window.onDialogueHide2274?.();
   onExit=null;closeYardMenu16();if(modal.contains(document.activeElement))document.activeElement.blur();if(modal.open)modal.close();hint('');window.clearHexCursor2274?.();if(ready)renderScene16();
 }
 function leave(){if(onExit)onExit();else if(!state.ending)hide()}
@@ -313,7 +314,8 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
       const history = pane.querySelector('.th-stage')?.transcript;
       if (!history) return action();
       replyHistory2274 = [...history, 'You — ' + b.lastElementChild.textContent];
-      try { action(); } finally { replyHistory2274 = null; }
+      window.inDialogueReply2274 = true;
+      try { action(); } finally { replyHistory2274 = null; window.inDialogueReply2274 = false; }
     };$('.choices').append(b);
   });
   if (dialogue) mountDialogue2274(title, choices, head);
