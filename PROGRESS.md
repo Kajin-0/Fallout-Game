@@ -4,7 +4,7 @@ Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**VC03 · P05R2 ready for manual review.** [Inspect the wash lane, Vance’s office, residents and live timings](docs/locations/vault-city/p05r2.md) on the [three connected walks](docs/locations/vault-city/p05r.md). Older saves retain their original routes. P06 has not started.
+**VC03 · P06 ready for manual review.** [Follow a wash hand, watch the queue and listen at the Spittoon](docs/locations/vault-city/p06.md). Eight existing people use the connected street. The [historical census](docs/locations/vault-city/population.md) guides future capacity. Older campaigns keep their routes. Further work awaits review.
 
 **LD08 · Awaiting visual review.** Meter Row now uses a full opening and
 a swinging leaf. The screen stays behind the trays. The outside drums

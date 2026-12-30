@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P05R2](p05r2.md) corrects the dressing, office, visibility and floor rendering of the [three connected interiors](p05r.md). Review steps 01–08 manually. Keep population work on hold.
+**Current state** · [P06](p06.md) adds work, waiting and overheard remarks to the [corrected street](p05r2.md). Check the four shifts and story reactions manually. Stop here for player review.
 
 ## Ordered work
 
@@ -14,7 +14,7 @@
 | P05 | Build just the approved starting street, safe spawn, public return, Toma, locker, real hatch and controlled Annex route. | New character walks the loop and back with Vance refusing, then permitting. Verify old start and inside saves, no accidental transfers. |
 | P05R | Integrate C05, C03 and west Stacks. | [Review the three round trips, retained routes and tests](p05r.md). |
 | P05R2 | Correct opening props, room assembly, actor loss and floor cost. | [Review installed art, placement tests, matched walks and wall-clock measurements](p05r2.md). |
-| P06 | Staff the street. Reuse existing residents first. Add only approved work, waiting and response changes. | Day, night, rescue, death, absence and lockdown comparison. No duplicate identities, inaccessible workers or blocked companion routes. |
+| P06 | [Review the inhabited street](p06.md). Reuse eight existing residents and keep authored gates. | Compare shifts, rescue, death, absence, lockdown, party movement, restored orders and live performance. Manual review pending. |
 | P07 | Author optional finds, tune value and verify existing property and theft behavior. | Legal, hidden and witnessed runs. Price ledger, no second rewards, one stateful discovery and a preserved deposit. |
 | P08 | Connect clinic, trade, rail, board and Spittoon to visible activity. | Demonstrate a purchase, care, rumor, wager or refusal and return after a clock change. Test approved skill alternatives. |
 | P09 | Freeze expansion. Play from character creation through the first fifteen minutes. | Uncut cold run and two divergent replays. Resolve blockers and obtain a direct playability verdict before touching Downtown. |

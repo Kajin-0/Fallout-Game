@@ -1,7 +1,7 @@
 # Who lives here and what changes
 [VC03](README.md) • Story spoilers • [Cast register](cast.csv) • [Act I authority](../../story/01_ACT1_VAULT_CITY_BRIDGE.md)
 
-Use the [P03 station schedule](p03.md), [placement keys](p03-cast.csv) and [special identities](p03-migration.md) for the current review.
+See [P06 for the measured Courtyard roster and active work routes](p06.md). The wider station list below remains a design brief. Use the [P03 station schedule](p03.md), [placement keys](p03-cast.csv) and [special identities](p03-migration.md) for the current review.
 
 ## A town with obligations
 
