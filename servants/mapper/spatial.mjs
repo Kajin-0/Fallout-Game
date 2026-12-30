@@ -85,7 +85,7 @@ function lowCover(e){
   const {o,p}=e
   if(p.measured?.catalogCover&&e.registration==='measured ink')
     return (p.height||p.width*p.pixels[1]/p.pixels[0])*(o.scale??1)<94
-  return e.rect.h<94*(e.artY??1)
+  return (e.brushHeight??e.rect.h)<94*(e.artY??1)
 }
 
 export function profile(e,physical) {

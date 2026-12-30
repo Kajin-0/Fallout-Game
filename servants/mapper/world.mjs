@@ -1,6 +1,7 @@
 // Pure map contract shared by the desktop mapper, Servants playtest and Node.
 // Coordinates are native floor pixels, independent of art resolution and camera.
 import {structure,ceiling,raise,draftRise} from './shell.mjs'
+import {nativeSeat} from './native-geometry.mjs'
 import {physicalFrame,measured,installation} from './physical.mjs'
 import {registered,exception} from './frame-fit.mjs'
 import {A,B,ridge,kitX,kitY,markedPiece,lattice,populate} from './survey/grid.mjs'
@@ -338,12 +339,21 @@ export function describe(o, reg, map, parent) {
   const anchor = {x:x+dx/2+(roof?80:0),y:y+dy/2+(roof?12:0)}
   const z = roof || o.onRoof ? heightOfRoof(map||{}) : 0
   const game=!!(map?.[inPlay]||map?.survey||o.designPrint)
-  const {loose,width,height,pivot,registration,source}=physicalFrame(p,o,exception(p,o),game,installation(p,o,map))
+  const base=physicalFrame(p,o,exception(p,o),game,installation(p,o,map))
+  const {loose,width,height,source}=base
+  const upgrade=game&&!source&&nativeSeat(p,o,map)
+  const pivot=upgrade?upgrade.frame.pivot:base.pivot
+  const registration=upgrade?'native subject':base.registration
   const px=game&&loose?kitX:sx,py=game&&loose?kitY:sy
-  const scale=o.scale??1,w=width*scale*px,h=roof?72:py*scale*height
+  const scale=o.scale??1,brushHeight=roof?72:py*scale*height
+  const w=upgrade?upgrade.frame.w:width*scale*px,h=upgrade?upgrade.frame.h:brushHeight
   const foot = (o.foot || p.foot).map((v,i)=>v*scale*(o.foot?1:i?sy:sx))
   const slope = o.slope ?? (p.slope ?? (foot[0]>55*sx ? -.16 : 0))*sy/sx
   const rect = {x:anchor.x+ox-w*pivot[0], y:anchor.y+oy-z-h*pivot[1], w, h}
+  if(upgrade){
+    rect.x+=upgrade.x
+    rect.y+=upgrade.y
+  }
   if (wall && p.overhang) {
     // F02 wall banks have individually measured transparent margins.
     // Expand their pick and render rectangles, keeping the logical joint fixed.
@@ -374,7 +384,7 @@ export function describe(o, reg, map, parent) {
     const id=leafId(o,p),half=(reg.get(id)?.span||1)/2
     if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-half/p.span),y:y+dy*((a+b)/2-half/p.span)},reg,map,{group:o.group||'bay'})
   }
-  return raise({o,p,anchor,rect,dx,dy,foot,pivot,slope,registration,loose,source,artX:px,artY:py,rise:z,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'},map,reg,parent)
+  return raise({o,p,anchor,rect,brushHeight,dx,dy,foot,pivot,slope,registration,loose,source,artX:px,artY:py,rise:z,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'},map,reg,parent)
 }
 
 // Only registered views can rotate a painted object. Preserve its floor pin.
