@@ -15,6 +15,9 @@ from props import model
 from prop_registry import common_rifle
 from surface import Surface, crossings
 from tracks import load_takes
+import rifle_limits as limits
+from rifle_envelope import measure
+from rifle_pose import hand_frame
 
 
 def verify_stock_grip(vertices, groups, label):
@@ -55,7 +58,9 @@ def audit(root, folder, actor, overhand=False):
     vertices, faces, _ = model('huntingRifle')
     rim = vertices[vertices[:, 1] > vertices[:, 1].max() - 1e-6].mean(axis=0)
     n = 0
-    for key, take in load_takes(folder / actor).items():
+    bank = load_takes(folder / actor)
+    limits.joins(q, bank)
+    for key, take in bank.items():
         if not key.startswith('huntingRifle/'):
             raise ValueError('Expected a shared rifle bank')
         previous = None
@@ -71,6 +76,18 @@ def audit(root, folder, actor, overhand=False):
                 raise ValueError((actor, key, i, 'changed prop'))
             if np.linalg.norm(center + basis @ rim - q.notes['muzzle']) >= 1e-5:
                 raise ValueError((actor, key, i, 'muzzle drift'))
+            if limits.active(q.tag):
+                limits.audit(q, pose, take[i-1][0] if i else None)
+                valid, stats = measure(q, pose, q.deform()[q.source.body])
+                if not valid:
+                    raise ValueError((actor, key, i, "support sleeve", stats))
+                wrist, palm = hand_frame(q.rifle_hold["9"], hands.size(actor))
+                if (np.linalg.norm(q.p[11] - center - basis @ wrist) > 1e-5
+                        or not np.allclose(q.d[11], basis @ palm @ limits.rot(90), atol=1e-5)):
+                    raise ValueError((actor, key, i, "unseated support hand"))
+                for name, j in (("elbow9", 10), ("handB", 11)):
+                    if np.linalg.norm(np.asarray(row["points"][name]) - q.p[j]) > 1e-5:
+                        raise ValueError((actor, key, i, name, "stale joint marker"))
             report = mesh.snapshot(v[tri])['crossings']
             for j, side in [(5, 'R'), (9, 'L')]:
                 hv, hf, _, groups = hands.posed(q, j)

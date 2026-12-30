@@ -13,7 +13,8 @@ import numpy as np
 from body_motion import Take
 from pauldron import ShellRig
 from rifle_pose import adjust
-from rifle_stance import adjust_stance
+from rifle_stance import adjust_stance, weight
+from rifle_limits import joins
 from surface import Surface
 from tracks import encode, load_takes, revision, write_takes
 
@@ -147,9 +148,15 @@ def fit(rig, surface, key, take):
         rig.restore(key, i, pose, row)
         if rig.prop is None:
             continue
-        poses[i], hold = adjust(rig, surface)
+        poses[i], hold = adjust(rig, surface, defer_support=bool(weight(key, i)))
         rows[i] = dict(row, rifle_hold=hold, rifle_yoke=rig.name == "Vault")
-        poses[i], rows[i] = adjust_stance(rig, key, i, poses[i], rows[i], surface)
+        poses[i], rows[i] = adjust_stance(
+            rig, key, i, poses[i], rows[i], surface, poses[i - 1] if i else None
+        )
+        if weight(key, i) and "head" in row["points"]:
+            rows[i]["points"]["head"] = (
+                np.array(row["points"]["head"]) + poses[i, 3, :3, 3] - m[3, :3, 3]
+            ).tolist()
         feet = [14, 15, 18, 19]
         if not np.array_equal(poses[i, feet], m[feet]):
             raise ValueError("Foot controller changed")
@@ -181,6 +188,7 @@ def build(masters, actor, output, sources):
             control_revision=revision(new),
             baseline=revision(take),
         )
+    joins(q, results)
     dst.mkdir(parents=True)
     write_takes(dst, results)
     (dst / "manifest.json").write_text(encode(dict(actor=actor, entries=entries)) + "\n")

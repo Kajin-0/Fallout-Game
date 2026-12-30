@@ -559,8 +559,15 @@ def grip(q, j):
         return ["stride", round(float(np.clip(inc + F[2, 0], -0.6, 0.6)), 3), 48]
 
 
-def swivel(q, j, target, frame, inspection=False, hold=None):
+def swivel(q, j, target, frame, inspection=False, hold=None, *, previous=None):
     """Two rigid links and a clavicle. Search the elbow circle for sleeve room."""
+    from rifle_limits import active, options
+
+    if j == 9 and active(q.tag):
+        valid = options(q, q.stored, target, frame, previous)
+        if valid is None:
+            return np.empty((0, 3, 3))
+        return valid
     _, center, F = q.prop
     a, b = q.L[j : j + 2]
     root = q.p[j - 1]
@@ -729,6 +736,15 @@ def inspection_target(q, triangles):
 
 
 def arm_matrices(q, j, chain, frame, inspection):
+    from rifle_limits import active, articulate
+
+    if j == 9 and active(q.tag):
+        m = q.stored[8:12].copy()
+        m[0, :3, 3] = q.stored[2, :3, 3]
+        chest = q.stored[1, :3, :3] @ q.zero[1, :3, :3].T
+        m[:, :3, :3] = articulate(q, chest, m[0, :3, 3], chain[None], frame)[0] @ q.zero[8:12, :3, :3]
+        m[1:, :3, 3] = chain
+        return m
     before = q.p[j - 1 : j + 3]
     d = q.d[j - 1 : j + 3].copy()
     d[0] = align(before[1] - before[0], chain[0] - before[0]) @ d[0]
@@ -772,7 +788,7 @@ def probe_chains(candidates, shoulder):
                 yield chain
 
 
-def adjust(q, surface=None):
+def adjust(q, surface=None, *, defer_support=False):
     from prop_registry import common_rifle
     from surface import crossings
 
@@ -804,7 +820,12 @@ def adjust(q, surface=None):
             target = q.p[j + 2]
         else:
             continue
+        if j == 9 and defer_support:
+            # The final ribcage and prop placement must exist before IK.
+            continue
         candidates = swivel(q, j, target, frame, inspection, spec and spec[0])
+        if not len(candidates):
+            raise ValueError((q.tag, "No admissible support arm"))
         best = float("inf")
         deep_cuff = j == 5 and spec and spec[0] == "wrap" and "Dodge" in q.tag
         for chain in probe_chains(candidates, q.p[j] if deep_cuff else None):

@@ -4,7 +4,9 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from rig import align, rot, unit
-from rifle_pose import arm_matrices, hand_frame
+from rifle_pose import arm_matrices, hand_frame, swivel, probe_chains
+import rifle_limits as limits
+from rifle_envelope import measure
 import hands
 
 
@@ -76,37 +78,34 @@ def thorax(q, m, t):
     return neck
 
 
-def support(q, shoulder, hinge, wrist, frame, t):
-    # Transport one elbow fold axis along the upper arm and the forearm.
-    u = unit(hinge - shoulder)
-    f = unit(wrist - hinge)
-    home = q.home
-    a = unit(home[10] - home[9])
-    b = unit(home[11] - home[10])
-    normal = unit(np.cross(u, f))
-    rest = unit(np.cross(a, b))
-    hinge_arm = hands.frame(u, normal) @ hands.frame(a, rest).T
-    before = align(q.p[10] - q.p[9], u) @ q.d[9]
-    upper = blend(before, hinge_arm, 0.52 * t)
-    transported = align(u, f) @ upper @ align(b, a)
-    palm = frame @ rot(90)
-    palm = align(palm @ b, f) @ palm
-    start = align(q.p[11] - q.p[10], f) @ q.d[10]
-    return upper, blend(start, blend(transported, palm, 0.48), t)
-
-
-def adjust_stance(q, key, index, pose, row, surface=None):
-    from props import model
-    from surface import Surface, crossings
+def adjust_stance(q, key, index, pose, row, surface=None, previous=None):
 
     t = weight(key, index)
     if not t:
         return pose, row
     q.restore(key, index, pose, row)
+    # Retry the entire chain at each placement. Never relax joint limits.
+    for lean, pitch, yaw in [(0, 0, 0), (1, 1, 1), (2, 2, 2), (4, 2, 2), (6, 3, 2), (7, 4, 3), (9, 4, 4)]:
+        result = attempt(q, key, index, row, t, surface, previous, lean, pitch, yaw)
+        if result is not None:
+            return result
+    raise ValueError((q.name, key, index, "No safe firing stance"))
+
+
+def attempt(q, key, index, row, t, surface, previous, lean, pitch, yaw):
+    from props import model
+    from surface import Surface, crossings
+
     m = q.stored.copy()
     s = t * ((0.50 * t) if q.power else 1.0)
     ground(q, m, s)
     neck = thorax(q, m, s)
+    if lean:
+        forward = rot(x=-lean)
+        for j in (2, 3, 4, 8):
+            m[j, :3, 3] = m[1, :3, 3] + forward @ (m[j, :3, 3] - m[1, :3, 3])
+        m[1, :3, :3] = forward @ m[1, :3, :3]
+        neck = m[2, :3, 3]
     # Recover with the stock a little higher. The muzzle remains the pivot.
     _, o, F = q.prop
     recovery = (
@@ -115,12 +114,13 @@ def adjust_stance(q, key, index, pose, row, surface=None):
         else 0.45 if key.endswith("/Lower") else 0.0
     )
     pivot = q.notes["muzzle"]
-    turn = F @ rot(x=-(1.4 + 2.3 * recovery) * s, z=-0.55 * s) @ F.T
+    turn = F @ rot(x=-(1.4 + 2.3 * recovery) * s - pitch, z=-0.55 * s - yaw) @ F.T
     center = pivot + turn @ (o - pivot)
     basis = turn @ F
     points = dict(row["points"])
-    for tag, pt in q.notes.items():
-        points[tag] = (pivot + turn @ (pt - pivot)).tolist()
+    for tag in ("butt", "grip", "mount", "muzzle", "support", "tip"):
+        if tag in q.notes:
+            points[tag] = (pivot + turn @ (q.notes[tag] - pivot)).tolist()
     holds = dict(q.rifle_hold)
     if holds["9"][0] != "cradle" or holds["9"][2] != 362:
         raise ValueError("Expected the registered fore-end hold")
@@ -132,33 +132,47 @@ def adjust_stance(q, key, index, pose, row, surface=None):
         spec = holds[str(j)]
         local, axes = hand_frame(spec, hands.size(q.name))
         wrist, frame = center + basis @ local, basis @ axes
+        if j == 9:
+            saved, old_blend = q.stored, q.support_blend
+            q.stored = m
+            q.support_blend = t if q.ease_yoke else 0
+            try:
+                chains = swivel(q, 9, wrist, frame, hold="support", previous=previous)
+                for chain in probe_chains(chains, None):
+                    m[8:12] = arm_matrices(q, 9, chain, frame, False)
+                    limits.audit(q, m, previous)
+                    body = q.deform()[q.source.body]
+                    if not measure(q, m, body)[0]:
+                        continue
+                    sleeve = body[parts["forearmL"]]
+                    if (crossings(sleeve, weapon) >= 0).any() or (
+                        crossings(sleeve, body[parts["chest"]]) >= 0
+                    ).any():
+                        continue
+                    if (crossings(weapon, body[parts["chest"]]) >= 0).any():
+                        return None
+                    break
+                else:
+                    return None
+            finally:
+                q.stored, q.support_blend = saved, old_blend
+            continue
         old = q.p[j] - q.p[j - 1]
-        if j == 5:
-            goal = rot(z=3 * s) @ old
-        else:
-            # Orient the socket from the ribcage. Advance the clavicle
-            # around the chest only as far as required by the reach.
-            thoracic = m[1, :3, :3] @ q.zero[1, :3, :3].T
-            side = thoracic @ (q.home[9] - q.home[8])
-            toward = rot(z=-20, y=-13) @ side
-            goal = unit((1 - s) * old + s * toward) * np.linalg.norm(old)
+        goal = rot(z=3 * s) @ old
         a, b = q.L[j : j + 2]
         radius = np.linalg.norm(goal)
         reach = wrist - neck
         axis = unit(reach)
-        # Leave a bend in the support elbow through recovery.
-        reserve = 0.015 + s * (0.025 - 0.009 * recovery) if j == 9 else 0.015
+        reserve = 0.015
         along = max(
             goal @ axis,
             (reach @ reach + radius**2 - (a + b - reserve) ** 2) / (2 * np.linalg.norm(reach)),
         )
         if along >= radius:
-            raise ValueError((q.name, key, index, j, "clavicle reach"))
+            return None
         socket = along * axis + np.sqrt(radius**2 - along**2) * hands.plane(goal, axis)
         shoulder = neck + socket
         pole = q.p[j + 1] + (shoulder - q.p[j]) * 0.45
-        if j == 9:
-            pole += np.array([-0.17, 0.024, -0.094]) * s
         hinge = elbow(shoulder, wrist, a, b, pole)
         # Preserve both sockets. Find the closest free elbow on the
         # hinge circle when clothing would catch the stock or torso.
@@ -171,8 +185,6 @@ def adjust_stance(q, key, index, pose, row, surface=None):
                 arm = arm_matrices(q, j, chain, frame, False)
                 arm[0, :3, 3] = neck
                 arm[0, :3, :3] = align(old, socket) @ saved[j - 1, :3, :3]
-                if j == 9:
-                    arm[1:3, :3, :3] = np.array(support(q, *chain, frame, s)) @ q.zero[j : j + 2, :3, :3]
                 m[j - 1 : j + 3] = arm
                 q.stored = m
                 try:
@@ -189,11 +201,24 @@ def adjust_stance(q, key, index, pose, row, surface=None):
                     break
             if not best:
                 break
+        if best:
+            return None
         m[j - 1 : j + 3] = pick
+    # The old rigid adjustment moved body annotations with the weapon.
+    # These markers must come from the solved chain and actual palm frame.
+    for tag, j in dict(
+        belt=0, handA=7, handB=11, elbow5=6, elbow9=10, kneeA=13, kneeB=17, bootA=14, bootB=18
+    ).items():
+        points[tag] = m[j, :3, 3].tolist()
+    for j, side in [(5, 1), (9, -1)]:
+        frame = m[j + 2, :3, :3] @ q.zero[j + 2, :3, :3].T @ rot(-90)
+        points["palm" + str(j)] = (m[j + 2, :3, 3] - side * 0.046 * frame[:, 0]).tolist()
+        points["thumb" + str(j)] = (m[j + 2, :3, 3] + 0.055 * frame[:, 2]).tolist()
     return m, dict(
         row,
         prop=center.tolist() + basis.ravel().tolist(),
         points=points,
         rifle_support=t,
+        rifle_placement=[lean, pitch, yaw],
         rifle_hold=holds,
     )
