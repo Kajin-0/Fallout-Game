@@ -3,6 +3,8 @@
 
 **P05.** [P04](p04.md) keeps 18 independent stores. [P05](p05.md) restores their player reach. A new campaign has one separate quest cache at 04F. A pre-P05 campaign keeps it at Processing. Neither version stocks a second ledger. The worksheet and economy suggestions below remain proposals. [Original constraints](p03-migration.md).
 
+**P07 and [P08](p08.md).** The connected version now has 19 public or owned storage identities including the shared locker. The separate 04F quest cache is excluded. P07 seeds eleven stocked and eight empty. P08 copies writing from the shop shelf, tavern desk and shared locker into Archives without inserting inventory or changing custody. The original worksheet below predates the connected version.
+
 ## Diagnosis
 
 [Archive reader](../../../servants/mapper/survey/archive.py) reads nested inventory for parsing. [Conversion](../../../servants/mapper/survey/convert.py) marks container prototypes. [Campaign weaving](../../../servants/mapper/survey/weave.mjs) removes the flag on bound districts to avoid inventing stock. This explains why a recognizable cabinet can survive conversion yet only support examination. [Field behavior](../../../servants/mapper/field.mjs) and [municipal bindings](../../../servants/mapper/frontier/districts/municipal.mjs) must also be checked for separate actions.

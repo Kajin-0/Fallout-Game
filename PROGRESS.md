@@ -4,6 +4,8 @@ Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**VC03 · P08A–F ready for manual review.** [Walk the Courtyard services](docs/locations/vault-city/p08.md). Compare a clinic purchase with Bram’s stall, meet Red at the Spittoon, settle Mira’s freight and read the shelf account in Archives. P07 custody and the existing Act I clock remain in force. Scale and remaster work is parked.
+
 **SCALE05 · Partial calibration for manual review.** [Running, original dimensions and evidence](servants/mapper/SCALE05.md) · [Per-ID register](servants/mapper/SCALE05.tsv). Check an equipped sprint, the turnout bed, Courtyard desk and Modoc tyre. 313 new installations bring the cumulative count to 415 of 2,372. The 1,957 retained uses and inherited Station assertion remain open.
 
 **SCALE04 · Partial calibration for manual review.** [Coverage, remaining cases and checks](servants/mapper/SCALE04.md). Try the seed 24 farm locker and pump house with the repaired private kit. 102 uses changed across 15 definitions. Only three are complete across every variant. 400 still have open uses.
@@ -14,7 +16,7 @@ Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MAST
 
 **SCALE01 · Manual review.** [World registration and replacement results](servants/mapper/SCALE01.md). Compare the turnout workroom, cart and crops. The common brush and game frame now agree across the compiled inventory. Review the held pump installation and joined walls separately.
 
-**VC03 · P06R3 ready for manual review.** [Compare the turnout crossing and visit the five Brahmin behind the shops](docs/locations/vault-city/p06r3.md). Check a saved return through the pen gate. No optional finds work has begun.
+**VC03 · P06R3.** [Compare the turnout crossing and visit the five Brahmin behind the shops](docs/locations/vault-city/p06r3.md). Check a saved return through the pen gate.
 
 **P06R2.** [Follow the morning queue, last orders and turnout crossing](docs/locations/vault-city/p06r2.md). The [42 duties](docs/locations/vault-city/p06r-cast.md) include 24 scheduled residents. Four now take the public lane both ways, retaining one saved identity. The [rescue and working posts](docs/locations/vault-city/p06r.md) remain in place. Optional finds remain pending.
 
