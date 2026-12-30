@@ -40,6 +40,16 @@ boot(async ctx=>{
       if('unarmed' in x.skills)attr.unarmed=x.skills.unarmed
       Object.assign(state,{profile:attr,story:{...story,...x.s},bag:x.bag,caps:x.caps,foeXP:x.foeXP,clockMin:x.clock,traits:x.traits,
         xpEarned:0,npcCombat:x.npcCombat||{},hands:[null,null],reserved:[0,0],armor:x.armor||null,companion:x.companion,baseStrength:attr.strength,annexStock:null})
+      // The shared fixture describes story sites. A connected M01 save
+      // indexes Vance, Red and Tessa on the Courtyard instead. Resolve
+      // after the story edition is known, just like the live death check.
+      for(const [old,actor] of Object.entries(state.npcCombat)){
+        const key=npcKey(actor.zoneId,actor.id)
+        if(old===key)continue
+        if(state.npcCombat[key])throw Error('Duplicate fixture actor '+key)
+        delete state.npcCombat[old]
+        state.npcCombat[key]={...actor,key,zoneId:key.split(':')[0]}
+      }
       if(x.maxHP)state.maxHP=x.maxHP
       if(x.hp)state.hp=x.hp
       if(ACTIVE_ZONE_ID!==x.zone)travelToZone(x.zone,undefined,true)
