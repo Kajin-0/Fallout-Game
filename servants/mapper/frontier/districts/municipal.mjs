@@ -3,6 +3,7 @@
 import {reviewPlacements} from '../../placement-review.mjs'
 import {cityEdges,sections,inside,localPath} from '../../borders.mjs'
 import {posts,reviewOccupations} from './occupations.mjs'
+import {herd,graze,seatStock} from './livestock.mjs'
 import {installTurnout} from './turnout.mjs'
 import {workday} from './workday.mjs'
 import {staffPosts,workStep} from './duty.mjs'
@@ -155,9 +156,9 @@ function fixPosts(z,m,scene){
 }
 function configure(table,z,reg,art,regional){
   const {m,refs,s,add}=table
-  const ordinary=Object.entries(z.zoneProps||{}).filter(([k])=>refs.has(k))
+  const ordinary=Object.entries(z.zoneProps||{}).filter(([k])=>refs.has(k)&&!(z.herd&&k==='packBrahmin'))
   const doors=m.objects.filter(o=>o.door)
-  const src={...m,exits:[]}
+  const src={...m,exits:[],objects:z.herd?m.objects.filter(o=>o.id!=='bull'):m.objects}
   const open=!m.survey&&doors.some(o=>!o.door.open)?W.compile({...src,objects:src.objects.map(o=>
     o.door?{...o,door:{...o.door,open:true}}:o)},reg):s
   const reachable=new Set(open.cells.map(c=>c.row*4096+c.col))
@@ -201,13 +202,13 @@ function configure(table,z,reg,art,regional){
       const saved=state?.story?.cityDoors?.[z.id+'/'+o.id]
       return {...o,door:{...o.door,...typeof saved==='boolean'&&{open:saved}}}
     })
-    const match=!street&&initial&&objects.every(o=>{
+    const match=!z.herd&&!street&&initial&&objects.every(o=>{
       if(!o.door)return true
       const other=initial.ids.get(o.id).o.door
       return o.door.open===other.open&&o.door.locked===other.locked
     })
     const scene=match?{...initial,map:{...initial.map,exits:[]}}
-      :!street&&initial?.surveyFloor&&z.id==='outerCourtyard'
+      :!z.herd&&!street&&initial?.surveyFloor&&z.id==='outerCourtyard'
         ?W.takeSurvey(initial,new Map(objects.filter(o=>o.door).map(o=>[o.id,o.door])))
         :W.compilePlay({...plan,objects},reg)
     initial=null
@@ -217,6 +218,10 @@ function configure(table,z,reg,art,regional){
     const zone=zoneFor(scene,visual,art)
     z.actorSize=zone.actorSize
     const live=z.mapper=zone.mapper
+    if(z.herd){
+      live.graze=(...args)=>graze(live.scene,...args,live.actors,player,route,toward)
+      live.seatStock=at=>seatStock(z.herd,live.scene,at,state.npcCombat,z.id)
+    }
     live.workStreet=street
     live.buildings=buildings
     if(block)live.siteAt=rooms(scene)
@@ -322,6 +327,11 @@ function configure(table,z,reg,art,regional){
     }
     if(window.ACTIVE_ZONE_ID===z.id)z.turnout?.advance(z.id,0,true)
     migrateLot(state,z.id,live.scene,live.cells,z.zoneActors)
+    for(const a of z.herd||[]){
+      const saved=state.npcCombat?.[z.id+':'+a.id]
+      a.dir=saved?.dir??a._homeDir
+      if(!saved){a.x=a._homeX;a.y=a._homeY}
+    }
     for(const a of z.zoneActors||[])if(a.duty){
       a._foot=null
       if(a._patrolIdx==null)a._job=null
@@ -398,7 +408,13 @@ export async function installTown({kit,drafts}){
     const {m,s}=table
     const z=SERVANTS_ZONES[id]??={id,title:m.title,start:pair(s.start),
       zoneActors:[],zoneProps:{},walkPoly:[[0,0],[m.width,0],[m.width,m.height],[0,m.height]]}
+    if(id==='outerCourtyard'&&m.survey?.source==='vctyctyd'&&m.elevation===0&&
+        m.objects.some(o=>o.id==='bull'&&o.counter==='packBrahmin'&&o.proto==='team-ox')){
+      z.herd=herd(m,z.zoneProps.packBrahmin)
+      await window.prepareDistrictStock(z.herd[0])
+    }
     configure(table,z,kit.reg,art,regional)
+    if(z.herd)z.zoneActors.push(...z.herd)
     const mount=z.activate
     z.activate=()=>{
       recent.delete(z);recent.add(z)

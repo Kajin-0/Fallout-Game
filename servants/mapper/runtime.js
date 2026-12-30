@@ -711,9 +711,16 @@
     }
     await enterRegion(zone,blob,true);
   };
-  async function enterRegion(zone,blob,initial=false,escape) {
-    const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
-    const crew=zone.mapper.scene.map.actors||[];
+  // Local street travel is synchronous. Keep the resident species pinned
+  // with the field cast so a return from the road has no empty first frame.
+  const districtStock=[];
+  window.prepareDistrictStock=async actor=>{
+    districtStock.push(actor);
+    const banks=await prepareBodies(districtStock);
+    banks.landed?.();
+    banks.commitRestored?.();
+  };
+  async function prepareBodies(crew){
     let landed, models, restored;
     if(window.restoredCast||crew.some(t=>['SuperMutant','Ghoul','Deathclaw','Brahmin'].includes(t.skin))){
       if(!window.restoredCast)window.restoredCast=(await import('./restored.mjs')).restoredCast();
@@ -735,6 +742,12 @@
       landed=await sheetCast.prepare(crew,true);
     }
     const [commitModels,commitRestored]=await Promise.all([models,restored]);
+    return {landed,commitModels,commitRestored};
+  }
+  async function enterRegion(zone,blob,initial=false,escape) {
+    const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
+    const crew=zone.mapper.scene.map.actors||[];
+    const {landed,commitModels,commitRestored}=await prepareBodies(districtStock.concat(crew));
     if(!initial)await window.mapperBanks?.ensure(state,crew);
     if(!zone.mapper.ground){
       zone.plate=URL.createObjectURL(blob);

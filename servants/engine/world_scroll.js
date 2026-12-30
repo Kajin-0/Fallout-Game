@@ -511,6 +511,16 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       if (a.showWhen && !a.showWhen()) continue;
       const ct = typeof getNpcCombatant === 'function' ? getNpcCombatant(a.id, zId) : null;
       if (ct?.dead || ct?.hostile) { a._movingPose = 0; if (ct && !ct.moved) ct.movingPose = 0; continue; }
+      if (a.pen!=null && ct && z.mapper?.graze) {
+        const dir=ct.dir, moving=ct.movingPose;
+        z.mapper.graze(a,ct,dt,tracked==='zactor:'+a.id||now<(a._holdUntil||0));
+        if (moving||ct.movingPose||ct.dir!==dir) {
+          const entry=actorMarkers.get(a.id);
+          if(entry){entry.x=a.x;entry.y=a.y;entry.dir=a.dir;}
+          syncNpcVisual(ct);
+        }
+        continue;
+      }
       const shift = ct && z.mapper?.workday?.has(a.id) && z.mapper.workday;
       if ((a.duty || shift) && (ct?.moved || ct?.prone || ct?.downed || ct?.ko)) {
         a._movingPose = 0;
@@ -1112,7 +1122,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   window._zoneAnimating2274 = () => {
     const z = currentZone();
     if (!z) return false;
-    if (z.mapper?.animating?.()) return true;
+    if (z.mapper?.animating?.() || z.herd?.some(a=>a._movingPose)) return true;
     // A visiting worker has no local patrol. Keep the field at walking
     // cadence through the strip and the last step to the work face.
     if (z.visitors) for (const id of z.visitors) {
@@ -1615,6 +1625,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
     const sp = !crossing && !restoring && z.entryFrom ? z.entryFrom(from, spawnXY) : spawnXY || z.start;
     const requested = isAnnex ? indoors(sp[0], sp[1]) : nearest(sp[0], sp[1]);
+    // An older save can stand on a newly occupied patch. Give the
+    // claimant their exact address and seat only the new stock elsewhere.
+    if (restoring) z.mapper?.seatStock?.(requested);
     const newStart=z.workStart&&spawnXY===z.workStart;
     const cell = z.five && (!restoring||newStart) ? z.mapper.arrival(requested) : requested;
     maleMotion.cancelRoute();

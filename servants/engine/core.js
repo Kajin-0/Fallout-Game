@@ -2523,7 +2523,7 @@ function updateCursorVisual16(e, hit) {
   if (yardMode16 === 'command' || (yardMode16 === 'move' && (resolvedId || zoneHover))) {
     if (resolvedId) {
       if (tgt) {
-        badge.textContent = tgt.isRat||tgt.isWild?(tgt.dead?'LOOK':'ATTACK'):tgt.isDog?'LOOK':(tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
+        badge.textContent = tgt.isRat||tgt.isWild?(tgt.dead||tgt.skin==='Brahmin'&&!tgt.hostile?'LOOK':'ATTACK'):tgt.isDog?'LOOK':(tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
           tgt.isFoe ? (yardMode16 === 'command' ? 'EXAMINE' : 'ATTACK') :
           tgt.hostile ? 'ATTACK' : 'TALK';
       } else {
@@ -4747,7 +4747,7 @@ function loadSlot21(slotIdx = 0) {
     // Before activation this may still be the detached roster. The
     // connected post migration already ran. Preserve the saved shift.
     const stationed = nt.zoneId==='outerCourtyard' && state.story?.courtBuildings && state.story.courtPosts;
-    if (a && !stationed && !nt.dead && !nt.hostile && !nt.moved &&
+    if (a && !stationed && !nt.grazing && !nt.dead && !nt.hostile && !nt.moved &&
         ['outerCourtyard','vcSpittoon','vcVault8'].includes(nt.zoneId) && !a.patrol)
       Object.assign(nt,{x:a.x,y:a.y});
     if (a && cityCast.has(a.skin)) {

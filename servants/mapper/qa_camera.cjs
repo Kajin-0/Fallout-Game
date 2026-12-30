@@ -7,6 +7,16 @@ const {district}=require('./district_driver.cjs')
 boot(async({p,assert,pass})=>{
   const d=await district(p)
   await d.pick(/^Take /);await d.still()
+  // M01 now opens on the survey. Restore the small legacy intake first
+  // so its gutter, outgoing grid and the original return still get tested.
+  if(await d.ev(()=>ACTIVE_ZONE_ID==='outerCourtyard')){
+    await d.ev(()=>{
+      state.story.workStreet=false
+      state.story.courtBuildings=false
+      travelToZone('processingGate',undefined,true)
+    })
+    await d.frames(4)
+  }
   async function measure(width,height){
     await p.setViewportSize({width,height})
     await d.frames(4)

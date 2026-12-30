@@ -3107,7 +3107,9 @@ function localSide(t){
 // Local movement uses the same hex links as the player. Never put a cell
 // (with cyclic neighbor links) in a saved escape or follow plan.
 function freeGround(p,actor){
-  const clear=t=>!t||t===actor||t.dead||localRange(t,p)>.60&&
+  const clear=t=>!t||t===actor||t.dead||(!t.grazing||(
+    dist(t.x-p.x,t.y-p.y)>126&&(!t.grazing.next||dist(t.grazing.next.x-p.x,t.grazing.next.y-p.y)>126)
+  ))&&localRange(t,p)>.60&&
     (!t.escape||localRange(t.escape.to,p)>.60);
   return localRange(p,player)>.62&&clear(companionPresentHere())&&
     clear(yardDog.here())&&(!foeAlive()||clear(state.combat.foe))&&
@@ -4054,6 +4056,7 @@ function targetStatus(target=null){
   const aware=(typeof hasPerk2274==='function'&&hasPerk2274('awareness'));
   const awareTag=aware?(' · '+f.hp+'/'+(f.maxHP||f.hp)+' HP'+(f.weapon&&goods[f.weapon]?' · '+goods[f.weapon].name:'')+' · AC '+(f.ac??8)+(f.ko>0?' · KO':'')):'';
   if(!inBattle()&&!atkCursor){
+    if(f.skin==='Brahmin'&&!f.hostile)return nm+awareTag+' · Look.';
     if(f.isRat||f.isWild)return nm+awareTag+' · Click to attack.';
     if(f.isFoe)return 'Radscorpion'+awareTag+' · Click to attack.';
     return f.hostile?(nm+awareTag+' · Hostile'):('Talk to '+nm+awareTag);

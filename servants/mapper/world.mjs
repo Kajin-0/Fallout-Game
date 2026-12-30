@@ -512,9 +512,11 @@ export function occupancy(scene,actors,except) {
   const taken=new Set()
   for(const actor of actors){
     if(!actor||actor===except||actor.dead||actor.hp<=0)continue
-    for(const p of [actor,actor.escape?.to,actor.nextCell])if(p){
+    const stock=actor.skin==='Brahmin'&&(actor.grazing||actor.pen!=null)
+    for(const p of [actor,actor.escape?.to,actor.nextCell,stock&&actor.grazing?.next])if(p){
       const c=scene.at(p)
       if(c)taken.add(c)
+      if(stock&&c)for(const n of c.near)taken.add(n)
     }
   }
   return taken
