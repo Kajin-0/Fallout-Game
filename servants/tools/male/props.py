@@ -24,9 +24,16 @@ class Geometry:
   if turn is not None:v=v@turn.T
   for f in [[0,1,2,3],[4,5,6,7],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]]:self.face(v[f]+pos,col)
  def mesh(self):return A(self.v,'f'),A(self.t,'i'),A(self.c,'uint8')
+# Visual endpoints on the generic rifle, in the existing grip coordinate system.
+# Review only. Keep arms.length, poses and saved markers fixed.
+RIFLE_HEEL = -.237
+RIFLE_TIP = .759
+RIFLE_ACTION_END = .350
+RIFLE_WOOD_END = .622
+
 def model(w,skin=None):
  # The three inventory IDs share the approved Vault sidearm mesh, including
- # the material array. The rifle retains its existing per-family variant.
+ # the material array. Only historical callers request the Vault override.
  if w in ('pistol','pistol223','plasmaPistol'):w='pistol'
  return _model(w,w=='huntingRifle' and skin=='Vault')
 
@@ -110,22 +117,43 @@ def _model(w,vault_rifle):
     g.face([p[j]-a,p[j]+a,p[j+1]+a,p[j+1]-a],(155,151,128,10) if j%2 else (116,110,90,12))
   return g.mesh()
  if w=='huntingRifle':
-  # One low comb, straight walnut fore-end and a slim blued action.
+  # One profile for the three held items. The stock narrows towards the
+  # sleeve while retaining the deep heel seen in the broadside sprites.
   maple=(205,150,89,16);grain=(159,101,53,12)
-  panel([(-b,z-.18),(-b+.006,z-.023),(-.169,z+.004),(-.057,z+.003),(-.054,z-.019),(-.19,z-.097)],.056,maple)
-  box([0,-b,z-.101],[.065,.012,.161],grain,rot(-3))
-  cable([[0,-.023,-.078],[0,0,0],[0,.028,z]],.023,grain)
+  action=(123,131,133,58)
+  end=RIFLE_ACTION_END; nose=RIFLE_WOOD_END; tip=RIFLE_TIP
+  previous=None
+  for y,r,top,base in [(RIFLE_HEEL,.026,-.019,-.184),
+                       (-.198,.021,.013,-.121),(-.159,.021,.005,-.063),
+                       (-.117,.018,.003,-.043),(-.051,.019,.003,-.026)]:
+   # Octagonal stock sections, with small flats on the upper and lower edges.
+   a=z+top; d=z+base
+   ring=A([[-r+.006,y,d],[r-.006,y,d],[r,y,d+.007],[r,y,a-.007],
+           [r-.006,y,a],[-r+.006,y,a],[-r,y,a-.007],[-r,y,d+.007]])
+   if previous is None:g.face(ring,grain)
+   else:
+    for i in range(8):
+     g.face([previous[i-1],previous[i],ring[i],ring[i-1]],grain if i in (0,1,2) else maple)
+   previous=ring
+  g.face(previous[::-1],maple)
+  box([0,RIFLE_HEEL,z-.101],[.053,.010,.165],grain,rot(-3))
+  # Shorten the exposed end of the grip without moving its contact.
+  cable([[0,-.013,-.041],[0,0,0],[0,.028,z]],.023,grain)
+  # The action extends forward to the support hand, with a short raised
+  # spine and a narrow side strip.
+  panel([(-.068,z-.018),(-.026,z+.033),(.104,z+.037),(end,z+.025),
+         (end+.014,z-.033),(.100,z-.054),(.004,z-.044)],.056,action,.006)
+  box([0,.086,z+.035],[.043,.144,.010],nickel)
   for side in (-1,1):
-   cable([[side*.028,-b+.018,z-.088],[side*.028,-.157,z-.053],[side*.028,-.071,z-.039]],.0025,grain)
-  panel([(-.068,z-.02),(-.021,z+.03),(.226,z+.031),(.251,z-.041),(.012,z-.044)],.055,(123,131,133,58))
-  box([0,.075,z+.024],[.061,.164,.018],nickel)
-  for side in (-1,1):
-   pin(.03*side,.046,z-.013,.008,coal)
-   box([side*.029,.158,z],[.005,.098,.018],blue)
-  panel([(.198,z+.024),(.491,z+.022),(.521,z-.022),(.46,z-.047),(.206,z-.046)],.071,maple)
-  box([0,.345,z-.018],[.073,.255,.055],maple)
-  rod(.47,l,.0155,steel);rod(.48,l-.008,.012,nickel,dz=.008)
-  box([0,l-.036,z+.025],[.011,.015,.025],dark);muzzle(.019)
+   pin(.029*side,.053,z-.012,.007,coal)
+   box([side*.028,.202,z+.003],[.003,.168,.008],blue)
+  # Fit the front colour break independently of the overall length.
+  panel([(end-.010,z+.024),(nose-.012,z+.019),(nose+.006,z-.006),
+         (nose-.013,z-.033),(end+.026,z-.045),(end-.014,z-.036)],.069,maple,.007)
+  rod(nose-.025,tip-.013,.015,steel,.0125)
+  rod(tip-.021,tip,.016,steel)
+  rod(tip-.002,tip+.0001,.010,(8,9,8,6))
+  box([0,tip-.027,z+.018],[.009,.012,.014],dark)
   return g.mesh()
  if w=='smg10':
   gunmetal=(102,119,110,43);edge=(153,166,153,49);relief=(50,62,58,31)

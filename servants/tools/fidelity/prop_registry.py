@@ -12,8 +12,9 @@ def attachment(family):
 def common_rifle(q):
     """The slim long gun in 76–84 uses the generic project rifle.
 
-    These sockets match all standard rigs including the historical Vault
-    length, bore and fore-end. Only actor/costume selection is removed.
+    Use the same local origin, bore and rigid placement on every outfit.
+    The review mesh has its own visual tip. Existing discharge markers
+    remain on the animation bank until a separate registration review.
     """
     from props import model
     name,center,axes=q.prop
