@@ -1298,6 +1298,7 @@ function commitWeaponStrike2274(id,part,f,owner=state){
  const d=toward(f.x-player.x,f.y-player.y);
  player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;
  window.fieldMotion?.prime(f,id);
+ if(id==='rocketLauncher')rocketWarm(f);
  const isHumanTarget=!!(f?.isNpc&&!f.isRat&&!f.isDog&&!f.isWild&&f.skin!=='Radscorpion');
  const high=isHumanTarget?(!f.prone&&part!=='leftLeg'&&part!=='rightLeg'):(part==='tail'||part==='head'||part==='eyes');
  const clip=high?shot26.high:shot26.low;
@@ -1561,8 +1562,289 @@ function rocketAim(t,target,a){
  const [tx,ty]=target===player?[player.x,player.y-armorSize*.56]:targetAimPoint(target,a?.high,a?.part);
  return {row,sx,sy,tx,ty,from:t.y,to:target.y,missLift:armorSize*(target===player?.36:.38)};
 }
+// FX02. The action owns the discharge and deadline. Presentation is optional.
+// Fallout 2 CE item.cc explosionsReset and combat.cc compute_explosion_on_extras.
+const rocketSeconds=.26*.68;
+const rocketImpacts=new WeakMap();
+function rocketHex(a,b){
+  // Odd rows are offset by half a column. Measure axial rings on the
+  // underlying lattice, never path distance around solid cover.
+  const r=Math.round((b.y-a.y)/HEX_DY),q=Math.round((b.x-a.x)/HEX_DX-r/2);
+  return Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r));
+}
+function rocketPeople(){
+  return [...new Set([player,...getZoneHumanCombatants(),companionPresentHere(),yardDog.here(),
+    foeAlive()?state.combat.foe:null])].filter(t=>t&&!t.dead&&!t.downed&&(t===player?state:t).hp>0);
+}
+function rocketCell(t){
+  return t.cell&&t.cell.x===t.x&&t.cell.y===t.y?t.cell:activeNearest(t.x,t.y);
+}
+function rocketEnd(source,target,hit,wall,people){
+  const start=rocketCell(source),aim=rocketCell(target);
+  if(!wall&&hit.hit)return {cell:aim,direct:target};
+  // Continue a clean miss beyond the intended hex. Stop at the first
+  // blocking object, intervening actor, range limit or last map cell.
+  let cell=aim,accidental=null;
+  if(!wall){
+    const n=Math.max(1,rocketHex(start,aim)),dx=(aim.x-start.x)/n,dy=(aim.y-start.y)/n;
+    const occupied=new Map(people.filter(t=>t!==target&&t!==source).map(t=>[rocketCell(t),t]));
+    for(let i=n+1;i<=goods.rocketLauncher.weapon.range;i++){
+      const x=start.x+dx*i,y=start.y+dy*i;
+      const next=activeNearest(x,y);
+      if(!next)break;
+      wall=window.traceChannel(cell,{x,y},'shot');
+      if(wall)break;
+      if(Math.abs(next.x-x)>HEX_DX*.6||Math.abs(next.y-y)>HEX_DY*.7)break;
+      cell=next;
+      if(occupied.has(cell)){accidental=occupied.get(cell);break}
+    }
+  }
+  if(wall){
+    // The trace is on the surface. Start damage rays in the last open
+    // hex on the incoming side, including when the surface bisects a tile.
+    const dist=Math.max(1,Math.ceil(localRange(source,wall)*4));
+    cell=start;
+    for(let i=1;i<=dist;i++){
+      const next=activeNearest(source.x+(wall.x-source.x)*i/dist,source.y+(wall.y-source.y)*i/dist);
+      if(!next||window.traceChannel(source,next,'shot')||window.traceChannel(source,next,'damage'))break;
+      cell=next;
+    }
+  }
+  return {cell,wall,accidental};
+}
+function rocketVictims(cell,direct,source,people){
+  const around=[];
+  for(const t of new Set(people)){
+    if(t===direct)continue;
+    const at=rocketCell(t);
+    if(!at)continue;
+    const distance=rocketHex(cell,at);
+    if(distance>goods.rocketLauncher.weapon.aoe||window.traceChannel(cell,t,'damage'))continue;
+    const angle=Math.atan2((at.y-cell.y)/HEX_DY,(at.x-cell.x)/HEX_DX);
+    around.push({t,distance,order:(angle+Math.atan2(1,.5)+Math.PI*2)%(Math.PI*2)});
+  }
+  around.sort((a,b)=>a.distance-b.distance||a.order-b.order);
+  // CE keeps six secondary defenders. The attacker's backwash has
+  // its own damage slot and never consumes an extra defender slot.
+  const list=direct?[direct]:[];
+  let extras=0;
+  for(const v of around){
+    if(v.t!==source&&extras++>=6)continue;
+    list.push(v.t);
+  }
+  return list;
+}
+function rocketDamage(source,t,ammoType,mode){
+  const w=goods.rocketLauncher.weapon,def=t===player?state:t;
+  const lo=mode?.minDamage??w.min,hi=mode?.maxDamage??w.max;
+  const raw=lo+Math.floor(Math.random()*(hi-lo+1));
+  if(source===player)return applyAmmoAndTraitsDamage21(mode,raw,def.dt??0,false,state.profile,def);
+  const ammo=AMMO21[ammoType]||{};
+  const {dt,dr}=defenseForType2274(def,'explode',def.dt??0,def.dr??0);
+  return Rules.normalDamage(Math.round(raw*(ammo.dmgMult||1)),{dt,
+    dr:Math.max(0,Math.min(90,dr+(ammo.drMod||0)))});
+}
+function rocketTiles(cell,wall){
+  // Keep the first burst on the actual surface. Ring and damage rays
+  // start from the last open cell, never on the far side of a wall.
+  return [wall||cell,...cell.near.filter(p=>!window.traceChannel(cell,p,'damage'))]
+    .map(p=>({x:p.x,y:p.y}));
+}
+function rocketWarm(center){
+  const people=rocketPeople();
+  if(center)people.sort((a,b)=>rocketHex(a,center)-rocketHex(b,center));
+  window.fieldMotion?.primeRocket?.(people);
+}
+function rocketFire(a,source,target,hit,ammoType,wall){
+  const c=state.combat;
+  if(!source||!target||source.dead||source.downed||target.dead||a.contact)return;
+  const people=rocketPeople(),aim=rocketAim(source,target,a);
+  const end=rocketEnd(source,target,hit,wall,people);
+  const cell=end.cell;
+  if(!end.direct){
+    aim.tx=end.wall?.x??cell.x;
+    aim.ty=end.wall?end.wall.y-armorSize*.52:cell.y-16;
+    aim.to=end.wall?.y??cell.y;
+  }
+  const targets=rocketVictims(cell,end.direct||end.accidental,source,people);
+  window.fieldMotion?.primeRocket?.(targets);
+  const victims=targets.map(t=>({t,hit:t===end.direct?hit:{
+    hit:true,critical:false,damage:rocketDamage(source,t,ammoType,a.mode)}}));
+  const shot={a,source,target,cell,victims,hit,wall:end.wall,age:0,origin:{x:source.x,y:source.y},
+    reaction:a.rocketReaction||a.reaction,
+    zone:window.ACTIVE_ZONE_ID,room:state.room,session:window.mapperSession};
+  a.contact=true;a.fired=1;a.pending=null;a.reaction=null;
+  rocketImpacts.set(c,shot);
+  audio.play(weaponSfx2274('rocketLauncher').fire);
+  window.rocketFlights.release(aim,hit,end.wall,rocketTiles(cell,end.wall));
+}
+function rocketRelease(a){
+  const mine=a.kind==='pistol',c=state.combat;
+  const source=mine?player:a.attacker,target=mine?a.target||activeTarget()||c.foe:a.mark||player;
+  if(!source||source.dead||source.downed||!target||target.dead||
+     a.mark&&!window.mapperSession?.sides?.legal(source,target,goods.rocketLauncher.weapon)){
+    a.contact=true;a.reaction=null;a.result={blocked:true,hit:false,damage:0};return;
+  }
+  const wall=a.wall||window.traceChannel(source,target,'shot');
+  const hit=wall?{hit:false,damage:0,blocked:true}:a.rocketRoll||a.pending||weaponStrike(a.mode,a.part,state.profile,Math.random,target);
+  // NPCs roll on commitment, but the magazine still belongs to the
+  // firing actor until the release key.
+  if(a.reserveRocket){
+    if(source.rounds==null)source.rounds=goods.rocketLauncher.weapon.capacity;
+    if(!source.rounds){a.contact=true;a.result={hit:false,blocked:true,damage:0};return}
+    if(window.mapperSession?.tactics)mapperSession.tactics.consume(source,goods.rocketLauncher.weapon);
+    else source.rounds--;
+  }
+  if(hit.fumble){
+    a.pending=hit;
+    return makeImpact(a);
+  }
+  if(mine)weaponState('rocketLauncher').rounds-=a.mode.shots;
+  rocketFire(a,source,target,hit,a.mode?.ammoType||a.rocketAmmo,wall);
+  if(mine)renderSlot();
+}
+function rocketPush(t,from,damage,a){
+  const start=rocketCell(t);
+  if(!start||t.multiHex||t.noKnockback||t.dead||t.downed)return;
+  const dir=toward(start.x-from.x,start.y-from.y);
+  let dest=start;
+  for(let n=Math.floor(damage/10);n>0;n--){
+    const p=dest.near.find(v=>toward(v.x-dest.x,v.y-dest.y)===dir);
+    if(!p||window.isPointOnExit2274?.(p)||window.traceChannel(dest,p,'move')||!freeGround(p,t))break;
+    dest=p;
+  }
+  if(dest===start)return;
+  if(t.isFoe){
+    t.kb={fx:t.x,fy:t.y,tx:dest.x,ty:dest.y,t:0,span:.22};t.cell=dest;
+  }else{
+    window.fieldMotion?.pushed(a,t,dest);
+    t.cell=dest;t.x=dest.x;t.y=dest.y;
+    if(t.isNpc){t.moved=true;delete t.escape;syncNpcVisual(t)}
+  }
+  spawnFloat16(t,'KNOCKBACK!','knockback');
+}
+function rocketDeath(t,hit,before,shot,explode){
+  const {source,a}=shot,ally=source===state.companion,credit=source===player||ally;
+  if(t===player){
+    const incoming={kind:'npcShoot',weapon:'rocketLauncher',attacker:source,contact:true,
+      result:explode?{...hit,damageType:'explosive'}:hit,reaction:a.reaction};
+    maleMotion.lethal(incoming,before);
+    window.fieldMotion?.struck(incoming,before,a);
+    audio.play(explode?'deathExplode':humanDeathSfx2274(state.combat.death,incoming,hit));
+    return;
+  }
+  if(t===state.companion){
+    t.downed=true;t.hitT=.28;
+    spawnFloat16(t,'DOWNED!','fumble');
+    update(t.name+' is down. Use a Stimpak or Doctor.');return;
+  }
+  if(t.isFoe){
+    t.downAtDeath31=!!t.prone;t.deathRow=t.downRow31??toward(source.x-t.x,source.y-t.y);
+    t.fallT=0;t.engaged=false;audio.play('death');
+    if(credit&&!state.foeXP){state.foeXP=true;awardXP21(110,'defeating the radscorpion')}
+    return;
+  }
+  if(!t.isNpc||t.dead)return;
+  Object.assign(t,{dead:true,hostile:false,fallT:0,attackPose:null});
+  roadImpact.settle(t,rocketHex(shot.cell,rocketCell(t))?shot.cell:shot.origin);
+  if(explode)window.fieldMotion?.fragment(t);
+  const cue=t.terminalPose==='Explode'?'deathExplode':t.isRat||t.isDog||t.isWild?'impact':
+    t.skin==='Radscorpion'?'death':'defeat';
+  audio.play(cue);
+  if(credit&&t!==source){
+    const extra=playerKillConsequences(t,ally?source.name:'');
+    if(extra)update(extra);
+  }else{t.xpGiven=true;syncSharedPersona2274(t);syncNpcVisual(t)}
+}
+function rocketLand(shot){
+  const {a,source,target,cell,victims,hit,wall}=shot,c=state.combat;
+  const party=source===player||source===state.companion;
+  a.result=hit;a.arrived=true;a.rocketAt=a.t;a.wall=wall;
+  const name=source===player?'You':source.name;
+  audio.play('explosion');
+  if(party&&!wall&&!victims.some(v=>v.t===target))engageTarget(target);
+  if(wall){spawnFloat16(wall,'BLOCKED','bark');update((wall.name||'Cover')+' stops the rocket.')}
+  else if(!hit.hit){spawnFloat16(target,'MISS','miss');update(name+(source===player?' miss.':' misses.'))}
+  const {origin}=shot;
+  // Resolve the entire set against pre-displacement positions. Set all
+  // HP before any witness, XP, death or movement callback observes it.
+  for(const v of victims){
+    const t=v.t,hp=t===player?state:t;
+    v.before=hp.hp;
+    if(party&&t!==player&&t!==state.companion)engageTarget(t);
+    hp.hp=Math.max(0,hp.hp-v.hit.damage);
+    v.died=v.before>0&&hp.hp===0;
+    v.at=rocketCell(t);
+  }
+  for(const v of victims){
+    const {t,hit:result,before,died}=v,damage=result.damage;
+    const label=t===player?'You':t.name||'Radscorpion';
+    spawnFloat16(t,damage?'−'+damage:'BLOCK',result.critical?'crit':t===player?'enemy':'info');
+    if(t.isDog&&!t.roadDog)yardDog.react(true);
+    if(t===player){
+      a.reaction=shot.reaction&&hit.hit?shot.reaction:'hit1';
+      if(!damage)audio.play('armorClang');
+      if(result.critical&&damage>=9&&!state.crippled&&Math.random()<.35){
+        const roll=Math.random(),limb=roll<.38?'arm':roll<.74?'leg':'eye';
+        if(limb!=='leg'||state.story?.reclamation_clamp!=='leg'){
+          state.crippled=limb;spawnFloat16(player,'CRIPPLED!','fumble');
+        }
+      }
+    }
+    if(died){
+      rocketDeath(t,result,before,shot,damage>=45||source===player&&hasTrait21('bloodyMess'));
+      if(t.dead&&t.isNpc){
+        t.fallDone=true;
+        a.rocketFall=Math.max(a.rocketFall||0,window.fieldMotion?.endTime(t)??.72);
+      }
+    }else if(damage>0){
+      if(t!==player){
+        roadImpact.flash(t,rocketHex(v.at,cell)?cell:origin);
+        window.actorTakes?.noteImpact?.(t,source,a);
+        if(result.effect&&!t.isWild&&!t.isDog&&!t.isRat){
+          if(result.effect==='ko'){t.ko=2;t.stun=true}
+          else t[result.effect]=true;
+        }
+      }
+    }
+    if(t===state.companion&&a.kind==='wait')
+      window.actorTakes?.exchange?.(a,source,t,'rocketLauncher',result);
+    update(label+(t===player?' take ':' takes ')+damage+' explosive damage.'+(died&&t!==state.companion?' Killed.':''));
+  }
+  for(const v of victims){
+    const {t,hit:result,at}=v;
+    if(v.died||!result.damage)continue;
+    rocketPush(t,rocketHex(at,cell)?cell:origin,result.damage,a);
+    if(source===player&&t===target&&result.critical&&result.damage>=12&&t.isNpc&&
+       !t.isWild&&!t.isDog&&!t.isRat&&!t.prone){
+      t.downDir=t.dir??2;t.prone=true;
+      const delta=Math.abs(t.downDir-toward(origin.x-t.x,origin.y-t.y));
+      t.faceDown=delta>=2&&delta<=4;
+      if(t.skin==='Radscorpion')districtDrop31.set(a,t);else maleMotion.beginFall(a,t);
+      spawnFloat16(t,'KNOCKED DOWN!','crit');
+    }
+  }
+  if(source===player&&!wall)window.mapperSession?.tactics?.pressure(a,target);
+  if(!party&&(source.dead||source.downed))c.enemyAP=0;
+  const witnesses=victims.map(v=>v.t);
+  if(!wall&&!witnesses.includes(target))witnesses.push(target);
+  witnessImpact(witnesses,source,true,wall?target:null);
+  renderSlot();renderVitals();
+}
+function rocketTick(c,dt){
+  const shot=rocketImpacts.get(c);
+  if(!shot)return;
+  if(!c.active||shot.zone!==window.ACTIVE_ZONE_ID||shot.room!==state.room||shot.session!==window.mapperSession){
+    rocketImpacts.delete(c);return;
+  }
+  c.action=shot.a;
+  if((shot.age+=dt)<rocketSeconds)return;
+  rocketImpacts.delete(c);
+  rocketLand(shot);
+}
+
 function rocketPresenter(){
- const flight=.26*.68,blast=.384;
+ const flight=rocketSeconds,blast=.384;
  let live=[],owner,zone,room,session;
  function clear(){
   live=[];owner=state;zone=window.ACTIVE_ZONE_ID;room=state.room;session=window.mapperSession;
@@ -1570,19 +1852,19 @@ function rocketPresenter(){
  function sync(){
   if(owner!==state||zone!==window.ACTIVE_ZONE_ID||room!==state.room||session!==window.mapperSession)clear();
  }
- function release(aim,result,wall){
+ function release(aim,result,wall,tiles){
   if(!aim||!result||result.fumble||result.blocked&&!wall)return;
   sync();
-  const shot={...aim,age:0,explode:!!(wall||result.hit)};
+  const shot={...aim,tiles,age:0,explode:!!(tiles||wall||result.hit)};
   if(wall){
    shot.tx=wall.x;shot.ty=wall.y-armorSize*.52;shot.to=wall.y;
-  }else if(!result.hit)shot.ty-=shot.missLift;
+  }else if(!tiles&&!result.hit)shot.ty-=shot.missLift;
   if(live.length>=16)live.shift();
   live.push(shot);
  }
  function tick(dt){
   sync();
-  if(live.length)live=live.filter(s=>(s.age+=dt)<flight+(s.explode?blast:0));
+  if(live.length)live=live.filter(s=>(s.age+=dt)<flight+(s.explode?blast:0)+(s.tiles?.length>1?.096:0));
  }
  function paint(g,s,u){
   const {sx,sy,tx,ty,row,age}=s;
@@ -1619,6 +1901,14 @@ function rocketPresenter(){
   sync();
   for(const s of live){
    const u=Math.min(1,s.age/flight);
+   if(s.tiles&&u===1){
+    if(!reduced)s.tiles.forEach((p,i)=>{
+     const age=s.age-flight-(i?.096:0);
+     if(age>=0&&age<blast)list.push({y:p.y+1,draw:()=>
+       window.fieldMotion?.detonation(g,s,p.x,p.y-16,age,2.65)});
+    });
+    continue;
+   }
    list.push({y:s.from+(s.to-s.from)*u+1,draw:()=>paint(g,s,u)});
   }
  }
@@ -3512,6 +3802,7 @@ function endCombat(){
 }
 function leaveBattle(line){
   const c=state.combat;
+  if(rocketImpacts.has(c))return;
   const wasActive=c.active;
   c.ratsActed=false;c.opening=false;c.initiative=null;
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
@@ -3701,6 +3992,16 @@ function beginStrike(){
   renderSlot();
 }
 function nextAction(kind,span,extra={}){
+  if(rocketImpacts.has(state.combat))return;
+  if(kind==='npcShoot'&&extra.weapon==='rocketLauncher'){
+    rocketWarm(extra.mark||player);
+    // A pending miss normally cues an early dodge on the target sheet.
+    // Until the missile lands even a miss can still catch that actor.
+    extra.rocketRoll=extra.pending;
+    extra.pending=null;
+    extra.rocketReaction=extra.reaction;
+    extra.reaction=null;
+  }
   state.combat.action={kind,t:0,span,...extra};
 }
 function endTurn(){
@@ -4554,9 +4855,20 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   if((isRanged||closeStrike)&&!recover&&cp===state.companion)
     window.actorTakes?.noteReply?.(window.mapperSession?.tactics?.reply(cp)||partyShot(cp),target,shotsUsed);
   const priorHP=target.hp;
-  const aim=wId==='rocketLauncher'&&!recover?rocketAim(cp,target):null;
+
   const res=Rules.npcAttack(cp,target.ac??8,target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType}:null);
-  if(aim)window.rocketFlights.release(aim,res);
+  if(wId==='rocketLauncher'&&!recover){
+    if(res.fumble){
+      if(res.fumble==='drop')dropCombatWeapon(cp,wId);
+      else audio.play(res.fumble==='jam'?'jam':'fumble');
+      if(res.fumble==='jam')companionWeaponState2274(cp,wId).rounds=0;
+      update(cp.name+' fumbles the launcher.');return false;
+    }
+    rocketWarm(target);
+    nextAction('rocketReply',.54,{attacker:cp,weapon:wId,wind:0,ally:true});
+    rocketFire(state.combat.action,cp,target,res,ammoType,window.traceChannel(cp,target,'shot'));
+    return true;
+  }
   if(!res.hit||res.damage<target.hp||target.isFoe)witnessImpact([target],cp,true);
   const sfx=wId?weaponSfx2274(wId):{fire:'punch'};
   audio.play(sfx.fire||'punch');
@@ -4719,7 +5031,8 @@ function roadsideAction(e,w,team,sides){
   c.enemyAP-=plan.cost;c.attacks++;
   e.dir=toward(t.x-e.x,t.y-e.y);
   const victim=t===player?state:t;
-  const shot=team.consume(e,w);
+  const rocket=e.weapon==='rocketLauncher';
+  const shot=rocket?{shots:1,ammoType:e.fieldAmmo||w.ammo[0]}:team.consume(e,w);
   const pending=Rules.npcAttack(e,(victim.ac??8)+(t===player?c.guard:0),victim,Math.random,shot);
   const mark=t===player?null:t,weapon=e.weapon;
   const look=player.dir>0?1+player.row:4-player.row;
@@ -4732,6 +5045,7 @@ function roadsideAction(e,w,team,sides){
   syncNpcVisual(e);
   if(!w?.capacity)audio.play(rad?'sting':animal?'impact':w?'spearThrust':'punch');
   nextAction(w?.capacity?'npcShoot':'npcPunch',span,{attacker:e,weapon,wind,contact:false,pending,reaction,mark,
+    ...(rocket?{reserveRocket:true,rocketAmmo:shot.ammoType}:{}),
     radSting:rad&&!e.young&&Math.random()<.35});
 }
 function roadsideImpact(a){
@@ -4741,7 +5055,7 @@ function roadsideImpact(a){
     a.result={hit:false,damage:0,blocked:true};return;
   }
   a.result=hit;
-  if(w?.capacity){
+  if(w?.capacity&&!(a.weapon==='rocketLauncher'&&hit.fumble)){
     const cue=weaponSfx2274(a.weapon);
     audio.play(a.weapon==='smg10'&&audio.bank?.clips.has(cue.burst)?cue.burst:cue.fire);
   }
@@ -4928,9 +5242,22 @@ function npcEnemyAction(e){
       c.attacks++;c.enemyAP-=w?5:3;
       e.dir=toward(cpTarget.x-e.x,cpTarget.y-e.y);syncNpcVisual(e);
       if(w?.capacity)team?.volley(e,wId);
-      const aim=wId==='rocketLauncher'?rocketAim(e,cpTarget):null;
-      const res=Rules.npcAttack(e,cpTarget.ac??10,cpTarget,Math.random,team?.consume(e,w));
-      if(aim)window.rocketFlights.release(aim,res);
+      const shot=team?.consume(e,w);
+      const res=Rules.npcAttack(e,cpTarget.ac??10,cpTarget,Math.random,shot);
+      if(wId==='rocketLauncher'){
+        if(!team)e.rounds=Math.max(0,(e.rounds??1)-1);
+        if(res.fumble){
+          if(res.fumble==='drop')dropCombatWeapon(e,wId);
+          if(res.fumble==='jam'){e.rounds=0;c.enemyAP=0}
+          if(res.fumble==='slip')c.enemyAP=Math.max(0,c.enemyAP-2);
+          if(res.fumble!=='drop')audio.play(res.fumble==='jam'?'jam':'fumble');
+          nextAction('wait',.64);return;
+        }
+        rocketWarm(cpTarget);
+        nextAction('wait',.64,{attacker:e,weapon:wId,wind:0});
+        rocketFire(c.action,e,cpTarget,res,shot?.ammoType||e.fieldAmmo||w.ammo[0]);
+        return;
+      }
       if(res.fumble==='drop')dropCombatWeapon(e,wId);
       audio.play(w?weaponSfx2274(wId).fire:(e.skin==='Radscorpion'?'sting':'punch'));
       if(res.hit&&res.damage>0){
@@ -4958,8 +5285,10 @@ function npcEnemyAction(e){
       team.hold();return advanceEnemyQueue();
     }
     c.attacks++;c.enemyAP-=5;
-    if(!team&&w.capacity)e.rounds=Math.max(0,(e.rounds??w.capacity)-(wId==='smg10'?3:1));
-    const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random,team?.consume(e,w));
+    const rocket=wId==='rocketLauncher';
+    if(!team&&w.capacity&&!rocket)e.rounds=Math.max(0,(e.rounds??w.capacity)-(wId==='smg10'?3:1));
+    const shot=rocket?{shots:1,ammoType:e.fieldAmmo||e.ammoType||w.ammo[0]}:team?.consume(e,w);
+    const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random,shot);
     if(team&&!w.capacity&&isSpearWeapon2274(wId)){
       const look=player.dir>0?1+player.row:4-player.row;
       const reaction=counterReaction(pending.hit,look,toward(e.x-player.x,e.y-player.y));
@@ -4975,7 +5304,8 @@ function npcEnemyAction(e){
     const eHold=energyShotLife2274(wId);
     const shootSpan=eHold?Math.max(.88,.32+eHold+.38):.88;
     window.fieldMotion?.preparePlayer?.(wId);
-    nextAction('npcShoot',shootSpan,{attacker:e,weapon:wId,wind:.32,energyHold:eHold,contact:false,pending,reaction});
+    nextAction('npcShoot',shootSpan,{attacker:e,weapon:wId,wind:.32,energyHold:eHold,contact:false,pending,reaction,
+      ...(rocket?{reserveRocket:true,rocketAmmo:shot.ammoType}:{})});
     return;
   }
   // Melee unarmed NPCs (and multi-zone Radscorpions) strike if within reach
@@ -5107,6 +5437,22 @@ function humanDeathSfx2274(death,a,hit){
   if(typeof hasTrait21==='function'&&hasTrait21('bloodyMess')&&hit?.critical)return 'deathChunk';
   return 'defeat';
 }
+function playerKillConsequences(f,helper=''){
+  let extra='';
+  if(f.id==='haldenBos'||f.id==='haleEnclave'){
+    extra+=' The power armor’s servo-locks fuse solid on power-down — the suit cannot be stripped.';
+    if(f.id==='haleEnclave'&&state.story&&!state.story.haleOutcome)state.story.haleOutcome='killed';
+  }
+  if(f.id==='dornBounty'&&state.story&&!state.story.dornResolved)state.story.dornResolved='duel';
+  if(f.zoneId==='vcOverflowCistern'&&f.skin==='Radscorpion'&&state.story){
+    const anyLeft=['cisternScorp1','cisternScorp2','cisternScorp3'].some(sid=>!isNpcDead(sid,'vcOverflowCistern'));
+    if(!anyLeft)state.story.cisternCleared=true;
+  }
+  defeatReward(f,helper);
+  syncSharedPersona2274(f);
+  syncNpcVisual(f);
+  return extra;
+}
 function makeImpact(a){
   if(a.mark&&!a.contact)return roadsideImpact(a);
   if(a.contact)return;
@@ -5182,7 +5528,10 @@ function makeImpact(a){
   else if(effect)f[effect]=true;
   if(mine&&f.isNpc&&!f.isDog&&hit.hit&&f.hp>0)roadImpact.flash(f,player);
 
-  if(a.kind==='pistol'){
+  const failedRocket=hit.fumble&&(a.mode?.weapon||a.weapon)==='rocketLauncher';
+  if(failedRocket){
+    if(mine)weaponState(a.mode.weapon).rounds-=a.mode.shots;
+  }else if(a.kind==='pistol'){
     weaponState(a.mode.weapon).rounds-=a.mode.shots;
     const sfx=weaponSfx2274(a.mode.weapon);
     const useBurstWav=!!(a.mode.burst&&sfx.burst&&audio.bank?.clips.has(sfx.burst));
@@ -5437,18 +5786,7 @@ function makeImpact(a){
       }
       audio.play(cue);
       extra+=' '+f.name+' was killed.';
-      if(f.id==='haldenBos'||f.id==='haleEnclave'){
-        extra+=' The power armor’s servo-locks fuse solid on power-down — the suit cannot be stripped.';
-        if(f.id==='haleEnclave'&&state.story&&!state.story.haleOutcome)state.story.haleOutcome='killed';
-      }
-      if(f.id==='dornBounty'&&state.story&&!state.story.dornResolved)state.story.dornResolved='duel';
-      if(f.zoneId==='vcOverflowCistern'&&f.skin==='Radscorpion'&&state.story){
-        const anyLeft=['cisternScorp1','cisternScorp2','cisternScorp3'].some(sid=>!isNpcDead(sid,'vcOverflowCistern'));
-        if(!anyLeft)state.story.cisternCleared=true;
-      }
-      defeatReward(f);
-      syncSharedPersona2274(f);
-      syncNpcVisual(f);
+      extra+=playerKillConsequences(f);
     }
   }else if(mine&&hit.critical&&hit.damage>0&&hasTrait21('bloodyMess')){
     extra+=f.isNpc?' The blow tears brutally through them!':' The blow tears cleanly through its carapace!';
@@ -5507,6 +5845,7 @@ function battleTick(dt){
     positionFoe();
     if(f.kb.t>=f.kb.span){f.x=f.kb.tx;f.y=f.kb.ty;f.kb=null;positionFoe();frameDuel();}
   }
+  rocketTick(c,dt);
   if(!c.active||player.moving)return;
   if(c.queue){beginStrike();return}
   const a=c.action;
@@ -5559,11 +5898,9 @@ function battleTick(dt){
   if(a.kind==="kick"&&!a.contact&&a.t>=7/16)a.t=a.wind;
   if(a.wind&&!a.contact&&a.t>=a.wind){
     if(a.kind==='pistol'||a.kind==='punch')a.t=a.wind;
-    const aim=a.kind==='pistol'&&a.mode?.weapon==='rocketLauncher'
-      ?rocketAim(player,a.target||activeTarget()||c.foe,a)
-      :a.kind==='npcShoot'&&a.weapon==='rocketLauncher'?rocketAim(a.attacker||c.foe,a.mark||player,a):null;
-    makeImpact(a);
-    if(aim&&a.contact)window.rocketFlights.release(aim,a.result,a.wall);
+    if((a.kind==='pistol'&&a.mode?.weapon==='rocketLauncher')||
+       (a.kind==='npcShoot'&&a.weapon==='rocketLauncher'))rocketRelease(a);
+    else makeImpact(a);
   }
   if(a.mode?.burst&&a.contact&&!a.result.fumble&&!a.burstClipPlayed){
     const gap=a.mode.weapon==='smg10'?.055:.13;
@@ -5571,7 +5908,7 @@ function battleTick(dt){
     const sfx=weaponSfx2274(a.mode.weapon);
     while(count>a.fired){a.fired++;audio.play(sfx.fire)}
   }
-  if(a.t<a.span)return;
+  if(a.t<a.span||rocketImpacts.has(c))return;
   if(a.kind==='scuttle'){f.cell=a.to;f.phase=((f.phase||0)+4)%8;positionFoe();if(typeof checkTrapTrigger2274==='function')checkTrapTrigger2274(f);}
   if(a.kind==='npcMove'&&a.attacker){
     const att=a.attacker;att.x=a.to.x;att.y=a.to.y;att.cell=a.to;att.movingPose=0;syncNpcVisual(att);
@@ -5582,6 +5919,20 @@ function battleTick(dt){
     a.attacker.prone=false;delete a.attacker.downDir;delete a.attacker.faceDown;
   }
   if(a.kind==='stand'){f.prone=false;delete f.downRow31;positionFoe()}
+  if(a.arrived&&state.hp<=0){
+    const death=c.death;
+    c.faceDown=death?death.clip==='Forward':a.reaction==='hit2';
+    nextAction('down',death?.duration??.67,{t:death?Math.max(0,a.t-a.rocketAt):0});
+    return;
+  }
+  if(a.arrived&&a.ally){
+    c.activeEnemy=null;
+    if(!hasEngagedHostile())return leaveBattle('Hostiles cleared.');
+    nextAction('handoff',.24);return;
+  }
+  if(a.arrived&&a.rocketFall){
+    nextAction('npcFall',Math.max(.52,a.rocketFall-(a.t-a.rocketAt)),{target:a.target});return;
+  }
   if(a.kind==='handoff'){
     const opening=c.opening;c.opening=false;
     const maxAPNow = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : Rules.maxAP;
@@ -5691,7 +6042,7 @@ function poseFor(p,c){
   if(c.turn==='down'||a?.kind==='down')return 37;
   if(a&&unarmed(a.kind))return clipFrame(a.kind,a.t/a.span);
   if(a?.reaction){
-    const age=a.t-a.wind;
+    const age=a.t-(a.rocketAt??a.wind);
     // Dodge starts two frames before the incoming strike. Hits respond on contact.
     if(a.reaction==='dodge'&&age>=-.125)return clipFrame('dodge',(age+.125)/.5);
     if(age>=0)return clipFrame(a.reaction,age/.4);
@@ -5740,7 +6091,8 @@ function unit(p,n){
   const dir=n?(player.x<npc.x?-1:1):p.dir;
   const row=!n&&c.death?c.death.heading:!n&&c.action?.kind==='kick'?strikeView(c.action.target):heading(dir,p.row);
   const index=n?0:poseFor(p,c);
-  const x=p.x-(inDuel?facing()*duelOffset():0), y=p.y;
+  const slide=!n&&window.fieldMotion?.displacement(player);
+  const x=p.x-(inDuel?facing()*duelOffset():0)+(slide?.[0]||0), y=p.y+(slide?.[1]||0);
   if(n){
     const kt=getNpcCombatant('keeper','processingGate');
     if(kt&&(kt.dead||kt.prone||kt.ko||maleMotion.equipped(kt)||kt.attackPose||kt.hitT>0||kt.movingPose||workerResponse(kt)!==null)){
@@ -5856,7 +6208,7 @@ function districtPose31(t,row){
       return adultDrop31(pose,row,Math.min(8,Math.floor(9*(1-a.t/a.span))));
     }
     if(!reduced&&districtDrop31.get(a)===t){
-      return adultDrop31(pose,row,Math.floor(Math.max(0,a.t-a.wind)*25));
+      return adultDrop31(pose,row,Math.floor(Math.max(0,a.t-(a.rocketAt??a.wind))*25));
     }
     return pose('back',0);
   }
@@ -5874,7 +6226,7 @@ function districtPose31(t,row){
     if(age>=-.145&&age<.285)return pose('dodge',adultDuck31(age));
   }
   if(!reduced&&a?.target===t&&(unarmed(a.kind)||a.kind==='pistol')){
-    const age=a.t-a.wind,outcome=a.result||a.pending;
+    const age=a.t-(a.rocketAt??a.wind),outcome=a.result||a.pending;
     if(outcome&&!outcome.hit&&!outcome.fumble&&age>=-.145&&age<.285){
       return pose('dodge',adultDuck31(age));
     }
@@ -5910,7 +6262,7 @@ function adultPose31(c){
   if(a.kind==='scuttle'){
     return pose('walk',((f.phase||0)+Math.min(3,Math.floor(4*a.t/a.span)))%8);
   }
-  const age=a.t-a.wind;
+  const age=a.t-(a.rocketAt??a.wind);
   if(a.kind==='sting'||a.kind==='claw'){
     const u=clamp(a.t/a.wind),v=clamp(age/(a.span-a.wind));
     // Frame 3 is the forward snap. Contact and audio use the same action clock.
@@ -6537,6 +6889,7 @@ function findPath(a,b,blocked=null){
 }
 function resetField(){
   window.rocketFlights.clear();
+  if(state?.combat)rocketImpacts.delete(state.combat);
   // Both starts are six walkable hexes from the radscorpion. On a phone,
   // use the upper diagonal to keep the courier and the keeper in view.
   const portrait=field.clientWidth<field.clientHeight;

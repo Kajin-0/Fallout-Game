@@ -1669,7 +1669,9 @@ function spawnFloat16(who, text, kind = 'info') {
     span: kind === 'bark' ? 2.6 : kind === 'crit' || kind === 'knockback' ? 1.15 : .92,
     lift: stack * 34
   });
-  if (floats16.length > 10) floats16.shift();
+  // A rocket can hit eight actors on one tick, with separate reaction labels.
+  const limit = state.combat?.action?.arrived ? 24 : 10;
+  if (floats16.length > limit) floats16.splice(0, floats16.length - limit);
 }
 
 function tickFloats16(dt) {
@@ -1698,8 +1700,9 @@ function paintFloats16() {
     const isFoe = fl.who === state.combat?.foe;
     if(fl.who.isNpc && window.unseenActor(fl.who)) continue;
     const baseY = (fl.who.feet ?? fl.who.y) - armorSize * (fl.who.isRat ? .32 : fl.who.isDog ? .6 : isPlayer ? 1.06 : isFoe ? .86 : .98) - fl.lift;
-    const x = fl.who.x + (isPlayer ? -1 : isFoe ? 1 : 0) * (inBattle() ? facing() * duelOffset() : 0);
-    const y = baseY - (reduced ? 0 : fl.age * (fl.kind === 'bark' ? 12 : 40));
+    const slide = state.combat?.action?.arrived && window.fieldMotion?.displacement(fl.who);
+    const x = fl.who.x + (slide?.[0] || 0) + (isPlayer ? -1 : isFoe ? 1 : 0) * (inBattle() ? facing() * duelOffset() : 0);
+    const y = baseY + (slide?.[1] || 0) - (reduced ? 0 : fl.age * (fl.kind === 'bark' ? 12 : 40));
     ctx.save();
     ctx.globalAlpha = Math.max(0, fade);
     ctx.textAlign = 'center';
