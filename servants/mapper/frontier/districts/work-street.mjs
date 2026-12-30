@@ -65,7 +65,7 @@ export function publicReturn(z,scene,cell,clear){
 export function staffStreet(z,m){
   // Keep the original home and occupation. Two old straight patrol
   // legs crossed the new spawn and the barrel's picking surface.
-  for(const [id,track] of Object.entries({yardServ1:[[128,167],[125,164]],yardCaravan2:[[121,158],[118,156]]})){
+  for(const [id,track] of Object.entries({yardServ1:[[128,167],[125,164]],yardCaravan2:[[119,159],[117,155]]})){
     const a=z.zoneActors.find(t=>t.id===id)
     const yard=a.patrol
     const lane=[yard[0],...track.map(p=>xy(at(m,...p)))]

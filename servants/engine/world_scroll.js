@@ -1602,10 +1602,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       syncMusicZone16();
       update('Entered ' + z.title + '.');
       if ((!z.mapper || z.five) && from!==zoneId) window.notifyDistrictLife?.('arrival',from);
-      if (showGateActors && !state.story?.workStreet && ['outerCourtyard','stacksTenements'].includes(from) &&
+      if (showGateActors && ['outerCourtyard','stacksTenements'].includes(from) &&
           !state.story.act1Outcome && !state.story.chiefServant && !isNpcDead('keeper','processingGate') &&
           !getNpcCombatant('keeper','processingGate')?.hostile && !state.story.vcWantedMurder && !state.story.vcLockdown)
-        update('Vance checks your tag against the laundry roll. “Nine accounted for. Back to your detail.”');
+        update(state.story.workStreet?'Vance has checked your tag against the laundry roll. Nine accounted for.':
+          'Vance checks your tag against the laundry roll. “Nine accounted for. Back to your detail.”');
       renderVitals(); renderSlot(); renderScene16();
     }
     return true;
