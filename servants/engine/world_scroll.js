@@ -1157,7 +1157,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   let unflattened;
   function drawFloor(z){
     const {width:w,height:h}=ctx.canvas,m=ctx.getTransform();
-    if(m.a===1&&m.d===1&&!m.b&&!m.c&&Number.isInteger(m.e)&&Number.isInteger(m.f)&&w*h<=1920*1152){
+    // Match the survey cache limit, including CAM01 field overscan.
+    if(m.a===1&&m.d===1&&!m.b&&!m.c&&Number.isInteger(m.e)&&Number.isInteger(m.f)&&w*h<=2560*1152){
       window.actorGround2274(ctx,()=>z.mapper.underlay(ctx));
       return;
     }

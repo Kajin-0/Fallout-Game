@@ -107,7 +107,7 @@ export function workspace(api){
       toggle('includeMap','Start with a copy of '+esc(doc.title),true)+
       '<p>Maps remain editable. This copy uses separate local saves and independent physics.</p>','Create project',()=>{
         const {doc,kit,base}=state()
-        const map=$('includeMap').checked?doc:W.blank(kit.reg)
+        const map=$('includeMap').checked?doc:W.newLocation(kit.reg)
         const root=X.create(value('projectId'),value('projectName'),map)
         X.validate(root,base)
         api.replace(root,'')

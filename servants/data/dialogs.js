@@ -675,9 +675,10 @@ window.initServantsModule = function initServantsModule() {
     const c=life.current();
     // Some pieces face the street, including the tavern sign. Look still
     // requires the displayed physical marker, even outside its roof.
-    if(courtMap()&&Z.outerCourtyard.zoneProps['see-'+id]?.detail===id)c.zone=DistrictDetails.entries.get(id).zone;
+    const local=courtMap()&&Z.outerCourtyard.zoneProps['see-'+id];
+    if(local?.detail===id)c.zone=DistrictDetails.entries.get(id).zone;
     else if(courtMap())c.zone='outerCourtyard';
-    return DistrictDetails.inspect(c,id);
+    return DistrictDetails.inspect(c,id,local);
   };
   window.notifyDistrictLife = (kind,detail)=>{
     life.event(kind,detail);

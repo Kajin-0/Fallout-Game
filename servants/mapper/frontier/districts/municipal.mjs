@@ -1,5 +1,6 @@
 // Runs in Servants' own same-origin frame. No copy of the claimant, the
 // clock or an NPC record is stored in the editor document.
+import {reviewPlacements} from '../../placement-review.mjs'
 import {cityEdges,sections,inside,localPath} from '../../borders.mjs'
 import {staffPosts,workStep} from './duty.mjs'
 import {openStreets} from './arrivals.mjs'
@@ -179,8 +180,13 @@ function configure(table,z,reg,art,regional){
     const block=court&&buildings
     let plan=street&&court?streetMap(src):src
     if(block)plan=courtPlan(plan)
-    const grid=block?new Set(W.compile({...plan,objects:plan.objects.map(o=>o.door?
-      {...o,door:{...o.door,open:true}}:o)},reg).cells.map(c=>c.row*4096+c.col)):reachable
+    const expanded=block&&W.compile({...plan,objects:plan.objects.map(o=>o.door?
+      {...o,door:{...o.door,open:true}}:o)},reg)
+    if(expanded){
+      const problems=reviewPlacements(expanded,src)
+      ensure(!problems.length,plan.id+' · '+problems.join(' · '))
+    }
+    const grid=block?new Set(expanded.cells.map(c=>c.row*4096+c.col)):reachable
     const objects=plan.objects.filter(o=>!street||
       !(z.id==='processingGate'&&['chain','tag'].includes(o.id)||z.id==='stacksTenements'&&o.id==='at-cellar-hatch')).map(o=>{
       if(!o.door)return o

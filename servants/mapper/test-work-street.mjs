@@ -37,8 +37,8 @@ for(const open of [false,true]){
   const route=walk(loop[4],loop[5])
   const legs=loop.slice(1).map((b,i)=>walk(loop[i],b).length)
   if(!open){
-    assert.deepEqual(legs,[5,21,27,18,7,15])
-    assert.equal(route.findIndex(p=>!scene.trace(p,keeper,'sight')),2)
+    assert.deepEqual(legs,[5,21,27,18,8,16])
+    assert.equal(route.findIndex(p=>!scene.trace(p,keeper,'sight')),1)
     for(const id of ['chain','wash-bed','service-counter'])
       assert.ok(!scene.trace(loop[0],scene.ids.get(id).o,'sight',id),id)
     const latch=m.approach(props.cache,loop[1])

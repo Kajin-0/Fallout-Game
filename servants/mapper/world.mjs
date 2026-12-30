@@ -266,6 +266,11 @@ export function decode(text, reg) {
 }
 export const encode = (map, reg) => JSON.stringify(validate(map, reg), null, 2) + '\n'
 
+// A new authoring document carries the placement gate across save and
+// reopen. The blank primitive also reconstructs archived template sets.
+export function newLocation(reg,width,height){
+  return {...blank(reg,width,height),fittingReview:1}
+}
 export function blank(reg, width = 1672, height = 1008) {
   const map = {
     format: 'servants.map', version: VERSION, kit: {id:KIT, version:VERSION},

@@ -245,14 +245,14 @@
     ['bin','container',1243,566,38,41,'shipping crate','The lid is lined with something very much like the padding in a suit of power armor.']
   ])
 
-  function inspect(c,id){
+  function inspect(c,id,surface){
     const p=entries.get(id)
     if(!p||p.zone!==c.zone)return
     const [trait,n,line]=p.extra||[]
     const value=trait&&(trait.length===2?c.stat(trait):c.skill(trait))
     const more=!!trait&&(n>0?value>=n:value<=-n)
     if(p.conversation||p.clue==='+'||more&&p.clue==='*')(c.book.sights??={})[id]=true
-    return more?line:p.examine
+    return more?line:surface?.detail===id?surface.examine:p.examine
   }
   return {places,entries,inspect}
 })();

@@ -151,7 +151,12 @@ export function bindCourt(z,m,toggle){
   const {ids}=m.scene
   // The three street roofs project over the street by a tile. Cut at
   // the actual threshold, leaving the exterior return fully covered.
+  // At the open-sided wash tent the roof tiles overhang the lane by
+  // two hexes. Test the actual canvas lines, including between hexes.
+  const side=ids.get('survey-140852').o,front=ids.get('survey-154060').o
   m.scene.entrance=(group,actor)=>{
+    if(group==='eave-50-47')return (actor.x-side.x)*64>=(actor.y-side.y)*84&&
+      (actor.x-front.x)*32+(actor.y-front.y)*126<=0
     if(group!=='bunkhouse'&&group!=='eave-42-45'&&group!=='eave-58-42')return true
     const c=m.scene.at(actor)
     return !!c&&(!!m.siteAt(c)||m.sills.has(c))

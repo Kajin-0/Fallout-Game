@@ -7,14 +7,14 @@ const fittings=[
   ['wash-screen','oilcloth',125,150,.82],
   ['wash-shade','lean-to',124,150,1],
   ['wash-bed','bedroll',125,151,1],
-  ['wash-gauge','rotary-pump',125,145,1],
+  ['wash-gauge','rotary-pump',124,144,1],
   ['wash-grille','round-grate',122,145,1],
   ['chain','sv-i61-135',124,173,1],
   ['works-hatch','square-hatch',130,163,1],
   ['works-drum','drum',131,164,.85,[18,0]],
   // Same pair, axes, pins and scale as Courtyard 57112 + 61972.
-  ['service-counter','sv-s406-404',119,162,1],
-  ['service-end','sv-s407-405',120,164,1]
+  ['service-counter','sv-s406-404',119,163,1],
+  ['service-end','sv-s407-405',120,165,1]
 ]
 export const streetArt=[...fittings.map(row=>row[1]),'metal-roof']
 const xy=c=>[c.x,c.y]
@@ -27,7 +27,8 @@ export function streetMap(map){
   const foreground=new Set(['survey-165640','survey-165728','survey-165816','survey-165904'])
   const objects=map.objects.map(o=>foreground.has(o.id)?{...o,wireFront:true}:o).concat(fittings.map(([id,proto,col,row,scale,offset])=>{
     const {x,y}=at(map,col,row)
-    return {id,proto,x,y,scale,...offset&&{offset},solid:!flat.has(id),sight:false,
+    return {id,proto,x,y,scale,...id==='wash-shade'&&{purpose:'Awning beam'},
+      ...(id==='wash-screen'||id==='wash-shade')&&{bundle:'wash'},...offset&&{offset},solid:!flat.has(id),sight:false,
       ...!proto.startsWith('sv-')&&{foot:[28,12]}}
   }))
   return {...map,objects}
@@ -36,10 +37,10 @@ const stops={
   dose:['wash-bed','Toma','Toma lies under the wash awning. Two ways out to the clinic.',[124,151],[125,152],[124,152]],
   cache:['chain',"Connar’s locker",'Two chalk ticks below the hood. The latch faces the lane, outside the wire.',[123,173],[124,172]],
   pump:['wash-grille','Storm grate','Chalk ticks on the return pipe. The grille is bolted down.',[121,145],[122,146],[122,144]],
-  gauge:['wash-gauge','Return gauge','The pipe on the rinse line runs to the clinic.',[124,145],[125,146],[125,144]],
+  gauge:['wash-gauge','Return gauge','The pipe on the rinse line runs to the clinic.',[124,145],[123,145],[125,144]],
   cellarHatch:['works-hatch','Stacks cellar hatch','A ladder below the open trapdoor. A chain hangs under the barrel.',[130,162],[129,163],[130,164]],
   toolBarrel:['works-drum','Tool barrel','A length of chain runs underneath the barrel to the hatch.',[131,163],[130,164],[132,164]],
-  console:['service-counter','Processing counter','Public intake terminal. The checkpoint is around the corner.',[120,163],[120,162],[119,163]],
+  console:['service-counter','Processing counter','Public intake terminal. The checkpoint is around the corner.',[120,163],[120,164],[120,162]],
   laundry:['wash-screen','Laundry shelter','A canvas screen keeps road dust off the washing. Two chalk ticks point down the lane toward the fence.']
 }
 function address(map,key){return xy(at(map,...stops[key][3]))}

@@ -942,7 +942,7 @@ async function importFile() {
   } catch(e) { toast('Cannot open this map. '+e.message,true) }
 }
 function create() {
-  const next=W.blank(kit.reg)
+  const next=W.newLocation(kit.reg)
   next.id='yard-'+Date.now().toString(36)
   replace(next,'')
 }

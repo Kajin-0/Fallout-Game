@@ -1,3 +1,4 @@
+import {reviewPlacements} from './placement-review.mjs'
 import {checkTown} from './frontier/districts/passages.mjs'
 import {validateRoutes} from './frontier/roads.mjs'
 import {checkDeck} from './frontier/deck.mjs'
@@ -42,7 +43,7 @@ export function create(id,title,map){
 }
 export function addMap(root,reg,id,title,width=1970,height=1200,elevation=0){
   ensure(isProject(root)&&W.validId(id)&&!page(root,id),'Choose a new map ID')
-  const map={...W.blank(reg,width,height),id,title,elevation,spatial:1,actors:[],exits:[]}
+  const map={...W.newLocation(reg,width,height),id,title,elevation,spatial:1,actors:[],exits:[]}
   W.validate(map,reg)
   root.maps.push(map)
   return map
@@ -199,6 +200,9 @@ export function audit(root,base) {
     const fail=msg=>errors.push(m.id+' · '+msg)
     const note=msg=>warnings.push(m.id+' · '+msg)
     const issue=strict?fail:note
+    // Archived maps retain the non-destructive fitting inspector.
+    // Enforce placement checks on newly authored locations.
+    if(m.fittingReview)for(const msg of reviewPlacements(now))fail(msg)
     if(!now.start)fail('Blocked start')
     for(const o of m.objects)if(o.entrySide){
       const c=now.at(o)

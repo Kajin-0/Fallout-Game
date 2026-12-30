@@ -143,7 +143,7 @@ async function main(){
     return
   }
   if(task==='create'){
-    const doc=X.create(o.id||'outpost',o.title||'New settlement',W.blank(base))
+    const doc=X.create(o.id||'outpost',o.title||'New settlement',W.newLocation(base))
     save(file,X.encode(doc,base));return
   }
   const doc=X.decode(readFileSync(file,'utf8'),base)

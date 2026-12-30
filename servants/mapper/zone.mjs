@@ -200,6 +200,9 @@ export function zoneFor(scene,visual,art) {
     m.hidden=(t)=>{
       if(!t||t.goal&&scene.ids.get(t.subject)?.o.door)return false
       const group=scene.roofCells.get(W.roomAddress(map,t.goal||t))
+      // Use the same floor boundary as roofAt. An eave above the
+      // pavement must not cull a walking resident or their marker.
+      if(group&&!t.goal&&scene.entrance&&!scene.entrance(group,t))return false
       return !!group&&(m.reveal.get(group)??0)<.18
     }
     const coverHeight=map.survey?125:94

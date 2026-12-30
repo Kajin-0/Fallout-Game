@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import * as W from './world.mjs'
+import {reviewPlacements} from './placement-review.mjs'
 import {edition} from './survey/edition.mjs'
 import {fitCourtyard} from './frontier/districts/courtyard.mjs'
 import {streetMap,door,bindStreet} from './frontier/districts/work-street.mjs'
@@ -38,6 +39,10 @@ movePosts(yard,map)
 yard.selectRoster(true)
 assert.equal(yard.zoneActors.length,23)
 const closed=W.compile(plan,reg)
+assert.deepEqual(reviewPlacements(closed,map),[])
+assert.deepEqual(reviewPlacements(W.compile(street,reg),map),[])
+assert(!plan.objects.some(o=>['shirt-pole','basin','receipt','yellow-board'].includes(o.proto)&&!map.objects.includes(o)))
+assert.equal(closed.ids.get('intake').o.offset,undefined)
 const point=(s,xy)=>s.at(W.hex(plan,...xy))
 for(const [id,out,inside,name] of cells){
   const a=point(closed,out),b=point(closed,inside)
@@ -54,6 +59,11 @@ for(const [id,out,inside,name] of cells){
   fitCourtyard(z,m)
   bindStreet(z,m)
   bindCourt(z,m)
+  // The exterior patrol crosses the roof diamond twice without
+  // entering the tent. A resident at the bunk is still indoors.
+  for(const [x,y] of [[10701,5024],[10656,5024],[10620,4992],[10953,5152],[9735,5440]])
+    assert.equal(roofAt(current,{x,y}).size,0,'pavement '+x+','+y)
+  assert.ok(roofAt(current,{x:10911,y:4928}).has('eave-50-47'))
   // Neither the public terminal nor the solid desk occupies a walkable
   // roof cell. Their common lack of a roof must never authorize entry.
   const counter=point(current,[120,163])

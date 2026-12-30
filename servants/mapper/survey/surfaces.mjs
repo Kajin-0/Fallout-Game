@@ -128,7 +128,7 @@ export function ground(scene,art){
     const {width:w,height:h}=g.canvas, m=g.getTransform()
     const x=m.e,y=m.f
     if(m.a!==1||m.d!==1||m.c||m.b||!Number.isInteger(x)||!Number.isInteger(y)||
-       w*h>1920*1152)return canvasStub.surveyFloor(g)
+       w*h>2560*1152)return canvasStub.surveyFloor(g)
     let view=views.get(g)
     if(!view||view.img.width!==w||view.img.height!==h){
       view={img:canvas(w,h)}
