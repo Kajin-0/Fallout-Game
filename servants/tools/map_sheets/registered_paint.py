@@ -42,7 +42,13 @@ def align(source, candidate, scale, origin, count):
         mask = source.crop(cell).getchannel('A')
         if mask.getbbox():
             diff = ImageChops.difference(source.crop(cell).convert('RGB'), small.crop(cell).convert('RGB'))
-            require(max(ImageStat.Stat(diff, mask).rms) <= 24, f'unverified subject at key {i}')
+            if max(ImageStat.Stat(diff, mask).rms) > 24:
+                # BOX premultiplies RGBA. Dividing back by a near-zero
+                # alpha can change edge colours even for an exact copy.
+                # Only accept a byte-exact enlargement in that case.
+                tile = paint.crop(tuple(scale * v for v in cell))
+                exact = source.crop(cell).resize(tile.size, Image.Resampling.NEAREST)
+                require(tile.tobytes() == exact.tobytes(), f'unverified subject at key {i}')
     return paint
 
 

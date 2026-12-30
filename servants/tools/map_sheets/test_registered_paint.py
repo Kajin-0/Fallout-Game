@@ -74,6 +74,15 @@ class Registration(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_replacement(self.ink, big.crop((0, 0, 9*n+border[0], big.height)), (5, 8), 'A', 'A')
 
+    def test_faint_edges(self):
+        plant = Image.new('RGBA', (6, 8), (109, 120, 111, 1))
+        plant.paste('green', (2, 1, 4, 7))
+        scaled = plant.resize((12, 16), Image.Resampling.NEAREST)
+        self.assertEqual(align(plant, scaled, 2, (0, 0), 1).tobytes(), scaled.tobytes())
+        scaled.paste('red', (4, 2, 8, 14))
+        with self.assertRaises(ValueError):
+            align(plant, scaled, 2, (0, 0), 1)
+
     def test_damage(self):
         wrong = self.ink.copy()
         wrong.paste('yellow', (7, 0, 12, 2))
