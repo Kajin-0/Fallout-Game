@@ -105,6 +105,21 @@ window.DistrictLife = (() => {
       return journals.map(make=>make(c)).filter(Boolean);
     };
     const offers = (who,c=current()) => (people.get(who)||[]).filter(r=>eligible(c,r));
+    function subPerson(person) {
+      return { ...person, opts: { ...(person.opts || {}), talkingHeadGreeting: false, fromLife: true } };
+    }
+    function continueButton(who,person,now) {
+      if (person.checkAlive && !person.checkAlive()) return null;
+      if (person.reopen) {
+        if (person.hasMore && !person.hasMore() && !offers(who,now).length) return null;
+        return [now.low ? '“More?”' : '“Can I ask you something else?”',()=>person.reopen()];
+      }
+      if (offers(who,now).length) {
+        const label = now.low ? '“More?”' : (person.canReturn ? '“Can I ask you something else?”' : '“One more thing.”');
+        return [label,()=>open(who,person,0,true)];
+      }
+      return null;
+    }
     function choice(r,person,c) {
       const label = value((c.low && r.simple) || r.ask,c);
       return [label, () => {
@@ -115,23 +130,36 @@ window.DistrictLife = (() => {
         const {line,effect} = result;
         if (effect.finish) return effect.finish(now,line);
         const close = [value(effect.leave,now) || 'Leave.',api.close];
+        const forcedExit = Boolean(
+          effect.forceExit || r.refusal ||
+          (effect.heat > 0 && !effect.more) ||
+          now.s.imprisoned || now.s.act1Outcome !== c.s.act1Outcome ||
+          (person.checkAlive && !person.checkAlive())
+        );
+        const speaker = subPerson(person);
         if (r.thread) {
           const replies=offers(r.who,now).filter(next=>next.thread===r.thread);
-          return api.say(person,line,[...replies.map(next=>choice(next,person,now)),close]);
+          const btns=replies.map(next=>choice(next,person,now));
+          if (!forcedExit && !replies.length && (person.canReturn || effect.more)) {
+            const back = continueButton(r.who,person,now);
+            if (back) btns.push(back);
+          }
+          btns.push(close);
+          return api.say(speaker,line,btns);
         }
-        const again = effect.more && offers(r.who,now).length;
-        const back = [now.low ? '“More?”' : '“One more thing.”',()=>open(r.who,person)];
-        api.say(person,line,again ? [back,close] : [close]);
+        const back = !forcedExit && (person.canReturn || effect.more) ? continueButton(r.who,person,now) : null;
+        api.say(speaker,line,back ? [back,close] : [close]);
       },r.tone];
     }
-    function open(who,person,page=0) {
+    function open(who,person,page=0,returning=false) {
       const c = current(), all = offers(who,c);
-      if (!all.length) return api.close();
+      if (!all.length) return person.reopen ? person.reopen() : api.close();
       const buttons = all.slice(page,page+5).map(r=>choice(r,person,c));
-      if (all.length > page+5) buttons.push(['“Something else.”',()=>open(who,person,page+5)]);
-      if (page > 0) buttons.push(['“Go back.”',()=>open(who,person,page-5)]);
+      if (all.length > page+5) buttons.push(['“Something else.”',()=>open(who,person,page+5,returning)]);
+      if (page > 0) buttons.push(['“Go back.”',()=>open(who,person,page-5,returning)]);
+      if (person.reopen) buttons.push([c.low?'“Talk other thing.”':'“Back to what we were discussing.”',()=>person.reopen()]);
       buttons.push([c.low?'“Bye.”':'“Never mind.”',api.close]);
-      api.say(person,value(person.line,c),buttons);
+      api.say(subPerson(person),returning?'What else?':value(person.line,c),buttons);
     }
     function buttons(who,person) {
       const c = current(), all = offers(who,c);
@@ -163,11 +191,15 @@ window.DistrictLife = (() => {
       else met.count = Math.min(255,met.count+1);
       return c;
     }
-    function speak(who,person,intro,options) {
-      event('approach',who);
-      const c = meeting(who);
-      const actor = {...person, line:intro,topic:'“Can we talk about something else?”',simple:'“More?”',...cast[who]};
-      const context = greetings.map(fn=>fn(c,who)).find(Boolean);
+    function speak(who,person,intro,options,returning=false) {
+      let c;
+      if (returning) c = current();
+      else {
+        event('approach',who);
+        c = meeting(who);
+      }
+      const actor = {...person, canReturn:true, line:intro,topic:'“Can we talk about something else?”',simple:'“More?”',...cast[who]};
+      const context = returning ? '' : greetings.map(fn=>fn(c,who)).find(Boolean);
       const answers = options.map(([label,...reply])=>{
         for (const translate of rephrase) {
           const words=translate(c,who,label);
@@ -179,14 +211,16 @@ window.DistrictLife = (() => {
       const where = answers.length && /never mind|later|going|goodbye|leave\.|see you|stay safe|back off|step back|got to go/i.test(answers.at(-1)[0])
         ? answers.length-1 : answers.length;
       answers.splice(where,0,...extra);
-      api.say(person,context ? context+' '+intro : intro,answers);
+      const speakOpts = returning ? {...(person.opts||{}), returning:true, talkingHeadGreeting:false} : person.opts;
+      const spokenLine = returning && person.sameIntro ? 'What else?' : (context ? context+' '+intro : intro);
+      api.say({...person, opts:speakOpts},spokenLine,answers);
     }
     function contact(who,person) {
       if (!people.has(who)) return false;
       event('approach',who);
       if (!offers(who).length) return false;
       meeting(who);
-      open(who,{...person,...cast[who]});
+      open(who,{...person,...cast[who],canReturn:true});
       return true;
     }
     function at(id,name,topic,line) {

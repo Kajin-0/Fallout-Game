@@ -284,8 +284,8 @@ async function withPage(file, out, fn) {
       assert.equal(blackmail.hasVideo, false, 'Transition stopped & removed <video>');
       assert.equal(blackmail.hasStill, true, 'Follow-up displays lit.png still');
       assert(blackmail.text.includes('Two hundred caps from my private stipend'), 'Exact Quiet Arrangement line');
-      await key('1');
-      assert.equal(await ev(() => modal.open), false, 'Keyboard 1 closes final follow-up cleanly');
+      await p.locator('.th-stage .choices button', { hasText: 'Pocket 200 caps.' }).click();
+      assert.equal(await ev(() => modal.open), false, 'Exit reply closes final follow-up cleanly');
       console.log('PASS 6 keyboard 1 selection, live caps update, video stop on choice');
 
       // 7. Escape hide & zone travel stop video cleanly
