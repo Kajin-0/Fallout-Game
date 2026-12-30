@@ -1,7 +1,7 @@
 // Pure map contract shared by the desktop mapper, Servants playtest and Node.
 // Coordinates are native floor pixels, independent of art resolution and camera.
 import {structure,ceiling,raise,draftRise} from './shell.mjs'
-import {physicalFrame,measured} from './physical.mjs'
+import {physicalFrame,measured,installation} from './physical.mjs'
 import {registered,exception} from './frame-fit.mjs'
 import {A,B,ridge,kitX,kitY,markedPiece,lattice,populate} from './survey/grid.mjs'
 import {landmarks} from './frontier/districts/landmarks.mjs'
@@ -338,7 +338,7 @@ export function describe(o, reg, map, parent) {
   const anchor = {x:x+dx/2+(roof?80:0),y:y+dy/2+(roof?12:0)}
   const z = roof || o.onRoof ? heightOfRoof(map||{}) : 0
   const game=!!(map?.[inPlay]||map?.survey||o.designPrint)
-  const {loose,width,height,pivot,registration,source}=physicalFrame(p,o,exception(p,o),game)
+  const {loose,width,height,pivot,registration,source}=physicalFrame(p,o,exception(p,o),game,installation(p,o,map))
   const px=game&&loose?kitX:sx,py=game&&loose?kitY:sy
   const scale=o.scale??1,w=width*scale*px,h=roof?72:py*scale*height
   const foot = (o.foot || p.foot).map((v,i)=>v*scale*(o.foot?1:i?sy:sx))

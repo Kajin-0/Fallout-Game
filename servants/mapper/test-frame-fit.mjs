@@ -135,7 +135,34 @@ if(process.argv[2]){
   const catalog=JSON.parse(readFileSync(join(process.argv[2],'catalog.json')))
   const reg=W.prototypes(catalog)
   const m=W.blank(reg)
-  assert.equal([...reg.values()].filter(p=>p.measured).length,139,'Check reviewed silhouette identities')
+  // A shared berth is a loose brush with a compact silhouette. Do not
+  // demote it to unprojected map offsets while excluding the larger bed.
+  const bed=reg.get('campbed')
+  const berth={id:'twelve-fold',proto:bed.id,x:720,y:500}
+  const retained=W.describePlacement(berth,reg,{...m,id:'stacks'})
+  assert.equal(retained.registration,'shared berth clearance')
+  near(retained.rect.w,bed.width*kitX)
+  assert.notEqual(retained.rect.w,W.describePlacement(berth,reg,m).rect.w)
+  // Independent alpha >= 128 bounds in the reviewed replacements.
+  const edge=new Map([
+    ["garden-tree", [2, 3, 459, 519]],
+    ["dry-plant", [3, 3, 124, 280]],
+    ["relay-press", [3, 3, 153, 332]],
+    ["plank-table", [3, 2, 393, 229]],
+    ["campbed", [2, 2, 333, 248]],
+    ["sunk-car", [3, 2, 446, 407]],
+    ["halfshaft", [2, 3, 253, 135]],
+    ["console-back", [2, 3, 176, 216]],
+    ["radio", [3, 2, 178, 214]],
+    ["relay-front", [2, 2, 181, 322]],
+    ["shelf-u", [3, 2, 317, 331]],
+    ["smashed-fence-section", [3, 3, 205, 205]],
+    ["staff-car", [2, 3, 598, 335]],
+    ["pump-other", [3, 3, 164, 227]],
+    ["chimney", [3, 3, 278, 256]],
+  ])
+  assert.equal([...reg.values()].filter(p=>p.measured?.unit).length,15)
+  assert.equal([...reg.values()].filter(p=>p.measured&&!p.measured.unit).length,139,'Check reviewed silhouette identities')
   for(const p of reg.values()){
     if(!p.measured)continue
     const o={proto:p.id,x:520,y:670,id:'proof'}
@@ -144,6 +171,16 @@ if(process.argv[2]){
     assert.deepEqual(edit.rect,reopen(o).rect)
     assert.deepEqual(edit.shapes,W.describe(o,reg,m).shapes)
     for(const [i,d] of [edit.rect.w,edit.rect.h].entries()){
+      if(f.unit){
+        const box=edge.get(p.id),pitch=2*(i?kitY:kitX)
+        near(d/pitch,f.unit*p.pixels[i])
+        const visible=d/pitch*(box[i+2]-box[i])/p.pixels[i]
+        assert(Math.abs(visible/(f.ink[i+2]-f.ink[i])-1)<=.02,p.id)
+        const point=f.ink[i]+(f.ink[i+2]-f.ink[i])*p.pivot[i]
+        near(edit.rect[i?'y':'x']+(point-f.origin[i])*pitch,i?o.y:o.x)
+        if(i)assert(Math.abs(f.origin[i]+f.unit*box[3]-f.ink[3])<=1,p.id)
+        continue
+      }
       near(d*(f.bounds[i+2]-f.bounds[i])/f.pixels[i],2*(i?kitY:kitX)*(f.ink[i+2]-f.ink[i]))
     }
     const copy=D.recenter(edit,{x:520,y:668})

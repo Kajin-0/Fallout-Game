@@ -113,7 +113,17 @@ def install(kit, manifest, out):
         require(sha256(data).hexdigest() == r['approved'], 'unreviewed file '+address)
         image = Image.open(BytesIO(data))
         require(image.format == 'PNG' and not image.is_animated, 'expected one PNG sheet')
-        output = align(source, image.convert('RGBA'), r['scale'], r['origin'], count)
+        candidate = image.convert('RGBA')
+        if r['origin'] == 'auto':
+            # For a reviewed upscale, locate the whole old canvas inside
+            # new transparent padding. Never normalize the artwork itself.
+            # align() still checks every alpha sample, colour and frame.
+            from silhouette_fit import check_replacement
+            fit = check_replacement(source, candidate, (0, 0), r['source'], digest(source))
+            require(r['scale'] in (1, 2, 4, 8) and abs(fit['unit']*r['scale']-1) < 1e-6,
+                    'replacement density changed')
+            r['origin'] = [round(-v*r['scale']) for v in fit['shift']]
+        output = align(source, candidate, r['scale'], r['origin'], count)
         stream = BytesIO()
         output.save(stream, format='PNG')
         payload = stream.getvalue()

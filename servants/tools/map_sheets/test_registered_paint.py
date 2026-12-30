@@ -55,10 +55,24 @@ class Registration(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     install(kit, plan, kit/'out')
                 self.assertFalse((kit/'out').exists())
-            plan.write_text(json.dumps([row]))
+            plan.write_text(json.dumps([dict(row, origin="auto")]))
             install(kit, plan, kit/'out')
             self.assertTrue((kit/'out/catalog.json').is_file())
             self.assertNotIn('registeredPaint', json.loads((kit/'catalog.json').read_text()))
+
+    def test_find_padding(self):
+        from silhouette_fit import check_replacement
+        for n in (1, 2, 4, 8):
+            border = (n+6, 13)
+            big = Image.new('RGBA', (12*n+28, 9*n+18))
+            big.paste(self.ink.resize((12*n,9*n), Image.Resampling.NEAREST), border)
+            fit = check_replacement(self.ink, big, (5, 8), 'A', 'A')
+            self.assertEqual(tuple(round(-d*n) for d in fit['shift']), border)
+            self.assertEqual(fit['extent'][1]*fit['pivot'][1]+fit['shift'][1], 8)
+            with self.assertRaises(ValueError):
+                check_replacement(self.ink, big, (5, 8), 'A', 'B')
+            with self.assertRaises(ValueError):
+                check_replacement(self.ink, big.crop((0, 0, 9*n+border[0], big.height)), (5, 8), 'A', 'A')
 
     def test_damage(self):
         wrong = self.ink.copy()

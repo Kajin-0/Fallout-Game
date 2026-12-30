@@ -1,3 +1,4 @@
+import {contacts} from './contact-prints.mjs'
 // Fixed registration of complete, single-view frames. Old sheet cell and
 // paired remaster checked against the supplied FRM at turn 0, key 0.
 // id, source, view, source size, signed offset, ink, reviewed crop ink,
@@ -161,6 +162,15 @@ for(const [id,source,view,size,offset,ink,bounds,pixels,contact,hash] of frames.
   const [width,height]=pixels.map((n,i)=>2*n*(ink[i+2]-ink[i])/(bounds[i+2]-bounds[i]))
   registry.set(id,{source,view,size,offset,ink,bounds,pixels,contact,hash,width,height})
 }
+// These fits preserve aspect even for asymmetric paint margins. The
+// address of a desk leg or plant root stays on the same world coordinate.
+for(const [id,source,view,size,offset,pixels,contact,hash,unit,origin,ink] of contacts){
+  if(registry.has(id))throw Error('Duplicate physical registration '+id)
+  const extent=pixels.map(n=>n*unit)
+  const pivot=contact.map((v,i)=>(ink[i]+(ink[i+2]-ink[i])*v-origin[i])/extent[i])
+  registry.set(id,{source,view,size,offset,pixels,contact,hash,unit,origin,ink,
+    pivot,width:2*extent[0],height:2*extent[1],catalogCover:true})
+}
 const optional=new Set(standalone.map(([key])=>key))
 export function measured(p){
   const f=registry.get(p.id)
@@ -184,7 +194,7 @@ mailbox.contour={size:mailbox.size,ink:'survey/ink/ea3e777c1ee91103ebd55762.png'
 
 // A size change in the inspector has a basis. Old, unmarked transforms
 // describe an installed part in the document. New edits retain world units.
-export function physicalFrame(p,o,reason,game){
+export function physicalFrame(p,o,reason,game,retain){
   const fit=!reason&&p.calibration
   const seat=(reason!=='STALE_SILHOUETTE'&&reason)||(p.layer==='walls'?'wall joint':p.layer==='roof'?'roof tile':
     p.flat?'floor run':o.onRoof?'roof mount':p.loop?'animated frame':
@@ -197,9 +207,33 @@ export function physicalFrame(p,o,reason,game){
     !(o.pivot&&o.scaleFromFrame&&!o.worldFrame))
   const source=shared||!!(game&&loose&&p.measured?.contour)
   const frame=shared?{width:p.frameFit.native[0],height:p.frameFit.native[1],
-    pivot:fit.pin.map((v,i)=>v/p.frameFit.native[i])}:fit||(loose&&game&&(p.measured||o.designPrint&&p.standalone))
+    pivot:fit.pin.map((v,i)=>v/p.frameFit.native[i])}:fit||(loose&&game&&!retain&&(p.measured||o.designPrint&&p.standalone))
   const pixels=p.calibration?.original?p.frameFit.pixels:p.pixels
-  return {loose,source,registration:reason||seat||(fit?'registered frame':frame?'measured ink':'catalog contact'),
+  return {loose,source,registration:reason||seat||retain||(fit?'registered frame':frame?'measured ink':'catalog contact'),
     width:frame?.width??p.width,height:frame?.height||p.height||p.width*pixels[1]/pixels[0],
     pivot:o.pivot||frame?.pivot||p.pivot}
+}
+
+// Compact installations with occupied neighbouring contacts. Keep the
+// original seat until both halves can move together. Keys are map, piece
+// and placement, so a newly placed example has no inherited exception.
+const installed = new Map([
+  ['plank-table', ['shared table setting', [
+    'trail-survey/story-desk','trail-starter/story-board','brush/table','brush/bench',
+    'upstairs/table','baseboard/guest']]],
+  ['campbed', ['shared berth clearance', [
+    'stacks/twelve-fold','rough-sleep/bed-0','rough-sleep/bed-1','rough-sleep/bed-2']]],
+  ['halfshaft',['installed with jack or track',['under/axle','millroom/shaft']]],
+  ['radio',['lantern clearance',['weather/main']]],
+  ['shelf-u',['fitted between posts or bar stock',['chamber/casebook','tavern/bottle-rack']]],
+  ['staff-car',['occupied roadside seat',['spur-radio/set-1']]],
+  ['garden-tree',['shared garden bed',['heights/tree','beds/screen','hoof/bush']]],
+  ['dry-plant',['fitted at pipe, stall or trail marker',[
+    'scales-m/stall','trail-kin/trace','trail-survey/windrow-0','trail-survey/windrow-2',
+    'trail-stake/windrow-0','trail-stake/windrow-2']]]
+])
+export function installation(p,o,map){
+  if(!p.measured?.unit||o.worldFrame||o.scaleFromFrame)return
+  const seat=installed.get(p.id)
+  if(seat?.[1].includes(map?.id+'/'+o.id))return seat[0]
 }
