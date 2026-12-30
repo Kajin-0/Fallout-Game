@@ -1,0 +1,404 @@
+index	prototype	baseline	changed	open	outcome	evidence	peak_fit_error_pct	lower_residual_px	open_counts
+001	brush	78	0	78	Open	confirm paint or crop	2.230	1.457	Cell=78
+002	tyre	52	0	52	Open	frame + sheet	7.692	1.346	Outline=52
+003	bottles	46	0	46	Open	no native key	-	-	No key=46
+004	bucket-lid	42	0	42	Open	frame + sheet	0.398	0.054	Role=26,Join=5,Access=5,Size=3,Mount=3
+005	green-bush	36	0	36	Open	frame + sheet	6.320	2.043	Aspect=36
+006	orchard	36	0	36	Open	frame + sheet	2.265	2.903	Aspect=36
+007	garden-tree	34	24	10	Mixed	frame + sheet	0.049	0.034	Outline=10
+008	red-column	34	0	34	Open	no native key	-	-	No key=34
+009	black-pot	29	0	29	Open	frame + sheet	5.946	0.624	Aspect=29
+010	split-wood	28	0	28	Open	confirm paint or crop	2.098	0.766	Cell=28
+011	blue-light	27	0	27	Open	frame + sheet	24.607	15.641	Outline=27
+012	green-reeds	27	0	27	Open	frame + sheet	16.887	1.786	Outline=27
+013	grey-cage	27	0	27	Open	confirm paint or crop	0.273	0.819	Cell=27
+014	field-bed	25	0	25	Open	frame + sheet	31.548	11.095	Outline=25
+015	lever	25	0	25	Open	frame + sheet	1.185	0.616	Access=17,Size=4,Join=2,Role=2
+016	dry-plant	24	15	9	Mixed	frame + sheet	1.838	0.873	Seat=6,Size=3
+017	tree	24	0	24	Open	frame + sheet	14.370	11.490	Outline=24
+018	planter	23	0	23	Open	frame + sheet	0.571	0.260	Role=13,Join=9,Size=1
+019	bent-mast	21	0	21	Open	frame + sheet	0.588	0.667	Role=18,Access=2,Size=1
+020	book	21	0	21	Open	frame + sheet	2.333	0.128	Aspect=21
+021	windlass	20	0	20	Open	frame + sheet	0.790	0.494	Access=9,Role=6,Join=3,Size=2
+022	card-table	19	0	19	Open	frame + sheet	56.326	14.237	Outline=19
+023	pointed	19	0	19	Open	confirm paint or crop	4.112	0.157	Cell=19
+024	tray	19	0	19	Open	frame + sheet	1.295	0.084	Mount=7,Role=7,Size=5
+025	toolchest	18	0	18	Open	no native key	-	-	No key=18
+026	flash-red	17	0	17	Open	no native key	-	-	No key=17
+027	potting-bed	17	0	17	Open	frame + sheet	0.374	0.835	Role=11,Access=4,Join=2
+028	prep-table	17	0	17	Open	confirm paint or crop	25.000	8.500	Cell=17
+029	relay-press	17	2	15	Mixed	frame + sheet	1.053	0.589	Mount=13,Size=2
+030	winder-wheel	17	0	17	Open	frame + sheet	22.239	14.121	Motion=17
+031	plank-table	16	10	6	Mixed	frame + sheet	0.163	0.062	Seat=6
+032	bundled-crates	15	0	15	Open	frame + sheet	1.765	0.585	Outline=15
+033	cantilever-beam	15	0	15	Open	frame + sheet	0.211	0.875	Role=14,Size=1
+034	iron-straps	15	0	15	Open	frame + sheet	0.551	0.198	Role=13,Size=1,Access=1
+035	register	15	0	15	Open	frame + sheet	0.202	0.074	Role=5,Access=5,Mount=3,Join=1,Size=1
+036	backless	14	0	14	Open	frame + sheet	4.842	0.056	Outline=14
+037	backlit-window	14	0	14	Open	frame + sheet	0.044	0.015	Mount=14
+038	campbed	14	10	4	Mixed	frame + sheet	0.430	0.180	Seat=4
+039	oil-light	14	0	14	Open	frame + sheet	1.408	0.169	Mount=8,Size=6
+040	thorns	14	0	14	Open	frame + sheet	21.721	5.018	Outline=14
+041	twins	14	0	14	Open	frame + sheet	2.098	0.262	Aspect=14
+042	crate	13	0	13	Open	frame + sheet	8.026	1.127	Outline=13
+043	crop-ears	13	0	13	Open	frame + sheet	1.603	0.681	Outline=13
+044	feed-bank	13	0	13	Open	frame + sheet	37.496	14.186	Outline=13
+045	rim	13	0	13	Open	no native key	-	-	No key=13
+046	signal	13	0	13	Open	frame + sheet	0.990	0.757	Role=11,Access=1,Size=1
+047	team-ox	13	0	13	Open	no native key	-	-	No key=13
+048	battery	12	0	12	Open	frame + sheet	0.315	0.773	Motion=12
+049	bound-storage-tank	12	0	12	Open	confirm paint or crop	0.402	0.249	Cell=12
+050	ladder	12	0	12	Open	frame + sheet	4.043	2.304	Aspect=12
+051	pewter-cup	12	0	12	Open	frame + sheet	18.182	1.182	Outline=12
+052	radio-u	12	0	12	Open	frame + sheet	0.897	0.323	Size=12
+053	salt-bush	12	0	12	Open	frame + sheet	23.770	3.279	Outline=12
+054	sluice-tube	12	0	12	Open	frame + sheet	9.597	0.200	Outline=12
+055	stripped-tree-post	12	0	12	Open	frame + sheet	1.695	1.932	Support=12
+056	sunk-car	12	4	8	Mixed	frame + sheet	0.415	0.282	Size=8
+057	three-cartons	12	0	12	Open	frame + sheet	20.130	1.919	Outline=12
+058	tread-junk	12	0	12	Open	frame + sheet	0.125	1.098	Support=12
+059	turn-elbow	12	0	12	Open	frame + sheet	0.859	0.073	Role=11,Access=1
+060	boxes-on-skid	11	0	11	Open	no native key	-	-	No key=11
+061	burnt-frame	11	0	11	Open	no native key	-	-	No key=11
+062	damaged-mechanism	11	0	11	Open	frame + sheet	0.829	0.095	Outline=11
+063	fan-shroud	11	0	11	Open	frame + sheet	0.332	0.135	Motion=11
+064	halfshaft	11	7	4	Mixed	frame + sheet	0.791	0.174	Seat=2,Size=2
+065	kitchen	11	0	11	Open	confirm paint or crop	26.562	8.101	Cell=11
+066	oilcloth	11	0	11	Open	frame + sheet	60.800	32.440	Outline=11
+067	old-logo	11	0	11	Open	frame + sheet	0.200	1.204	Support=11
+068	alarm	10	0	10	Open	frame + sheet	1.257	0.811	Motion=10
+069	can-stack	10	0	10	Open	frame + sheet	1.247	0.374	Size=10
+070	curtain	10	0	10	Open	frame + sheet	0.093	0.032	Motion=10
+071	engine-room-cables	10	0	10	Open	frame + sheet	2.853	1.998	Outline=10
+072	iron-coupling	10	0	10	Open	frame + sheet	2.711	0.285	Aspect=10
+073	long-wreck	10	0	10	Open	no native key	-	-	No key=10
+074	reciprocating-pump	10	0	10	Open	frame + sheet	65.782	15.774	Outline=10
+075	sacks	10	0	10	Open	frame + sheet	1.003	1.311	Support=10
+076	splayed-salt-spines	10	0	10	Open	frame + sheet	24.307	16.435	Outline=10
+077	cabin-shutter	9	0	9	Open	frame + sheet	0.475	0.181	Motion=9
+078	gas-rack	9	0	9	Open	frame + sheet	0.175	0.100	Motion=9
+079	screen	9	0	9	Open	frame + sheet	0.476	0.826	Motion=9
+080	silo-wall	9	0	9	Open	frame + sheet	0.356	0.280	Motion=9
+081	spark-coils	9	0	9	Open	frame + sheet	0.383	0.191	Motion=9
+082	steel-slat-barrier	9	0	9	Open	no native key	-	-	No key=9
+083	torn-tarp	9	0	9	Open	frame + sheet	0.296	0.158	Role=8,Join=1
+084	white-needle-grass	9	0	9	Open	frame + sheet	36.764	9.007	Outline=9
+085	wire-cross	9	0	9	Open	frame + sheet	6.794	0.951	Outline=9
+086	access-stairs	8	0	8	Open	frame + sheet	0.002	0.998	Role=5,Size=2,Access=1
+087	dark-runner	8	0	8	Open	frame + sheet	21.925	13.497	Outline=8
+088	fair-flags-u	8	0	8	Open	frame + sheet	0.829	0.681	Mount=7,Size=1
+089	hanger	8	0	8	Open	frame + sheet	1.696	0.483	Role=7,Access=1
+090	motor	8	0	8	Open	frame + sheet	0.924	1.314	Support=8
+091	pale-split-stone	8	0	8	Open	no native key	-	-	No key=8
+092	pink-silage-corn	8	0	8	Open	frame + sheet	0.309	0.140	Size=8
+093	plaster-elbow-counter	8	0	8	Open	frame + sheet	61.086	21.769	Outline=8
+094	press	8	0	8	Open	frame + sheet	0.159	0.095	Access=4,Size=3,Join=1
+095	rotary-pump	8	0	8	Open	frame + sheet	0.728	0.437	Role=4,Join=1,Mount=1,Size=1,Access=1
+096	sandbags-v	8	0	8	Open	frame + sheet	53.043	38.721	Outline=8
+097	spare-board-stock	8	0	8	Open	no native key	-	-	No key=8
+098	tester	8	0	8	Open	frame + sheet	0.135	0.048	Size=5,Mount=1,Join=1,Role=1
+099	ballasted-pole	7	0	7	Open	frame + sheet	2.635	0.370	Outline=7
+100	bathtub	7	0	7	Open	frame + sheet	0.820	0.340	Size=7
+101	board-table	7	0	7	Open	frame + sheet	0.670	0.466	Outline=7
+102	charred-u	7	0	7	Open	frame + sheet	18.495	11.022	Outline=7
+103	charred-v	7	0	7	Open	frame + sheet	5.175	2.131	Aspect=7
+104	depot-crates	7	0	7	Open	no native key	-	-	No key=7
+105	intake-housing	7	0	7	Open	frame + sheet	0.149	0.134	Size=3,Role=3,Join=1
+106	reel	7	0	7	Open	frame + sheet	2.242	0.437	Aspect=7
+107	rough-cross	7	0	7	Open	frame + sheet	5.245	1.049	Aspect=7
+108	short-pole	7	0	7	Open	frame + sheet	4.659	2.910	Outline=7
+109	square-board	7	0	7	Open	frame + sheet	11.481	5.994	Outline=7
+110	turbine	7	0	7	Open	frame + sheet	0.300	1.177	Outline=7
+111	twin-beds-u	7	0	7	Open	frame + sheet	0.200	0.884	Size=5,Mount=2
+112	wall-light	7	0	7	Open	frame + sheet	0.552	1.075	Support=7
+113	alarm-post	6	0	6	Open	frame + sheet	1.028	0.674	Motion=6
+114	barrier-block	6	0	6	Open	frame + sheet	48.732	16.544	Outline=6
+115	burnt-gear	6	0	6	Open	no native key	-	-	No key=6
+116	carpenter-board	6	0	6	Open	frame + sheet	0.607	0.185	Mount=4,Role=1,Size=1
+117	case	6	0	6	Open	frame + sheet	0.305	0.023	Size=5,Mount=1
+118	cemetery-gate	6	0	6	Open	frame + sheet	0.912	0.461	Role=6
+119	console-back	6	6	0	Fixed	frame + sheet	0.155	0.056	-
+120	drain-ferrule	6	0	6	Open	no native key	-	-	No key=6
+121	farm-stand	6	0	6	Open	confirm paint or crop	0.469	0.178	Cell=6
+122	files	6	0	6	Open	frame + sheet	0.660	0.271	Size=4,Mount=2
+123	flow-light	6	0	6	Open	frame + sheet	9.091	1.409	Aspect=6
+124	glass-light	6	0	6	Open	frame + sheet	1.695	0.237	Mount=3,Size=3
+125	hanging-warning-triangle	6	0	6	Open	frame + sheet	4.162	0.645	Aspect=6
+126	jack	6	0	6	Open	frame + sheet	0.055	0.010	Size=6
+127	lunch	6	0	6	Open	confirm paint or crop	1.211	0.454	Cell=6
+128	pipes	6	0	6	Open	frame + sheet	0.076	0.048	Role=4,Size=1,Join=1
+129	radio	6	4	2	Mixed	frame + sheet	0.366	0.132	Mount=1,Seat=1
+130	sludge-stones	6	0	6	Open	frame + sheet	13.766	3.615	Outline=6
+131	thin-chase-lights	6	0	6	Open	frame + sheet	14.908	9.423	Motion=6
+132	turbine-can	6	0	6	Open	frame + sheet	33.710	15.158	Outline=6
+133	vent-pipe-return	6	0	6	Open	frame + sheet	9.831	6.308	Outline=6
+134	army-strongbox	5	0	5	Open	no native key	-	-	No key=5
+135	control-bed	5	0	5	Open	frame + sheet	0.262	0.103	Role=3,Access=2
+136	crystalline-slab	5	0	5	Open	frame + sheet	54.194	37.581	Outline=5
+137	empty-slatted-box	5	0	5	Open	frame + sheet	1.291	0.090	Size=5
+138	l-shaped-tile-counter	5	0	5	Open	frame + sheet	56.777	16.749	Outline=5
+139	lunch-u	5	0	5	Open	confirm paint or crop	0.456	0.160	Cell=5
+140	pipe	5	0	5	Open	frame + sheet	0.238	0.154	Role=5
+141	pressure-dial-side	5	0	5	Open	frame + sheet	31.376	17.002	Outline=5
+142	red-pilot-light	5	0	5	Open	frame + sheet	2.674	1.401	Motion=5
+143	reel-table	5	0	5	Open	frame + sheet	0.028	0.007	Size=5
+144	relay-front	5	4	1	Mixed	frame + sheet	0.343	0.185	Mount=1
+145	rope-end	5	0	5	Open	no native key	-	-	No key=5
+146	shelf-u	5	3	2	Mixed	frame + sheet	0.481	0.265	Seat=2
+147	signal-back	5	0	5	Open	frame + sheet	0.131	0.088	Role=3,Mount=1,Access=1
+148	slat-case	5	0	5	Open	frame + sheet	0.021	0.003	Size=4,Mount=1
+149	smashed-fence-section	5	4	1	Mixed	frame + sheet	1.449	0.507	Size=1
+150	staff-car	5	4	1	Mixed	frame + sheet	0.480	0.269	Seat=1
+151	stove-burn	5	0	5	Open	frame + sheet	1.449	0.507	Outline=5
+152	tin-horn	5	0	5	Open	no native key	-	-	No key=5
+153	yellow-board	5	0	5	Open	frame + sheet	5.008	3.128	Aspect=5
+154	amber-flask	4	0	4	Open	frame + sheet	15.167	2.213	Outline=4
+155	arch-vent	4	0	4	Open	frame + sheet	9.884	2.076	Aspect=4
+156	bend-pipe	4	0	4	Open	frame + sheet	0.524	1.275	Support=4
+157	betting-counter	4	0	4	Open	frame + sheet	38.373	13.088	Outline=4
+158	call-bell-standard	4	0	4	Open	frame + sheet	0.920	1.175	Support=4
+159	clean-desk	4	0	4	Open	confirm paint or crop	0.612	0.374	Cell=4
+160	flood	4	0	4	Open	frame + sheet	2.389	0.932	Aspect=4
+161	floor-lock-lamp	4	0	4	Open	frame + sheet	48.452	23.773	Outline=4
+162	foreman-mallet	4	0	4	Open	frame + sheet	0.090	0.006	Size=4
+163	forked-ore-seam	4	0	4	Open	frame + sheet	46.365	30.210	Outline=4
+164	hand-valve	4	0	4	Open	frame + sheet	0.493	0.247	Size=4
+165	heater-grate	4	0	4	Open	frame + sheet	3.858	0.482	Aspect=4
+166	intake-elbow	4	0	4	Open	frame + sheet	2.128	0.255	Aspect=4
+167	iron-examination-lamp	4	0	4	Open	frame + sheet	1.139	0.450	Mount=3,Size=1
+168	lock-shaft	4	0	4	Open	frame + sheet	0.467	1.238	Support=4
+169	metal-step-and-rail	4	0	4	Open	frame + sheet	1.997	0.599	Size=4
+170	mineral-flue-mouth	4	0	4	Open	no native key	-	-	No key=4
+171	panel-end	4	0	4	Open	frame + sheet	0.091	0.030	Join=3,Role=1
+172	petrified-stump	4	0	4	Open	no native key	-	-	No key=4
+173	pub-counter	4	0	4	Open	frame + sheet	0.106	0.026	Join=3,Role=1
+174	pub-end	4	0	4	Open	frame + sheet	0.603	0.840	Role=2,Join=1,Access=1
+175	return-pair	4	0	4	Open	frame + sheet	33.972	6.304	Outline=4
+176	steel-twin	4	0	4	Open	frame + sheet	2.008	2.135	Aspect=4
+177	stock	4	0	4	Open	no native key	-	-	No key=4
+178	yard-beacon	4	0	4	Open	frame + sheet	0.674	0.604	Size=2,Role=2
+179	acetylene	3	0	3	Open	frame + sheet	5.389	1.129	Motion=3
+180	backlit-window-side	3	0	3	Open	frame + sheet	0.828	0.335	Mount=3
+181	basin	3	0	3	Open	frame + sheet	0.104	0.022	Size=3
+182	bivouac	3	0	3	Open	no native key	-	-	No key=3
+183	brass-lever-crate	3	0	3	Open	frame + sheet	2.164	1.039	Aspect=3
+184	crop	3	0	3	Open	frame + sheet	5.893	2.505	Outline=3
+185	dial-u	3	0	3	Open	frame + sheet	22.898	14.510	Outline=3
+186	drum	3	0	3	Open	frame + sheet	5.133	1.078	Aspect=3
+187	duct	3	0	3	Open	frame + sheet	0.805	1.479	Support=3
+188	generator	3	0	3	Open	frame + sheet	0.500	0.275	Motion=3
+189	grey-braced-door	3	0	3	Open	frame + sheet	1.012	0.641	Motion=3
+190	grill-u	3	0	3	Open	confirm paint or crop	0.441	1.249	Cell=3
+191	ground-light	3	0	3	Open	frame + sheet	0.439	0.108	Size=3
+192	hook	3	0	3	Open	frame + sheet	0.498	0.182	Outline=3
+193	hook-ladder	3	0	3	Open	frame + sheet	0.540	0.262	Role=2,Size=1
+194	iron-stair	3	0	3	Open	frame + sheet	0.044	0.036	Role=3
+195	iron-trade-lamps	3	0	3	Open	frame + sheet	21.973	12.096	Motion=3
+196	lobby	3	0	3	Open	frame + sheet	1.254	0.332	Size=3
+197	monitor-wheel	3	0	3	Open	frame + sheet	0.847	1.258	Support=3
+198	old-cast-bootprint	3	0	3	Open	no native key	-	-	No key=3
+199	overhead	3	0	3	Open	frame + sheet	0.447	0.268	Join=1,Role=1,Size=1
+200	pier-anchor	3	0	3	Open	frame + sheet	12.104	8.505	Outline=3
+201	podium	3	0	3	Open	frame + sheet	0.867	0.186	Size=3
+202	pump-other	3	3	0	Fixed	frame + sheet	0.087	0.033	-
+203	reactor-can	3	0	3	Open	frame + sheet	0.574	0.310	Size=3
+204	receipt	3	0	3	Open	frame + sheet	1.028	0.452	Size=3
+205	red-screen	3	0	3	Open	no native key	-	-	No key=3
+206	sapling	3	0	3	Open	frame + sheet	5.499	2.574	Outline=3
+207	shutoff	3	0	3	Open	frame + sheet	8.152	6.095	Outline=3
+208	siding-rail	3	0	3	Open	installed act I	-	-	Act I=3
+209	signal-stack	3	0	3	Open	frame + sheet	1.430	0.472	Role=2,Size=1
+210	sugar-cases	3	0	3	Open	frame + sheet	8.039	2.045	Outline=3
+211	supply-plinth	3	0	3	Open	frame + sheet	0.010	0.006	Role=3
+212	switchboard	3	0	3	Open	frame + sheet	0.127	0.046	Mount=2,Size=1
+213	tap-set	3	0	3	Open	frame + sheet	0.094	0.053	Motion=3
+214	tarnished-plaque	3	0	3	Open	frame + sheet	0.295	0.122	Motion=3
+215	waste-stand	3	0	3	Open	frame + sheet	7.417	4.301	Motion=3
+216	yard-lift	3	0	3	Open	frame + sheet	1.831	0.952	Size=3
+217	ash-chair	2	0	2	Open	frame + sheet	2.833	0.694	Aspect=2
+218	bar	2	0	2	Open	no native key	-	-	No key=2
+219	bent-lantern	2	0	2	Open	frame + sheet	7.206	1.846	Outline=2
+220	blade-switch	2	0	2	Open	frame + sheet	0.119	0.080	Motion=2
+221	boarded-stairway	2	0	2	Open	frame + sheet	46.903	26.265	Outline=2
+222	boxes	2	0	2	Open	confirm paint or crop	0.061	0.021	Cell=2
+223	broken-farm-wall	2	0	2	Open	frame + sheet	5.163	3.013	Outline=2
+224	broken-round-window	2	0	2	Open	frame + sheet	39.904	20.353	Outline=2
+225	bund	2	0	2	Open	frame + sheet	62.098	39.432	Outline=2
+226	callbox	2	0	2	Open	frame + sheet	5.947	2.171	Aspect=2
+227	cantilever	2	0	2	Open	frame + sheet	1.351	0.338	Role=2
+228	chimney	2	2	0	Fixed	frame + sheet	0.000	0.000	-
+229	circular-tablet	2	0	2	Open	no native key	-	-	No key=2
+230	clean-steel-desk	2	0	2	Open	confirm paint or crop	0.384	0.121	Cell=2
+231	conduit-support	2	0	2	Open	frame + sheet	0.073	0.043	Mount=2
+232	crow-rock	2	0	2	Open	frame + sheet	1.258	1.352	Support=2
+233	crt	2	0	2	Open	frame + sheet	0.792	0.297	Mount=2
+234	desk	2	0	2	Open	frame + sheet	0.295	0.087	Size=2
+235	dripping-ore-shelf	2	0	2	Open	frame + sheet	47.817	29.451	Outline=2
+236	empty-satchel	2	0	2	Open	frame + sheet	2.774	0.305	Aspect=2
+237	field-eye	2	0	2	Open	frame + sheet	2.575	0.365	Aspect=2
+238	field-telephone	2	0	2	Open	frame + sheet	5.338	0.480	Aspect=2
+239	float-valve	2	0	2	Open	frame + sheet	0.747	0.187	Access=2
+240	freight-bay-boxes	2	0	2	Open	no native key	-	-	No key=2
+241	fruit-and-jars	2	0	2	Open	confirm paint or crop	0.249	0.082	Cell=2
+242	hall-post	2	0	2	Open	frame + sheet	0.038	0.025	Size=2
+243	hall-statue	2	0	2	Open	frame + sheet	0.231	0.249	Role=1,Join=1
+244	hand-brake	2	0	2	Open	frame + sheet	0.518	0.085	Access=2
+245	handcart	2	0	2	Open	frame + sheet	1.143	0.686	Outline=2
+246	hauler	2	0	2	Open	no native key	-	-	No key=2
+247	hazard-board	2	0	2	Open	frame + sheet	0.485	0.167	Size=1,Mount=1
+248	heat-bank	2	0	2	Open	frame + sheet	43.373	17.783	Outline=2
+249	hoisting-hook	2	0	2	Open	frame + sheet	1.924	0.461	Outline=2
+250	hot-inlet	2	0	2	Open	frame + sheet	0.445	0.225	Mount=1,Role=1
+251	impeller	2	0	2	Open	frame + sheet	0.257	0.150	Role=1,Access=1
+252	interior-door-veneer	2	0	2	Open	frame + sheet	0.113	0.049	Motion=2
+253	iron-hub	2	0	2	Open	frame + sheet	0.059	0.976	Size=2
+254	kiosk	2	0	2	Open	frame + sheet	1.149	0.304	Mount=1,Size=1
+255	lean-to	2	0	2	Open	frame + sheet	0.395	0.274	Role=2
+256	mat	2	0	2	Open	frame + sheet	1.963	0.363	Size=2
+257	oil	2	0	2	Open	frame + sheet	5.680	2.193	Aspect=2
+258	ore-carrier	2	0	2	Open	frame + sheet	0.415	0.162	Size=2
+259	outlet	2	0	2	Open	frame + sheet	17.983	10.081	Outline=2
+260	pilot-valve	2	0	2	Open	frame + sheet	0.910	0.709	Size=2
+261	rail-lip	2	0	2	Open	frame + sheet	1.149	0.253	Role=2
+262	reading	2	0	2	Open	frame + sheet	2.355	1.860	Aspect=2
+263	reading-desk	2	0	2	Open	frame + sheet	30.291	19.023	Outline=2
+264	red-key	2	0	2	Open	frame + sheet	23.099	10.009	Outline=2
+265	relay-cube	2	0	2	Open	frame + sheet	12.233	0.101	Aspect=2
+266	saddle-gear	2	0	2	Open	frame + sheet	28.027	15.995	Outline=2
+267	severed	2	0	2	Open	no native key	-	-	No key=2
+268	shaft	2	0	2	Open	frame + sheet	0.459	0.927	Size=2
+269	slat-vent	2	0	2	Open	confirm paint or crop	3.738	3.075	Cell=2
+270	stained-hide	2	0	2	Open	frame + sheet	2.128	0.202	Aspect=2
+271	standpipe	2	0	2	Open	frame + sheet	0.214	0.084	Size=2
+272	still	2	0	2	Open	frame + sheet	0.322	0.847	Join=2
+273	trunk	2	0	2	Open	frame + sheet	2.304	0.392	Motion=2
+274	upright-ctl	2	0	2	Open	frame + sheet	0.067	0.023	Size=2
+275	vent-face	2	0	2	Open	frame + sheet	51.650	26.050	Outline=2
+276	water-sign	2	0	2	Open	frame + sheet	1.250	1.506	Outline=2
+277	weed	2	0	2	Open	frame + sheet	11.691	2.929	Outline=2
+278	well-board	2	0	2	Open	frame + sheet	0.501	0.233	Motion=2
+279	winder-wheel-side	2	0	2	Open	frame + sheet	19.499	12.114	Motion=2
+280	air-return	1	0	1	Open	frame + sheet	2.439	0.524	Aspect=1
+281	arch-light	1	0	1	Open	frame + sheet	5.030	3.867	Outline=1
+282	armoured-ticket-booth	1	0	1	Open	frame + sheet	0.671	0.500	Role=1
+283	arrester	1	0	1	Open	frame + sheet	0.334	0.144	Access=1
+284	bar-arrow	1	0	1	Open	frame + sheet	9.082	1.270	Outline=1
+285	barn-door-panel	1	0	1	Open	frame + sheet	0.538	0.228	Motion=1
+286	beam-u	1	0	1	Open	frame + sheet	42.653	25.165	Outline=1
+287	beam-v	1	0	1	Open	frame + sheet	22.864	15.890	Outline=1
+288	blank-projection-screen	1	0	1	Open	frame + sheet	0.781	0.168	Size=1
+289	booth	1	0	1	Open	frame + sheet	0.390	0.142	Size=1
+290	braced-hitch	1	0	1	Open	frame + sheet	0.140	0.092	Role=1
+291	broken-instrument-pair	1	0	1	Open	frame + sheet	38.606	19.724	Outline=1
+292	canopy	1	0	1	Open	frame + sheet	0.223	0.889	Role=1
+293	canvas-wall	1	0	1	Open	frame + sheet	63.939	31.330	Outline=1
+294	ceramic-bank	1	0	1	Open	frame + sheet	0.664	0.312	Motion=1
+295	chain-mesh-swing-gate	1	0	1	Open	frame + sheet	0.935	0.509	Motion=1
+296	chair	1	0	1	Open	frame + sheet	0.187	0.041	Size=1
+297	cobalt-case	1	0	1	Open	frame + sheet	0.895	0.224	Size=1
+298	cobble-bank	1	0	1	Open	frame + sheet	1.465	0.227	Size=1
+299	colour-frequency-console	1	0	1	Open	frame + sheet	0.084	0.030	Size=1
+300	comm-box	1	0	1	Open	frame + sheet	0.791	0.324	Size=1
+301	cone-rock	1	0	1	Open	frame + sheet	0.459	0.833	Size=1
+302	dark-slab-end	1	0	1	Open	no native key	-	-	No key=1
+303	dedication	1	0	1	Open	frame + sheet	0.616	0.324	Role=1
+304	dial-v	1	0	1	Open	no native key	-	-	No key=1
+305	drawers	1	0	1	Open	frame + sheet	0.180	0.056	Size=1
+306	drinks-machine	1	0	1	Open	frame + sheet	1.391	0.452	Motion=1
+307	drive	1	0	1	Open	no native key	-	-	No key=1
+308	drive-light	1	0	1	Open	frame + sheet	0.544	0.323	Size=1
+309	dusty-corkboard	1	0	1	Open	frame + sheet	0.017	0.007	Motion=1
+310	earth-line	1	0	1	Open	frame + sheet	0.464	0.095	Size=1
+311	electric-switch-bank	1	0	1	Open	frame + sheet	0.260	0.186	Motion=1
+312	empty-box	1	0	1	Open	frame + sheet	2.034	0.319	Aspect=1
+313	enamel-signal-horn	1	0	1	Open	frame + sheet	0.525	0.270	Access=1
+314	extinguisher	1	0	1	Open	frame + sheet	37.903	15.403	Outline=1
+315	fluted-bronze-grille	1	0	1	Open	frame + sheet	8.144	1.710	Aspect=1
+316	folding-gate	1	0	1	Open	frame + sheet	35.288	6.999	Motion=1
+317	frame-post	1	0	1	Open	frame + sheet	0.281	0.167	Size=1
+318	full-pump	1	0	1	Open	frame + sheet	1.886	0.651	Size=1
+319	gas-lamp	1	0	1	Open	frame + sheet	1.416	0.906	Mount=1
+320	gauge-post	1	0	1	Open	frame + sheet	1.051	0.541	Size=1
+321	grant-board	1	0	1	Open	installed act I	-	-	Act I=1
+322	green-supply-case	1	0	1	Open	frame + sheet	1.305	0.176	Motion=1
+323	hall-bench	1	0	1	Open	frame + sheet	0.640	0.211	Size=1
+324	hanging-set	1	0	1	Open	frame + sheet	8.182	4.027	Motion=1
+325	hitch	1	0	1	Open	frame + sheet	2.203	1.617	Aspect=1
+326	hotel-panel	1	0	1	Open	frame + sheet	0.508	0.051	Mount=1
+327	ignition-cutoff	1	0	1	Open	no native key	-	-	No key=1
+328	instrument-on-plinth	1	0	1	Open	frame + sheet	37.533	16.265	Outline=1
+329	iron-shaft	1	0	1	Open	frame + sheet	0.655	0.416	Size=1
+330	iron-spout	1	0	1	Open	frame + sheet	0.578	0.237	Size=1
+331	iron-well	1	0	1	Open	frame + sheet	1.006	0.257	Size=1
+332	lidded	1	0	1	Open	confirm paint or crop	4.378	2.116	Cell=1
+333	lift-machinery-pit	1	0	1	Open	frame + sheet	0.013	1.004	Support=1
+334	link-rack	1	0	1	Open	frame + sheet	1.109	1.383	Support=1
+335	long-field-gun	1	0	1	Open	frame + sheet	0.376	0.107	Size=1
+336	long-tail	1	0	1	Open	frame + sheet	0.008	0.004	Role=1
+337	louvered-air-intake	1	0	1	Open	frame + sheet	22.685	14.725	Outline=1
+338	low-table	1	0	1	Open	confirm paint or crop	0.447	0.152	Cell=1
+339	medicine-plinth	1	0	1	Open	frame + sheet	0.095	0.057	Access=1
+340	memorial-post	1	0	1	Open	frame + sheet	0.076	0.061	Size=1
+341	mine-rubble-fan	1	0	1	Open	frame + sheet	0.741	0.352	Size=1
+342	orange-pressure-gauge	1	0	1	Open	no native key	-	-	No key=1
+343	padded	1	0	1	Open	frame + sheet	0.280	0.069	Outline=1
+344	pair-of-work-lights	1	0	1	Open	frame + sheet	19.829	13.294	Outline=1
+345	paired-pressure-gauges	1	0	1	Open	frame + sheet	38.939	19.886	Outline=1
+346	pale-eggs	1	0	1	Open	frame + sheet	0.000	0.000	Size=1
+347	pallets	1	0	1	Open	confirm paint or crop	1.866	0.569	Cell=1
+348	partition-bed	1	0	1	Open	frame + sheet	1.063	1.643	Support=1
+349	picket	1	0	1	Open	frame + sheet	16.054	9.027	Outline=1
+350	picket-end	1	0	1	Open	frame + sheet	15.589	9.184	Outline=1
+351	pine-screen	1	0	1	Open	frame + sheet	0.683	0.191	Role=1
+352	plaque	1	0	1	Open	frame + sheet	1.319	0.587	Role=1
+353	plow-blade	1	0	1	Open	no native key	-	-	No key=1
+354	pyramid	1	0	1	Open	frame + sheet	21.898	2.285	Outline=1
+355	rail-corner	1	0	1	Open	frame + sheet	0.685	0.168	Role=1
+356	red-slab	1	0	1	Open	frame + sheet	1.935	1.765	Support=1
+357	rig	1	0	1	Open	frame + sheet	0.747	1.638	Support=1
+358	right-board	1	0	1	Open	frame + sheet	1.429	0.507	Size=1
+359	rock	1	0	1	Open	frame + sheet	0.771	0.397	Size=1
+360	roof-drum	1	0	1	Open	frame + sheet	0.821	0.337	Mount=1
+361	round-well	1	0	1	Open	frame + sheet	0.507	0.167	Size=1
+362	rush-mat	1	0	1	Open	frame + sheet	0.232	0.051	Size=1
+363	salt-flower	1	0	1	Open	frame + sheet	1.456	0.313	Outline=1
+364	screen-gate	1	0	1	Open	frame + sheet	0.876	0.508	Motion=1
+365	seat	1	0	1	Open	frame + sheet	3.084	0.617	Aspect=1
+366	shell	1	0	1	Open	frame + sheet	0.547	1.274	Support=1
+367	shutter-scar	1	0	1	Open	frame + sheet	0.028	1.016	Support=1
+368	side-tap	1	0	1	Open	frame + sheet	19.476	9.472	Outline=1
+369	small-screen	1	0	1	Open	frame + sheet	0.247	0.091	Size=1
+370	soft-drink	1	0	1	Open	frame + sheet	0.952	0.314	Size=1
+371	speaking-tube	1	0	1	Open	frame + sheet	2.141	0.529	Aspect=1
+372	spherical-furnace	1	0	1	Open	frame + sheet	0.097	0.042	Size=1
+373	spiral	1	0	1	Open	frame + sheet	0.006	0.005	Size=1
+374	stacked-trestle	1	0	1	Open	frame + sheet	0.330	1.091	Support=1
+375	standpipe-west	1	0	1	Open	frame + sheet	2.370	0.806	Aspect=1
+376	steel-return	1	0	1	Open	frame + sheet	0.322	0.108	Size=1
+377	steri-bin	1	0	1	Open	frame + sheet	2.000	0.820	Size=1
+378	still-and-coil	1	0	1	Open	frame + sheet	0.218	1.021	Support=1
+379	stock-pen-barrier	1	0	1	Open	frame + sheet	1.053	0.337	Motion=1
+380	stock-pen-gate	1	0	1	Open	frame + sheet	1.422	1.512	Motion=1
+381	stone-loop	1	0	1	Open	frame + sheet	0.357	0.259	Size=1
+382	stool	1	0	1	Open	confirm paint or crop	4.163	1.061	Cell=1
+383	stores-of-linens	1	0	1	Open	frame + sheet	0.886	0.452	Size=1
+384	street	1	0	1	Open	frame + sheet	10.379	8.058	Outline=1
+385	striped-cot	1	0	1	Open	frame + sheet	0.872	0.366	Size=1
+386	swivel-frame-only	1	0	1	Open	frame + sheet	2.439	1.488	Outline=1
+387	tanker	1	0	1	Open	frame + sheet	0.418	0.307	Size=1
+388	tar-vent	1	0	1	Open	frame + sheet	5.512	1.102	Outline=1
+389	three-tap-pipe	1	0	1	Open	frame + sheet	16.064	6.462	Outline=1
+390	tin-marker	1	0	1	Open	frame + sheet	7.383	1.587	Outline=1
+391	tool-rack-base	1	0	1	Open	frame + sheet	0.971	0.155	Size=1
+392	town-light	1	0	1	Open	frame + sheet	2.183	0.873	Aspect=1
+393	transit-stacks	1	0	1	Open	frame + sheet	1.127	0.304	Join=1
+394	two-way-centre-beam	1	0	1	Open	frame + sheet	0.239	0.166	Size=1
+395	vent-stack	1	0	1	Open	confirm paint or crop	0.029	0.016	Cell=1
+396	waste-feed-station	1	0	1	Open	no native key	-	-	No key=1
+397	way-board	1	0	1	Open	frame + sheet	2.574	0.965	Aspect=1
+398	weave	1	0	1	Open	frame + sheet	1.290	0.348	Size=1
+399	weeds-rust	1	0	1	Open	frame + sheet	1.149	0.506	Outline=1
+400	well	1	0	1	Open	frame + sheet	0.111	0.055	Size=1
+401	well-walk	1	0	1	Open	frame + sheet	0.620	0.235	Size=1
+402	wooden-stool	1	0	1	Open	frame + sheet	0.319	0.070	Size=1
+403	wrapped-chase-lights	1	0	1	Open	frame + sheet	19.720	11.748	Motion=1

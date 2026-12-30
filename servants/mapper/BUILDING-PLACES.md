@@ -1,5 +1,7 @@
 # Building a street in Mapper
 
+Read the [print, tank and storage checks](SCALE04.md) before generating with a new private kit. Review every frame and working side of an installed variant. A loose-object fit does not approve a joined run.
+
 For a new detached draft try [seeded buildings](ARCH01.md) in **Build**. Check a whole historical example on the correct floor before extending the available families. A repeated neighbor gives a candidate. Confirm the material, signed contact, support, span, clear passage and actual use before admitting it. Reopen the export and walk both ways in F5.
 
 1. Trace the supplied district and its approaches first. Separate the archived objects from later actors, quest fittings and changes to access. A roof group can span several rooms. Check the actual doors and cutaway before treating it as a household.
