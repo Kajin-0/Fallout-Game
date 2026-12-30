@@ -10,6 +10,7 @@ import {actorSource,zoneFor,passingPlace} from '../../zone.mjs'
 import {surveyTown,migrateLot,pair,shift,free} from './doors.mjs'
 import {clearance} from '../apron.mjs'
 import {streetMap,streetArt,start,staffStreet,bindStreet,paintStreet,publicReturn,door} from './work-street.mjs'
+import {courtArt,courtPlan,movePosts,bindCourt,rooms,bunkDoor} from './buildings.mjs'
 import {fitCourtyard,searchCourtyard} from './courtyard.mjs'
 
 const xy=c=>({x:c.x,y:c.y})
@@ -79,6 +80,7 @@ function counters(z,{m,s,refs,signs},approach){
 }
 function runDesk(z,m,key,item){
   if(state.story.workStreet&&z.id==='outerCourtyard'&&!state.story.imprisoned){
+    if(m.buildings&&z.buildingFor(key))return m.buildingUse(key,item)
     if(key==='keeper')return talk()
     if(item.street){
       if(key==='dose')return collect20()
@@ -173,8 +175,12 @@ function configure(table,z,reg,art,regional){
     requestIdleCallback(batch)
   }
   const court=z.id==='outerCourtyard'&&m.survey?.source==='vctyctyd'&&m.elevation===0
-  const prepare=street=>{
-    const plan=street&&court?streetMap(src):src
+  const prepare=(street,buildings)=>{
+    const block=court&&buildings
+    let plan=street&&court?streetMap(src):src
+    if(block)plan=courtPlan(plan)
+    const grid=block?new Set(W.compile({...plan,objects:plan.objects.map(o=>o.door?
+      {...o,door:{...o.door,open:true}}:o)},reg).cells.map(c=>c.row*4096+c.col)):reachable
     const objects=plan.objects.filter(o=>!street||
       !(z.id==='processingGate'&&['chain','tag'].includes(o.id)||z.id==='stacksTenements'&&o.id==='at-cellar-hatch')).map(o=>{
       if(!o.door)return o
@@ -189,7 +195,7 @@ function configure(table,z,reg,art,regional){
     const scene=match?{...initial,map:{...initial.map,exits:[]}}
       :!street&&initial?.surveyFloor&&z.id==='outerCourtyard'
         ?W.takeSurvey(initial,new Map(objects.filter(o=>o.door).map(o=>[o.id,o.door])))
-        :W.compile({...src,objects},reg)
+        :W.compile({...plan,objects},reg)
     initial=null
     if(match&&paint&&!paint.base)paint.base=R.floor(scene,art,paint.rows)
     const visual=R.artwork(scene,art,match?paint:null)
@@ -198,12 +204,15 @@ function configure(table,z,reg,art,regional){
     if(m.survey)z.actorSize=zone.actorSize
     const live=z.mapper=zone.mapper
     live.workStreet=street
+    live.buildings=buildings
+    if(block)live.siteAt=rooms(scene)
     live.ground=visual.base
     fixPosts(z,live,scene)
     const {approach,closeTo,hidden}=live
     const resolve=()=>{
       if(z.crossings){
-        z.exits=sections(live.scene,z.crossings)
+        const routes=buildings?z.crossings.filter(e=>e.to!=='stacksTenements'):z.crossings
+        z.exits=sections(live.scene,routes)
         live.limitView?.setCrossings(z.exits)
         live.passingPlace=passingPlace(live.scene,z.exits)
         live.localPath=(a,b,blocked)=>localPath(live.scene,live.actors(),z.exits,a,b,blocked)
@@ -216,13 +225,14 @@ function configure(table,z,reg,art,regional){
       }
       // Preserve both sides of a shut door, but never land on a stray
       // hex behind a window or inside the thickness of a corner.
-      const ok=c=>c&&reachable.has(c.row*4096+c.col)
+      const ok=c=>c&&grid.has(c.row*4096+c.col)
       live.cells=doors.length?live.scene.allCells.filter(ok):live.scene.cells
       fitCourtyard(z,live,{approach,closeTo})
       if(street&&z.id==='stacksTenements')delete z.zoneProps.cellarHatch
       if(street&&court){
         live.hidden=hidden
         bindStreet(z,live)
+        if(block)bindCourt(z,live,()=>runDesk(z,live,'part-'+door,{subject:door}))
         const enqueue=live.enqueue
         live.enqueue=(list,g,...rest)=>{enqueue(list,g,...rest);paintStreet(live,list,g,art)}
       }
@@ -240,6 +250,10 @@ function configure(table,z,reg,art,regional){
       const clear=c=>!busy.has(c)&&!window.isPointOnExit2274(c)
       if(street&&court){
         for(const t of state.traps||[])if(t.armed&&t.zoneId===z.id)busy.add(live.scene.at(t))
+        if(block&&cell.x===z.workShaft[0]&&cell.y===z.workShaft[1]){
+          const inside=c=>live.siteAt(c)==='processingAnnex'&&clear(c)
+          return inside(cell)?cell:free(live.cells,cell,inside)||cell
+        }
         const landing=publicReturn(z,live.scene,cell,clear)
         if(landing)return landing
       }
@@ -257,9 +271,12 @@ function configure(table,z,reg,art,regional){
   // be rebuilt from ordinary v21 door and work flags.
   z.activate=()=>{
     const old=z.mapper
-    const altered=old&&doors.some(o=>(state?.story?.cityDoors?.[z.id+'/'+o.id]??o.door.open)!==old.scene.ids.get(o.id).o.door.open)
+    const buildings=!!state?.story?.courtBuildings&&(court||z.id==='processingGate')
+    if(court)z.selectRoster?.(buildings)
+    const bunkChanged=court&&buildings&&old?.buildings&&!!state.story.cityDoors?.[z.id+'/'+bunkDoor]!==old.scene.ids.get(bunkDoor).o.door.open
+    const altered=bunkChanged||old&&doors.some(o=>(state?.story?.cityDoors?.[z.id+'/'+o.id]??o.door.open)!==old.scene.ids.get(o.id).o.door.open)
     const street=!!state?.story?.workStreet&&(court||z.id==='processingGate'||z.id==='stacksTenements')
-    const live=!old||altered||old.workStreet!==street?prepare(street):old
+    const live=!old||altered||old.workStreet!==street||old.buildings!==buildings?prepare(street,buildings):old
     live.reveal.clear()
     migrateLot(state,z.id,live.scene,live.cells,z.zoneActors)
     for(const a of z.zoneActors||[])if(a.duty){
@@ -328,7 +345,7 @@ export async function installTown({kit,drafts}){
   const index=surveyTown(drafts,kit.reg,SERVANTS_ZONES,DistrictDetails)
   const ids=[...new Set(drafts.flatMap(m=>manifest(m,kit.reg).pieces))]
   if(drafts.some(m=>m.id==='outer-court'&&m.survey?.source==='vctyctyd'))
-    ids.push(...streetArt.filter(id=>!ids.includes(id)))
+    ids.push(...[...streetArt,...courtArt].filter(id=>!ids.includes(id)))
   await kit.prepare(ids)
   const art=new Map(ids.map(id=>[id,kit.art.get(id)]))
   const regional=drafts.some(m=>m.survey)
@@ -351,6 +368,12 @@ export async function installTown({kit,drafts}){
       arrive(z,SERVANTS_ZONES)
       return live
     }
+  }
+  const yard=SERVANTS_ZONES.outerCourtyard
+  if(yard.workStart){
+    const {m}=index.get(yard.id)
+    movePosts(yard,m)
+    yard.workShaft=pair(W.hex(m,113,165))
   }
   // The old character screen and restart both begin on the yard.
   SERVANTS_ZONES.processingGate.activate()

@@ -2024,7 +2024,7 @@ const PERSONA_GROUPS_2274 = [
 ];
 function personaPeers2274(zoneId,id){
   for(const grp of PERSONA_GROUPS_2274){
-    if(grp.some(([z,a])=>z===zoneId&&a===id))return grp;
+    if(grp.some(([z,a])=>deskZone2274(z,a)===zoneId&&a===id))return grp;
   }
   return null;
 }
@@ -2247,6 +2247,7 @@ function syncZoneHostility2274(zoneId=window.ACTIVE_ZONE_ID,fromZone=null,restor
 window.syncZoneHostility2274=syncZoneHostility2274;
 
 function deskZone2274(zone,id){
+ if(state?.story?.courtBuildings&&window.SERVANTS_ZONES?.outerCourtyard?.buildingFor?.(id)===zone)return 'outerCourtyard';
  return id==='keeper'&&zone==='processingGate'&&state?.story?.workStreet?'outerCourtyard':zone;
 }
 function npcKey(zoneId,id){return deskZone2274(zoneId||window.ACTIVE_ZONE_ID||'processingGate',id)+':'+id}
@@ -2663,7 +2664,7 @@ function alertNearbyGuards(victim,bark='Halt, thief!'){
   return guards.length;
 }
 function witnessImpact(targets,source,loud,shielded=null){
-  if(ACTIVE_ZONE_ID==='stacksTenements'&&rats.incident(targets,source))return;
+  if(rats.localNest()&&rats.incident(targets,source))return;
   const local=window.mapperSession;
   if(local?.sides)return local.sides.witness(targets,source);
   const party=source===player||source===state.companion;
@@ -3669,7 +3670,7 @@ function advanceEnemyQueue(){
     return;
   }
   if(c.opening){c.activeEnemy=null;nextAction('handoff',.22);return}
-  if(ACTIVE_ZONE_ID==='stacksTenements'&&rats.support())return;
+  if(rats.localNest()&&rats.support())return;
   finishAllies();
 }
 function finishAllies(){
@@ -6872,7 +6873,10 @@ function advance(dt){
      for(let j=0;j<(player.running?11:7);j++)particles.push({x:player.x+Math.random()*38-19,y:player.y-4,vx:Math.random()*52-17,vy:-8-Math.random()*26,t:0});
    }
    budget-=d;if(f<1)break;
+   const previousCell=player.cell;
    player.cell=route.shift();player.x=dest.x;player.y=dest.y;
+   if(state.story?.courtBuildings&&window.ACTIVE_ZONE_ID==='outerCourtyard')
+     window.courtStep2274?.(previousCell,player.cell);
    if(inBattle()){
      let stepCost=state.crippled==='leg'?2:1;
      if(state.combat.freeMoveAP>0){

@@ -41,6 +41,7 @@ unit(184124,'sv-i56-130','Footlocker',[[-42,32],[-84,0],[42,32]],{lid:true,low:t
 unit(196740,'sv-i61-135','Locker',[[-84,0],[-42,-32]],{lid:true})
 unit('petition','clean-steel-desk','Steel desk',[[-42,64],[-84,32]],{hit:[.42,.5,.62,.48]})
 
+unit('shared','sv-i58-132','Bunkhouse locker',locker,{lid:true})
 const keys=new Set([...units.values()].map(u=>u.key))
 export function validCourtyard(book,items){
   return book===undefined||object(book)&&Object.entries(book).every(([key,stock])=>

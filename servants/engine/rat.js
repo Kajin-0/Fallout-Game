@@ -90,8 +90,9 @@ const rats = (() => {
     const b=box(t),u=x-t.x-b.left,v=y-t.y-b.top;
     return u>=0&&v>=0&&u<=b.w&&v<=b.h;
   }
+  const localNest=()=>ACTIVE_ZONE_ID==='stacksTenements'||ACTIVE_ZONE_ID==='outerCourtyard'&&state.story?.courtBuildings;
   function occupies(cell){
-    return ACTIVE_ZONE_ID==='stacksTenements'&&['scrapRat','ragRat'].some(id=>{
+    return localNest()&&['scrapRat','ragRat'].some(id=>{
       const t=state.npcCombat?.[npcKey(ACTIVE_ZONE_ID,id)];
       return t&&!t.dead&&localRange(cell,t)<.5;
     });
@@ -223,7 +224,7 @@ const rats = (() => {
     nextAction('npcMove',stepLength({from,to})/HEX_DX*.66,{attacker:t,from,to});
   }
   function enter(){
-    if(ACTIVE_ZONE_ID!=='stacksTenements')return;
+    if(!localNest())return;
     // A pre-nest save can be standing on either spawn.
     for(const t of getZoneHumanCombatants().filter(t=>t.isRat&&!t.dead)){
       if(!inBattle()||t.watch){t.hostile=true;t.watch=true;}
@@ -233,7 +234,7 @@ const rats = (() => {
     }
   }
   function disturb(){
-    if(ACTIVE_ZONE_ID!=='stacksTenements'||inBattle()||state.sneak||state.hp<=0||modal.open||state.ending)return false;
+    if(!localNest()||inBattle()||state.sneak||state.hp<=0||modal.open||state.ending)return false;
     const t=getZoneHumanCombatants().find(t=>t.isRat&&!t.dead&&isInMeleeReach(t));
     if(!t)return false;
     route=[];plan=null;swipe=null;maleMotion.cancelRoute();
@@ -241,7 +242,7 @@ const rats = (() => {
     provokeNpc(t);
     return startCombat(true,t);
   }
-  return {page:()=>sheet,load,draw,aim,sample,turn,marker,contains,occupies,examine,enter,disturb,incident,support,tickHelp};
+  return {localNest,page:()=>sheet,load,draw,aim,sample,turn,marker,contains,occupies,examine,enter,disturb,incident,support,tickHelp};
 })();
 
 // Small private sheet bank for three field actors without a deployed

@@ -327,19 +327,32 @@ window.initServantsModule = function initServantsModule() {
   const origCrossDoor = crossDoor;
   const street=()=>!!state.story?.workStreet&&ACTIVE_ZONE_ID==='outerCourtyard';
   const onDuty=()=>state.story?.workStreet?street():ACTIVE_ZONE_ID==='processingGate';
+  const courtMap=()=>street()&&st().courtBuildings&&Z.outerCourtyard.mapper;
+  const localSite=()=>courtMap()?.siteAt?.(player.cell);
   function dutyZone(id){
+    if(courtMap()&&Z.outerCourtyard.buildingFor(id))return Z.outerCourtyard.buildingFor(id);
     return street()&&['cache','dose','hatch','console','pump'].includes(id)?'processingGate':ACTIVE_ZONE_ID;
   }
   crossDoor = function (room) {
     if (typeof window.travelToZone === 'function') {
       const s = st();
+      if(courtMap()){
+        if(room)return courtMap().openOffice();
+        return confrontVance(s);
+      }
       const court=s.workStreet&&Z.outerCourtyard;
       if (!window.travelToZone(room ? 'processingAnnex' : court?'outerCourtyard':'processingGate',
         room ? Z.processingAnnex.start : court?court.workReturn : Z.processingGate.targets.hatch.anchor)) return;
       update(room
         ? 'You slip inside the Servant Processing Annex. The Intake Terminal hums on the left; a hazard floor grate marks the sealed conduit on the right.'
         : s.workStreet?'Back on the street outside the Processing checkpoint.':'Back in the Servant Processing yard. The Stacks tarps snap in the dry wind.');
-      if (!room && s.annexLoudBreak && !s.vanceConfrontedLoud && !isNpcDead('keeper', 'processingGate')) {
+      if(!room)confrontVance(s);
+      return;
+    }
+    return origCrossDoor(room);
+  };
+  function confrontVance(s){
+      if (s.annexLoudBreak && !s.vanceConfrontedLoud && !isNpcDead('keeper', 'processingGate')) {
         s.vanceConfrontedLoud = true;
         const vChoices = life.buttons('annexNoise',{title:'Vault City Patrol',name:'Vance',skin:'Vault'});
         if (hasSkill('speech', 45) || hasStat('CH', 7)) {
@@ -384,9 +397,23 @@ window.initServantsModule = function initServantsModule() {
         speakAs('Vault City Patrol   /   Annex Door', 'Gate Guard Vance', 'Vault',
           'Hold it right there, Thirteen! I heard steel shearing loud enough to rattle my guard booth. Open that pack — right now.', vChoices);
       }
-      return;
+  }
+  window.courtStep2274=(from,to)=>{
+    const m=courtMap();
+    if(!m)return;
+    const here=m.siteAt(to),there=m.siteAt(from);
+    if(here&&here!==there){
+      (st().visitedCity??={})[here]=true;
+      life.event('arrival','outerCourtyard');
     }
-    return origCrossDoor(room);
+    const leaf=m.scene.ids.get('survey-152032').o;
+    if(from.x===leaf.x&&from.y===leaf.y&&!here){
+      if(!st().annexAccess&&!state.bag.annexCard&&!isNpcDead('keeper','processingGate'))m.use('part-'+leaf.id,{subject:leaf.id});
+      if(st().annexLoudBreak&&!st().vanceConfrontedLoud&&!isNpcDead('keeper','processingGate')){
+        route=[];player.moving=false;
+        confrontVance(st());
+      }
+    }
   };
 
   // 5. Classic Fallout 2 Dialogue & Overhead Bark helpers (consistent human portraits only!)
@@ -586,7 +613,7 @@ window.initServantsModule = function initServantsModule() {
   }
 
   const life = window.DistrictLife.bind({
-    player:()=>state, zone:()=>window.ACTIVE_ZONE_ID, stat:k=>effectiveStat2274(k)+(k==='intelligence'?2*perkRank2274('smoothTalker'):0),
+    player:()=>state, zone:()=>localSite()||window.ACTIVE_ZONE_ID, stat:k=>effectiveStat2274(k)+(k==='intelligence'?2*perkRank2274('smoothTalker'):0),
     low:isLowInt, trait:k=>hasTrait21(k), skill:k=>skillVal16(k),
     // The sheet validates the entire profile. A partial record must neither
     // stop ordinary dialogue nor let an unknown skill qualify as a novice.
@@ -634,7 +661,14 @@ window.initServantsModule = function initServantsModule() {
   function localTalk(id,title,name,skin,lines,options,opts) {
     life.speak(id,{title,name,skin,opts},lines,options);
   }
-  window.readDistrictDetail = id=>DistrictDetails.inspect(life.current(),id);
+  window.readDistrictDetail = id=>{
+    const c=life.current();
+    // Some pieces face the street, including the tavern sign. Look still
+    // requires the displayed physical marker, even outside its roof.
+    if(courtMap()&&Z.outerCourtyard.zoneProps['see-'+id]?.detail===id)c.zone=DistrictDetails.entries.get(id).zone;
+    else if(courtMap())c.zone='outerCourtyard';
+    return DistrictDetails.inspect(c,id);
+  };
   window.notifyDistrictLife = (kind,detail)=>{
     life.event(kind,detail);
     if(kind==='arrival')window.Travellers?.witness('arrival');
@@ -844,6 +878,7 @@ window.initServantsModule = function initServantsModule() {
     }
     if (id === 'wrench') {
       hide();
+      if(localSite()==='processingAnnex')return window.triggerZonePropClick('annexPump');
       if (onDuty() && !st().lockerUnlocked) return window.forceCacheLock2274();
       if (window.ACTIVE_ZONE_ID === 'processingAnnex') return go('pump');
       if (window.ACTIVE_ZONE_ID === 'maintenanceTunnels') return window.runZoneAction('maintenanceTunnels', 'geckoManifold');
@@ -1048,12 +1083,12 @@ window.initServantsModule = function initServantsModule() {
         awardXP21(20, "forcing Connar's locker");
         return;
       }
-      if (z === 'processingAnnex' && rawId === 'pump') return applySkill('repair', rawId, meta);
+      if (z === 'processingAnnex' && (rawId === 'pump'||rawId==='annexPump')) return applySkill('repair', rawId, meta);
       if (z === 'outerCourtyard' && rawId === 'courtyardAutoDoc') return applySkill('repair', rawId, meta);
       if (z === 'maintenanceTunnels' && rawId === 'geckoManifold') return runZoneAction(z, rawId);
     }
     if (item?.repairBonus) {
-      if ((z === 'processingAnnex' && rawId === 'pump') ||
+      if ((z === 'processingAnnex' && (rawId === 'pump'||rawId==='annexPump')) ||
           (z === 'outerCourtyard' && rawId === 'courtyardAutoDoc') ||
           (z === 'maintenanceTunnels' && rawId === 'geckoManifold') ||
           (z === 'vcPerimeterRidge' && rawId === 'relayBeacon')) {
@@ -1217,8 +1252,9 @@ window.initServantsModule = function initServantsModule() {
         return update('The surgical arm steadies. The Auto-Doc can treat wounds again.');
       }
     }
-    if(z==='processingAnnex'&&skill==='repair'&&rawId==='pump'){
-      if(s.conduitOpened)return houseAction(rawId);
+    if(courtMap()&&z==='processingAnnex'&&rawId!=='annexPump')return houseAction('console',rawId);
+    if(z==='processingAnnex'&&skill==='repair'&&(rawId==='pump'||rawId==='annexPump')){
+      if(s.conduitOpened)return houseAction('pump');
       if(isJammed('conduitHand'))return warn('The bolt is rounded. You need a wrench.');
       workMinutes(15);
       if(!skillRoll16('repair',25).ok){
@@ -1226,7 +1262,7 @@ window.initServantsModule = function initServantsModule() {
         return update('The bolt rounds off. Look for tools by the Stacks cellar.');
       }
       s.conduitOpened=true;awardXP21(60,'unsealing the Gecko maintenance conduit');
-      audio.play('skillOk');return houseAction(rawId);
+      audio.play('skillOk');return houseAction('pump');
     }
     if((z==='processingGate'&&((skill==='lockpick'&&rawId==='hatch')||(skill==='science'&&rawId==='console')))||
        (z==='processingAnnex'&&rawId==='console'&&skill!=='repair'))return interact(rawId);
@@ -1994,6 +2030,7 @@ window.initServantsModule = function initServantsModule() {
   window.useProcessingDoor2274=(open,toggle)=>{
     if(open)return toggle();
     if(!st().annexAccess&&!state.bag.annexCard&&!isNpcDead('keeper','processingGate'))return inspectHatch();
+    if(courtMap())return toggle();
     show('Processing Gate','Annex checkpoint','Records in front. Work detail through to the Annex.',[
       ['Enter the Processing Annex.',()=>{hide();inspectHatch();}],
       ['Open the records office.',()=>{hide();toggle();}],['Step back.',hide]]);
@@ -2107,7 +2144,7 @@ window.initServantsModule = function initServantsModule() {
   };
 
   // 13. Indoor Servant Processing Annex Interactions (`houseAction` — jammed lockouts & loud wrench noise!)
-  houseAction = function (id) {
+  houseAction = function (id,station) {
     const s = st();
     if (id === 'hatch') return crossDoor(false);
 
@@ -2124,7 +2161,7 @@ window.initServantsModule = function initServantsModule() {
       };
       // One physical stock, including any player deposits. Picking or
       // forcing the lock spends the same opportunity as a signed release.
-      const settlement = s.conduitOpened && s.returnGauge && !s.annexArmoryOpen && !s.returnPaid && !state.annexStock;
+      const settlement = station!=='annexLocker' && s.conduitOpened && s.returnGauge && !s.annexArmoryOpen && !s.returnPaid && !state.annexStock;
       const arms = settlement
         ? ['File the completed water detail at the intake console.', () => {
             const file = giveBack => {
@@ -2132,7 +2169,9 @@ window.initServantsModule = function initServantsModule() {
               s.returnPaid = giveBack ? 'clinic' : 'claim';
               s.annexArmoryOpen = true;
               state.annexStock = giveBack ? {} : {...window.SERVANTS_STORES.annex};
-              if (!giveBack) { addRep2274('followers',-1); return openArmory(); }
+              if (!giveBack) { addRep2274('followers',-1);
+                if(station){hide();return update('Release signed. Collect the parcel from the security locker.');}
+                return openArmory(); }
               state.caps += 12;
               addRep2274('followers', 2); addRep2274('stacks', 1); addKarma2274(5);
               hide(); update('The courier gets her pistol back. The clinic pays $12. She adds your number to the Inner Gate delivery book.');
@@ -2159,7 +2198,7 @@ window.initServantsModule = function initServantsModule() {
                   jam('annexLocker');
                   addHeat(1, 'The evidence locker tumbler jams into lockout (+1 Heat)!');
                   audio.play('locked');
-                  show('Processing Annex', 'Locker Lockout Triggered', 'The electronic security tumbler clicks into permanent lockout. Only heavy steel leverage can break it open now.', [['Back.', () => houseAction('console')], ['Step away.', hide]]);
+                  show('Processing Annex', 'Locker Lockout Triggered', 'The electronic security tumbler clicks into permanent lockout. Only heavy steel leverage can break it open now.', [['Back.', () => houseAction('console',station)], ['Step away.', hide]]);
                 }
               }]);
             }
@@ -2172,20 +2211,22 @@ window.initServantsModule = function initServantsModule() {
                 openArmory();
               }]);
             }
-            lopts.push(['Leave it sealed.', () => houseAction('console')]);
+            lopts.push(['Leave it sealed.', station?hide:() => houseAction('console')]);
             audio.play('locked');
             show('Processing Annex', 'Locked Security Evidence Locker',
               isJammed('annexLocker')
                 ? 'A heavy Vault City Security locker bolted beside the terminal. The electronic tumbler blinks red in lockout — only a heavy wrench will pry it open now.'
                 : 'A heavy Vault City Security locker bolted beside the terminal holds a courier’s sidearm. A work release needs a clear shaft and a confirmed fault at the clinic.', lopts);
           }];
+      if(station==='annexLocker')return arms[1]();
+      const release=!station||station==='annexConsole'&&settlement?[arms]:[];
       if (s.raidLedgerCopied) {
         return show('Acquisition Intake Terminal', 'Raid Ledger Copied',
           'You already extracted the Acquisition Office raid schedules.',
-          [arms, ['Disconnect.', hide]]);
+          [...release, ['Disconnect.', hide]]);
       }
       const opts = [];
-      if (!isJammed('annexTerminal') && (hasSkill('science', 35) || hasStat('IN', 7))) {
+      if (station!=='annexFiles' && !isJammed('annexTerminal') && (hasSkill('science', 35) || hasStat('IN', 7))) {
         opts.push(['Bypass the prompt and print a copy of the Acquisition Raid Ledger.', () => {
           const r = skillRoll16('science', 0);
           if (r.ok) {
@@ -2199,11 +2240,11 @@ window.initServantsModule = function initServantsModule() {
             audio.play('denied');
             show('Processing Annex   /   Acquisition Office', 'Terminal Audit Lockout',
               'The terminal buzzes loudly and locks out to an amber security prompt. You will have to get the physical hardcopy from the olive filing cabinet beside it instead.',
-              [['Back to desk.', () => houseAction('console')], ['Step away.', hide]]);
+              [['Back to desk.', () => houseAction('console',station)], ['Step away.', hide]]);
           }
         }]);
       }
-      if (!isJammed('annexCabinet') && (hasSkill('lockpick', 35) || hasStat('AG', 7))) {
+      if (station!=='annexConsole' && !isJammed('annexCabinet') && (hasSkill('lockpick', 35) || hasStat('AG', 7))) {
         opts.push(['Pick the lock on the olive bond filing cabinet beside the terminal.', () => {
           const r = skillRoll16('lockpick', 0);
           if (r.ok) {
@@ -2217,11 +2258,11 @@ window.initServantsModule = function initServantsModule() {
             update('Your pick snaps inside the olive filing cabinet lock, jamming it shut!');
             show('Processing Annex   /   Acquisition Office', 'Filing Cabinet Jammed',
               'The brass wafer lock jams solid around a bent pin. Only the terminal override or a heavy wrench will get the raid ledger now.',
-              [['Back to desk.', () => houseAction('console')], ['Step away.', hide]]);
+              [['Back to desk.', () => houseAction('console',station)], ['Step away.', hide]]);
           }
         }]);
       }
-      if (state.bag.wrench) {
+      if (station!=='annexConsole' && state.bag.wrench) {
         opts.push(['Force the olive filing cabinet latch open with your Wrench.', () => {
           s.annexLoudBreak = true;
           addHeat(2, 'The cabinet latch pops with a sharp metallic crack — Vance will hear that outside!');
@@ -2231,7 +2272,9 @@ window.initServantsModule = function initServantsModule() {
           update('You force open the filing cabinet and grab the Acquisition Raid Ledger.');
         }]);
       }
-      opts.push(arms, ['Disconnect.', hide]);
+      if(station==='annexFiles')return show('Acquisition Office','Bond filing cabinet',
+        isJammed('annexCabinet')?'The lock has jammed.':'The filing cabinet is locked.',[...opts,['Step away.',hide]]);
+      opts.push(...release, ['Disconnect.', hide]);
       return show('Processing Annex   /   Acquisition Office', 'Acquisition Intake Terminal', '', opts,
         '<div class="tube">ACQUISITION OFFICE &nbsp; / &nbsp; RESTRICTED LEDGER<br>' +
         'RECENT ENTRIES: MODOC OUTSKIRTS (+4), KLAMATH TRAIL (+2)<br>' +
@@ -3540,6 +3583,7 @@ window.initServantsModule = function initServantsModule() {
             [['Step back.', hide]]);
         }
         hide();
+        if(s.courtBuildings)return window.travelToZone('outerCourtyard',Z.outerCourtyard.workShaft,false,shaft);
         return window.travelToZone('processingAnnex', [925, 455], false, shaft);
       }
       if (id === 'cisternDoor') {
@@ -5921,6 +5965,7 @@ window.initServantsModule = function initServantsModule() {
   function barrier(to, via) {
     const s = st(), from = window.ACTIVE_ZONE_ID;
     if (s.imprisoned) return 'Cell B is sealed. Talk to Barkus or inspect the force-field relay.';
+    if(s.courtBuildings&&['processingAnnex','vcSpittoon','stacksTenements'].includes(to))return 'Walk in from the Courtyard.';
     if (to === from) return '';
     if (Z[to]?.five && Object.hasOwn(entries,to) && from!==entries[to])
       return 'Use the street entrance from ' + Z[entries[to]].title + '.';
@@ -5931,7 +5976,7 @@ window.initServantsModule = function initServantsModule() {
         !(via === bulkhead && from === 'maintenanceTunnels')) return 'Enter the cistern through the tunnel bulkhead first.';
     if (to === 'maintenanceTunnels') {
       if (via === cellar && (s.workStreet?from==='outerCourtyard':from==='stacksTenements')) return '';
-      if (via === shaft && from === 'processingAnnex' && s.conduitOpened) return '';
+      if (via === shaft && (from === 'processingAnnex'||localSite()==='processingAnnex') && s.conduitOpened) return '';
       if (!s.tunnelsDiscovered) return 'Find a way down through the Stacks or the Annex first.';
     }
     if (to === 'processingAnnex' && !s.annexAccess && !state.bag.annexCard && !isNpcDead('keeper','processingGate') &&

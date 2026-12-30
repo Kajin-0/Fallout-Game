@@ -1,0 +1,195 @@
+// Evolution of the surveyed tin office. Translate whole wall runs by the
+// survey's tile basis. Keep the jambs, swing, corners and end caps together.
+import {hex,address} from '../../world.mjs'
+
+const west=[139620,143580,146292,148244,149740,152300]
+const shell=[139092,139180,139268,139356,139444,139532,141204,143492,
+  145752,147744,151768,151856,151944,152032,152124,152212]
+const move=(o,u)=>({...o,x:o.x+126*u,y:o.y-32*u})
+export const bunkDoor='bunks-152032'
+export const courtArt=['sv-s19-212','sv-i106-198','sv-i102-187','boxes','camp-coals','hall-bench','oil-light',
+  'twins','can-stack','receipt','lidded','register','slat-case']
+export function courtPlan(map){
+  const terrain={...map.terrain},source=new Map(map.objects.map(o=>[o.id,o]))
+  const piece=n=>source.get('survey-'+n)
+  const objects=map.objects.filter(o=>o.group!=='eave-42-45'&&
+    ![...west,...shell].some(n=>piece(n)===o)).map(o=>
+    ['bags','survey-148420','survey-152476'].includes(o.id)?move(o,-1):o)
+  function build(shift,extra,prefix,group){
+    function copy(o,du,key=o.id){
+      const id=prefix?prefix+key.replace('survey-',''):key
+      const front=!o.group&&!o.door&&o.y>=5248
+      objects.push({...move(o,shift+du),id,...front&&{frontRoom:group},...o.group&&{group},...o.door&&{door:{...o.door}}})
+    }
+    // Two gaps in the historical assembly were collision pins. Give each
+    // its matching panel so the extension has real walls and sight masks.
+    copy({...piece(146292),x:9525,y:5216},-extra,"west-panel")
+    copy({...piece(145752),x:10071,y:5248},0,"east-panel")
+    for(const n of west)copy(piece(n),-extra)
+    for(const n of shell)copy(piece(n),0)
+    for(let i=1;i<=extra;i++){
+      for(const n of [139444,139532,152212])copy(piece(n),-i,'bay-'+i+'-'+n)
+      copy({...piece(152212),proto:piece(142524).proto,x:piece(152124).x},-i,'bay-'+i+'-south')
+    }
+    for(const roof of map.objects.filter(o=>o.group==='eave-42-45')){
+      const [u,v]=address(map,roof).split(',').map(Number)
+      const tile=(du,key)=>{
+        copy(roof,du,key)
+        terrain[(u+shift+du)+','+v]=map.terrain[u+','+v]
+      }
+      tile(u===42?-extra:0)
+      if(u===43)for(let i=1;i<=extra;i++)tile(-i,roof.id+'-bay-'+i)
+    }
+  }
+  build(0,1,'','eave-42-45')
+  build(-7,2,'bunks-','bunkhouse')
+  for(const [id,proto,c,r,opt] of furniture){
+    const {x,y}=hex(map,c,r)
+    objects.push({id,proto,x,y,solid:true,sight:false,...opt})
+  }
+  return {...map,terrain,objects,survey:{...map.survey,pins:map.survey.pins.filter(([x,y])=>x!==112||y!==163)}}
+}
+const furniture=[
+  ['intake','sv-i102-187',115,161,{bundle:'records'}],
+  ['intake-screen','crt',115,161,{bundle:'records',offset:[0,-65],solid:false}],
+  ['bond','sv-i106-198',113,163],
+  ['property','sv-i61-135',116,161],
+  ['shaft','square-hatch',112,164,{foot:[32,14]}],
+  ['cot-a','sv-s19-212',101,171],['cot-b','sv-s19-212',104,170],
+  ['cot-c','sv-s19-212',106,169],
+  ['shared','sv-i58-132',101,174],['notices','yellow-board',104,177],
+  ['scrap','drum',97,182],['rags','boxes',96,181],
+  ['coals','camp-coals',104,174,{lamp:{radius:185,color:'soft',strength:.55}}],
+  ['bench','hall-bench',102,177,{scale:.67}],['water','twins',99,175],
+  ['cans','can-stack',99,176,{scale:.68}],['wick','oil-light',105,168,{solid:false}],
+  ['folder','receipt',115,161,{solid:false,offset:[-50,-47],scale:.54,bundle:'records'}],
+  ['till','register',139,141,{solid:false,offset:[0,-72]}],
+  ['empties','lidded',137,136],['lamp','oil-light',141,144,{solid:false,offset:[0,-61]}],
+  ['bottles','slat-case',138,137]
+]
+const homes={
+  vcSpittoon:{
+    curtisBar:[140,141],cassVisitor:[139,144],redGambler:[146,144],
+    oldSkeev:[143,139],dornBounty:[149,149],pitPromoter:[145,148],
+    barPatron1:[141,145],barPatron2:[148,147],barCaravan1:[137,143]
+  },
+  stacksTenements:{
+    tessaStacks:[102,173],ricoStacks:[129,161],vexStacks:[100,178],
+    joraStacks:[105,170],tomaStacks:[103,171],stServant1:[101,172],
+    stServant2:[106,170],stServant3:[101,178],stServant4:[104,178],
+    washHand:[126,157],lineMender:[129,154],stackPorter:[107,177],
+    scrapRat:[96,182],ragRat:[97,183]
+  }
+}
+const posts={
+  annexConsole:['intake','Acquisition intake terminal','Ledger records and work releases.'],
+  annexFiles:['bond','Bond filing cabinet','Olive steel. A lock guards the hard copies.'],
+  annexLocker:['property','Confiscated property','A security locker with an electronic tumbler.'],
+  annexPump:['shaft','Gecko conduit hatch','A bolted service hatch above the maintenance ladder.'],
+  noticeBoard:['notices'],tap:['survey-131692'],nixonDollShelf:['survey-122188'],
+  casks:['survey-127468'],bottleCrate:['bottles'],booth:['survey-157848'],
+  gamblingTable:['survey-147000']
+}
+// Keep the conversation and stat checks on their examined surfaces.
+// Look markers sit behind the use controls. They never pay out themselves.
+const clues={
+  manifest:'folder',inTray:'bond',file:'bond',belly:'shaft',
+  fire:'coals',stool:'bench',tins:'water',nails:'cans',rags:'rags',lantern:'wick',
+  handPrint:'wash-screen',screw:'wash-line',scorch:'scrap',
+  ad:'tap-entry',nail:'survey-147176',glasses:'survey-142876',stoolBar:'survey-140324',
+  purse:'empties',date:'lamp',swill:'survey-142964',money:'till'
+}
+const duties={
+  washHand:[[126,157],[125,156],[126,155],[126,158]],
+  lineMender:[[129,154],[130,154],[130,155],[129,155]],
+  stackPorter:[[107,177],[106,178],[108,179],[109,178]]
+}
+const zones=new Map()
+for(const [site,people] of Object.entries(homes))for(const id in people)zones.set(id,site)
+for(const id in posts)zones.set(id,id.startsWith('annex')?'processingAnnex':id==='noticeBoard'?'stacksTenements':'vcSpittoon')
+export function movePosts(z,map){
+  // Keep the original conditional appearances and scripts. A legacy load
+  // restores the original roster instead of leaving invisible doubles.
+  const base=z.zoneActors
+  const residents=[]
+  for(const [id,site] of zones){
+    const cell=homes[site]?.[id]
+    if(!cell)continue
+    const actor=SERVANTS_ZONES[site].zoneActors.find(a=>a.id===id)
+    const {x,y}=hex(map,...cell)
+    const {patrol,duty,anchor,...local}=actor
+    if(duty){
+      const points=duties[id].map(q=>{const c=hex(map,...q);return [c.x,c.y]})
+      local.duty={points,shifts:duty.shifts}
+    }
+    residents.push({...local,x,y,_homeX:x,_homeY:y})
+  }
+  z.selectRoster=active=>{z.zoneActors=active?base.concat(residents):base}
+  z.buildingFor=id=>zones.get(id)
+}
+export function rooms(scene){
+  // Use the actual enclosed graph, never the roof overhang. Partition with
+  // exterior leaves excluded even when restoring an already open door.
+  const blocked=new Set(['survey-152032',bunkDoor,'survey-151148','survey-156964']
+    .map(id=>scene.at(scene.ids.get(id).o)))
+  const sites=new Map()
+  for(const [site,x,y] of [['processingAnnex',116,164],['vcSpittoon',141,148],['stacksTenements',105,172]]){
+    const seen=new Set([scene.at(hex(scene.map,x,y))])
+    for(const c of seen){
+      sites.set(c.row*4096+c.col,site)
+      for(const n of c.near)if(!blocked.has(n))seen.add(n)
+    }
+  }
+  return c=>c&&sites.get(c.row*4096+c.col)
+}
+export function bindCourt(z,m,toggle){
+  const {ids}=m.scene
+  // The two short roofs project over the street by a tile. Cut at
+  // the actual threshold, leaving the exterior return fully covered.
+  m.scene.entrance=(group,actor)=>{
+    if(group!=='bunkhouse'&&group!=='eave-42-45')return true
+    const c=m.scene.at(actor)
+    return c&&(m.siteAt(c)||[bunkDoor,'survey-152032'].some(id=>{
+      const o=ids.get(id).o
+      return o.x===c.x&&o.y===c.y&&o.door.open
+    }))
+  }
+  delete z.zoneProps.spittoonDoor
+  for(const [detail,subject] of Object.entries(clues)){
+    const t=DistrictDetails.entries.get(detail)
+    const {o,rect:r}=ids.get(subject)
+    const x=detail==='inTray'?r.x+10:r.x+r.w*.5
+    const y=r.y+r.h*(detail==='file'?.95:.25)
+    z.zoneProps[t.id]={...t,x,y,subject,goal:{id:subject,x:o.x,y:o.y},
+      hit:[Math.min(48,r.w),Math.min(38,r.h)]}
+  }
+  const {hidden,closeTo,approach}=m
+  const office=c=>m.siteAt(c)==='processingAnnex'
+  m.insideOffice=()=>office(player.cell)
+  m.openOffice=()=>{
+    if(!ids.get('survey-152032').o.door.open&&m.closeTo(z.zoneProps.hatch,player))toggle()
+  }
+  for(const [id,[subject,title,note]] of Object.entries(posts)){
+    const {o,rect:r}=ids.get(subject),site=zones.get(id)
+    const old=SERVANTS_ZONES[site].zoneProps[id]
+    const name=title||old.name
+    z.zoneProps[id]={name,label:title?'Use '+name:old.label,examine:note||old.examine,
+      x:r.x+r.w/2,y:r.y+r.h*.52,hit:[Math.min(105,r.w*.83),Math.min(124,r.h*.78)],
+      subject,goal:{id:subject,x:o.x,y:o.y},anchor:[o.x,o.y],site,
+      reach:id==='annexPump'?'pickup':'use'}
+  }
+  m.hidden=t=>t?.id==='keeper'||t?.id==='noticeBoard'||t?.subject==='tap-entry'?false:hidden(t)
+  const valid=(t,c)=>t.site==='processingAnnex'?office(c):t.site!=='vcSpittoon'||m.siteAt(c)===t.site
+  m.closeTo=(t,p)=>valid(t,p.cell)&&closeTo(t,p)
+  m.approach=(t,from)=>{
+    const c=approach(t,from)
+    return c&&valid(t,c)?c:undefined
+  }
+  m.buildingUse=(key,item)=>{
+    const site=zones.get(key)
+    if(site==='processingAnnex')return reachFixture2274(item,()=>{
+      if(m.insideOffice()&&m.closeTo(item,player))houseAction(key==='annexPump'?'pump':'console',key)
+    })
+    return window.runZoneAction(site,key,item)
+  }
+}

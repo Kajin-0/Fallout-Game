@@ -59,6 +59,7 @@ export async function connect(hooks,tell){
     const z=SERVANTS_ZONES.outerCourtyard
     if(!z.workStart||hooks.preview)return
     state.story.workStreet=true
+    state.story.courtBuildings=true
     // Only a new claimant gets the new opening. A load always uses the
     // saved district, version and side of the threshold.
     const old=state.npcCombat?.['processingGate:keeper']
