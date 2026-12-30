@@ -141,3 +141,9 @@ Keep the calibrated kit and the private review directory immutable. Run this aft
 3. Run `python3 registered_paint.py KIT MANIFEST NEW_OUTPUT`. The output directory must be new. Stage its catalog and content-addressed PNGs together over an independent copy of that same kit. Replace files atomically and regenerate its verification list. Do not overwrite the canonical PNG, previous stage or any linked file. Rebuild from the unmodified kit for a different trial. Reapplying the same key is an error.
 4. Load through Mapper, reopen the saved document and use F5. Compare original fallback, installed art and fresh texture loads. The survey compositor retains ownership of its source alpha and coat transform. Replacing a catalog display layer leaves separately registered historical coats intact. Inspect these independently. Full redrawing, split banks, city-specific masks, survey coats and actor atlases have their own review paths.
 5. Run `python3 test_registered_paint.py` and the checks in [SCALE01](../../mapper/SCALE01.md). Log any rejected asset and keep its previous display registration until resolved.
+
+### Connected paint
+
+For a coupled housing, return and moving fixture, submit a single private manifest to the same importer. Repeat the ordered list of full addresses in `members` on every row, including the moving strip and its matching housing. Use one density throughout. Include each frame's `socket` from `socket(piece)` in the reviewed source catalog and each fixture's original array of x, y and rate. A missing strip, changed joint or altered key count invalidates the review. The runtime checks the declared set before drawing a replacement. Never infer the member list from texture names.
+
+Run [the connected-room checks](../../mapper/SCALE02.md) with the original kit, each candidate density and a missing-member fixture. Inspect the whole lintel throughout motion. A stable outer bounding box can hide a rising corner.
