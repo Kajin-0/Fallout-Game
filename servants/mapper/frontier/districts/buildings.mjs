@@ -127,11 +127,17 @@ export function movePosts(z,map){
       skin:'Jacket',appearance:'',scale:.92,
       showWhen:()=>!!state.story.tomaSaved&&state.story.tomaRecovery?.phase!=='waiting'
     })
+    if(id==='pitPromoter'){
+      // Walk in from the lane. Keep the departing body until out of
+      // sight, without extending the night-only encounter.
+      local.showWhen=()=>actor.showWhen()||!!state.npcCombat?.[z.id+':pitPromoter']?.workOrder?.leaving
+    }
     if(duty){
       const points=duties[id].map(q=>{const c=hex(map,...q);return [c.x,c.y]})
       local.duty={points,shifts:duty.shifts}
     }
-    residents.push({...local,x,y,_homeX:x,_homeY:y,...station(map,id)})
+    const entry=id==='pitPromoter'?hex(map,142,165):{x,y}
+    residents.push({...local,x:entry.x,y:entry.y,_homeX:x,_homeY:y,...station(map,id)})
   }
   const connected=base.map(a=>{
     if(!['fieldClerk','courtyardTrader','followersMedic'].includes(a.id))return a
@@ -215,6 +221,7 @@ export function bindCourt(z,m,toggle){
   service(m)
   m.buildingUse=(key,item)=>{
     const site=zones.get(key)
+    if(key==='pitPromoter'&&!window.isNight2274())return update('Bouts start at eight tonight.')
     if(key==='tomaStacks'&&state.story.tomaRecovery)
       return update('Toma catches his breath. “Give me a minute. By the bunks.”')
     if(site==='processingAnnex')return reachFixture2274(item,()=>{

@@ -158,3 +158,35 @@ listen(20)
 assert.deepEqual(spoken,['washHand'])
 assert.deepEqual(hand.overheard,['count'])
 console.log('PASS same topic budget, changed reading, earned repair, late freight and retired news')
+
+// Exercise the same work faces as the connected build, including vacancies
+// and a second customer. Valid floor coordinates alone cannot pass.
+const {posts,station,reviewOccupations,reviewHandoff}=await import('./frontier/districts/occupations.mjs')
+const whole=compile({...plan,objects:plan.objects.map(o=>o.door?
+  {...o,door:{...o.door,open:true}}:o)},reg)
+const desk=Object.keys(posts).map(id=>({id,...station(plan,id)}))
+const test=(people=desk,hour=8,away=new Set(),book=posts)=>reviewOccupations(whole,people,book,hour*60,away)
+assert.deepEqual(test(),[])
+for(const [id,xy] of [['curtisBar',[140,141]],['courtyardTrader',[104,147]]]){
+  const staff=desk.find(t=>t.id===id),others=desk.filter(t=>t!==staff)
+  assert.match(test([...others,{...staff,...point(xy)}]).join(),/working side/)
+  assert.match(test([...others,{...staff,dir:5}]).join(),/faces away/)
+  assert.match(test([...desk,staff]).join(),/multiple/)
+  assert.match(test([...desk,{id:'patron',...point(posts[id].customers[0])}]).join(),/blocked public/)
+  assert.match(test(others).join(),/working side/)
+  assert.deepEqual(test(others,20),[])
+  assert.deepEqual(test(others,8,new Set([id])),[])
+  assert.match(test(desk,8,new Set(),{[id]:{...posts[id],fixture:'cot-c'}}).join(),/support/)
+}
+const id='tomaStacks',body='Jacket'
+const step=(xy,skin=body)=>({actors:[{id,skin,...point(xy)}],drawn:true})
+const bed=step([125,151]),rise=step([124,151]),home=step([103,171])
+const check=(...frames)=>reviewHandoff(whole,id,body,frames)
+assert.deepEqual(check(bed,rise,{...rise,drawn:false,covered:true}),[])
+assert.deepEqual(check({absent:true,actors:[]}),[])
+assert.match(check(bed,{actors:[]}).join(),/lost/)
+assert.match(check(bed,home).join(),/skipped/)
+assert.match(check(bed,step([103,171],'Peasant')).join(),/changed body/)
+assert.match(check(bed,{...rise,drawn:false}).join(),/missing/)
+assert.match(check(bed,{actors:rise.actors.concat(home.actors)}).join(),/duplicated/)
+console.log('PASS working sides, public access, shifts, vacancies, support and body continuity')

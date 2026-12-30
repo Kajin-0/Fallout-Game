@@ -5013,7 +5013,7 @@ window.initServantsModule = function initServantsModule() {
           ? 'Whoa — yellow thirteen on blue? Hold still a second… thirty-three years ago, when I was just a kid digging my dad’s wrench out behind the Courtyard rocks, a stranger wearing that exact suit found my Mr. Nixon doll and brought it back. Still keep him on the top shelf.'
           : 'Welcome to The Spittoon, friend. John Cassidy left me the keys decades back before he headed east — cheap whiskey, warm beer, and fewer Citizens staring down their noses.';
         const cOpts = [];
-        if (state.caps >= 20) {
+        if (state.caps >= 20 && !(s.courtBuildings && window.isNight2274())) {
           cOpts.push(['Buy a bottle of Cassidy’s Brahmin Whiskey (20 caps).', () => {
             state.caps -= 20;
             state.bag.whiskey = (state.bag.whiskey || 0) + 1;

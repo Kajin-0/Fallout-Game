@@ -2,6 +2,7 @@
 // clock or an NPC record is stored in the editor document.
 import {reviewPlacements} from '../../placement-review.mjs'
 import {cityEdges,sections,inside,localPath} from '../../borders.mjs'
+import {posts,reviewOccupations} from './occupations.mjs'
 import {workday} from './workday.mjs'
 import {staffPosts,workStep} from './duty.mjs'
 import {openStreets} from './arrivals.mjs'
@@ -188,6 +189,8 @@ function configure(table,z,reg,art,regional){
       {...o,door:{...o.door,open:true}}:o)},reg)
     if(expanded){
       const problems=reviewPlacements(expanded,src)
+      const staff=z.zoneActors.map(a=>({id:a.id,x:a._homeX??a.x,y:a._homeY??a.y,dir:a._homeDir??a.dir}))
+      problems.push(...reviewOccupations(expanded,staff,posts,510))
       ensure(!problems.length,plan.id+' · '+problems.join(' · '))
     }
     const grid=block?new Set(expanded.cells.map(c=>c.row*4096+c.col)):reachable
@@ -245,16 +248,18 @@ function configure(table,z,reg,art,regional){
         if(block){
           bindCourt(z,live,()=>runDesk(z,live,'part-'+door,{subject:door}))
           live.workday=workday(z,live)
-          live.openBunks=()=>{
-            const leaf=live.scene.ids.get(bunkDoor).o.door
+          live.openBunks=()=>pass(bunkDoor)
+          live.openTap=()=>pass('survey-151148')
+          function pass(leafId){
+            const leaf=live.scene.ids.get(leafId).o.door
             if(leaf.open||leaf.locked)return
             try{
-              live.changeDoor(bunkDoor,true,[{...player,nextCell:route[0]},...live.actors().map(live.workday.moving)])
+              live.changeDoor(leafId,true,[{...player,nextCell:route[0]},...live.actors().map(live.workday.moving)])
             }catch{return} // Blocked swing. Stay at the step.
-            ;(state.story.cityDoors??={})[z.id+'/'+bunkDoor]=true
+            ;(state.story.cityDoors??={})[z.id+'/'+leafId]=true
             window.rebuildZoneGrid(z.id)
             window.refreshZoneMarkers(true)
-            if(!live.hidden(live.scene.ids.get(bunkDoor).o))audio.play('door')
+            if(!live.hidden(live.scene.ids.get(leafId).o))audio.play('door')
           }
         }
         const enqueue=live.enqueue
@@ -305,7 +310,7 @@ function configure(table,z,reg,art,regional){
     // Import only the four undisturbed legacy posts, once on load.
     if(court&&buildings&&!state.story.courtPosts){
       for(const a of z.zoneActors){
-        if(!['curtisBar','courtyardTrader','followersMedic','fieldClerk'].includes(a.id))continue
+        if(!Object.hasOwn(posts,a.id))continue
         const t=state.npcCombat?.[z.id+':'+a.id]
         if(t&&!t.dead&&!t.hostile&&!t.moved&&!t.ko&&!t.prone&&!t.downed)
           Object.assign(t,{x:a._homeX,y:a._homeY,dir:a._homeDir})

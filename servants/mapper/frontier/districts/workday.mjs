@@ -38,7 +38,38 @@ const night={
   yardServ1:[stop(108,178,[107,174])],
   yardGuard1:[wire,post,corner,muster]
 }
-const alarm={yardGuard1:[corner,post,wire]}
+const alarm={yardGuard1:[corner,post,wire],yardGuard2:[muster]}
+// Each row is a short list of errands on one watch. An empty watch
+// means return to the assigned post, not a random destination.
+const books=stop(140,171,[139,172])
+const bottles=stop(139,138,[138,137],3)
+const relief=stop(134,179,[128,177],6)
+const south=stop(137,191,[138,194])
+const east=stop(142,165,[141,150])
+const orders={
+  courtyardTrader:[[],[],[],[stop(106,145,[105,144])]],
+  fieldClerk:[[],[],[],[books]],
+  curtisBar:[[],[],[],[bottles,stop(142,136,[138,137])]],
+  pitPromoter:[[east],[east],[east],[]],
+  barCaravan1:[[],[stop(139,142,'curtisBar',9)],[],[stop(138,145,'cassVisitor',2),stop(135,155,[133,160])]],
+  barPatron1:[[],[],[],[stop(140,142,'curtisBar',3),stop(138,143,'cassVisitor')]],
+  barPatron2:[[],[stop(144,147,'redGambler',10)],[],[stop(146,147,'pitPromoter')]],
+  yardCaravan1:[[stop(118,171,[118,172],8)],[stop(117,170,'caravanMira',9)],[],[]],
+  yardCaravan2:[[stop(118,158,'caravanMira',8)],[stop(120,161,'keeper',7)],[stop(117,170,[118,172])],[]],
+  caravanMira:[[],[stop(111,150,'courtyardTrader',12)],[stop(118,171,[118,172])],[]],
+  yardGuard2:[[south],[stop(133,188,[134,182])],[relief,stop(137,180,[140,173])],[relief,post,muster]],
+  lineMender:[[stop(127,158,'barracksServant',6)],[stop(127,149,[129,152],10)],[],[stop(127,158,'barracksServant')]],
+  stServant1:[[stop(101,173,[101,174],8)],[],[stop(102,172,'tessaStacks',6)],[]],
+  stServant2:[[],[stop(105,171,[106,169],7)],[stop(103,173,'tessaStacks',8)],[]],
+  stServant3:[[],[stop(107,180,[104,177],8)],[stop(109,175,[106,173])],[]],
+  stServant4:[[stop(110,174,[106,173],7)],[],[stop(107,180,[104,177],8)],[]]
+}
+for(const [id,row] of Object.entries(orders))
+  for(const [i,watch] of [day,afternoon,evening,night].entries())watch[id]=row[i]
+// The second watch covers the Field Post while the first covers the wire.
+night.yardGuard1=[wire,corner]
+const dutyIds=Object.keys(day)
+
 const watches=[day,afternoon,evening,night,alarm]
 const reserved=[[124,151],[125,152],[124,152],[121,155],[117,167],
   [120,163],[120,164],[123,173],[124,172],[130,162],[129,163],[130,164]]
@@ -78,8 +109,12 @@ export function workday(z,live){
   function rise(a,t,dt,player){
     const r=state.story.tomaRecovery,j=t.workOrder
     r.age+=dt
-    if(r.age<2.5)return
-    if(j.next)return leg(t,cell(j.next))
+    if(r.age<2.5){j.left=0;return}
+    if(j.next){
+      const c=cell(j.next)
+      if(c&&!s.trace(a,c,'move','wash-bed'))return leg(t,c)
+      delete j.next
+    }
     if(j.left>0){j.left-=dt;return}
     const occupied=occupancy(s,[...live.actors(),player])
     for(const xy of [[124,151],[125,152],[124,152]]){
@@ -91,9 +126,12 @@ export function workday(z,live){
     j.left=.5
   }
   const goalFor=(a,j)=>{
+    if(a.id==='caravanMira'&&j.shift===0&&state.story.bramRestockedDay2&&j.index===0&&present('courtyardTrader'))
+      return stop(109,146,'courtyardTrader',10)
     const plan=watches[j.shift][a.id]||[]
     let goal=plan[j.index]
     if(goal===bar&&!open())goal=porch
+    if(a.id==='pitPromoter'&&j.shift===4)goal=east
     if(goal===trade&&!present('courtyardTrader'))goal=null
     if(!goal){
       const h=s.at({x:a._homeX,y:a._homeY})
@@ -128,6 +166,14 @@ export function workday(z,live){
       }else goal=stop(103,171,[104,170])
     }
     if(!goal)return
+    if(!open()&&['yardRes2','barCaravan1','pitPromoter'].includes(a.id)){
+      const inside=live.siteAt(at)==='vcSpittoon'
+      const dest=cell([goal.x,goal.y])
+      if(inside!==(live.siteAt(dest)==='vcSpittoon')){
+        goal=inside?stop(141,149,[141,150]):stop(141,151,[141,150])
+        if(fit(at,goal)){live.openTap?.();return}
+      }
+    }
     if(fit(at,goal)&&at.x===a.x&&at.y===a.y){
       if(a.id==='tomaStacks')delete state.story.tomaRecovery
       const face=Array.isArray(goal.face)?hex(s.map,...goal.face):goal.face&&present(goal.face)
@@ -136,16 +182,19 @@ export function workday(z,live){
       j.left=goal.seconds?goal.seconds+Math.random()*2.8:2.5
       if(goal.seconds){
         j.index++
-        if(a.id==='yardGuard1')j.index%=watches[period][a.id].length
+        if(a.id==='yardGuard1'||a.id==='yardGuard2'&&period===3)
+          j.index%=watches[period][a.id].length
         if(goal.reach&&!t.weapon)j.reach=1
       }
       return
     }
     const occupied=occupancy(s,[...live.actors(),player])
-    for(const id of Object.keys(day)){
+    for(const id of dutyIds){
       const other=present(id)
       if(other!==t&&other?.workOrder?.next)occupied.add(cell(other.workOrder.next))
     }
+    const returning=present('tomaStacks')
+    if(returning&&returning!==t&&returning.workOrder?.next)occupied.add(cell(returning.workOrder.next))
     const recovering=a.id==='tomaStacks'
     for(const c of taken)if(!recovering||c.row===167)occupied.add(c)
     occupied.delete(at)
@@ -169,11 +218,21 @@ export function workday(z,live){
       delete j.reach
       return
     }
+    if(a.id==='pitPromoter'){
+      const home=fit(s.at(a),east)
+      if(watch(state.clockMin)===3||!home)j.leaving=true
+      else if(live.hidden(a)||Math.abs(a.x-player.x)>1600||Math.abs(a.y-player.y)>1200)delete j.leaving
+    }
     if(a.id==='tomaStacks'&&state.story.tomaRecovery?.phase==='bed')return rise(a,t,dt,player)
     // Reuse the validated edge while interpolating. A graph rebuild or
     // deserialized worker cannot match the old weak key.
     if(j.next&&legs.get(t)?.key===j.next)return legs.get(t).dest
-    if(j.shift!=null&&(j.shift!==shift()||j.day!==state.story.day))j.left=0
+    if(j.shift!=null&&(j.shift!==shift()||j.day!==state.story.day)){
+      // A new watch redirects the next errand. Midnight by itself
+      // must not restart the last round or send a customer out twice.
+      if(j.shift===3&&shift()===3)j.day=state.story.day
+      else j.left=0
+    }
     if(j.left>0){
       j.left-=dt
       if(j.reach>0)j.reach=Math.max(0,j.reach-dt)
@@ -196,7 +255,10 @@ export function exchange(story,period,atBar,at,absent){
     ['shutters','barracksServant','Put the baskets down. Walk away.'],
     ['lock','curtisBar','Nobody leaves a glass by the window.']
   ]
-  if(atBar)return [
+  if(atBar)return period===3?[
+    ['last','curtisBar','That was the last one. Glasses here.',
+      'barPatron1','I was keeping this one warm for you.']
+  ]:[
     ['milk','barPatron1','What did Cassidy pour you here, Curtis?',
       'curtisBar','Milk. I was a kid. Whiskey’s twenty now.'],
     ...(!story.act1Outcome&&story.day===1?[
@@ -265,7 +327,7 @@ function conversation(z,m,present,period){
     if(owner!==state){owner=state;reply=null;delay=.8}
     if(state.story.imprisoned){reply=null;return}
     const rescue=state.story.tomaRecovery
-    if(rescue&&!rescue.thanked){
+    if(rescue&&!rescue.thanked&&!state.npcCombat[z.id+':tomaStacks']?.dead){
       if(rescue.age>=1.62&&!blocked){
         const t=present('tomaStacks')
         if(visible(t,p)){say(t,'Thanks. Let me try my legs.');delay=5}

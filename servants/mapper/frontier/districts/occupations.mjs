@@ -1,11 +1,11 @@
 // A counter is a specific work face, never a general relaxation of reach.
-import {hex,occupancy,paths,route} from '../../world.mjs'
+import {hex,occupancy,paths} from '../../world.mjs'
 
 export const posts={
   curtisBar:{duty:'tap',fixture:'survey-131868',proto:'sv-w8-474',staff:[140,138],dir:2,
     customers:[[140,141],[141,141]],barriers:['survey-131868','survey-131780'],hours:[6,20]},
-  courtyardTrader:{duty:'trade',fixture:'board',proto:'oilcloth',staff:[104,144],dir:2,
-    customers:[[105,145],[104,145]],hours:[6,20]},
+  courtyardTrader:{duty:'trade',fixture:'board',proto:'oilcloth',staff:[105,146],dir:0,
+    customers:[[105,145],[106,145]],hours:[6,20]},
   followersMedic:{duty:'triage',fixture:'triage',proto:'sv-s287-37',staff:[125,127],dir:3,
     customers:[[124,128],[125,128]],hours:[0,24]},
   fieldClerk:{duty:'fees',fixture:'field-reserves',proto:'sv-s685-675',staff:[140,172],dir:3,
@@ -45,6 +45,7 @@ export function service(m){
   m.closed=id=>{
     const post=posts[id]
     if(!post)return
+    if(id==='curtisBar'&&state.story.murderStage===1)return
     if(!onDuty(post,state.clockMin))return ({
       curtisBar:'Last pour was at eight. Curtis opens again at six.',
       courtyardTrader:'The canvas is tied down. Bram trades from six to eight at night.',
@@ -59,6 +60,7 @@ export function service(m){
 // the job is independent of the actor under review, including on old saves.
 export function reviewOccupations(s,people,book,minute,exceptions=new Set()){
   const errors=[],busy=occupancy(s,people)
+  const reach=paths(s.start,{occupied:busy}).cost
   for(const [id,post] of Object.entries(book)){
     const records=people.filter(t=>t.id===id)
     if(records.length>1)errors.push(id+' has multiple occupants')
@@ -71,9 +73,31 @@ export function reviewOccupations(s,people,book,minute,exceptions=new Set()){
     if(t.dir!==post.dir)fail('faces away from customers')
     for(const xy of post.customers){
       const c=at(s,xy)
-      if(!clear(s,t,post,c)||busy.has(c)||!route(s.start,c,{occupied:busy}))
+      if(!clear(s,t,post,c)||busy.has(c)||!reach.has(c)||Math.hypot(c.x-p.x,(c.y-p.y)*1.45)>190)
         fail('blocked public approach '+xy)
     }
+  }
+  return errors
+}
+
+// Sample after eligibility, before roof masking. A camera cut can cover a
+// body. It cannot change which resident is in the room or on the approach.
+export function reviewHandoff(s,id,skin,samples){
+  const errors=[]
+  let last
+  for(const {actors,absent,covered,drawn} of samples){
+    const matches=actors.filter(a=>a.id===id)
+    if(absent&&!matches.length){last=null;continue}
+    if(matches.length!==1||matches[0].skin!==skin){
+      errors.push(id+' lost, duplicated or changed body')
+      continue
+    }
+    const t=matches[0],to=s.at(t),from=last&&s.at(last)
+    if(!covered&&!drawn)errors.push(id+' missing from open view')
+    if(last&&to!==from&&!from?.near.includes(to)&&
+        !(from==null&&Math.hypot(last.x-t.x,last.y-t.y)<=86))
+      errors.push(id+' skipped a step')
+    last=t
   }
   return errors
 }
