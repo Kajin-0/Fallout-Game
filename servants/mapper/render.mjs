@@ -123,6 +123,36 @@ export async function loadKit(options={}) {
     }
     return image
   }
+  // The historical mask owns holes, frame edges and the click silhouette.
+  // A fitted socket still uses the independent catalog painting.
+  async function coat(p,display){
+    const r=p.measured?.contour||p.frameFit
+    if(!r?.inkHash||p.calibration?.original||r.control)return null
+    const frame=await obtain({art:r.ink,rgbaSHA256:r.inkHash,pixels:r.size})
+    const [w,h]=r.size
+    if(frame.width!==w||frame.height!==h)throw Error('Stale contour for '+p.id)
+    const density=display.width/p.pixels[0]
+    const image=composite(surface(3*w*density,3*h*density),frame,display,r.align)
+    let mask,alpha
+    function prepare(){
+      mask=surface(w,h)
+      const ctx=mask.getContext('2d')
+      ctx.drawImage(frame,0,0)
+      alpha=ctx.getImageData(0,0,w,h).data
+      ctx.globalCompositeOperation='source-in'
+      ctx.fillStyle='#160e0b'
+      ctx.fillRect(0,0,w,h)
+    }
+    return {image,bytes:4*image.width*image.height+8*w*h,
+      alpha(x,y){
+        if(!alpha)prepare()
+        return alpha[(Math.floor(y*h)*w+Math.floor(x*w))*4+3]
+      },
+      get mask(){
+        if(!mask)prepare()
+        return mask
+      }}
+  }
   const cache=residency(reg,async p=>{
     // Reviewed city paint has the same logical frame and silhouette. Leave
     // the source image, picking mask, animated leaves and other towns alone.
@@ -165,8 +195,12 @@ export async function loadKit(options={}) {
     // Charge the whole potential mask surface against the budget even
     // when unallocated. Browser backing stores are implementation-specific.
     const display=table&&!p.survey?await texture('frame',p.id,image,p.orientation??null,1,p.rgbaSHA256):image
-    const printBytes=(city?city.width*city.height*4:0)+(display===image?0:display.width*display.height*4)
-    return {image:display,city,blend,strip,visibility,travel,sourceFrame,bytes:printBytes+(sourceFrame?sourceFrame.width*sourceFrame.height*4:0)+(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
+    const registered=p.calibration||p.measured?.contour?await coat(p,display).catch(error=>{
+      console.warn('Using catalog fallback for '+p.id,error.message)
+      return null
+    }):null
+    const printBytes=(registered?.bytes||0)+(city?city.width*city.height*4:0)+(display===image?0:display.width*display.height*4)
+    return {image:display,registered,city,blend,strip,visibility,travel,sourceFrame,bytes:printBytes+(sourceFrame?sourceFrame.width*sourceFrame.height*4:0)+(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
       alpha(x,y){
         if(solid&&!alpha)read()
         return alpha?alpha[Math.floor(y*h)*w+Math.floor(x*w)]:255
@@ -241,7 +275,7 @@ function shadow(g, e, data) {
   g.translate(a.x,a.y)
   g.transform(1,0,-.46,.22,0,0)
   g.globalAlpha=.29
-  g.drawImage(data.mask,r.x-a.x,r.y-a.y,r.w,r.h)
+  g.drawImage((e.source&&data.registered||data).mask,r.x-a.x,r.y-a.y,r.w,r.h)
   g.restore()
 }
 
@@ -372,7 +406,7 @@ function strip(e) {
 
 export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=false,fixtureStep=null) {
   const {x,y,w,h}=e.rect
-  const asset=art.get(e.p.id), img=classic&&(asset?.city||asset?.sourceFrame)||asset?.image
+  const asset=art.get(e.p.id), img=e.source&&asset?.registered?.image||classic&&(asset?.city||asset?.sourceFrame)||asset?.image
   if(!img||e.invisible)return
   if(e.p.survey){
     g.save()
@@ -441,7 +475,8 @@ export function pick(scene,art,point,open,locked) {
     const u=(point.x-r.x)/r.w, v=(point.y-r.y)/r.h
     if (u<0 || v<0 || u>=1 || v>=1) continue
     if (open && e.o.cutaway && e.dx && !contains(strip(e),point)) continue
-    if (art.get(e.p.id)?.alpha(u,v)>42) return e
+    const data=art.get(e.p.id)
+    if ((e.source&&data?.registered||data)?.alpha(u,v)>42) return e
     if (e.leaf){
       const a=e.leaf.rect
       if(point.x>=a.x&&point.y>=a.y&&point.x<=a.x+a.w&&point.y<=a.y+a.h)return e

@@ -35,6 +35,13 @@ export function measured(p){
   return {...p,measured:f}
 }
 
+// This single-view catalog item also has a published, complete survey
+// coating. Keep the existing ground contact while using the same edges.
+const mailbox=registry.get('heater')
+mailbox.contour={size:mailbox.size,ink:'survey/ink/ea3e777c1ee91103ebd55762.png',
+  inkHash:'79aef8e854ff8a055635b33d038d9d46a1864963056881babadc1cf4b950d965',
+  align:[-1/30,-1/41,32/30,44/41]}
+
 // A size change in the inspector has a basis. Old, unmarked transforms
 // describe an installed part in the document. New edits retain world units.
 export function physicalFrame(p,o,reason,game){
@@ -44,9 +51,15 @@ export function physicalFrame(p,o,reason,game){
     !o.worldFrame&&!o.scaleFromFrame&&(o.offset?'installed offset':o.pivot?'custom pivot':
       o.scale!=null&&o.scale!==1?'legacy scale':null))
   const loose=!seat&&p.layer==='props'
-  const frame=fit||(loose&&game&&p.measured)
+  // Use the same signed FRM canvas as the surveyed coat. An explicit
+  // pre-registration custom pivot still addresses its old paint bounds.
+  const shared=!!(game&&loose&&fit&&!fit.original&&p.frameFit.inkHash&&
+    !(o.pivot&&o.scaleFromFrame&&!o.worldFrame))
+  const source=shared||!!(game&&loose&&p.measured?.contour)
+  const frame=shared?{width:p.frameFit.native[0],height:p.frameFit.native[1],
+    pivot:fit.pin.map((v,i)=>v/p.frameFit.native[i])}:fit||(loose&&game&&p.measured)
   const pixels=p.calibration?.original?p.frameFit.pixels:p.pixels
-  return {loose,registration:reason||seat||(fit?'registered frame':frame?'measured ink':'catalog contact'),
+  return {loose,source,registration:reason||seat||(fit?'registered frame':frame?'measured ink':'catalog contact'),
     width:frame?.width??p.width,height:frame?.height||p.height||p.width*pixels[1]/pixels[0],
-    pivot:o.pivot||fit?.pivot||p.pivot}
+    pivot:o.pivot||frame?.pivot||p.pivot}
 }

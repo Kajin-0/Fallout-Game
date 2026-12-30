@@ -334,7 +334,7 @@ export function describe(o, reg, map) {
   const anchor = {x:x+dx/2+(roof?80:0),y:y+dy/2+(roof?12:0)}
   const z = roof || o.onRoof ? heightOfRoof(map||{}) : 0
   const game=!!(map?.[inPlay]||map?.survey)
-  const {loose,width,height,pivot,registration}=physicalFrame(p,o,exception(p,o),game)
+  const {loose,width,height,pivot,registration,source}=physicalFrame(p,o,exception(p,o),game)
   const px=game&&loose?kitX:sx,py=game&&loose?kitY:sy
   const scale=o.scale??1,w=width*scale*px,h=roof?72:py*scale*height
   const foot = (o.foot || p.foot).map((v,i)=>v*scale*(o.foot?1:i?sy:sx))
@@ -370,7 +370,7 @@ export function describe(o, reg, map) {
     const id=leafId(o,p),half=(reg.get(id)?.span||1)/2
     if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-half/p.span),y:y+dy*((a+b)/2-half/p.span)},reg,map)
   }
-  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,registration,loose,artX:px,artY:py,rise:z,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'}
+  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,registration,loose,source,artX:px,artY:py,rise:z,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'}
 }
 
 // Only registered views can rotate a painted object. Preserve its floor pin.

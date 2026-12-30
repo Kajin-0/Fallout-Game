@@ -7,7 +7,7 @@ import {once} from 'node:events'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
 import * as W from './world.mjs'
-import {zoneFor} from './zone.mjs'
+import {zoneFor,destination} from './zone.mjs'
 import {edition} from './survey/edition.mjs'
 import {finishes} from './survey/finishes.mjs'
 import {exception} from './frame-fit.mjs'
@@ -30,6 +30,15 @@ const encounter=new Set(book.encounters.map(e=>e.map))
 const stats={},cases=[],counts={},overrides={},reasons={},actors={},sizes={}
 const add=(obj,k,n=1)=>obj[k]=(obj[k]||0)+n
 const use=(id,group)=>add(counts[id]??={},group)
+// Fixed column order keeps the million-row ledger compact. Emit a key
+// alongside the rows so a comparison can name fields without source code.
+save('columns',{
+ floor:['case','kind','tile','prototype'],
+ actor:['case','kind','identity','skin','x','y','scale','facing','appearance','shifts','patrol'],
+ object:['case','kind','identity','prototype','rendered','rect','pivot','anchor','foot','registration',
+   'overrides','editor','leaf','door','opened','rise','slope','pin','binding','rank','bundle','group',
+   'support','xBasis','yBasis','hidden','leafPrototype','physical']
+})
 const gzip=createGzip({level:2}),dest=createWriteStream(join(out,'placements.jsonl.gz'),{mode:0o600})
 gzip.pipe(dest)
 const write=row=>gzip.write(JSON.stringify(row)+'\n')
@@ -65,7 +74,7 @@ async function audit(m,group){
  }
  for(const a of m.actors||[]){
   add(n,'peopleAndCreatures');add(actors,a.skin||'(default)')
-  write([id,'actor',a.id,a.skin,a.x,a.y,a.scale,a.dir,a.appearance])
+  write([id,'actor',a.id,a.skin,a.x,a.y,a.scale,a.dir,a.appearance,a.shifts,a.patrol])
  }
  for(const e of sc.entries){
   const {o,p,rect,anchor,shapes,foot,pivot}=e,k=o.proto,r=classify(e)
@@ -79,12 +88,14 @@ async function audit(m,group){
   const flags=Object.fromEntries(keys.filter(f=>Object.hasOwn(o,f)).map(f=>[f,o[f]]))
   for(const f of Object.keys(flags))add(overrides,f)
   if(Object.keys(flags).length)add(n,'edited')
-  if(o.scale!=null||o.offset||o.pivot||o.nativePrint||o.scaleFromFrame)add(n,'artOverrides')
+  if(o.scale!=null||o.offset||o.pivot||o.nativePrint||o.scaleFromFrame||o.worldFrame)add(n,'artOverrides')
   if(o.action||o.counter||o.door||o.container||o.detail)add(n,'interactive')
   geometry.update(JSON.stringify([o.id,anchor,shapes,foot,e.solid,e.sight]))
   const wh=[rect.w,rect.h].map(v=>+v.toFixed(4)).join('x')
   add(sizes[k]??={},wh)
-  const row=[id,'object',o.id,k,p.id,rect,pivot||p.pivot,anchor,foot,r,flags,edit.rect,e.leaf?.rect,o.door,p.opened,e.rise,e.slope,o.anchor,o.counter||o.action||o.detail||o.container?.id,e.rank,o.bundle,o.group,e.support?.o?.id,e.artX,e.artY,e.invisible,e.leaf?.p.id]
+  const row=[id,'object',o.id,k,p.id,rect,pivot||p.pivot,anchor,foot,r,flags,edit.rect,e.leaf?.rect,o.door,p.opened,e.rise,e.slope,o.anchor,o.counter||o.action||o.detail||o.container?.id,e.rank,o.bundle,o.group,e.support?.o?.id,e.artX,e.artY,e.invisible,e.leaf?.p.id,
+   {shapes,solid:e.solid,sight:e.sight,channels:e.flags,workingEdge:o.workingEdge,
+    target:destination(e),joint:[e.dx,e.dy],depth:e.depth,face:o.flip,lift:o.lift}]
   if(!write(row))await once(gzip,'drain')
  }
  data.collision=geometry.digest('hex')

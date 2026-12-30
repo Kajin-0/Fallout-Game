@@ -83,7 +83,7 @@ export function move(scene,entries,leader,target,free,zoom) {
 // promote a legacy installed socket into a free-standing world object.
 export function keepFrame(o,entry){
   if(entry.p?.calibration&&!exception(entry.p,entry.o))o.scaleFromFrame=true
-  else if(entry.loose)o.worldFrame=true
+  if(entry.source||entry.loose&&!entry.p?.calibration)o.worldFrame=true
 }
 
 export function recenter(entry,mouse) {
