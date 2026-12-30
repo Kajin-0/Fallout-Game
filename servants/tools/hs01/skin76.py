@@ -213,3 +213,43 @@ def fair_surface(v, faces, weights, body, head, shells, spacing=0.012, radius=0.
     w[w < 1e-6] = 0
     w /= w.sum(1)[:, None]
     return w
+
+
+class ElevationSkin(Skin):
+    """Counter the bulging of a broad quaternion blend as the arm rises.
+    Interpolate toward a more local linear field over each elevated sleeve.
+    Measure swing against the moving thorax. Neither the camera nor a
+    specific animation participates in the correction.
+    """
+
+    def __init__(self, rig, rest, weights, local, shells):
+        super().__init__(rig, rest, weights)
+        self.local = Skin(rig, rest, 0.62 * weights + 0.38 * local)
+        self.masks = []
+        for side in (1, -1):
+            x, y, z = rest.T
+            self.masks.append(
+                smooth((side * x - 0.045) / 0.115)
+                * smooth((z - 0.9) / 0.14)
+                * (1 - smooth((z - 1.46) / 0.11))
+                * (shells == 0)
+            )
+
+    def amplitude(self, xyz, world):
+        down = (world[..., 7, :, :] @ self.rig.A[7].T) @ np.array([0.0, 0.0, -1.0])
+        gain = []
+        for j in (14, 46):
+            arm = xyz[..., j + 3, :] - xyz[..., j, :]
+            angle = np.degrees(np.arccos(np.clip((arm * down).sum(-1) / norm(arm), -1, 1)))
+            gain.append(0.92 * smooth((angle - 65.0) / 65.0))
+        return np.stack(gain, axis=-1)
+
+    def deform(self, xyz, world, method="mixed"):
+        if method != "mixed":
+            return super().deform(xyz, world, method)
+        v = super().deform(xyz, world)
+        gain = self.amplitude(xyz, world)
+        if not gain.any():
+            return v
+        mix = gain[0] * self.masks[0] + gain[1] * self.masks[1]
+        return v + mix[:, None] * (self.local.deform(xyz, world, "linear") - v)
