@@ -97,15 +97,46 @@ const styles={
  shop:{u:'patch',v:'cross',back:'shutter',backV:'shutter-v',entry:'service-door',return:'door-return',glass:'lattice'}
 }
 export const materials=['tin','boards','shop','cast','forged']
-function wallLine(d,reg,edge,size,offset,style,opening){
+// Take the union before drawing anything. Internal edges cancel, including
+// where a wing joins just part of a longer wall. A course stops at a return.
+export const plans={square:'Rectangle',ell:'L · service wing',tee:'T · central hall',court:'U · open court'}
+export function footprint(width,depth,shape='square'){
+  ensure(Object.hasOwn(plans,shape),'Unknown room outline')
+  const w=width,d=depth
+  if(shape!=='square')ensure(w>=(shape==='ell'?4:6)&&d>=4,'Allow two full courses for each wing and recess')
+  const tiles=new Set(),edges=[]
+  for(let x=0;x<w;x++)for(let y=0;y<d;y++){
+    const keep=shape==='square'||y<d-2||
+      (shape==='ell'?x<w-2:shape==='tee'?x>=2&&x<w-2:x<2||x>=w-2)
+    if(keep)tiles.add(key(x,y))
+  }
+  for(const [side,len,perp,sign] of [['back',w,d,-1],['right',d,w,1],['front',w,d,1],['left',d,w,-1]]){
+    const axis=side==='front'||side==='back'?'u':'v'
+    const has=(t,k)=>tiles.has(key(...byAxis(axis,t,k)))
+    for(let k=0;k<perp;k++){
+      let run
+      for(let n=0;n<len;n++){
+        if(!has(n,k)||has(n,k+sign)){run=null;continue}
+        if(!run){
+          run={side,start:n,offset:k+(sign>0?1:0),length:0}
+          edges.push(run)
+        }
+        run.length++
+      }
+    }
+  }
+  return {tiles,edges}
+}
+
+function wallLine(d,reg,{side:edge,start,offset,length:size},style,opening,shaped){
   const axis=['front','back'].includes(edge)?'u':'v',cutaway=['front','left'].includes(edge)
   const blocks=axis==='u'?style.back:style.backV
   let cursor=0
   const add=(proto,extra={})=>{
     const p=reg.get(proto)
     ensure(p?.axis===axis&&cursor+p.span<=size,'Panel does not fit '+edge+' / '+proto)
-    const label=edge+'-'+String(cursor).replace('.','-')
-    d.objects.push(part(label,proto,...byAxis(axis,cursor,offset),{group:'shell',cutaway,...extra}))
+    const label=edge+'-'+(shaped?offset+'-':'')+String(start+cursor).replace('.','-')
+    d.objects.push(part(label,proto,...byAxis(axis,start+cursor,offset),{group:'shell',cutaway,...extra}))
     cursor+=p.span
   }
   const fill=until=>{
@@ -134,18 +165,33 @@ function wallLine(d,reg,edge,size,offset,style,opening){
 
 // Width follows U (96,-24), depth follows V (64,48). These are paint spans,
 // not hex counts. The two near elevations are cut away on entry.
-export function room(reg,{id='room',name='Room',width=4,depth=4,style='tin',floor='cement',roof='rib',openings,items=[]}={}){
+export function room(reg,{id='room',name='Room',width=4,depth=4,style='tin',floor='cement',roof='rib',shape='square',openings,items=[]}={}){
   ensure(W.validId(id)&&short(name)&&Object.hasOwn(styles,style),'Invalid room details')
   ensure([width,depth].every(n=>Number.isInteger(n)&&n>=2&&n<=14),'Rooms use 2 to 14 floor units per side')
   const b={id,name,objects:[],floor:[],size:[width,depth]}
-  for(let u=0;u<width;u++)for(let v=0;v<depth;v++){
+  const {edges,tiles}=footprint(width,depth,shape)
+  for(const address of tiles){
+    const [u,v]=address.split(',').map(Number)
     if(floor)b.floor.push([u,v,floor])
     if(roof)b.objects.push(part('lid-'+u+'-'+v,roof,u,v,{group:'shell'}))
   }
-  openings??=[{side:'front',at:Math.floor((width-2)/2)}]
-  for(const [edge,l,n] of [['back',width,0],['right',depth,width],['front',width,depth],['left',depth,0]])
-    wallLine(b,reg,edge,l,n,styles[style],openings.filter(f=>f.side===edge))
-  for(const [proto,u,v,fields] of items)b.objects.push(part('item-'+b.objects.length,proto,u,v,{group:'shell',...fields}))
+  const byCourse=new Map()
+  for(const f of openings??[{side:'front'}]){
+    // An explicit offset selects the recess. Otherwise prefer the longest
+    // available face and the outside face when lengths tie.
+    const choices=edges.filter(e=>e.side===f.side&&(f.offset==null||f.offset===e.offset))
+    const e=choices.sort((a,b)=>b.length-a.length||
+      (['front','right'].includes(f.side)?b.offset-a.offset:a.offset-b.offset))[0]
+    ensure(e,'Opening needs a supporting wall')
+    const at=f.at??Math.floor((e.length-2)/2)
+    if(!byCourse.has(e))byCourse.set(e,[])
+    byCourse.get(e).push({...f,at})
+  }
+  for(const e of edges)wallLine(b,reg,e,styles[style],byCourse.get(e)||[],shape!=='square')
+  for(const [proto,u,v,fields] of items){
+    if(shape!=='square')ensure(tiles.has(key(Math.floor(u),Math.floor(v))),'Move this furnishing clear of the recess')
+    b.objects.push(part('item-'+b.objects.length,proto,u,v,{group:'shell',...fields}))
+  }
   return b
 }
 

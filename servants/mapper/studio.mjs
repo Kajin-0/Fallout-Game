@@ -335,6 +335,7 @@ export function workspace(api){
     const by=layer=>[...kit.reg.values()].filter(p=>p.layer===layer).map(p=>[p.id,p.label])
     confirmForm(api,'Construct a room',
       input('roomName','Name','Service room')+
+      select('shape','Footprint',Object.entries(B.plans))+
       row(num('spanU','Width · U',4,2,14),num('spanV','Depth · V',4,2,14))+
       row(select('style','Walls',B.materials.filter(id=>kit.reg.has('stonework')||!['cast','forged'].includes(id))),select('doorSide','Entry',['front','back','left','right','none']))+
       row(select('flooring','Floor',by('terrain'),'cement'),select('roofing','Roof',[['','Open'],...by('roof')],'rib'))+
@@ -343,10 +344,12 @@ export function workspace(api){
       '<p>Two near walls cut away with the roof. Use Ctrl-click for a single panel. A closed room needs a doorway before play.</p>',
       'Pick floor pin',()=>{
         const width=number('spanU'),depth=number('spanV'),side=value('doorSide')
-        const openings=side==='none'?[]:[{side,at:Math.floor(((side==='front'||side==='back'?width:depth)-2)/2),open:$('initial').checked}]
-        if($('glaze').checked)openings.push({side:side==='back'?'front':'back',at:Math.floor((width-2)/2),window:true})
+        const shape=value('shape')
+        if(shape!=='square'&&$('furnishings')?.value)throw Error('Furnish a shaped room individually after placement to keep the throat clear.')
+        const openings=side==='none'?[]:[{side,open:$('initial').checked}]
+        if($('glaze').checked)openings.push({side:side==='back'?'front':'back',window:true})
         const d=B.room(kit.reg,{id:slug(value('roomName')),name:value('roomName'),style:value('style'),
-          floor:value('flooring'),roof:value('roofing'),width,depth,openings,
+          floor:value('flooring'),roof:value('roofing'),width,depth,shape,openings,
           items:Fit.fit($('furnishings')?.value,width,depth,side)})
         return beginAssembly(d)
       })
