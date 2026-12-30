@@ -90,3 +90,43 @@ assert(lines({tomaDead:true}).includes('fold'))
 assert(lines({},'barracksServant').includes('short'))
 assert(!lines({tomaSaved:true},null,4).includes('dry'))
 console.log('PASS',workers.length,'residents, both door states, public approaches, absence and custody')
+
+// Readiness, distance and sight must still hold for a reply. A save can
+// retain the heard topic without serializing the speaker or the reply.
+Object.assign(globalThis,{sceneScale:.75,offsetX:768-player.x*.75,offsetY:380-player.y*.75,
+  field:{clientWidth:1536,clientHeight:760}})
+state.story={day:1}
+state.clockMin=510
+const hand=actor('washHand'),nadia=actor('barracksServant'),spoken=[]
+const floor=live(closed)
+floor.hidden=t=>!!t.covered
+Object.assign(hand,point([125,159]),{workOrder:{at:[125,159]}})
+const here={...player,cell:closed.at(player)}
+let talk=workday(z,floor).talk
+const listen=(dt,blocked=false)=>talk(dt,here,blocked,t=>spoken.push(t.id))
+nadia.covered=true
+listen(20)
+nadia.covered=false
+listen(20,true)
+offsetX-=1600
+listen(20)
+offsetX+=1600
+assert.deepEqual(spoken,[])
+listen(1)
+listen(2)
+assert.deepEqual(spoken,['washHand'])
+nadia.dead=true
+listen(1)
+nadia.dead=false
+talk=workday(z,floor).talk
+listen(20)
+assert.deepEqual(spoken,['washHand'])
+assert.deepEqual(hand.overheard,['count'])
+delete hand.overheard
+listen(20)
+listen(3)
+assert.deepEqual(spoken,['washHand','washHand','barracksServant'])
+const order=structuredClone(hand.workOrder)
+jobs.tick(hand,hand,1,true,player,()=>false)
+assert.deepEqual(hand.workOrder,order)
+console.log('PASS offscreen, occupied channel, concealed or dead speaker, reply, heard topic and hold')
