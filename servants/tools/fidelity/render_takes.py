@@ -61,6 +61,8 @@ def render(root, folder, dest, actor, keys, scale, sample, *, implements=None, p
         sig=digest([stamp,key,entry['revision'],pick,flash] if key in LIGHT else [stamp,key,entry['revision'],pick])
         if actor=='Metal' and key=='knife/Thrust':
             sig=digest([sig,file_hash(Path(__file__).with_name('pauldron.py'))])
+        if key.startswith('huntingRifle/'):
+            sig=digest([sig,file_hash(Path(__file__).parents[1]/'male'/'shared_rifle.py')])
         if key.startswith('minigun/'):
             sig=digest([sig,file_hash(Path(__file__).with_name('rotary_prop.py'))])
         if key.startswith('heavy/'):
