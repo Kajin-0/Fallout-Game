@@ -1110,6 +1110,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const z = currentZone();
     if (!z) return false;
     if (z.mapper?.animating?.()) return true;
+    // A visiting worker has no local patrol. Keep the field at walking
+    // cadence through the strip and the last step to the work face.
+    if (z.visitors) for (const id of z.visitors) {
+      const t = state.npcCombat?.[npcKey(z.id,id)];
+      if (t?.journey && !t.dead && !t.journey.served &&
+          (t.zoneId===z.id || t.journey.to===z.id)) return true;
+    }
     if (z.buildings?.some(b => b.roofAlpha > 0.01 && b.roofAlpha < 0.99)) return true;
     if (z.zoneActors?.some(a => {
       if (!a.duty && (!a.patrol || a.patrol.length < 2)) return false;
