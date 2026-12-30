@@ -2,6 +2,8 @@ import * as W from './world.mjs'
 import * as X from './project.mjs'
 import * as D from './drafting.mjs'
 import * as B from './construction.mjs'
+import {buildingTool} from './building-tool.mjs'
+import {inspectBuilding} from './architecture.mjs'
 import {recommended} from './piece-use.mjs'
 import {collection} from './frontier/districts/blocks.mjs'
 import * as Fit from './fit-out.mjs'
@@ -410,6 +412,7 @@ export function workspace(api){
     const sources=recovered?.sets.filter(a=>!saved.some(d=>d.id===a.id))||[]
     sets=[...saved,...sources,...stock.filter(d=>d.objects.every(o=>recommended(o.proto)))]
     $('studio').innerHTML='<article><h2>Construction</h2>'+row(btn('newRoom','+ Room','affirm'),btn('capture','Capture'))+
+      btn('generateBuilding','Generate building…','affirm')+
       row(btn('street','+ Road'),btn('boundary','Boundary'),btn('checkWorld','Check'))+
       '<p>Place whole rooms on the floor grid. Ctrl-click to edit an individual part.</p>'+
       (!local?'<a href="?references=1" target="_blank" rel="noopener">Open a yard with installed survey art</a>':
@@ -430,6 +433,7 @@ export function workspace(api){
     }
     if(recovered)recovered.bind(api,search)
     else $('patternQ').oninput=e=>search(e.target.value)
+    on('generateBuilding',()=>buildingTool(api,kit,beginAssembly))
     on('newRoom',customRoom);on('capture',saveTemplate);on('checkWorld',report)
     on('boundary',()=>begin({type:'boundary',hint:'Mark a convex boundary · Enter closes · Backspace removes last'}))
     const visible=new Set(),pendingTiles=new Set()
@@ -588,6 +592,7 @@ export function workspace(api){
       const ok=edit(m=>{
         if(job.blueprint.objects.some(o=>o.door))m.spatial=1
         const placed=B.instance(m,kit.reg,job.blueprint,mouse)
+        if(job.blueprint.plan)inspectBuilding(m,kit.reg,job.blueprint,placed)
         ids.push(...placed.ids.values())
       },ids)
       if(ok)selectMode('select',ids)

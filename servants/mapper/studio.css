@@ -106,3 +106,15 @@
 #body .wide .row{width:100%;align-items:end}
 #body .rotations .row button:first-child{flex:1;justify-content:flex-start;font-variant-numeric:tabular-nums}
 #body .rotations .row button+button{flex:0 0 auto}
+
+#plans .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#plans label{flex:1;min-width:90px}
+#variants{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#body #variants button{display:block;text-align:center;padding:6px 4px 10px}
+#variants canvas{display:block;width:100%;background:#151e22;margin-bottom:7px}
+#body #variants button[aria-pressed=true]{border-color:#fab964;color:#fab964}
+#planNote{min-height:2.4em}
+#plans.wide{display:block}
+#plans .row{flex-wrap:nowrap}
+#plans label:has(#entrySide){flex:1.5}
+#plans label:has(#seed){flex:1.7}

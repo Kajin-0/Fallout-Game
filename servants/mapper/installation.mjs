@@ -13,7 +13,7 @@ export function installation(objects,reg,warnings){
   const systems=new Map(),places=new Map()
   for(const o of objects){
     const src=o.prefab
-    if(src?.source==='block-spring'&&['pipe','valve'].includes(src.local)){
+    if((src?.source==='block-spring'||src?.source==='arch-pump')&&['pipe','valve'].includes(src.local)){
       if(!systems.has(src.instance))systems.set(src.instance,[])
       systems.get(src.instance).push(o)
     }
