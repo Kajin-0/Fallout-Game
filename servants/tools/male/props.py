@@ -26,7 +26,7 @@ class Geometry:
  def mesh(self):return A(self.v,'f'),A(self.t,'i'),A(self.c,'uint8')
 def model(w,skin=None):
  # The three inventory IDs share the approved Vault sidearm mesh, including
- # the material array. The rifle retains its existing per-family variant.
+ # the material array. All rifle users share one family mesh.
  if w in ('pistol','pistol223','plasmaPistol'):w='pistol'
  return _model(w)
 
