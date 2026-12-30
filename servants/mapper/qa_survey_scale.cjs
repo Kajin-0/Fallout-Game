@@ -23,7 +23,8 @@ boot(async({p,snap,assert,pass,engine})=>{
   await snap('street')
   const camera=async(dx,dy)=>f.evaluate(([dx,dy])=>{
     panBy26(dx,dy)
-    const x=(field.clientWidth/2-offsetX)/sceneScale,y=(field.clientHeight/2-offsetY)/sceneScale
+    const {width,height}=field.getBoundingClientRect()
+    const x=(width/2-offsetX)/sceneScale,y=(height/2-offsetY)/sceneScale
     const {scene,limitView}=SERVANTS_ZONES[ACTIVE_ZONE_ID].mapper
     const pins=scene.map.survey.scroll,xs=pins.map(([i,j])=>75+84*i+42*(j&1)),ys=pins.map(([,j])=>j*32)
     const bounded=x>=Math.min(...xs)-.01&&x<=Math.max(...xs)+.01&&y>=Math.min(...ys)-.01&&y<=Math.max(...ys)+.01
@@ -39,7 +40,7 @@ boot(async({p,snap,assert,pass,engine})=>{
     pass('Limited free pan and immediate reversal '+label,edge)
   }
   await p.keyboard.press('Home')
-  await f.waitForFunction(()=>Math.abs((field.clientWidth/2-offsetX)/sceneScale-player.x)<1)
+  await f.waitForFunction(()=>Math.abs((field.getBoundingClientRect().width/2-offsetX)/sceneScale-player.x)<1)
   const same=await f.evaluate(()=>[player.x,player.y])
   assert.deepEqual(same,report.player)
   const check=await p.evaluate(async()=>{

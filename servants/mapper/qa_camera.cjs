@@ -31,6 +31,11 @@ boot(async({p,assert,pass})=>{
   }
   await measure(1024,768)
   await measure(1280,720)
+  // The left gutter of the small intake map must not select edge terrain.
+  const before=await d.ev(()=>[player.x,player.y])
+  await d.click([-80,600])
+  assert.deepEqual(await d.ev(()=>[player.x,player.y]),before)
+  assert(await d.ev(()=>!player.moving&&!route.length&&!modal.open))
   const exit=await d.ev(()=>{
     const e=SERVANTS_ZONES[ACTIVE_ZONE_ID].exits.find(e=>e.to==='outerCourtyard')
     return [e.x,e.y]
