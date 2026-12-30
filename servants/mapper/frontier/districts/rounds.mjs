@@ -11,8 +11,8 @@ export const rounds={
     [720,linen,stop(121,164,'keeper',6),cook],[800,pitch,linen],[966,null],[1084,linen,stop(108,176,[107,174])]],
   lineMender:[[0,stop(110,176,[106,173])],[393,stop(127,158,'barracksServant',6)],[553,stop(127,149,[129,152])],
     [733,stop(124,148,[124,144],8),stop(127,158,'barracksServant')],[967],[1096,stop(110,176,[106,173])]],
-  stackPorter:[[0],[378,forms,stop(120,166,[120,165],7)],[487,null],
-    [727,stop(120,166,[120,165],6),stop(105,176,[104,177])],[810,forms],[963,stop(105,176,[104,177])],[1110]],
+  stackPorter:[[0],[378,forms,stop(121,166,[120,165],7)],[487,null],
+    [727,stop(121,166,[120,165],6),stop(105,176,[104,177])],[810,forms],[963,stop(105,176,[104,177])],[1110]],
   stServant1:[[0],[398,stop(101,173,[101,174],8),stop(122,165,'keeper')],[725,stop(108,175,[104,177])],
     [804,stop(124,159,'barracksServant')],[1001,beds],[1117]],
   stServant2:[[0],[430,stop(105,171,[106,170],8)],[741,stop(103,173,'tessaStacks',8)],[981],[1090]],
@@ -24,7 +24,11 @@ export const rounds={
   yardRes2:[[0],[411,basin],[566],[742,stop(135,153,[133,155])],[971,null],[1190]],
   yardCaravan1:[[0],[396,hitch],[700,stop(117,170,'caravanMira',9)],[928,stop(110,148,'courtyardTrader')],[1105]],
   yardCaravan2:[[0],[436,stop(118,158,'caravanMira',8)],[741,stop(120,161,'keeper',7)],[984,stop(117,170,[118,172])],[1153]],
-  caravanMira:[[0],[384,null],[730,stop(111,150,'courtyardTrader',12)],[946,stop(118,171,[118,172])],[1088]],
+  // Morning manifests go from the lashings to the shop awning. Leave
+  // the dawn restock appointment intact. No loop while the clock is still.
+  caravanMira:[[0],[384,null],[505,stop(118,170,[118,172],16),stop(109,146,[105,144],22)],
+    [730,stop(109,146,[105,144],18),stop(117,170,[118,172])],
+    [946,stop(118,171,[118,172])],[1088]],
   freightRunner:[[0],[375,null],[721,stop(119,172,[118,172],9,true),stop(122,166,'keeper')],[950,stop(133,184,[137,184],6)],[1147]],
   gatePetitioner:[[0],[470,null],[710,stop(107,140,[105,146],8)],[829,stop(100,119,'innerGateGuard')],[1077]],
   barCaravan1:[[0,stop(135,155,[133,160])],[135,stop(116,171,[118,172])],[350],[745,stop(139,142,'curtisBar',9)],[967],[1200,null]],

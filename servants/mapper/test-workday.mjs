@@ -54,7 +54,7 @@ function walk(id,count=1){
 }
 const workers=Object.keys(population).filter(jobs.has)
 for(let i=0;i<150;i++)for(const id of workers)walk(id)
-for(const visit of ['washHand/125,159','washHand/123,151','stackPorter/121,165','stackPorter/120,166',
+for(const visit of ['washHand/125,159','washHand/123,151','stackPorter/121,165','stackPorter/121,166',
   'stackPorter/107,177','yardServ1/121,164','yardGuard1/121,168','yardGuard1/134,176',
   'yardRes1/105,145','yardRes2/125,146','gatePetitioner/100,119','freightRunner/119,172'])
   assert(seen.has(visit),visit)
@@ -206,8 +206,8 @@ state.npcCombat={}
 const patient=post('tomaStacks',103,171)
 patient.skin='Jacket'
 const barkeep=post('curtisBar',140,138),guestDriver=post('barCaravan1',137,143)
-const trader=post('courtyardTrader',105,146),clerk=post('fieldClerk',140,172)
-const relief=post('yardGuard2',138,194),mira=post('caravanMira',114,157)
+const trader=post('courtyardTrader',...posts.courtyardTrader.staff),clerk=post('fieldClerk',140,172)
+const relief=post('yardGuard2',138,194),mira=post('caravanMira',120,157)
 const room=scene=>({scene,siteAt:rooms(scene),actors:()=>street.zoneActors})
 let planner=workday(street,room(closed))
 globalThis.window={refreshZoneMarkers(){}}
@@ -253,7 +253,7 @@ shifts(1200,0)
 assert.deepEqual(pos(barkeep),oldPos)
 shifts(1200,80)
 assert.deepEqual(barkeep.workOrder.at,[142,136])
-assert.deepEqual(trader.workOrder.at,[106,145])
+assert.deepEqual(trader.workOrder.at,[100,132])
 assert.deepEqual(clerk.workOrder.at,[140,171])
 assert.equal(rooms(whole)(whole.at(guestDriver)),undefined)
 assert.equal(relief.workOrder.shift,3)

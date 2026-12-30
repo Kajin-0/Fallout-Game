@@ -54,6 +54,8 @@ export function courtPlan(map){
   return {...map,terrain,objects,survey:{...map.survey,pins:map.survey.pins.filter(([x,y])=>x!==112||y!==163)}}
 }
 const furniture=[
+  // Separate public docket outside the eave. Keep the secure intake inside.
+  ['public-docket','comm-box',120,166],
   ['intake','comm-box',115,161],
   ['bond','sv-i106-198',113,163],
   ['property','sv-i61-135',116,161],
@@ -143,8 +145,17 @@ export function movePosts(z,map){
     residents.push({...local,x:entry.x,y:entry.y,_homeX:x,_homeY:y,...station(map,id)})
   }
   const connected=base.map(a=>{
+    if(a.id==='caravanMira'){
+      // Public edge of the cobbles, clear of the corrugated eave.
+      const {x,y}=hex(map,120,157)
+      return {...a,x,y,_homeX:x,_homeY:y,dir:2,_homeDir:2}
+    }
     if(!['fieldClerk','courtyardTrader','followersMedic'].includes(a.id))return a
     const actor={...a,...station(map,a.id)}
+    if(a.id==='courtyardTrader'){
+      actor.label='Talk to Bram behind the store counter'
+      actor.examine='A caravan outfitter with a pencil tucked behind his ear. He keeps one hand on the stock book.'
+    }
     // The shutters close at twenty. The clerk stays in the building.
     if(a.id==='fieldClerk')delete actor.hiddenWhen
     return actor

@@ -43,7 +43,7 @@ const stops={
   console:['service-counter','Processing counter','Public intake terminal. The checkpoint is around the corner.',[120,163],[120,164],[120,162]],
   laundry:['wash-screen','Laundry shelter','A canvas screen keeps road dust off the washing. Two chalk ticks point down the lane toward the fence.']
 }
-function address(map,key){return xy(at(map,...stops[key][3]))}
+const docket=['public-docket','Checkpoint ID terminal','Public intake terminal. Vance watches the door beside it.',[119,167],[121,166],[120,167]]
 
 // Never search across a wall for a public return. Even with d09 open,
 // the door hex and its inward neighbors are outside this search.
@@ -74,27 +74,29 @@ export function staffStreet(z,m){
   const post=SERVANTS_ZONES.processingGate.targets.keeper
   z.zoneActors.push({id:'keeper',name:post.name,label:post.label,examine:post.examine,
     skin:SERVANTS_NPCS.keeper.skin||'Combat',appearance:SERVANTS_NPCS.keeper.appearance,
-    dir:4,x,y,_homeX:x,_homeY:y,_homeDir:4,showWhen:()=>!!state.story?.workStreet})
+    dir:2,x,y,_homeX:x,_homeY:y,_homeDir:2,watchDir:2,showWhen:()=>!!state.story?.workStreet})
 }
 export function bindStreet(z,m){
   const {map,ids}=m.scene
   const {approach,closeTo,hidden}=m
-  for(const [id,[subject,name,examine,...sides]] of Object.entries(stops)){
+  // The older, narrow building has a wall at the new terminal position.
+  const stations=ids.has('public-docket')?{...stops,console:docket}:stops
+  for(const [id,[subject,name,examine,...sides]] of Object.entries(stations)){
     const {o,rect:r}=ids.get(subject)
     const look=id==='laundry'
     const ground=id==='dose'||id==='pump'||id==='cellarHatch'
     const y=id==='dose'?o.y-22:look?r.y+r.h*.44:r.y+r.h*.5
     z.zoneProps[id]={subject,name,examine,look,street:true,reach:ground?'pickup':'use',
-      x:look?r.x+r.w*.28:id==='console'?r.x+r.w*.66:id==='toolBarrel'?o.x+18:o.x,y,hit:look?[96,66]:id==='dose'?[152,74]:[Math.min(142,r.w*.9),Math.max(50,r.h*.8)],
+      x:look?r.x+r.w*.28:subject==='service-counter'?r.x+r.w*.66:id==='toolBarrel'?o.x+18:o.x,y,hit:look?[96,66]:id==='dose'?[152,74]:[Math.min(142,r.w*.9),Math.max(50,r.h*.8)],
       label:(look?'Look at ':id==='dose'?'Help ':'Use ')+name,
-      goal:{id:subject,x:o.x,y:o.y},anchor:look?xy(o):address(map,id)}
+      goal:{id:subject,x:o.x,y:o.y},anchor:look?xy(o):xy(at(map,...sides[0]))}
   }
   const leaf=z.zoneProps['part-'+door]
   delete z.zoneProps['part-'+door]
   z.zoneProps.hatch={...leaf,street:true,label:'Processing checkpoint',name:'Processing checkpoint',
     examine:'Vance checks clearance here. The public counter is around the corner.'}
   const faces=item=>{
-    const sides=item.subject===door?[[117,167]]:stops[item.id||item.actionId]?.slice(3)||[]
+    const sides=item.subject===door?[[117,167]]:stations[item.id||item.actionId]?.slice(3)||[]
     return sides.map(p=>m.scene.at(at(map,...p))).filter(c=>c&&!m.trace(c,item.goal,'interact',item.subject))
   }
   for(const id of [...Object.keys(stops),'hatch'])z.zoneProps[id].actionId=id

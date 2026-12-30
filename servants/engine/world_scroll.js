@@ -242,6 +242,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     pendingZoneAction = null;
   }
 
+  // Arrival clears moving before the last planted-foot poses are drawn.
+  // Keep a conversation attached to this exact route through that contact.
+  function finishingStride() {
+    if (player.moving || maleMotion.runPose()) return true;
+    const id = maleMotion.held();
+    return id && maleMotion.authored(id) && maleMotion.restPose(id).includes('/Stop');
+  }
   function faceAndUse(item) {
     const ct = item.kind === 'actor' && typeof getNpcCombatant === 'function' ? getNpcCombatant(item.id, item.zoneId) : null;
     const tx = ct ? ct.x : item.x, ty = ct ? ct.y : item.y;
@@ -258,6 +265,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if(m?.district==='vcDowntown'&&state.story?.imprisoned)return m.use(item.id,item);
     if(m?.closeTo && item.goal && !m.closeTo(item,player))return warn('Move close to the clear side first.');
     if(m?.closeTo && ct && !m.atCounter?.(ct,player) && (localRange(player,ct)>1.7||window.traceChannel(player,ct,'interact')))return warn('They moved out of reach.');
+    if (ct && !ct.isDog && !ct.isRat && !ct.isWild) {
+      // The dialogue layer suspends the next scene draw. Present the
+      // stationary facing now, including a talk from an adjacent cell.
+      renderScene16();
+    }
     if(tryFieldSkill(item.id, item))return;
     if(item.id==='yardDog')return yardDog.interact();
     if (window.actorTakes?.reach?.(m,item))return;
@@ -345,8 +357,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       ? window.bestTalkCell2274(moved?.moved ? { x: moved.x, y: moved.y } : { x: item.x, y: item.y }, moved?.moved ? null : item.anchor, origin)
       : (moved?.moved ? nearest(moved.x, moved.y + 36) : nearest(...(item.anchor || [item.x, item.y + 36])));
     if (!dest) return warn('No path to that spot.');
-    if (dest === player.cell) {
+    if (dest === player.cell && !(moved && player.moving && route.length)) {
       route = []; player.moving = false; player.running = false; pendingZoneAction = null;
+      if (moved && finishingStride()) {
+        pendingZoneAction = { item, dest, path: route };
+        return;
+      }
       return faceAndUse(item);
     }
     if (origin !== dest && !accessiblePath(origin, dest).length) return warn('No path to that spot.');
@@ -532,6 +548,11 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         }
         continue;
       }
+      if (ct && a.watchDir != null && !ct.moved && !ct.prone && !ct.downed && !ct.ko &&
+          ct.dir !== a.watchDir && pendingZoneAction?.item?.id !== a.id) {
+        ct.dir = a.dir = a.watchDir;
+        syncNpcVisual(ct);
+      }
       const shift = ct && z.mapper?.workday?.has(a.id) && z.mapper.workday;
       if ((a.duty || shift) && (ct?.moved || ct?.prone || ct?.downed || ct?.ko)) {
         a._movingPose = 0;
@@ -678,8 +699,18 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     // Resolve pending zone prop/NPC action upon arrival
     if (pendingZoneAction && (!player.moving || pendingZoneAction.path !== route)) {
       const { item, dest, path } = pendingZoneAction;
+      const arrived = route === path && !route.length && player.cell === dest;
+      if (arrived && item.kind === 'actor' && item.id !== 'yardDog') {
+        const target = state.npcCombat?.[npcKey(item.zoneId,item.id)];
+        if (item.zoneId !== window.ACTIVE_ZONE_ID || !target || target.dead || target.hostile ||
+            inBattle() || modal.open || state.ending || state.hp <= 0 || window.unseenActor(item)) {
+          pendingZoneAction = null;
+          return;
+        }
+        if (finishingStride()) return;
+      }
       pendingZoneAction = null;
-      if (route === path && !route.length && player.cell === dest) faceAndUse(item);
+      if (arrived) faceAndUse(item);
     }
   };
 
@@ -1133,6 +1164,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   window._zoneAnimating2274 = () => {
     const z = currentZone();
     if (!z) return false;
+    if (pendingZoneAction) return true;
     if (z.mapper?.animating?.() || z.herd?.some(a=>a._movingPose)) return true;
     // A visiting worker has no local patrol. Keep the field at walking
     // cadence through the strip and the last step to the work face.

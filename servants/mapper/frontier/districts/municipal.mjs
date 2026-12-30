@@ -329,6 +329,16 @@ function configure(table,z,reg,art,regional){
       }
       state.story.courtPosts=true
     }
+    // Import the old canvas post before drawing the district. Never pull a
+    // combatant, casualty or passenger back to work on a return visit.
+    if(court&&buildings&&!state.story.shopCounter){
+      const t=state.npcCombat?.[z.id+':courtyardTrader']
+      if(t&&!t.dead&&!t.moved&&!t.hostile&&!t.ko&&!t.prone&&!t.downed&&t.hp>0){
+        const a=z.zoneActors.find(o=>o.id===t.id)
+        if(a){Object.assign(t,{x:a._homeX,y:a._homeY,dir:a._homeDir});delete t.workOrder}
+      }
+      state.story.shopCounter=true
+    }
     if(window.ACTIVE_ZONE_ID===z.id)z.turnout?.advance(z.id,0,true)
     migrateLot(state,z.id,live.scene,live.cells,z.zoneActors)
     for(const a of z.herd||[]){

@@ -2769,20 +2769,20 @@ window.initServantsModule = function initServantsModule() {
     if (c.q.lift) return 'Weight recorded. Settle with the caravan master in the Courtyard from day two.';
     if (c.d.hoist) return 'Check the three extra sacks at the hitch south of the wash. Or ask Bram for help.';
     return c.low ? 'Bram first. Then Mira. Heavy bags. Pay on day two.' :
-      'Load checker wanted. See Bram at the canvas stall, then Mira. Pay from day two. No road pass comes with the job.';
+      'Load checker wanted. See Bram inside the shop by the cattle pen, then Mira on the freight run. Pay from day two. No road pass comes with the job.';
   }
   function stallQuestions(s) {
     const low=isLowInt(),stock=stallStock(s), n=stock.bag.shot||0;
     const quote=n?'Stimpaks left: '+n+'. '+merchantBuyPrice21('shot',stock.barter,'bram')+' caps each.':'Last stim’s gone.';
     const more=[];
-    const tell=line=>speakAs('Canvas stall','Bram','LongHairJacket',line,[['“Thanks.”',hide]]);
+    const tell=line=>speakAs('General Store','Bram','LongHairJacket',line,[['“Thanks.”',hide]]);
     if (s.courtScraps?.bread) more.push([low?'“Bread for two?”':'“Who’s the second loaf for?”',()=>tell(
       'My shelf boy. He takes one home. I call it spoilage and they leave it off his bond.')]);
     if (hasSkill('barter',35)) more.push(['“What’s a used wrench worth?”',()=>tell(
       'I’ll allow '+playerSellPrice21('wrench',stock.barter,'bram')+' caps. Put it on the table. Ask for the change, I’m forgetful.')]);
     more.push([low?'“Work?”':'“Anyone hiring at the rail?”',()=>tell(freightNotice())]);
-    more.push(['“Back to the stall.”',()=>runZoneAction('outerCourtyard','courtyardTrader')],['“I’ll pass.”',hide]);
-    speakAs('Canvas stall','Bram','LongHairJacket',quote+
+    more.push(['“Back to the counter.”',()=>runZoneAction('outerCourtyard','courtyardTrader')],['“I’ll pass.”',hide]);
+    speakAs('General Store','Bram','LongHairJacket',quote+
       (isNpcDead('followersMedic','outerCourtyard')?'':' Short? Lin sells powder in daylight. It’ll fuzz your sight.'),more);
   }
 
@@ -2867,12 +2867,12 @@ window.initServantsModule = function initServantsModule() {
           [isLowInt()?'“How much? Work?”':'“What’s left? I could use work, too.”',()=>stallQuestions(s)],
           ['“Quiet word — got anything off the manifest? Chems or real liquor?”', () => {
             if ((s.rep?.caravan||0)<=-3||s.districtLife?.acts.orderedOff)
-              return speakAs('Under the Canvas','Bram','LongHairJacket',
+              return speakAs('General Store','Bram','LongHairJacket',
                 s.districtLife?.acts.orderedOff?'You’re the one who named Mira. Nothing under here for you.':'People watch you. You can use the front of the wagon.',
                 [['“All right.”',hide]]);
             const trusted = s.bramUnderUnlocked || window.isNight2274() || hasSkill('barter', 45) || hasSkill('speech', 45) || hasSkill('steal', 40) || isBurned('bramScam') || (!suitExposed() && s.heat <= 2);
             if (!trusted) {
-              return speakAs('Outer Courtyard   /   Under the Canvas', 'Bram', 'LongHairJacket',
+              return speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
                 'Keep your voice down! Being outside the blast wall is the only reason my wagon still has wheels, and Stark’s patrols still sweep open stalls. I’m not prying up false crates in broad daylight for a collared stranger. Come back after dark, cover that blue, or prove you know how road trade works.',
                 [['“Fair enough.”', () => runZoneAction('outerCourtyard', 'courtyardTrader')]]);
             }
@@ -2884,7 +2884,7 @@ window.initServantsModule = function initServantsModule() {
               caps: 320,
               bag: { whiskey: 2, mentats: 2, buffout: 1, jet: 1 }
             };
-            speakAs('Outer Courtyard   /   Under the Canvas', 'Bram', 'LongHairJacket',
+            speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
               'Lower your voice and lean by the brahmin-feed barrel. Stark’s patrols only check the open table out here — anything with a chemical kick rides under bolted slats. Keep it buried in your pack before you walk anywhere near the Inner Gate.',
               [
                 ['Inspect the false-bottom crate quietly.', () => openBarter21('bramUnder', () => runZoneAction('outerCourtyard', 'courtyardTrader')), 'good'],
@@ -2893,7 +2893,7 @@ window.initServantsModule = function initServantsModule() {
           }]
         ];
         if (isLowInt()) {
-          bramChoices.push(['“Trade shiny circles for boom-sticks? Shiny lizard stick?”', () => speakAs('Outer Courtyard   /   Trade Stall', 'Bram', 'LongHairJacket',
+          bramChoices.push(['“Trade shiny circles for boom-sticks? Shiny lizard stick?”', () => speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
             'Heh — iguana-on-a-stick’s two stalls down, pal. Keep your fingers off my rifle rack and point at what you want to buy.', [['“Okay, hat man!”', hide]])]);
         }
         if (s.origin === 'outsideBorn' && !(s.originPayoffUsed || {}).bramOutside) {
@@ -2920,7 +2920,7 @@ window.initServantsModule = function initServantsModule() {
                 state.caps -= 45;
                 burn('bramScam');
                 audio.play('capClink');
-                speakAs('Outer Courtyard   /   Trade Stall', 'Bram', 'LongHairJacket',
+                speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
                   'Pleasure doing business with a fresh vault face! Here’s your map — no refunds past the yellow rope!',
                   [['Unfold the map.', () => {
                     hide();
@@ -2935,13 +2935,13 @@ window.initServantsModule = function initServantsModule() {
                 audio.play('skillOk');
                 awardXP21(35, 'calling out Bram’s Courtyard scam');
                 update('Called out Bram’s hustle! He tipped you off about Dr. Hollis diverting meds in Inner Downtown.');
-                speakAs('Outer Courtyard   /   Trade Stall', 'Bram', 'LongHairJacket',
+                speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
                   'Ha! Sharp eyes under that collar. Alright, no hard feelings — free tip then: Dr. Hollis inside Inner Downtown has been sweating bullets near the medical depot trying to move Vault 8 fever meds out to Dr. Lin. Worth a look once you pass Stark.',
                   [['“Now that’s useful.”', hide]]);
               }]);
             }
             scamOpts.push(['“Keep your shortcuts.”', hide]);
-            speakAs('Outer Courtyard   /   Trade Stall', 'Bram', 'LongHairJacket',
+            speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
               'Lean in, friend. Got a genuine, pre-war Vault 8 storm-drain bypass chart right under Sergeant Stark’s boots. Normally eighty caps — for a Vault 13 face, forty-five caps cash, right now.', scamOpts);
           }]);
         }
@@ -2954,21 +2954,21 @@ window.initServantsModule = function initServantsModule() {
             audio.play('capClink');
             awardXP21(50, 'selling the Radscorpion venom tail to Bram');
             update('Sold the Radscorpion Tail to Bram for 85 caps and 4× 10mm JHP.');
-            speakAs('Outer Courtyard   /   Trade Stall', 'Bram', 'LongHairJacket',
+            speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
               'Intact venom gland?! Caravans heading to New Reno pay double for this. Eighty-five caps and four 10mm JHP rounds — deal of the day. (Dr. Lin over by the Followers tent will be sore she missed it, though.)',
               [['Pocket 85 caps and 4× 10mm JHP.', hide]]);
           }]);
         }
         if (state.bag.enclaveFragment) {
-          bramChoices.push(['“Ever seen a black power-armor comm shard like this one?”', () => speakAs('Outer Courtyard   /   Trade Stall', 'Bram', 'LongHairJacket',
+          bramChoices.push(['“Ever seen a black power-armor comm shard like this one?”', () => speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
             'Keep that black composite under your coat! That’s an old Navarro-grade military relay shard — drivers coming south from Redding swear an unmanned hill transmitter is still looping “America the Beautiful” and encrypted squad codes on that exact band. Someone’s still maintaining it out there.',
             [['“Good to know.”', hide]])]);
         }
-        bramChoices.push(['“Heard any talk about Enclave patrols out west?”', () => speakAs('Outer Courtyard   /   Trade Stall', 'Bram', 'LongHairJacket',
+        bramChoices.push(['“Heard any talk about Enclave patrols out west?”', () => speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
           'Shh — keep your voice down. Acquisition guards love blaming “Enclave infiltrators” whenever they want to toss a servant bunk. Still… a Redding driver swore he saw four figures in black insect-helm power armor watching a brahmin road at dusk.',
           [['“Thanks for the warning.”', hide]])]);
         bramChoices.push(['“Move along.”', hide]);
-        return localTalk('courtyardTrader', 'Outer Courtyard   /   Trade Stall', 'Bram', 'LongHairJacket',
+        return localTalk('courtyardTrader', 'Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
           localGreeting(id,isNpcDead('caravanMira',zoneId)?'Mira’s gone. I’m packing up as soon as I can.':
             s.rep?.vaultCity<0?'Keep the guards away from my wagon.':
             returning?(window.isNight2274()?'Last sale before I turn in.':'Back again? I can trade.') : suitLine+nightLine),

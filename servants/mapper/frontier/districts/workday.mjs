@@ -7,7 +7,7 @@ import {appointment} from './rounds.mjs'
 const stop=(x,y,face,seconds=0,reach=false)=>({x,y,face,seconds,reach})
 const bundle=stop(125,159,'barracksServant',4),wash=stop(123,151,[125,150],7)
 const rail=stop(119,172,[118,172],9,true),load=stop(133,184,[137,184],6)
-const ledger=stop(120,166,[120,165],6),wait=stop(121,165,[120,165],7)
+const ledger=stop(121,166,[120,165],6),wait=stop(121,165,[120,165],7)
 const trade=stop(105,145,'courtyardTrader',10),water=stop(125,146,[124,144],8)
 const bar=stop(139,146,'barPatron1'),porch=stop(136,153,[141,150])
 const wire=stop(126,170,[124,173],5),corner=stop(121,168,'keeper',7)
@@ -48,7 +48,7 @@ const relief=stop(134,179,[128,177],6)
 const south=stop(137,191,[138,194])
 const east=stop(142,165,[141,150])
 const orders={
-  courtyardTrader:[[],[],[],[stop(106,145,[105,144])]],
+  courtyardTrader:[[],[],[],[stop(100,132,[99,131])]],
   fieldClerk:[[],[],[],[books]],
   curtisBar:[[],[],[],[bottles,stop(142,136,[138,137])]],
   pitPromoter:[[east],[east],[east],[]],
@@ -137,7 +137,10 @@ export function workday(z,live){
     let goal=round&&round[1]!==null?round[1+j.index]:plan[j.index]
     if(goal===bar&&!open()&&!live.openTap)goal=porch
     if(a.id==='pitPromoter'&&j.shift===4)goal=east
-    if(goal===trade&&!present('courtyardTrader'))goal=null
+    if(goal===trade){
+      if(!present('courtyardTrader'))goal=null
+      else if(s.ids.get('survey-88652')?.o.door.open)goal=stop(98,137,'courtyardTrader',10)
+    }
     if(!goal){
       const h=s.at({x:a._homeX,y:a._homeY})
       if(!h)return
@@ -335,13 +338,13 @@ export function exchange(story,period,atBar,at,absent){
       lines.push(['count','washHand','They dock us for torn sheets.',
         'barracksServant','Give me that end. I can hide a seam.'])
   }
-  if(working&&(at('stackPorter',121,165)||at('stackPorter',120,166)))
+  if(working&&(at('stackPorter',121,165)||at('stackPorter',121,166)))
     lines.push(['queue','stackPorter','My name’s on the bunk tally. Can I pass?',
       'keeper','That gets you a bed. I need clearance.'])
   if(at('gatePetitioner',100,119))
     lines.push(['clinic','gatePetitioner','My pass expired. Where do I get patched?',
       'innerGateGuard','Andrew’s old Auto-Doc. Outside these gates.'])
-  if(at('yardRes1',105,145)&&!story.act1Outcome&&!absent('caravanMira'))
+  if(at('yardRes1',98,137)&&!story.act1Outcome&&!absent('caravanMira'))
     lines.push(story.bramRestockedDay2
       ?['price','yardRes1','Your freight made it, Bram. Wire too?',
         'courtyardTrader','Medicine. Still tying up with string.']

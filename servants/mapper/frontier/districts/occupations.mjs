@@ -4,8 +4,8 @@ import {hex,occupancy,paths} from '../../world.mjs'
 export const posts={
   curtisBar:{duty:'tap',fixture:'survey-131868',proto:'sv-w8-474',staff:[140,138],dir:2,
     customers:[[140,141],[141,141]],barriers:['survey-131868','survey-131780'],hours:[6,20]},
-  courtyardTrader:{duty:'trade',fixture:'board',proto:'oilcloth',staff:[105,146],dir:0,
-    customers:[[105,145],[106,145]],hours:[6,20]},
+  courtyardTrader:{duty:'trade',fixture:'survey-72492',proto:'sv-s505-495',staff:[99,133],dir:3,
+    customers:[[99,136],[99,137]],barriers:['survey-72492'],hours:[6,20]},
   followersMedic:{duty:'triage',fixture:'triage',proto:'sv-s287-37',staff:[125,127],dir:3,
     customers:[[124,128],[125,128]],hours:[0,24]},
   fieldClerk:{duty:'fees',fixture:'field-reserves',proto:'sv-s685-675',staff:[140,172],dir:3,
@@ -48,10 +48,11 @@ export function service(m){
     if(id==='curtisBar'&&state.story.murderStage===1)return
     if(!onDuty(post,state.clockMin))return ({
       curtisBar:'Last pour was at eight. Curtis opens again at six.',
-      courtyardTrader:'The canvas is tied down. Bram trades from six to eight at night.',
+      courtyardTrader:'Bram opens the shop at six and closes at eight at night.',
       fieldClerk:'Taggart has put the forms away. The Field Post opens at six.'
     })[id]
     const t=state.npcCombat['outerCourtyard:'+id]
+    if(t&&id==='courtyardTrader'&&!serving(t))return 'The counter is unattended.'
     if(t&&!t.moved&&!serving(t))return 'Give them a moment to get back to the counter.'
   }
 }
