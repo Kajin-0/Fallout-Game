@@ -110,23 +110,8 @@ def _model(w,vault_rifle):
     g.face([p[j]-a,p[j]+a,p[j+1]+a,p[j+1]-a],(155,151,128,10) if j%2 else (116,110,90,12))
   return g.mesh()
  if w=='huntingRifle':
-  # One low comb, straight walnut fore-end and a slim blued action.
-  maple=(205,150,89,16);grain=(159,101,53,12)
-  panel([(-b,z-.18),(-b+.006,z-.023),(-.169,z+.004),(-.057,z+.003),(-.054,z-.019),(-.19,z-.097)],.056,maple)
-  box([0,-b,z-.101],[.065,.012,.161],grain,rot(-3))
-  cable([[0,-.023,-.078],[0,0,0],[0,.028,z]],.023,grain)
-  for side in (-1,1):
-   cable([[side*.028,-b+.018,z-.088],[side*.028,-.157,z-.053],[side*.028,-.071,z-.039]],.0025,grain)
-  panel([(-.068,z-.02),(-.021,z+.03),(.226,z+.031),(.251,z-.041),(.012,z-.044)],.055,(123,131,133,58))
-  box([0,.075,z+.024],[.061,.164,.018],nickel)
-  for side in (-1,1):
-   pin(.03*side,.046,z-.013,.008,coal)
-   box([side*.029,.158,z],[.005,.098,.018],blue)
-  panel([(.198,z+.024),(.491,z+.022),(.521,z-.022),(.46,z-.047),(.206,z-.046)],.071,maple)
-  box([0,.345,z-.018],[.073,.255,.055],maple)
-  rod(.47,l,.0155,steel);rod(.48,l-.008,.012,nickel,dz=.008)
-  box([0,l-.036,z+.025],[.011,.015,.025],dark);muzzle(.019)
-  return g.mesh()
+  from shared_rifle import shared_rifle
+  return shared_rifle(l,b,z)
  if w=='smg10':
   gunmetal=(102,119,110,43);edge=(153,166,153,49);relief=(50,62,58,31)
   handle(relief)
