@@ -4,7 +4,7 @@ Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**VC03 · P06R ready for manual review.** [Watch Toma get up and walk to the Stacks](docs/locations/vault-city/p06r.md). Compare service across the C03 bar and at the C01 canvas. [The duty register](docs/locations/vault-city/p06r-cast.md) covers all 42 human IDs. The optional finds pass remains pending.
+**VC03 · P06R2 ready for manual review.** [Follow the morning queue, last orders and turnout crossing](docs/locations/vault-city/p06r2.md). The [42 duties](docs/locations/vault-city/p06r-cast.md) include 24 scheduled residents. Four now take the public lane both ways, retaining one saved identity. The [rescue and working posts](docs/locations/vault-city/p06r.md) remain in place. Optional finds remain pending.
 
 **LD08 · Awaiting visual review.** Meter Row now uses a full opening and
 a swinging leaf. The screen stays behind the trays. The outside drums

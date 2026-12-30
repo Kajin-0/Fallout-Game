@@ -5,10 +5,11 @@
 
 The player has worked here for two winters. A stranger at the keyboard should be able to find the wash crew, get help for an injured man and find the way back by watching the street. Someone playing for the second time should know whose desk to try while the clerk is away.
 
-**[P06R awaits player review](p06r.md).** New M01 characters start at C06 with A and the single 04F cache. Walk through C05 into the Annex, into C03 for the Spittoon and west for the Stacks. The clinic, well and livestock gate remain. Prior characters keep their saved edition. The [wider proposal](p03.md) remains on hold.
+**[P06R2 awaits player review](p06r2.md).** New M01 characters start at C06 with A and the single 04F cache. Walk through C05 into the Annex, into C03 for the Spittoon and west for the Stacks. The clinic, well and livestock gate remain. Prior characters keep their saved edition. The [wider proposal](p03.md) remains on hold.
 
 | Read in order | What to decide |
 | --- | --- |
+| [P06R2 daily routes](p06r2.md) | Follow intake workers, last orders and the water carrier through the turnout and back |
 | [P06R corrections](p06r.md) | Follow Toma to his cot and check the [42 duties](p06r-cast.md), closing and return to work |
 | [P06 street life](p06.md) | Follow the shifts, check local voices and consequences, compare counts and live performance |
 | [P05R2 corrective review](p05r2.md) | Dressing, desk assembly, actor visibility, placement QA, live and captured cadence |
