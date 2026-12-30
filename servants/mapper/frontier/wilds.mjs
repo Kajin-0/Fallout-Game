@@ -141,7 +141,7 @@ export function lay(root,reg,definition,detail=edges){
   }
   if(land==='field'){
     for(let i=0;i<5;i++)b.put('row-'+i,'crop-ears',543+i*83,1064-i*21,flat)
-    b.wall('fence',4,9,'u',['wire-corral','wire-corral'])
+    b.wall('fence',4,9,'u',['round-rail','round-rail','round-rail'])
   }
   if(id==='ambush'){
     b.put('crash-post','bent-roadlamp',468,738,narrow)
@@ -153,7 +153,7 @@ export function lay(root,reg,definition,detail=edges){
     b.put('guardrail','cobble-bank',1367,498,flat)
     b.put('scout-blind','crow-rock',618,743,{...high,scale:1.2,foot:[64,33]})
   }
-  if(land==='pass')b.wall('parapet',1,8,'u',['rail','rail',1,'rail'])
+  if(land==='pass')b.wall('parapet',1,8,'u',['round-rail','round-rail','round-rail',1,'rail'])
   if(land==='works')b.wall('barrier',2,2,'u',['tin','blast-hole-u','patch',1,'tin'])
   // Road signs are real inspectable targets, usable on either side.
   const sign={...narrow,...look('Road marker','A pair of arrows, both pointing on down the same road.'),

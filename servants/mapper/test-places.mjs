@@ -11,6 +11,8 @@ import {relocateField} from './survey/addresses.mjs'
 import {edition} from './survey/edition.mjs'
 import {structure} from './shell.mjs'
 import {recommended} from './piece-use.mjs'
+import {families,terrainFor} from './frontier/range.mjs'
+import {companies} from './frontier/companies.mjs'
 import {rails} from './survey/perimeters.mjs'
 const read=name=>JSON.parse(readFileSync(join(process.argv[2],name+'.json')))
 const catalog=read('catalog'),reg=W.prototypes({...catalog,pieces:catalog.pieces.concat(read('survey/pieces'))})
@@ -81,10 +83,22 @@ for(const id of ['wheel','split','both','house-spade']){
   const o=get(id)
   assert(player.cells.some(c=>open.cost.has(c)&&Math.hypot(c.x-o.x,(c.y-o.y)*1.5)<130),id)
 }
+function checkCorners(map){
+  // Both legacy returns have the same 1.5-course socket. Catch a mix
+  // of aliases as well as duplicates of a single prototype.
+  const ends=map.objects.filter(o=>o.proto==='rail'||o.proto==='wire-corral')
+  const pins=new Set(ends.map(o=>[o.x,o.y].join()))
+  for(const p of ends)assert(!pins.has([p.x+144,p.y-36].join()),map.id+'/'+p.id)
+}
+for(const group of families)for(const card of group.variants){
+  for(const t of [card,...(companies(card)||[])])checkCorners(terrainFor(t.map,reg))
+}
 let sockets=0
 for(const map of root.maps){
   if(map.survey)continue
-  assert(!map.objects.some(o=>o.proto==="shirt-pole"),map.id)
+  assert(!map.objects.some(o=>o.proto==='shirt-pole'),map.id)
+  checkCorners(map)
+  for(const p of map.objects)assert(!['rails','timber'].includes(p.proto),map.id+'/'+p.id)
   assert(!map.objects.some(o=>o.proto==='overflow-sluice'),map.id)
   const old=X.page(stock,map.id)
   if(!old)continue
