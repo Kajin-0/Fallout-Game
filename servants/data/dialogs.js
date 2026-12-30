@@ -802,18 +802,19 @@ window.initServantsModule = function initServantsModule() {
   function talkToma() {
     const s = st();
     const tomaSpot = street()?Z.outerCourtyard.zoneProps.dose:targets.dose;
-    const help = () => life.buttons('dose',{title:'The Stacks   /   Under the awning',name:'Toma',skin:'LongHairJacket',opts:{actor:tomaSpot}});
+    const help = () => life.buttons('dose',{title:'The Stacks   /   Under the awning',name:'Toma',skin:s.courtBuildings?'Jacket':'LongHairJacket',opts:{actor:tomaSpot}});
     if (s.metToma) {
       if (!s.tomaSaved && s.day > 1) s.tomaDead = true;
       if (s.tomaSaved) {
         return show('Stacks Alcove', 'Empty Shack Awning',
           isNpcDead('tomaStacks','stacksTenements')?'They brought the canvas back from the Stacks. Toma’s boots are under it.':
+          s.tomaRecovery?'He’s up. He’s making his way back to the bunks.':
           'Only a folded canvas tarp remains where Toma slumped — he made it safely back to The Stacks cookfire after you stabilized him.',
           [['Step back.', hide]]);
       }
       const retOpts = help();
       retOpts.push(['Step back.', hide]);
-      return speakAs('Stacks Alcove', s.tomaDead ? 'Toma (Deceased)' : 'Toma', 'LongHairJacket',
+      return speakAs('Stacks Alcove', s.tomaDead ? 'Toma (Deceased)' : 'Toma', s.courtBuildings?'Jacket':'LongHairJacket',
         s.tomaDead
           ? 'Toma’s body lies cold beneath the canvas awning. You already pried the brass key and Stimpak from his stiff hand.'
           : 'Toma’s breathing is dangerously shallow beneath the canvas awning. You already took Connar’s brass key and his Stimpak — if you act fast on Day 1, you can still save him.',
@@ -828,7 +829,7 @@ window.initServantsModule = function initServantsModule() {
       syncDose20();
       audio.play('pickup');
       awardXP21(20, 'recovering Toma’s brass key');
-      return speakAs('Stacks Alcove', 'Toma (Deceased)', 'LongHairJacket',
+      return speakAs('Stacks Alcove', 'Toma (Deceased)', s.courtBuildings?'Jacket':'LongHairJacket',
         'You waited too long. Toma died beneath the canvas awning before sunrise, whatever warning he carried gone with him. Curled inside his cold fist are a scarred brass padlock key and one unused Stimpak.',
         [['Take the brass key and Stimpak.', () => { hide(); update('Toma died during the night. You recover a scarred brass key and a Stimpak from his hand.'); }]],
         { narration: true, dead: true, actor: tomaSpot });
@@ -845,13 +846,13 @@ window.initServantsModule = function initServantsModule() {
         ['“I won’t waste it.”', () => { hide(); update('Received Connar’s Locker Key and a Stimpak. Unlock Connar’s Locker beside the fence.'); }, 'good']
       ];
       tChoices.push(...help());
-      speakAs('The Stacks   /   Dying Servant', 'Toma', 'LongHairJacket',
+      speakAs('The Stacks   /   Dying Servant', 'Toma', s.courtBuildings?'Jacket':'LongHairJacket',
         (extraLine ? extraLine + ' ' : '') + 'Connar’s locker is by the fence. Take the key. His ledger names all three cells. Here, take my last stim too.',
         tChoices, { actor: tomaSpot }
       );
     };
     if (s.origin === 'unverified') {
-      askOriginDialog('Toma', 'LongHairJacket',
+      askOriginDialog('Toma', s.courtBuildings?'Jacket':'LongHairJacket',
         'Keep low. Patrol got me at the fence. How did someone from Vault 13 end up here?',
         (_, reply) => finishToma(reply), { actor: tomaSpot });
     } else {
@@ -3454,7 +3455,7 @@ window.initServantsModule = function initServantsModule() {
           addSolidarity('stacks', 1);
           awardXP21(35, 'checking on Toma safely in The Stacks');
         }
-        return localTalk('tomaStacks', 'The Stacks   /   Toma (Alive)', 'Toma', 'LongHairJacket',
+        return localTalk('tomaStacks', 'The Stacks   /   Toma (Alive)', 'Toma', s.courtBuildings?'Jacket':'LongHairJacket',
           (window.DistrictLife.rescueMemory(life.current()) + ' ').trimStart() +
           (first?'Sneed owes me a coat. Tell him it’s yours. He keeps tools by the cellar barrel. And that courier in ’68? I saw him sell Connar’s timetable. It wasn’t one of us.'
             : s.coatClaim==='welt'||s.coatClaim==='relief'?'You left him the coat. He’ll turn it twice before he sells it.':s.coatClaim?'Looks better on you. Stay out of sight.':'Tell Sneed I sent you. He’ll remember the coat.'),

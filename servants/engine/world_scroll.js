@@ -256,7 +256,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     // The old custody script checks identity even when a guard is dead.
     if(m?.district==='vcDowntown'&&state.story?.imprisoned)return m.use(item.id,item);
     if(m?.closeTo && item.goal && !m.closeTo(item,player))return warn('Move close to the clear side first.');
-    if(m?.closeTo && ct && (localRange(player,ct)>1.7||window.traceChannel(player,ct,'interact')))return warn('They moved out of reach.');
+    if(m?.closeTo && ct && !m.atCounter?.(ct,player) && (localRange(player,ct)>1.7||window.traceChannel(player,ct,'interact')))return warn('They moved out of reach.');
     if(tryFieldSkill(item.id, item))return;
     if(item.id==='yardDog')return yardDog.interact();
     if (window.actorTakes?.reach?.(m,item))return;
@@ -504,6 +504,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (!z) return;
     const zId = z.id;
     let nearGuard = null;
+    if (state.story.tomaRecovery?.phase==='waiting') z.mapper?.workday?.beginRescue();
     for (const a of (isCustomZone() && z.zoneActors ? z.zoneActors : [])) {
       if (a.hiddenWhen && a.hiddenWhen()) continue;
       if (a.showWhen && !a.showWhen()) continue;
@@ -515,7 +516,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         a._foot = null;
       } else if (a.patrol?.length >= 2 || a.duty || shift) {
         if (a._patrolIdx == null) { a._patrolIdx = 1; a._pauseT = 1.2 + Math.random() * 2.5; }
-        const hoveredOrTalking = tracked === 'zactor:' + a.id || pendingZoneAction?.item?.id === a.id || now < (a._holdUntil || 0);
+        const recovering = a.id==='tomaStacks' && state.story.tomaRecovery;
+        const hoveredOrTalking = !recovering && (tracked === 'zactor:' + a.id || pendingZoneAction?.item?.id === a.id || now < (a._holdUntil || 0));
         const usesEightPose = (typeof cityCast === 'object' && cityCast.has(a.skin)) || (ct && maleMotion.equipped(ct));
         if (shift) a._pauseT = 0;
         if (hoveredOrTalking) {
@@ -544,7 +546,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
               if (ct && !ct.moved) ct.movingPose = 0;
             }
             if (shift) {
-              if (to) delete ct.workOrder.next;
+              if (to) {
+                delete ct.workOrder.next;
+                if (recovering?.phase==='bed') recovering.phase='walking';
+              }
               a._pauseT = ct.workOrder.left;
             } else if (a.duty) {
               a._foot = null;
@@ -1348,6 +1353,14 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           drawables.push({y:ay,actor:ct,draw:()=>rats.draw(ct,ax,ay,ctx)});
           continue;
         }
+        if (a.id==='tomaStacks' && z.mapper?.buildings && !isDead && !ct?.hostile &&
+            !ct?.moved && !ct?.workOrder?.next && state.story.tomaRecovery?.phase==='bed') {
+          const age=state.story.tomaRecovery.age;
+          const pose=age<.6?'body/Supine:0':age<1.62?
+            'body/RiseBack:'+Math.min(16,Math.floor((age-.6)/.06)):0;
+          drawables.push({actor:ct,y:ay,draw:()=>drawCast('Jacket',2,pose,ax,ay,armorSize*.92,false,a.id)});
+          continue;
+        }
         const rad = a.skin === 'Radscorpion';
         const registered = cityCast.has(ct?.skin);
         const needsCombatDraw = needsPose(ct,a);
@@ -1425,8 +1438,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     clearZoneMarkers();
     roofAlpha.clear();
   };
-  window.refreshZoneMarkers = function () {
+  window.refreshZoneMarkers = function (keepAction=false) {
+    const prior = pendingZoneAction;
     rebuildZoneMarkers(currentZone());
+    if (keepAction===true) pendingZoneAction = prior;
   };
 
   window.rebuildZoneGrid = function (zoneId) {

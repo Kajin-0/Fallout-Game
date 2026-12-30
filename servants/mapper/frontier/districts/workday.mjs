@@ -65,6 +65,31 @@ export function workday(z,live){
   }
   const shift=()=>state.story.vcLockdown?4:watch(state.clockMin)
   const open=()=>s.ids.get('survey-151148').o.door.open
+  // Until the first clear step, the bedroll supports the actor. It
+  // remains solid to everybody else, including companions.
+  function beginRescue(){
+    const a=byId.get('tomaStacks'),r=state.story.tomaRecovery
+    if(!a||!state.story.tomaSaved||state.story.imprisoned)return
+    const bed=s.ids.get('wash-bed').o
+    r.phase='bed'
+    Object.assign(a,{x:bed.x,y:bed.y+10,dir:2})
+    window.refreshZoneMarkers(true)
+  }
+  function rise(a,t,dt,player){
+    const r=state.story.tomaRecovery,j=t.workOrder
+    r.age+=dt
+    if(r.age<2.5)return
+    if(j.next)return leg(t,cell(j.next))
+    if(j.left>0){j.left-=dt;return}
+    const occupied=occupancy(s,[...live.actors(),player])
+    for(const xy of [[124,151],[125,152],[124,152]]){
+      const c=cell(xy)
+      if(!c||occupied.has(c)||s.trace(a,c,'move','wash-bed'))continue
+      j.next=xy
+      return leg(t,c)
+    }
+    j.left=.5
+  }
   const goalFor=(a,j)=>{
     const plan=watches[j.shift][a.id]||[]
     let goal=plan[j.index]
@@ -94,9 +119,17 @@ export function workday(z,live){
       j.shift=period;j.index=0
       routes.delete(t)
     }
-    const goal=goalFor(a,j)
+    let goal=goalFor(a,j)
+    if(a.id==='tomaStacks'){
+      const inside=live.siteAt(at)==='stacksTenements'
+      if(!inside&&!s.ids.get('bunks-152032').o.door.open){
+        goal=stop(107,174,[106,173])
+        if(fit(at,goal)){live.openBunks();return}
+      }else goal=stop(103,171,[104,170])
+    }
     if(!goal)return
     if(fit(at,goal)&&at.x===a.x&&at.y===a.y){
+      if(a.id==='tomaStacks')delete state.story.tomaRecovery
       const face=Array.isArray(goal.face)?hex(s.map,...goal.face):goal.face&&present(goal.face)
       t.dir=a.dir=face?toward(face.x-a.x,face.y-a.y):a._homeDir
       j.at=[goal.x,goal.y]
@@ -113,7 +146,8 @@ export function workday(z,live){
       const other=present(id)
       if(other!==t&&other?.workOrder?.next)occupied.add(cell(other.workOrder.next))
     }
-    for(const c of taken)occupied.add(c)
+    const recovering=a.id==='tomaStacks'
+    for(const c of taken)if(!recovering||c.row===167)occupied.add(c)
     occupied.delete(at)
     let path=routes.get(t)
     const dest=cell([goal.x,goal.y])
@@ -135,6 +169,7 @@ export function workday(z,live){
       delete j.reach
       return
     }
+    if(a.id==='tomaStacks'&&state.story.tomaRecovery?.phase==='bed')return rise(a,t,dt,player)
     // Reuse the validated edge while interpolating. A graph rebuild or
     // deserialized worker cannot match the old weak key.
     if(j.next&&legs.get(t)?.key===j.next)return legs.get(t).dest
@@ -150,7 +185,7 @@ export function workday(z,live){
     return to
   }
   const moving=t=>active(t)&&t.workOrder?.next?{...t,nextCell:cell(t.workOrder.next)}:t
-  return {has:id=>Object.hasOwn(day,id),tick,moving,talk:conversation(z,live,present,shift)}
+  return {beginRescue,has:id=>Object.hasOwn(day,id)||id==='tomaStacks'&&!!state.story.tomaRecovery,tick,moving,talk:conversation(z,live,present,shift)}
 }
 
 // Participants must still be at the same work face when the reply is due.
@@ -229,6 +264,15 @@ function conversation(z,m,present,period){
   return function talk(dt,p,blocked,say){
     if(owner!==state){owner=state;reply=null;delay=.8}
     if(state.story.imprisoned){reply=null;return}
+    const rescue=state.story.tomaRecovery
+    if(rescue&&!rescue.thanked){
+      if(rescue.age>=1.62&&!blocked){
+        const t=present('tomaStacks')
+        if(visible(t,p)){say(t,'Thanks. Let me try my legs.');delay=5}
+        rescue.thanked=true
+      }
+      return
+    }
     delay-=dt
     if(delay>0||blocked)return
     delay=.45

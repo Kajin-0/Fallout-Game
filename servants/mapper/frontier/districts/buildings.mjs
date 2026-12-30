@@ -1,6 +1,7 @@
 // Evolution of the surveyed tin office. Translate whole wall runs by the
 // survey's tile basis. Keep the jambs, swing, corners and end caps together.
 import {hex,address} from '../../world.mjs'
+import {station,service} from './occupations.mjs'
 import {door} from './work-street.mjs'
 
 const west=[139620,143580,146292,148244,149740,152300]
@@ -122,13 +123,24 @@ export function movePosts(z,map){
     const actor=SERVANTS_ZONES[site].zoneActors.find(a=>a.id===id)
     const {x,y}=hex(map,...cell)
     const {patrol,duty,anchor,...local}=actor
+    if(id==='tomaStacks')Object.assign(local,{
+      skin:'Jacket',appearance:'',scale:.92,
+      showWhen:()=>!!state.story.tomaSaved&&state.story.tomaRecovery?.phase!=='waiting'
+    })
     if(duty){
       const points=duties[id].map(q=>{const c=hex(map,...q);return [c.x,c.y]})
       local.duty={points,shifts:duty.shifts}
     }
-    residents.push({...local,x,y,_homeX:x,_homeY:y})
+    residents.push({...local,x,y,_homeX:x,_homeY:y,...station(map,id)})
   }
-  z.selectRoster=active=>{z.zoneActors=active?base.concat(residents):base}
+  const connected=base.map(a=>{
+    if(!['fieldClerk','courtyardTrader','followersMedic'].includes(a.id))return a
+    const actor={...a,...station(map,a.id)}
+    // The shutters close at twenty. The clerk stays in the building.
+    if(a.id==='fieldClerk')delete actor.hiddenWhen
+    return actor
+  }).concat(residents)
+  z.selectRoster=active=>{z.zoneActors=active?connected:base}
   z.buildingFor=id=>zones.get(id)
 }
 export function rooms(scene){
@@ -200,8 +212,11 @@ export function bindCourt(z,m,toggle){
     const c=approach(t,from)
     return c&&valid(t,c)?c:undefined
   }
+  service(m)
   m.buildingUse=(key,item)=>{
     const site=zones.get(key)
+    if(key==='tomaStacks'&&state.story.tomaRecovery)
+      return update('Toma catches his breath. “Give me a minute. By the bunks.”')
     if(site==='processingAnnex')return reachFixture2274(item,()=>{
       if(m.insideOffice()&&m.closeTo(item,player))houseAction(key==='annexPump'?'pump':'console',key)
     })

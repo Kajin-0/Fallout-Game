@@ -82,6 +82,8 @@ function counters(z,{m,s,refs,signs},approach){
 }
 function runDesk(z,m,key,item){
   if(state.story.workStreet&&z.id==='outerCourtyard'&&!state.story.imprisoned){
+    const closed=m.closed?.(key)
+    if(closed)return update(closed)
     if(m.buildings&&z.buildingFor(key))return m.buildingUse(key,item)
     if(key==='keeper')return talk()
     if(item.street){
@@ -243,6 +245,17 @@ function configure(table,z,reg,art,regional){
         if(block){
           bindCourt(z,live,()=>runDesk(z,live,'part-'+door,{subject:door}))
           live.workday=workday(z,live)
+          live.openBunks=()=>{
+            const leaf=live.scene.ids.get(bunkDoor).o.door
+            if(leaf.open||leaf.locked)return
+            try{
+              live.changeDoor(bunkDoor,true,[{...player,nextCell:route[0]},...live.actors().map(live.workday.moving)])
+            }catch{return} // Blocked swing. Stay at the step.
+            ;(state.story.cityDoors??={})[z.id+'/'+bunkDoor]=true
+            window.rebuildZoneGrid(z.id)
+            window.refreshZoneMarkers(true)
+            if(!live.hidden(live.scene.ids.get(bunkDoor).o))audio.play('door')
+          }
         }
         const enqueue=live.enqueue
         live.enqueue=(list,g,...rest)=>{enqueue(list,g,...rest);paintStreet(live,list,g,art)}
@@ -289,6 +302,16 @@ function configure(table,z,reg,art,regional){
     const street=!!state?.story?.workStreet&&(court||z.id==='processingGate'||z.id==='stacksTenements')
     const live=!old||altered||old.workStreet!==street||old.buildings!==buildings?prepare(street,buildings):old
     live.reveal.clear()
+    // Import only the four undisturbed legacy posts, once on load.
+    if(court&&buildings&&!state.story.courtPosts){
+      for(const a of z.zoneActors){
+        if(!['curtisBar','courtyardTrader','followersMedic','fieldClerk'].includes(a.id))continue
+        const t=state.npcCombat?.[z.id+':'+a.id]
+        if(t&&!t.dead&&!t.hostile&&!t.moved&&!t.ko&&!t.prone&&!t.downed)
+          Object.assign(t,{x:a._homeX,y:a._homeY,dir:a._homeDir})
+      }
+      state.story.courtPosts=true
+    }
     migrateLot(state,z.id,live.scene,live.cells,z.zoneActors)
     for(const a of z.zoneActors||[])if(a.duty){
       a._foot=null

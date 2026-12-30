@@ -2,7 +2,12 @@
 // One morning's debt. The injured man, his belongings and the old coat
 // introduction still belong to the district. No second copy of the key.
 ((life) => {
-  const saved = ({s}) => { s.tomaSaved = true; s.tomaDead = false; };
+  const saved = ({s}) => {
+    s.tomaSaved = true;
+    s.tomaDead = false;
+    // This is a new rescue, unlike a pre-existing saved verdict.
+    if (s.courtBuildings) s.tomaRecovery = {phase:'waiting', age:0};
+  };
   const memory = {
     injection:'I slept right through roll call after that Stimpak. Good medicine’s almost wasted on a guy like me.',
     binding:'I’ve got the strip of your shirt you bandaged me with drying by the fire. I’ll wash it before I give it back.',

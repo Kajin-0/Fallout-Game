@@ -157,7 +157,10 @@ export function migrateLot(state,id,s,cells=s.cells,actors=[]){
     }
     if(!Number.isFinite(t.x)||!Number.isFinite(t.y))continue
     t.dir??=a?._homeDir??a?.dir??2
-    settle(t,t.id,!t.dead)
+    // His first step starts on the bedroll, deliberately outside the
+    // travel graph. Never snap a saved rise or dismount onto the lane.
+    if(!(id==='outerCourtyard'&&t.id==='tomaStacks'&&state.story.tomaRecovery?.phase==='bed'))
+      settle(t,t.id,!t.dead)
     if(!a)continue
     Object.assign(a,{x:t.x,y:t.y})
     // A saved walker may be part-way along a leg. Resume from the next

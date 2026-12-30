@@ -126,11 +126,18 @@ export function paintStreet(m,list,g,art){
   const sheet=art.get('metal-roof')?.image
   if(sheet)for(const [id,dx,dy,w,h] of [['wash-bed',-196,-243,318,140],['chain',-59,-246,119,56]]){
     const {x,y}=m.scene.ids.get(id).o
-    list.push({y:y+11,draw:()=>g.drawImage(sheet,x+dx,y+dy,w,h)})
+    list.push({y:y+11,draw:()=>{
+      // The low sheet crosses a standing head at the foot of the bed.
+      const near=id==='wash-bed'&&m.buildings&&Math.hypot(player.x-x,player.y-y)<235
+      g.save()
+      if(near)g.globalAlpha*=.24
+      g.drawImage(sheet,x+dx,y+dy,w,h)
+      g.restore()
+    }})
   }
-  if(!state.story.tomaSaved){
+  if(!state.story.tomaSaved||state.story.tomaRecovery?.phase==='waiting'){
     const {x,y}=m.scene.ids.get('wash-bed').o
-    list.push({y:y+10,draw:()=>drawCast('Jacket',2,204,x,y+10,armorSize*.92,false,'dose')})
+    list.push({y:y+10,draw:()=>drawCast('Jacket',2,m.buildings?'body/Supine:0':204,x,y+10,armorSize*.92,false,'dose')})
   }
   // Paint the same two short witness marks on the case and the drain.
   for(const [id,dy] of [['chain',-92],['wash-grille',-8]]){
