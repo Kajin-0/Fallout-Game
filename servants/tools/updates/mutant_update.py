@@ -124,15 +124,18 @@ def overlay(base, inputs):
     return files
 
 
-def archive(prior, base, starts, files, out):
+def archive(prior, base, starts, files, out, *, equipment=False):
+    title = 'A08-109-R125' if equipment else TITLE
+    previous = TITLE if equipment else 'A08-Restored'
+    lock = ('5b098f91a1458d04be7d7dffaab0af5d381cfac86a5c59c6548c4e279f9397e2' if equipment
+            else '14b5495423c9f0b6c4c03be38c107aa0b71f9769af3e14fcf128294bc5ff7bba')
     # Recover each earlier inventory exactly from the signed-off release's
     # rollback table. Never execute code from an archive or use it as game art.
-    require(digest(prior.read_bytes()) == '14b5495423c9f0b6c4c03be38c107aa0b71f9769af3e14fcf128294bc5ff7bba',
-            'Expected the reviewed A08-Restored archive')
+    require(digest(prior.read_bytes()) == lock, 'Expected the reviewed '+previous+' archive')
     with zipfile.ZipFile(prior) as z:
-        text = z.read('A08-Restored/Update.ps1').decode()
+        text = z.read(previous+'/Update.ps1').decode()
         plan = json.loads(text.split("@'")[1].split("'@")[0])
-        raw = z.read('A08-Restored/Payload/'+SUMS)
+        raw = z.read(previous+'/Payload/'+SUMS)
     require(digest(raw) == plan['target'], 'Unexpected prior target')
     target = inventory(files[SUMS])
     versions, seen = {}, set()
@@ -163,7 +166,7 @@ def archive(prior, base, starts, files, out):
         add(state['name'], old)
     for root in [*starts, base]:
         add('M01-'+digest((root/SUMS).read_bytes())[:8], (root/SUMS).read_bytes())
-    emit(plan['verifiers'], versions, files, git('rev-parse', 'HEAD'), out, TITLE,
+    emit(plan['verifiers'], versions, files, git('rev-parse', 'HEAD'), out, title,
          'Includes restored actors, reviewed district art and the updated shadow and movement layers.\n')
 
 

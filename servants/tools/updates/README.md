@@ -128,3 +128,53 @@ For the full installed receipt check, export `GATE_109_WALK`,
 Run `qa_walk109.cjs` with the local Mapper URL and the usual external
 `GATE_PROOF`. This exercises all 720 travel samples and 2,940 other cells.
 Equipment checks use temporary actor copies, without granting new gear.
+
+### Approved 109 equipment and dodges
+
+For the R12.5 release start with the verified full SFX M01 containing
+A08-109, completed frame calibration, AR01, AR03 and AR02. Check that
+installed runtime modules correspond to the checkout. Keep the historical
+A08-109 builder for reproducing that earlier installation.
+
+Run the following with Pillow and lossless WebP support. REVIEWS contains
+the five sealed A08-R12 through A08-R12.5 review directories. OUTPUT must
+be a fresh private directory outside the repository.
+
+```sh
+python3 servants/tools/updates/equipment109.py "$M01" "$REVIEWS" "$OUTPUT" \
+  --prior "$PRIOR/A08-109.zip" --start "$LD08" --start "$AR02"
+```
+
+Repeat `--start` for each additional verified intermediate full installation.
+The cumulative installer requires matching M01 verifiers. Omit `--prior`
+for the overlay alone. Retain actions.json and registrations.json privately.
+Copy only the contents of overlay into an independent copy of the base,
+verify its SHA256SUMS and run WorldMapper --verify. Qualify the complete
+archive including repeat installation and rollback on a disposable copy.
+
+The approval replaces blocks 4 and 12 through 37. Use the page digest
+in the first review's registered JSON for R12. Its Actions.csv digest
+identifies the previous production page. Follow the subsequent old and
+new digest pairs through R12.5. Resolve unchanged pages to their reviewed
+parents. Keep each action independently loadable. The packer counts
+existing transparent margins toward a two-pixel filter guard, preserves
+the entire sample rectangle and signed origin and independently checks
+decoded RGBA. Identical cells can share storage even with different pins.
+Timing arrays retain all holds. Existing per-class preparation, native
+fallback, cast cache, two-plane shadow drawing and contact clocks apply.
+Heavy Shot3 is registered for explicit requests. The M60 uses Burst.
+
+Run the earlier 109 checks plus the following. Use the same three review
+environment variables as above and set GATE_PROOF outside Git.
+
+```sh
+python3 servants/tools/updates/test_atlas109.py
+node --test servants/mapper/test_equipment109.mjs
+GATE_109_EQUIPMENT="$OUTPUT/registrations.json" node servants/mapper/qa_walk109.cjs "$MAPPER_URL"
+node servants/mapper/qa_restored_loss.cjs "$MAPPER_URL"
+```
+
+Expect 4,440 registered directional exposures and 720 distance samples,
+including 552 dodge exposures and 198 dodge anchors. Verify the first
+landing and weapon returns in play. Keep any staged equipment local to
+the browser fixture. This release does not grant items or enable loadouts.
