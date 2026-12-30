@@ -346,6 +346,12 @@ export function applyCourtyardWitness(z,m,u,key,who=player){
   return witness
 }
 
+// Writing in the lining is separate from the seeded contents and ownership.
+const lining=new Map([
+  ['survey-56056','bread'],
+  ['survey-121472','mug'],
+  ['shared','hem']
+])
 export function searchCourtyard(z,m,item){
   const u=units.get(item.subject),key=item.courtyard,owner=state
   const canUse=()=>state===owner&&window.ACTIVE_ZONE_ID===z.id&&z.mapper===m&&
@@ -359,6 +365,11 @@ export function searchCourtyard(z,m,item){
     book[key]=seedCourtyardUnit(key,seed,goods)
   }
   const stock=book[key]
+  const scrap=lining.get(item.subject)
+  if(scrap&&!state.story.courtScraps?.[scrap]){
+    ;(state.story.courtScraps??={})[scrap]=true
+    update('Handwriting on the lining. Copied to Pip-Boy Archives.')
+  }
   if(u.discovery&&!state.story.courtyardSeen?.[key]&&(stock.caps>0||Object.keys(stock.bag).length>0)){
     state.story.courtyardSeen??={}
     state.story.courtyardSeen[key]=true

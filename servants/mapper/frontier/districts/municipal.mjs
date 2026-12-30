@@ -77,6 +77,10 @@ function counters(z,{m,s,refs,signs},approach){
       }
       continue
     }
+    if(key==='packRail'&&z.id==='outerCourtyard'&&m.survey?.source==='vctyctyd'&&m.elevation===0){
+      t.look=false
+      t.label='Inspect the freight rail'
+    }
     badge(t,e,!t.look)
     const c=approach(t.goal)
     ensure(t.look||c,'Move the counter near an open hex · '+key)

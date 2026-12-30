@@ -309,6 +309,10 @@ export function exchange(story,period,atBar,at,absent){
       ['dam','barCaravan1','They say the NCR wants wire for the Dam.',
         'barPatron1','Who told you? A man selling wire?']
     ]:[]),
+    ...(story.districtLife?.outcomes?.freight==='weighedIn'?[
+      ['boot','barCaravan1','Mira got her freight pay.',
+        'barPatron1','Good. She can buy the other boot.']
+    ]:[]),
     ['jug','yardRes2','Just water. I brought my own jug.',
       'barPatron1','Best thing to bring to this bar.']
   ]
