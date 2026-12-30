@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P06R3](p06r3.md) is ready for manual review. Follow the same carrier to irrigation and back, then check the C04 herd and shop gate after a save. The optional finds pass has not begun.
+**Current state** · [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
 
 ## Ordered work
 
@@ -69,6 +69,10 @@ Matched private videos show the previous descriptions and the new two-panel sear
 ## P05R • Three connected ground floors
 
 30 December 2026 · [Walks and test record](p05r.md) · [Crossing register](p05r-crossings.csv). Fresh M01 campaigns use the expanded C05 office, C03 tavern and west bunkhouse on the same Courtyard floor. Preserve all previous save editions. Review the loaded street, foreground masks, party clearance and measured frame cost. The approval supersedes the W1 reservation above for the constructed opening only.
+
+## P07 • Seeded Courtyard optional finds & property custody
+
+30 December 2026 · Implemented in [courtyard.mjs](../../../servants/mapper/frontier/districts/courtyard.mjs) and [bridge.mjs](../../../servants/mapper/frontier/bridge.mjs), verified by [test-courtyard.mjs](../../../servants/mapper/test-courtyard.mjs) and [test_courtyard_p07.mjs](../../../servants/mapper/test_courtyard_p07.mjs). Each campaign rolls a stable per-campaign `courtyardSeed` once (never rerolling on reopen, reload, or district revisit) across the 19 live Courtyard shelves, bookcases, desks, table supplies, lockers, and footlocker: **8 units (42.1%) stay empty** (including authored shortages at `59516`, `62236`, `79552`) and **11 units (57.9%)** hold room-appropriate starting-location items (food, drink, personal odds and ends, flares, rope, shovel, small petty cash, minimal 10mm rounds in official Field Post/Annex spots, and at most 1 uncommon item per campaign). Zero Stimpaks, combat weapons, armor, skill books, or quest papers spawn, keeping legal finds (~`$81` avg retail / ~`$28–$32` resale) well below Toma's Stimpak threshold. Owned containers (`C01a`, `C02b`, `C03b`, `C05`, `C07`) trigger at most one theft witness event per unit only when taking non-deposited stock within clear line-of-sight and perception cone (opaque walls, closed doors, off-shift/dead owners, Sneak, and reclaiming player deposits never trigger penalties). C10's footlocker logs a one-time ambient discovery note.
 
 ## Acceptance instruments
 
