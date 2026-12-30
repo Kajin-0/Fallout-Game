@@ -6,7 +6,8 @@ from bake import lib,ptr
 
 
 # The body and flash share the actual muzzle, depth buffer and projection.
-LIGHT = {'pistol/Fire': ('discharge', .186), 'smg10/Snap': ('contact', .27),
+LIGHT = {'smg10/Fire': ('discharge', (.27,.264,.239)), 'smg10/FireHigh': ('discharge', (.27,.264,.239)),
+         'pistol/Fire': ('discharge', .186), 'smg10/Snap': ('contact', .27),
          'smg10/SnapHigh': ('contact', .27),
          'huntingRifle/Fire': ('discharge', (.32,.293,.317)),
          'huntingRifle/FireHigh': ('discharge', (.32,.293,.317)),
@@ -28,7 +29,7 @@ def render_light(baker,key,take,result,atlas):
         muzzle=q.notes['muzzle']
         marks=np.ascontiguousarray([muzzle+shift,axis,q.notes['grip']+shift,
             q.landmarks()['head']+axis*.064+shift,q.p[6]+shift],dtype='f')
-        span=11 if key.startswith('huntingRifle/') or key=='smg10/SnapHigh' else 8
+        span=11 if key.startswith('huntingRifle/') or key.startswith(('smg10/SnapHigh','smg10/FireHigh')) else 8
         n=int(np.ceil(ppm*span/16))*16
         buf=np.zeros((6,n,n,4),'uint8')
         lib.layer(ptr(v),len(v),ptr(faces),len(faces),start,ptr(cameras),

@@ -255,7 +255,7 @@ def produce(w,banks,folder,masters,key,grids,pick):
     idx=out/(stem+'.json')
     family=key.split('/')[0]
     geometry=None
-    if family in ('rocketLauncher','heavy','huntingRifle'):
+    if family in ('rocketLauncher','heavy','huntingRifle','smg10'):
         from verify_props import fingerprint
         geometry=fingerprint(prop_model(family))
     sig=digest([file_hash(Path(__file__)),w.texture,revision(clip),order,w.name,geometry])

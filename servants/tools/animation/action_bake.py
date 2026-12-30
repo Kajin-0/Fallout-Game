@@ -49,7 +49,10 @@ def receipt(q,b):
                 texture=hashlib.sha256(b.tex.tobytes()).hexdigest())
 
 
-def bake(q,b,key,take):
+def bake(q,b,key,take,*,prepared=False):
+    if key=='smg10/Inspect' and not prepared:
+        from shared_smg import land_inspection
+        take=land_inspection(take)
     info=[]
     atlas=[]
     frames=[]
@@ -114,6 +117,9 @@ def render(masters,folder,output,name,keys,scale=1.):
         stem=key.replace('/','-')
         index=dest/(stem+'.json')
         inputs=[signature,key,revision(take)]
+        if key.startswith('smg10/'):
+            import shared_smg
+            inputs.extend([file_hash(shared_smg.__file__),file_hash(shared_smg.selected())])
         if any('magazine' in row for row in take.meta):
             inputs.append(file_hash(Path(__file__).with_name('components.py')))
         sig=digest(inputs)

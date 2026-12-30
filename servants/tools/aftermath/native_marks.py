@@ -28,6 +28,9 @@ def marks(w,banks,folders,out):
         for step,s in enumerate(take['samples']):
             i=s['source_key']
             m,row=records[key][i]
+            if key.startswith('smg10/'):
+                from shared_smg import presentation
+                row=presentation(key,row)
             _,prop,proof=w.transfer(key,m,row)
             if prop is None:
                 if take['props'][step] is not None:raise ValueError('Unexpected release')
