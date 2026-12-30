@@ -16,6 +16,8 @@ const frames=[
   ["bent-lantern","flamp4.frm","u",[25,79],[2,4],[0,0,25,79],[1,0,69,234],[69,235],[0.5,0.96],"40e2eaf2a5714d4d283bb4b0b5d4e7bf0fbab3aa0ef61e4a0e05ced3697796b1"],
   ["crop","corn1.frm","front",[27,85],[3,3],[0,0,27,85],[1,1,94,252],[95,253],[0.5,0.91],"aa366271f1b65f7f2b740bf7aeb38a97a2093fcb8fafd7e20b1bdcf2c206382a"],
   ["crop-ears","corn7.frm","front",[27,85],[3,3],[0,0,27,85],[1,1,85,254],[86,255],[0.5,0.9],"14018853ce42cfdc15404019a650974bdf4a1dd1cf835a9c1fa163b2d81c1378"],
+]
+const fittedFrames=[
   // SCALE02 complete old-sheet subjects. Excludes joined runs and partial views.
   ["snag","tree1.frm","fixed",[52,81],[-5,6],[0,0,52,81],[0,0,168,239],[168,239],[0.5,0.94],"7bed00d064f2d70c036a1ced1b56a2821641a42ea2db1d309dec87fe94aefcd2"],
   ["yellow-board","yield2.frm","v",[20,85],[-1,1],[0,0,20,85],[1,1,65,253],[66,254],[0.5,0.95],"862ffee67f71e5ab5d68eafe7e5895cd62ea5990bd07b5e627dcfe325c0eb31a"],
@@ -145,7 +147,7 @@ const frames=[
   ["drawers","sttable.frm","u",[69,62],[-25,17],[0,0,69,62],[2,2,228,206],[230,207],[0.5,0.8],"69bd62ad4fa3d49ee02096e0383f0a66eacc4543bb5aa5a8d8aa37632c27a806"],
 ]
 const registry=new Map()
-for(const [id,source,view,size,offset,ink,bounds,pixels,contact,hash] of frames){
+for(const [id,source,view,size,offset,ink,bounds,pixels,contact,hash] of frames.concat(fittedFrames)){
   // Retain the surveyed paint contact at the authored pin. Normalize
   // complete visible extents, including transparent *interior* pixels.
   // The original signed pin identifies the source hex, which can differ
@@ -161,6 +163,10 @@ export function measured(p){
     return {...p,fitIssue:'STALE_SILHOUETTE'}
   return {...p,measured:f}
 }
+
+// These pieces entered the campaign with a collision profile inferred from
+// the original brush. Keep that profile even as the visible ink changes.
+for(const [id] of fittedFrames)registry.get(id).catalogCover=true
 
 // This single-view catalog item also has a published, complete survey
 // coating. Keep the existing ground contact while using the same edges.

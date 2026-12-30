@@ -65,3 +65,14 @@ edited.objects.find(o=>o.proto==='bend-pipe').x+=1
 assert(structure(edited,reg).warnings.some(w=>w.code==='PUMP_UNION'))
 assert(!edited.objects.some(o=>W.describePlacement(o,reg,edited).union))
 console.log({doors,stations,walls,raised})
+
+// The processing apron uses a calibrated seat. Its visible top crosses the
+// old low-cover threshold, but the shot and sight channels must stay open.
+const apron=root.maps.find(m=>m.id==='processing-apron')
+const chair=W.compilePlay(apron,reg).ids.get('ld-end-seat')
+assert.equal(chair.registration,'measured ink')
+assert(chair.rect.h>94*chair.artY)
+assert.equal(chair.flags.move,true)
+assert.equal(chair.flags.sight,false)
+assert.equal(chair.flags.shot,false)
+assert.equal(chair.flags.cover,.24)

@@ -78,6 +78,16 @@ export function checkObject(o,p,reg) {
   }
 }
 
+// A corrected silhouette must not promote a seat to a sight or shot blocker.
+// Use the original brush units for this legacy threshold. Authored channels
+// still win, including overrides on individual collision polygons.
+function lowCover(e){
+  const {o,p}=e
+  if(p.measured?.catalogCover&&e.registration==='measured ink')
+    return (p.height||p.width*p.pixels[1]/p.pixels[0])*(o.scale??1)<94
+  return e.rect.h<94*(e.artY??1)
+}
+
 export function profile(e,physical) {
   const {p,o,solid,sight}=e
   let flags={move:solid,sight,shot:sight,interact:solid,damage:sight,cover:0,
@@ -87,7 +97,7 @@ export function profile(e,physical) {
     if(tags.includes('fence')) Object.assign(flags,{sight:false,shot:false,damage:false,light:.08,sound:.04,cover:.12})
     else if(tags.includes('window')||tags.includes('glass'))
       Object.assign(flags,{sight:false,shot:false,damage:true,light:.28,sound:.32,cover:.32})
-    else if(!p.survey && solid && p.layer==='props' && e.rect.h<94*(e.artY??1))
+    else if(!p.survey && solid && p.layer==='props' && lowCover(e))
       Object.assign(flags,{sight:false,shot:false,damage:false,cover:.24,sound:.08,light:.20})
     if(o.sight!=null)flags.sight=o.sight
   }

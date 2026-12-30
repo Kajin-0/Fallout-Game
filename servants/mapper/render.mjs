@@ -452,7 +452,20 @@ export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=fals
       // the same hinge, including the narrow return on the open edge.
       const scale=e.rect.w*(e.p.opening[1]-e.p.opening[0]+.026)/32
       const x=e.rect.x+e.rect.w*(e.p.opening[0]+e.p.opening[1])/2
+      // This strip swings behind the frame. Its upper free corner can
+      // project above the sloping top during travel. Keep the portion
+      // behind the header occluded even with the roof fully cut away.
+      const head=e.o.y-(e.p.height-Math.abs(e.dy))+3
+      g.save()
+      g.beginPath()
+      g.moveTo(e.o.x,head)
+      g.lineTo(e.o.x+e.dx,head+e.dy)
+      g.lineTo(e.o.x+e.dx,e.o.y+e.p.height)
+      g.lineTo(e.o.x,e.o.y+e.p.height)
+      g.closePath()
+      g.clip()
       drawStrip(g,asset.travel,step,x-7*scale,e.anchor.y+scale,scale,scale)
+      g.restore()
     }
     const local=mask&&asset.visibility?.(e,img,(ctx,...bounds)=>ctx.drawImage(img,...bounds),mask)
     g.drawImage(local||img,x-1,y-1,w+2,h+2)
