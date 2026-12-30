@@ -124,7 +124,7 @@ def adjust_stance(q, key, index, pose, row, surface=None):
     holds = dict(q.rifle_hold)
     if holds["9"][0] != "cradle" or holds["9"][2] != 362:
         raise ValueError("Expected the registered fore-end hold")
-    holds["9"] = ["support", holds["9"][1], s * (0.34 + 0.24 * recovery)]
+    holds["9"] = ["support", holds["9"][1], s * (0.40 + 0.30 * recovery)]
     v, faces, _ = model("huntingRifle")
     weapon = (v @ basis.T + center)[faces]
     parts = (surface or Surface(q)).parts
@@ -146,8 +146,11 @@ def adjust_stance(q, key, index, pose, row, surface=None):
         radius = np.linalg.norm(goal)
         reach = wrist - neck
         axis = unit(reach)
+        # Leave a bend in the support elbow through recovery.
+        reserve = 0.015 + s * (0.025 - 0.009 * recovery) if j == 9 else 0.015
         along = max(
-            goal @ axis, (reach @ reach + radius**2 - (a + b - 0.015) ** 2) / (2 * np.linalg.norm(reach))
+            goal @ axis,
+            (reach @ reach + radius**2 - (a + b - reserve) ** 2) / (2 * np.linalg.norm(reach)),
         )
         if along >= radius:
             raise ValueError((q.name, key, index, j, "clavicle reach"))

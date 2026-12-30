@@ -43,7 +43,11 @@ class Patch:
         ).tocsr()
         unit_edges = self.diff.sign()
         self.incidence = abs(self.diff)
-        pin = np.full(len(ids), 0.008)
+        pin = np.full(len(ids), 0.003)
+        # Keep the elbow fold near its skin anchor. Let the top of
+        # the sleeve settle between that anchor and the collar.
+        pin[q.w[ids, 9] > 0.80] = 0.042
+        pin[(z[ids] < 1.25) & (q.w[ids, 10] > 0.2)] = 0.12
         pin[z[ids] < 1.16] = 0.85
         pin[z[ids] < 1.13] = 2.0
         pin[(x[ids] > -0.183) & (z[ids] > 1.42)] = 3.8
@@ -62,10 +66,10 @@ class Patch:
         blend += weight[self.ids, None, None] * (skin[3] - blend)
         preferred = proper(blend)
         R = preferred
-        for it in range(5):
+        for it in range(7):
             delta = np.einsum("ijk,ik->ij", 0.5 * (R[self.i] + R[self.j]), self.base)
             u = self.solve(self.pin * p + self.diff @ delta)
-            if it < 4:
+            if it < 6:
                 covariance = (u[self.i] - u[self.j])[:, :, None] * self.base[:, None, :]
                 local = (self.incidence @ covariance.reshape(-1, 9)).reshape(-1, 3, 3)
                 R = proper(local + 0.000015 * preferred)
