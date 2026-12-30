@@ -18,6 +18,7 @@ class Tree:
         lib.prepare.restype = C.c_void_p
         lib.prepare.argtypes = [C.c_int] + [C.c_void_p] * 3
         lib.evaluate.argtypes = [C.c_void_p] * 2
+        lib.between.argtypes = [C.c_void_p] * 2
         lib.release_tree.restype = lib.extract.restype = None
         lib.release_tree.argtypes = [C.c_void_p]
         lib.extract.argtypes = [C.c_void_p] * 3
@@ -36,11 +37,11 @@ class Tree:
         self.handle = lib.prepare(len(g), ptr(f), ptr(v), ptr(g))
         weakref.finalize(self, lib.release_tree, self.handle)
 
-    def scan(self, v):
+    def scan(self, v, *, distinct=False):
         v = np.ascontiguousarray(v, "d")
         if v.shape != self.shape or not np.isfinite(v).all():
             raise ValueError("Invalid coordinates")
-        n = self.lib.evaluate(self.handle, ptr(v))
+        n = (self.lib.between if distinct else self.lib.evaluate)(self.handle, ptr(v))
         pairs = np.empty((n, 3), "i")
         xyz = np.empty((n, 3), "d")
         self.lib.extract(self.handle, ptr(pairs), ptr(xyz))
@@ -130,3 +131,49 @@ def classify(b, h):
         hand_hand=(a >= 20) & (a < 26) & (d >= 26),
     )
     return masks
+
+
+def sweep(tree, a, b):
+    if a.shape != tree.shape or b.shape != tree.shape or not np.isfinite([a, b]).all():
+        raise ValueError("Incompatible swept endpoints")
+    a, b = np.ascontiguousarray(a, "d"), np.ascontiguousarray(b, "d")
+    fn = tree.lib.swept
+    fn.argtypes = [C.c_void_p] * 3 + [C.c_int]
+    n = fn(tree.handle, ptr(a), ptr(b), len(a))
+    pairs = np.empty((n, 3), "i")
+    xyz = np.empty((n, 3), "d")
+    tree.lib.extract(tree.handle, ptr(pairs), ptr(xyz))
+    return pairs[:, :2]
+
+
+def inspect(b, v, reference=()):
+    """No acceptance threshold. Keep all intersections, even in bind folds.
+    The caller must separately log any seams it is prepared to accept."""
+    h, x = b.tree.scan(v)
+    labels = classify(b, h)
+    flags = np.array([tuple(p) in reference for p in h[:, :2]], dtype=bool)
+    comp = components(b)
+    parity = inside(b.tree, v, comp)
+    a, b1 = np.where(parity >= 2)
+    pairs = np.zeros((13, 13), int)
+    np.add.at(pairs, (comp[a], b1), 1)
+    across = np.zeros_like(pairs)
+    g = comp[b.faces[h[:, :2], 0]]
+    np.add.at(across, (g[:, 0], g[:, 1]), 1)
+    nested = (pairs > 0) & (across + across.T == 0)
+    report = dict(
+        raw=len(h),
+        coplanar=int((h[:, 2] == 2).sum()),
+        standing_pairs=int(flags.sum()),
+        new_body=int((~flags & labels["body"]).sum()),
+        inside=len(a),
+        split_votes=int(((parity > 0) & (parity < 3)).sum()),
+        nested=int(nested.sum()),
+    )
+    report.update({k: int(mask.sum()) for k, mask in labels.items()})
+    return report, h, x
+
+
+def require_clear(stats):
+    if any(stats[k] for k in ("raw", "inside", "split_votes", "nested")):
+        raise ValueError(("Not clear for acceptance", stats))

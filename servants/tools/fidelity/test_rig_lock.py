@@ -6,7 +6,7 @@ import numpy as np
 from pauldron import ShellRig
 from rig import align
 from rig_lock import Lock, forward
-from rig_contact import Body, Tree, classify, inside, components
+from rig_contact import Body, Tree, classify, inside, components, sweep, inspect, require_clear
 
 
 def synthetic():
@@ -27,6 +27,13 @@ def synthetic():
     assert tree.scan(tri)[0].tolist() == [[0, 1, 2]]
     tri[3:, 2] = [-1, 1, 1]
     assert tree.scan(tri)[0].tolist() == [[0, 1, 1]]
+    tri[3:, 2] = -1
+    end = tri.copy()
+    end[3:, 2] = 1
+    assert not len(tree.scan(tri)[0]) and not len(tree.scan(end)[0])
+    assert len(sweep(tree, tri, end)) >= 3
+    assert not len(sweep(tree, tri, tri + [0.02, 0, 0]))
+    print("swept tunnel, rigid translation passed")
     print("nested, crossed, separated, coplanar and within-region passed")
 
 
@@ -58,6 +65,25 @@ def test(root):
             setattr(q, key, False)
             continue
         raise AssertionError(key)
+    for change in ("w", "v", "scale", "neutral", "zero", "names", "bind"):
+        old = getattr(q, change)
+        if change == "names":
+            replacement = list(reversed(old))
+        elif change == "scale":
+            replacement = 1.01
+        else:
+            replacement = old.copy()
+            replacement.flat[-1] += 0.01
+        setattr(q, change, replacement)
+        try:
+            lock.check_source(q)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(change)
+        finally:
+            setattr(q, change, old)
+    print("mutated rest mesh, weights, hierarchy, reference, inverse bind and scale rejected")
     for label, bent in [("standing", False), ("left humerus through ribs", True)]:
         if bent:
             m[9, :3, :3] = align(q.home[10] - q.home[9], [0.23, 0.03, -0.17]) @ m[9, :3, :3]
@@ -70,6 +96,13 @@ def test(root):
         print(label, "left upper vs torso", n, "raw pairs", len(hits))
         votes = inside(mesh.tree, v, components(mesh))
         assert np.any(votes)
+        if bent:
+            try:
+                require_clear(inspect(mesh, v)[0])
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("interpenetrating upper arm accepted")
 
 
 if __name__ == "__main__":

@@ -177,7 +177,7 @@ struct Tree {
                     hits.push_back({std::min(u, v), std::max(u, v), type, x});
             }
     }
-    int scan(const V *x) {
+    int scan(const V *x, const V *end = nullptr, bool distinct = false) {
         pts = x;
         hits.clear();
         for (int i = int(nodes.size()) - 1; i >= 0; i--) {
@@ -192,13 +192,18 @@ struct Tree {
                     Box b;
                     for (V p : tri(u))
                         b.add(p);
+                    if (end)
+                        for (int p : faces[u])
+                            b.add(end[p]);
                     boxes[u] = b;
                     a.box.add(b);
                 }
         }
+        if (end)
+            return 0;
         for (int a : roots)
             for (int b : roots)
-                if (a <= b)
+                if (a < b || (a == b && !distinct))
                     compare(a, b);
         return int(hits.size());
     }
@@ -208,6 +213,7 @@ extern "C" {
 Tree *prepare(int n, const F *f, const V *x, const int *g) { return new Tree(n, f, x, g); }
 void release_tree(Tree *t) { delete t; }
 int evaluate(Tree *t, const V *x) { return t->scan(x); }
+int between(Tree *t, const V *x) { return t->scan(x, nullptr, true); }
 void extract(Tree *t, F *pairs, V *xyz) {
     for (auto &h : t->hits) {
         *pairs++ = {h.a, h.b, h.kind};
@@ -265,4 +271,78 @@ extern "C" void containment(Tree *t, const V *v, int n, const int *comp, int cou
                 out[i * count + g] += bit;
             }
         }
+}
+// Limited continuous check for moving vertex / moving triangle crossings.
+// Use relative swept boxes, then bracket roots of signed volume with its
+// cubic Bernstein coefficients. Excludes tangencies and edge/edge events.
+namespace {
+bool vf(const Tri &s, const Tri &t, int depth = 0) {
+    for (int k = 0; k < 3; k++) {
+        if ((s[0][k] > 0 && s[1][k] > 0 && s[2][k] > 0 && t[0][k] > 0 && t[1][k] > 0 && t[2][k] > 0) ||
+            (s[0][k] < 0 && s[1][k] < 0 && s[2][k] < 0 && t[0][k] < 0 && t[1][k] < 0 && t[2][k] < 0))
+            return false;
+    }
+    V c = cross(s[1], s[2]), d = cross(t[1], t[2]), e = cross(s[1], t[2]) + cross(t[1], s[2]);
+    double a = dot(s[0], c), b = dot(t[0], d), u = dot(s[0], e) + dot(t[0], c),
+           v = dot(t[0], e) + dot(s[0], d);
+    if (a * b == 0 && a != b) {
+        const auto &r = (a == 0 ? s : t);
+        V n = normal(r);
+        bool interior = true;
+        for (int j = 0; j < 3; j++)
+            interior &= dot(cross(r[j], r[(j + 1) % 3]), n) > 0;
+        if (interior)
+            return true;
+    }
+    if ((a >= 0 && b >= 0 && u >= 0 && v >= 0) || (a <= 0 && b <= 0 && u <= 0 && v <= 0))
+        return false;
+    Tri mid;
+    for (int j = 0; j < 3; j++)
+        mid[j] = (s[j] + t[j]) * .5;
+    if (depth < 19)
+        return vf(s, mid, depth + 1) || vf(mid, t, depth + 1);
+    if (a * b > 0)
+        return false;
+    V n = normal(mid);
+    for (int j = 0; j < 3; j++)
+        if (dot(cross(mid[j], mid[(j + 1) % 3]), n) <= 0)
+            return false;
+    return true;
+}
+void trace(Tree *t, const V *end, int id, int i, const Box &box) {
+    auto &node = t->nodes[id];
+    if (!node.box.meets(box))
+        return;
+    if (node.left >= 0) {
+        trace(t, end, node.left, i, box);
+        trace(t, end, node.right, i, box);
+        return;
+    }
+    for (int j = node.i; j < node.j; j++) {
+        int k = t->order[j];
+        if (!box.meets(t->boxes[k]))
+            continue;
+        F f = t->faces[k];
+        if (f[0] == i || f[1] == i || f[2] == i)
+            continue;
+        Tri x, y;
+        for (int p = 0; p < 3; p++) {
+            x[p] = t->pts[f[p]] - t->pts[i];
+            y[p] = end[f[p]] - end[i];
+        }
+        if (vf(x, y))
+            t->hits.push_back({i, k, 3, {}});
+    }
+}
+} // namespace
+extern "C" int swept(Tree *t, const V *start, const V *end, int n) {
+    t->scan(start, end);
+    for (int i = 0; i < n; i++) {
+        Box b;
+        b.add(start[i]);
+        b.add(end[i]);
+        for (int r : t->roots)
+            trace(t, end, r, i, b);
+    }
+    return int(t->hits.size());
 }
