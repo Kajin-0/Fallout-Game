@@ -1571,7 +1571,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
     const sp = !crossing && !restoring && z.entryFrom ? z.entryFrom(from, spawnXY) : spawnXY || z.start;
     const requested = isAnnex ? indoors(sp[0], sp[1]) : nearest(sp[0], sp[1]);
-    const cell = z.five && !restoring ? z.mapper.arrival(requested) : requested;
+    const newStart=z.workStart&&spawnXY===z.workStart;
+    const cell = z.five && (!restoring||newStart) ? z.mapper.arrival(requested) : requested;
     maleMotion.cancelRoute();
     Object.assign(player, { cell, x: cell.x, y: cell.y, phase: 0, step: -1, moving: false, dir: 1, row: 1 });
     // A new crossing faces in from the gate. Leave saved headings and

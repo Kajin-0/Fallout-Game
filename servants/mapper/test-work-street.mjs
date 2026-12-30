@@ -39,6 +39,18 @@ for(const open of [false,true]){
   if(!open){
     assert.deepEqual(legs,[5,21,27,18,7,15])
     assert.equal(route.findIndex(p=>!scene.trace(p,keeper,'sight')),2)
+    for(const id of ['chain','wash-bed','service-counter'])
+      assert.ok(!scene.trace(loop[0],scene.ids.get(id).o,'sight',id),id)
+    const latch=m.approach(props.cache,loop[1])
+    assert.equal(latch,cell([123,173]))
+    assert.equal(walk(loop[1],latch).length+walk(latch,loop[3]).length,50)
+    for(const post of [loop[0],loop[2],loop[5]])assert.ok(!occupied.has(post))
+    const partner=loop[5].near.find(p=>!occupied.has(p))
+    const busy=W.occupancy(scene,[keeper,partner])
+    assert.ok(W.route(loop[5],loop[0],{occupied:busy}))
+    assert.ok(!W.route(loop[0],cell([117,164]),{occupied}))
+  }else{
+    assert.ok(W.route(loop[0],cell([117,164]),{occupied}))
   }
   const pair=c=>[c.x,c.y]
   const lower=cell([130,162])

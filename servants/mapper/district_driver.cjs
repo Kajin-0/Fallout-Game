@@ -105,10 +105,16 @@ async function district(p,shot=async()=>{},track=console.log){
         const e=SERVANTS_ZONES[ACTIVE_ZONE_ID].exits.find(e=>e.to===zone)
         return [e.x,e.y]
       },zone)
-      await cross(...pt,zone)
+      await click(pt)
+      await f.waitForFunction(zone=>ACTIVE_ZONE_ID===zone&&!player.moving,zone,{timeout:60000})
+      await frames()
     }
+    // Visit the survivor from the public apron, as in the original
+    // test. The west lane goes directly past the live scrap nest.
+    if(street)await edge('processingGate')
     await edge('stacksTenements')
     await visit('tomaStacks');await pick(/Stay safe/)
+    if(street){await click([957,799]);await still()} // east of the scrap nest
     if(!street){await visit('cellarHatch');await pick(/Pull the chain/)}
     await edge('outerCourtyard')
     const survey=await ev(()=>!!SERVANTS_ZONES.outerCourtyard.mapper?.scene.map.survey)

@@ -806,13 +806,13 @@ window.initServantsModule = function initServantsModule() {
     if (id === 'connarKey') {
       hide();
       if (onDuty()) return window.useCacheKey2274();
-      return show('Access   /   Vault City', goods[id].name, goods[id].description + ' Return to the Servant Processing Gate yard to unlock Connar’s Locker.', [['Put away.', hide]]);
+      return show('Access   /   Vault City', goods[id].name, goods[id].description + (st().workStreet?' Follow the Courtyard fence from the wash to Connar’s Locker.':' Return to the Servant Processing Gate yard to unlock Connar’s Locker.'), [['Put away.', hide]]);
     }
     if (id === 'annexCard') {
       hide();
       if (street()) return window.triggerZonePropClick('hatch');
       if (onDuty()) return go('hatch');
-      return show('Access   /   Vault City', goods[id].name, goods[id].description + ' Use this at the VC 08 blast doors in the Servant Processing yard.', [['Put away.', hide]]);
+      return show('Access   /   Vault City', goods[id].name, goods[id].description + (st().workStreet?' Use this around the corner from the Courtyard Processing counter.':' Use this at the VC 08 blast doors in the Servant Processing yard.'), [['Put away.', hide]]);
     }
     if (id === 'cellKey') {
       hide();
@@ -1784,7 +1784,7 @@ window.initServantsModule = function initServantsModule() {
         s.cellChosen = s.cellChosen || 'gate';
         awardXP21(100, 'opening the Gecko maintenance conduit for Old Sneed');
         return speakAs('The Gate   /   Old Sneed', 'Old Sneed', 'LongHairJacket',
-          deathNote + 'You broke the seal on the Annex conduit hatch? Bless your steady hands. That shaft joins right up with Rico’s cellar trapdoor inside The Stacks and runs straight toward Gecko’s cooling towers. Watch yourself down there — a mean scavenger named Griggs has been squatting near Connar’s old crates.',
+          deathNote + 'You broke the seal on the Annex conduit hatch? Bless your steady hands. That shaft joins right up with Rico’s cellar trapdoor ' + (s.workStreet?'by the Courtyard laundry':'inside The Stacks') + ' and runs straight toward Gecko’s cooling towers. Watch yourself down there — a mean scavenger named Griggs has been squatting near Connar’s old crates.',
           [['“I’ll inspect the Gecko conduit below.”', () => { hide(); update('Old Sneed’s tunnel route is open! Watch out for Griggs down in the Maintenance Tunnels.'); }, 'good']]);
       }
       const pellNight = window.isNight2274() ? ' Good hour to move — night shift runs lean in Vault City.' : '';
@@ -1947,6 +1947,7 @@ window.initServantsModule = function initServantsModule() {
       }]);
     } else {
       choices.push(['“Where do I find your people in The Stacks?”', () => speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
+        s.workStreet?'Vex is beside the left salvage shed in the Stacks. Rico’s cellar hatch is by the barrel outside the Courtyard barracks.':
         'Walk west through the green exit into The Stacks Tenements. Vex is staging conduit fuses beside the left salvage shed — and Rico’s cellar trapdoor drops straight down to the Gecko power pipes.',
         [['“Got it.”', hide]])]);
     }
@@ -2070,6 +2071,7 @@ window.initServantsModule = function initServantsModule() {
       s.conduitOpened ? 'Air rises from the open shaft.'
         : s.returnGauge ? 'The clinic drain backs up here. The blockage is in the Annex.'
         : s.gaugeSeen ? 'The pipe leads to the Courtyard clinic.'
+        : street()?'Two chalk marks on the cover match the locker. The counter lists your work detail.'
         : 'Two chalk marks on the cover match the locker. The gate terminal lists your yard detail.', opts);
   };
 
@@ -3293,7 +3295,7 @@ window.initServantsModule = function initServantsModule() {
         audio.play('pickup');return update('A heavy wrench. The jaws fit the Annex grate.');
       }
       if (id === 'cellarHatch') {
-        return show('The Stacks Tenements', 'Hidden Cellar Trapdoor',
+        return show(street()?'Stacks   /   Courtyard':'The Stacks Tenements', 'Hidden Cellar Trapdoor',
           'Cold air rises through the planks.'+(!s.toolIssued?' A chain rattles under the rain barrel.':''),
           [
             ...(!street()&&!s.toolIssued&&!state.bag.wrench&&(s.gaugeSeen||s.tomaSpokeStacks||s.pellLedgerShown||s.returnGauge)
@@ -6220,7 +6222,7 @@ window.initServantsModule = function initServantsModule() {
     const dellaLost=isNpcDead('prisonerJora','vcDowntown');
     const quests = [
       { title: 'Three Days — Morning Roll Call', done: s.audited, failed:clerkDead&&!s.audited,
-        note:s.audited?'Checked in.':clerkDead?'The clerk is dead. You’re still slated for auction.':'Check in with Clerk Lindner by the gate terminal.' },
+        note:s.audited?'Checked in.':clerkDead?'The clerk is dead. You’re still slated for auction.':s.workStreet?'Check in with Clerk Lindner in the Processing yard.':'Check in with Clerk Lindner by the gate terminal.' },
       ...(state.bag.connarLedger || s.returnGauge ? [{ title: 'The dry return', done: !!(s.returnPaid || s.annexArmoryOpen),
         note: s.returnPaid === 'ration' ? 'The wash crew gets hot water in place of the parcel.'
           : s.returnPaid==='clerkPay' ? 'The freight desk bought the parcel.'
