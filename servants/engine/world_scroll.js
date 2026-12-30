@@ -223,8 +223,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
     if (field.clientWidth + 0.1 >= W * sceneScale) dx = 0;
     if (field.clientHeight + 0.1 >= H * sceneScale) dy = 0;
-    if (!dx && !dy) return;
+    if (!dx && !dy) { window.syncPanBlocked2274?.(); return; }
     pan -= dx; cameraY22 += dy / sceneScale; fit();
+    window.syncPanBlocked2274?.();
     if (x === offsetX && y === offsetY) return;
     clearSight(); hint(''); previewAP16(0);
   };
@@ -397,24 +398,34 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       btn.style.left = ax + 'px';
       btn.style.top = ay + 'px';
       const entry = { ...item, x: ax, y: ay, id, kind, zoneId: z.id, el: btn };
-      let holdTimer = null, didHold = false;
+      let holdTimer = null, didHold = false, holdOrigin = null;
       btn.onpointerdown = e => {
         if (e.button !== 0) return;
         e.stopPropagation();
         didHold = false;
+        holdOrigin = { x: e.clientX, y: e.clientY };
         clearTimeout(holdTimer);
+        const holdTargetId = kind === 'actor' ? 'zactor:' + id : 'zprop:' + id;
         holdTimer = setTimeout(() => {
           didHold = true;
           if (typeof openYardMenu16 === 'function') {
-            openYardMenu16(kind === 'actor' ? 'zactor:' + id : 'zprop:' + id, e.clientX, e.clientY, kind === 'actor' ? null : entry);
+            openYardMenu16(holdTargetId, e.clientX, e.clientY, kind === 'actor' ? null : entry, true);
+            window.armHoldMenuRelease2274?.(e.clientX, e.clientY, holdTargetId);
           } else {
             audio.play('tick');
             update(item.examine || ('You see ' + item.name + '.'));
           }
-        }, 360);
+        }, 240);
+      };
+      btn.onpointermove = e => {
+        if (holdOrigin && !didHold && Math.hypot(e.clientX - holdOrigin.x, e.clientY - holdOrigin.y) > 6) {
+          clearTimeout(holdTimer);
+          holdOrigin = null;
+        }
       };
       btn.onpointerup = btn.onpointerleave = btn.onpointercancel = () => {
         clearTimeout(holdTimer);
+        holdOrigin = null;
       };
       btn.onclick = e => {
         e.stopPropagation();

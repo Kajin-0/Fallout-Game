@@ -2220,35 +2220,109 @@ function formatCombatLog16(mine, a, hit, effect, extra = '') {
     ' for ' + hit.damage + ' hit point' + (hit.damage === 1 ? '' : 's') + '.' + extra;
 }
 
-// === 7. Fallout 2 Yard Cursors (Red Hex / Gold Command Arrow / Red Crosshair) & Action Drop-Down Bar ===
+// === 7. Fallout 2 Yard Cursors (Red Hex / actarrow + 40x40 Icon / acrshair / wait2) & Action Drop-Down Bar ===
 const ICONS16 = {
   look: '<svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><circle cx="16" cy="14" r="4"/><path d="M5 11 7 6h3l1 5M19 11l-2-5h-3l-1 5M11 13h2"/></svg>',
   talk: '<svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4V6Z"/><path d="M8 10h8M8 13h5"/></svg>',
   use: '<svg viewBox="0 0 24 24"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v4m0-5a1.5 1.5 0 0 1 3 0v5m0-4a1.5 1.5 0 0 1 3 0v6c0 4-2.5 6-6 6H9c-2.5 0-4-1.8-4-4.5V10a1.5 1.5 0 0 1 3 0"/></svg>',
   attack: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg>',
+  aim: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>',
   item: '<svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5a3 3 0 0 1 6 0v2M5 12h14"/></svg>',
   skill: '<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.1-.6-.6-2.1 2-2.6Z"/></svg>',
   push: '<svg viewBox="0 0 24 24"><path d="M4 12h13M13 7l5 5-5 5"/></svg>',
-  cancel: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+  drop: '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>',
+  unload: '<svg viewBox="0 0 24 24"><path d="M5 7h11v4H9v6H5z"/><path d="M16 12v7m0 0-3-3m3 3 3-3"/></svg>',
+  rotate: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.5-5.8L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.5 5.8L4 15M4 20v-5h5"/></svg>',
+  cancel: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/></svg>'
 };
+const FO2_ACT_ARROW_SVG16 = `<svg viewBox="0 0 29 23">
+  <path d="M1 1 L22 9 L14.5 12.2 L27.2 20.5 L24.8 22.3 L12.2 14.1 L9 21 Z" fill="#bfa54a" stroke="#161006" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M3.2 2.8 L18.5 8.8 L13.2 11.1 L9.4 17.4 Z" fill="#f2dc82" fill-opacity=".68" stroke="none"/>
+  <path d="M15.2 12.8 L26.2 20.1 L24.5 21.5 L13.5 14.2 Z" fill="#8c2618" stroke="none"/>
+</svg>`;
+const FO2_NATIVE_ICONS16 = new Set(['look', 'talk', 'use', 'item', 'skill', 'push', 'drop', 'unload', 'rotate', 'cancel']);
+window.FO2_ICONS16 = ICONS16;
+window.FO2_ACT_ARROW_SVG16 = FO2_ACT_ARROW_SVG16;
+window.FO2_NATIVE_ICONS16 = FO2_NATIVE_ICONS16;
+
+function fo2CssCursorUri2274(entry, scale = 1.6, fallback = 'auto', extraSvg = '') {
+  if (!entry?.src) return fallback;
+  let dw = Math.max(1, Math.round(entry.w * scale));
+  let dh = Math.max(1, Math.round(entry.h * scale));
+  const maxDim = Math.max(dw, dh);
+  if (maxDim > 64) {
+    const k = 64 / maxDim;
+    dw = Math.max(1, Math.round(dw * k));
+    dh = Math.max(1, Math.round(dh * k));
+  }
+  const hx = Math.max(0, Math.min(dw - 1, Math.round((entry.hx || 0) * dw / entry.w)));
+  const hy = Math.max(0, Math.min(dh - 1, Math.round((entry.hy || 0) * dh / entry.h)));
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${dw}' height='${dh}' viewBox='0 0 ${entry.w} ${entry.h}'>${extraSvg}<image width='${entry.w}' height='${entry.h}' style='image-rendering:pixelated' href='${entry.src}'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${hx} ${hy}, ${fallback}`;
+}
+
+window.applyFO2Cursors2274 = function applyFO2Cursors2274() {
+  const pack = window.SERVANTS_FO2_CURSORS;
+  if (!pack?.cursors) return false;
+  const st = document.documentElement.style;
+  const c = pack.cursors;
+  if (c.stdarrow) st.setProperty('--cur-arrow', fo2CssCursorUri2274(c.stdarrow, 1.8, 'auto'));
+  if (c.hand) {
+    const handCur = fo2CssCursorUri2274(c.hand, 1.55, 'auto');
+    st.setProperty('--cur-hand', handCur);
+    st.setProperty('--cur-grab', handCur);
+  }
+  if (c.actarrow) {
+    st.setProperty('--cur-examine', fo2CssCursorUri2274(c.actarrow, 1.45, 'auto'));
+    st.setProperty('--fo2-actarrow-img', `url("${c.actarrow.src}")`);
+  }
+  if (c.actarrom) st.setProperty('--fo2-actarrom-img', `url("${c.actarrom.src}")`);
+  if (c.acrshair) st.setProperty('--fo2-acrshair-img', `url("${c.acrshair.src}")`);
+  if (c.crossuse) {
+    st.setProperty('--fo2-crossuse-img', `url("${c.crossuse.src}")`);
+    st.setProperty('--cur-skill', fo2CssCursorUri2274(c.crossuse, 2, 'crosshair', `<rect width='1' height='1' fill='#ffdc39' fill-opacity='0'/>`));
+  }
+  if (c.bullseye) st.setProperty('--fo2-bullseye-img', `url("${c.bullseye.src}")`);
+  if (c.suparrow) st.setProperty('--cur-up', fo2CssCursorUri2274(c.suparrow, 2, 'auto'));
+  if (c.sdnarrow) st.setProperty('--cur-down', fo2CssCursorUri2274(c.sdnarrow, 2, 'auto'));
+  if (c.watch) st.setProperty('--cur-wait', fo2CssCursorUri2274(c.watch, 2, 'wait'));
+  if (c.wait2) st.setProperty('--fo2-wait2-strip', `url("${c.wait2.src}")`);
+  for (const dir of ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']) {
+    if (c['pan_' + dir]) st.setProperty('--cur-pan-' + dir, fo2CssCursorUri2274(c['pan_' + dir], 1.5, 'auto'));
+    if (c['pan_' + dir + '_x']) st.setProperty('--cur-pan-' + dir + '-x', fo2CssCursorUri2274(c['pan_' + dir + '_x'], 1.38, 'auto'));
+  }
+  const acts = pack.actions || {};
+  for (const [k, pair] of Object.entries(acts)) {
+    if (pair?.n) st.setProperty('--fo2-act-' + k + '-n', `url("${pair.n}")`);
+    if (pair?.h_src) st.setProperty('--fo2-act-' + k + '-h', `url("${pair.h_src}")`);
+  }
+  document.documentElement.classList.add('fo2-cursors-native');
+  return true;
+};
+if (window.SERVANTS_FO2_CURSORS) window.applyFO2Cursors2274();
 
 const NAMES16 = {
   keeper: 'Ma Tibbett', pump: 'Main Pump', hatch: 'Station Doors',
   console: 'Dispatch Terminal', cache: 'Supply Drums', enemy: 'Radscorpion'
 };
 
-let cursorEl16 = null, yardMenuEl16 = null;
+let cursorEl16 = null, yardMenuEl16 = null, waitCursorEl16 = null;
+let yardMenuGeom16 = null;
 
 function ensureYardUI16() {
   if (!cursorEl16) {
     cursorEl16 = document.createElement('div');
     cursorEl16.id = 'cursor16';
     cursorEl16.setAttribute('aria-hidden', 'true');
-    cursorEl16.innerHTML = `<svg viewBox="0 0 36 36">
-      <path d="M4 3 L14 31 L18 20 L29 16 Z" fill="#e8ba4c" stroke="#1d1406" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M7 7 L14 25 L16.8 18 L24 15.2 Z" fill="#fff0a6" fill-opacity=".45" stroke="none"/>
-    </svg><span class="badge16"></span>`;
+    cursorEl16.innerHTML = `<div class="arrow16">${FO2_ACT_ARROW_SVG16}</div><span class="act-tile16" data-act=""></span><span class="badge16"></span>`;
     field.append(cursorEl16);
+  }
+  if (!waitCursorEl16) {
+    waitCursorEl16 = document.createElement('div');
+    waitCursorEl16.id = 'waitCursor2274';
+    waitCursorEl16.setAttribute('aria-hidden', 'true');
+    waitCursorEl16.innerHTML = `<svg viewBox="0 0 24 30"><rect x="8.5" y="1" width="7" height="4.2" rx="1.2" fill="#8c6e34" stroke="#161006" stroke-width="1.6"/><circle cx="12" cy="17" r="9.8" fill="#7a6540" stroke="#161006" stroke-width="2"/><circle cx="12" cy="17" r="7" fill="#c4bba6" stroke="#3d311c" stroke-width="1.3"/><line class="watch-hand" x1="12" y1="17" x2="12" y2="11.4" stroke="#1c150c" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="17" r="1.4" fill="#1c150c"/></svg>`;
+    field.append(waitCursorEl16);
   }
   if (!yardMenuEl16) {
     yardMenuEl16 = document.createElement('div');
@@ -2258,13 +2332,19 @@ function ensureYardUI16() {
     yardMenuEl16.setAttribute('aria-label', 'Action menu');
     field.append(yardMenuEl16);
   }
+  if (window.SERVANTS_FO2_CURSORS && !document.documentElement.classList.contains('fo2-cursors-native')) {
+    window.applyFO2Cursors2274();
+  }
 }
 
 function closeYardMenu16() {
   if (!yardMenuEl16) return;
   yardMenuEl16.hidden = true;
+  yardMenuEl16.classList.remove('flipped');
   yardMenuEl16.replaceChildren();
   yardMenuOpen16 = false;
+  yardMenuGeom16 = null;
+  field.classList.remove('yard-menu-open', 'hold-drag16', 'menu-hover');
 }
 
 function setYardMode16(mode, silent = false) {
@@ -2439,7 +2519,7 @@ function lookAtSurface(item,title){
   const line=window.readDistrictDetail(item.detail);
   if(line)update(line);
 }
-function openYardMenu16(id, clientX, clientY, propMeta = null) {
+function openYardMenu16(id, clientX, clientY, propMeta = null, fromHold = false) {
   ensureYardUI16();
   const ct = typeof resolveTargetById === 'function' ? resolveTargetById(id) : null;
   const isZoneNpc = id.startsWith('zactor:');
@@ -2461,7 +2541,7 @@ function openYardMenu16(id, clientX, clientY, propMeta = null) {
   if (isEnemy) {
     if (state.combat.foe.hp > 0) {
       acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), state.combat.foe).name : 'Attack', fn: () => attackTarget(false, state.combat.foe) });
-      if (!fastShotRanged) acts.push({ icon: 'attack', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, state.combat.foe) });
+      if (!fastShotRanged) acts.push({ icon: 'aim', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, state.combat.foe) });
     } else {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
     }
@@ -2482,7 +2562,7 @@ function openYardMenu16(id, clientX, clientY, propMeta = null) {
       if (!ct.isWild && !ct.isRat && !inBattle() && !ct.hostile) acts.push({ icon: ct.isDog?'use':'talk', label: ct.isDog?'Approach':'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
       if (hasWeaponOrFist20()) {
         acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), ct).name : 'Attack', fn: () => attackTarget(false, ct) });
-        if (!fastShotRanged) acts.push({ icon: 'attack', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, ct) });
+        if (!fastShotRanged) acts.push({ icon: 'aim', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, ct) });
       }
       if (!ct.isWild && !ct.isRat && !ct.isDog && ct.skin !== 'Radscorpion' && !inBattle() && !ct.hostile) {
         acts.push({ icon: 'skill', label: 'Steal', fn: () => approachSkill('steal',id,{actor:ct}) });
@@ -2511,23 +2591,112 @@ function openYardMenu16(id, clientX, clientY, propMeta = null) {
   }
   acts.push({ icon: 'cancel', label: 'Cancel', cls: 'cancel16', fn: () => {} });
 
-  yardMenuEl16.innerHTML = '<header>' + title + '</header>';
-  acts.forEach(a => {
+  yardMenuEl16.replaceChildren();
+  yardMenuEl16.setAttribute('aria-label', title + ' actions');
+  const anchor = document.createElement('div');
+  anchor.className = 'yard-anchor16';
+  anchor.setAttribute('aria-hidden', 'true');
+  anchor.innerHTML = FO2_ACT_ARROW_SVG16;
+  yardMenuEl16.append(anchor);
+
+  acts.forEach((a, idx) => {
     const b = document.createElement('button');
     b.type = 'button';
+    b.setAttribute('role', 'menuitem');
     b.className = a.cls || '';
-    b.innerHTML = ICONS16[a.icon] + '<span>' + a.label + '</span>';
+    b.dataset.icon = a.icon;
+    if (FO2_NATIVE_ICONS16.has(a.icon)) b.dataset.fo2Icon = a.icon;
+    b.setAttribute('aria-label', a.label);
+    b.title = a.label;
+    b.innerHTML = (ICONS16[a.icon] || ICONS16.use) + '<span class="sr-only">' + a.label + '</span><em class="fo2-tip" aria-hidden="true">' + a.label + '</em>';
     b.onclick = e => { e.stopPropagation(); closeYardMenu16(); a.fn(); };
+    if (fromHold && idx === 0) b.classList.add('hot16');
     yardMenuEl16.append(b);
   });
+
   yardMenuEl16.hidden = false;
   yardMenuOpen16 = true;
+  field.classList.add('yard-menu-open');
+  field.classList.toggle('hold-drag16', !!fromHold);
+
   const rect = field.getBoundingClientRect();
-  const mx = Math.max(6, Math.min(rect.width - yardMenuEl16.offsetWidth - 6, clientX - rect.left + 12));
-  const my = Math.max(6, Math.min(rect.height - yardMenuEl16.offsetHeight - 6, clientY - rect.top - 10));
+  const lx = clientX - rect.left, ly = clientY - rect.top;
+  const colW = yardMenuEl16.offsetWidth || 40;
+  const colH = yardMenuEl16.offsetHeight || (acts.length * 40);
+  const flipped = lx > rect.width - (colW + 64);
+  yardMenuEl16.classList.toggle('flipped', flipped);
+  const rawLeft = flipped ? (lx - colW - 38) : (lx + 38);
+  const mx = Math.max(6, Math.min(rect.width - colW - 6, rawLeft));
+  const my = Math.max(6, Math.min(rect.height - colH - 6, ly));
   yardMenuEl16.style.left = mx + 'px';
   yardMenuEl16.style.top = my + 'px';
+  // Keep the frozen spear-arrow anchor tip locked onto the clicked point's Y offset
+  const anchorY = Math.max(0, Math.min(Math.max(0, colH - 32), ly - my));
+  anchor.style.top = anchorY + 'px';
+  yardMenuGeom16 = {
+    rect,
+    anchorClientX: clientX,
+    anchorClientY: clientY,
+    topClientY: rect.top + my,
+    leftClientX: rect.left + mx,
+    colW,
+    colH,
+    rowH: colH / Math.max(1, acts.length),
+    flipped
+  };
   audio.play('tick');
+}
+
+function resolveHoldMenuButton16(clientX, clientY) {
+  if (!yardMenuOpen16 || !yardMenuEl16) return null;
+  const direct = document.elementFromPoint(clientX, clientY)?.closest('#yardMenu16 button');
+  if (direct) return direct;
+  const btns = [...yardMenuEl16.querySelectorAll('button')];
+  if (!btns.length || !yardMenuGeom16) return null;
+  // Authentic Fallout 2 vertical hold-drag tracking: moving straight up/down near the frozen arrow or stack steps tile-by-tile
+  const g = yardMenuGeom16;
+  const minX = Math.min(g.anchorClientX, g.leftClientX) - 70;
+  const maxX = Math.max(g.anchorClientX, g.leftClientX + g.colW) + 70;
+  if (clientX < minX || clientX > maxX) return null;
+  const idx = Math.max(0, Math.min(btns.length - 1, Math.floor((clientY - g.topClientY) / Math.max(16, g.rowH))));
+  return btns[idx] || null;
+}
+
+function highlightHoldMenu16(clientX, clientY) {
+  const btn = resolveHoldMenuButton16(clientX, clientY);
+  if (!yardMenuEl16) return null;
+  for (const b of yardMenuEl16.querySelectorAll('button')) b.classList.toggle('hot16', b === btn);
+  if (btn && !modal.open) {
+    const line = $('#hint');
+    if (line) {
+      line.textContent = btn.getAttribute('aria-label') || '';
+      line.hidden = false;
+      const old = $('#oldline'); if (old) old.hidden = true;
+    }
+  }
+  return btn;
+}
+
+function defaultTargetIcon16(resolvedId, tgt, zoneHover) {
+  if (resolvedId) {
+    if (tgt) {
+      if (tgt.isRat || tgt.isWild) return (tgt.dead || (tgt.skin === 'Brahmin' && !tgt.hostile)) ? 'look' : (yardMode16 === 'command' ? 'look' : 'attack');
+      if (tgt.isDog) return tgt.dead ? 'look' : 'use';
+      if (tgt.hp <= 0 || tgt.dead) return 'use';
+      if (tgt.isFoe) return yardMode16 === 'command' ? 'look' : 'attack';
+      if (tgt.hostile) return yardMode16 === 'command' ? 'look' : 'attack';
+      return 'talk';
+    }
+    return 'use';
+  }
+  if (zoneHover) {
+    const up = String(zoneHover).toUpperCase();
+    if (up === 'LOOK' || up === 'EXAMINE') return 'look';
+    if (up === 'TALK') return 'talk';
+    if (up === 'ATTACK') return yardMode16 === 'command' ? 'look' : 'attack';
+    return 'use';
+  }
+  return '';
 }
 
 function reticleTone2274(tgt, hoverCompanion = false) {
@@ -2547,12 +2716,16 @@ function updateCursorVisual16(e, hit) {
   ensureYardUI16();
   const rect = field.getBoundingClientRect();
   const lx = e.clientX - rect.left, ly = e.clientY - rect.top;
+  const flipped = lx > rect.width - 104;
   reticle.style.transform = 'translate3d(' + (lx - 21) + 'px,' + (ly - 21) + 'px,0)';
-  cursorEl16.style.transform = 'translate3d(' + (lx - 4) + 'px,' + (ly - 3) + 'px,0)';
+  cursorEl16.classList.toggle('flipped', flipped);
+  cursorEl16.style.transform = 'translate3d(' + (flipped ? (lx - 40) : lx) + 'px,' + ly + 'px,0)';
+  if (waitCursorEl16) waitCursorEl16.style.transform = 'translate3d(' + (lx - 12) + 'px,' + (ly - 16) + 'px,0)';
   worldMouse16 = { x: (lx - offsetX) / sceneScale, y: (ly - offsetY) / sceneScale };
   field.classList.add('pointing');
 
   const badge = cursorEl16.querySelector('.badge16');
+  const tile = cursorEl16.querySelector('.act-tile16');
   const zoneHover = window._hoverZoneBadge || '';
   const resolvedId = hit.id || (tracked && tracked.startsWith('zactor:') ? tracked : '');
   const tgt = resolvedId && typeof resolveTargetById === 'function' ? resolveTargetById(resolvedId) : null;
@@ -2566,6 +2739,7 @@ function updateCursorVisual16(e, hit) {
   const skillTargetOn = !!(skillAct || itemAct);
   reticle.dataset.tone = skillTargetOn ? 'neutral' : reticleTone2274(tgt, hoverCompanion);
   field.classList.toggle('target-hover', yardMode16 === 'move' && !!(resolvedId || zoneHover));
+  let actIcon = '';
   if (yardMode16 === 'command' || (yardMode16 === 'move' && (resolvedId || zoneHover))) {
     if (resolvedId) {
       if (tgt) {
@@ -2576,8 +2750,24 @@ function updateCursorVisual16(e, hit) {
         badge.textContent = resolvedId === 'dose' ? 'CHECK' : resolvedId.startsWith('__drop:') ? 'PICK UP' : 'USE';
       }
     } else badge.textContent = zoneHover;
+    actIcon = defaultTargetIcon16(resolvedId, tgt, zoneHover);
   } else {
     badge.textContent = '';
+  }
+
+  if (tile) {
+    if (actIcon && !skillTargetOn) {
+      if (tile.dataset.act !== actIcon) {
+        tile.dataset.act = actIcon;
+        if (FO2_NATIVE_ICONS16.has(actIcon)) tile.dataset.fo2Icon = actIcon;
+        else delete tile.dataset.fo2Icon;
+        tile.innerHTML = ICONS16[actIcon] || '';
+      }
+    } else if (tile.dataset.act) {
+      tile.dataset.act = '';
+      delete tile.dataset.fo2Icon;
+      tile.innerHTML = '';
+    }
   }
 
   if (skillAct) badge.textContent = skillAct.replace('firstAid', 'First Aid').toUpperCase();
@@ -2841,6 +3031,11 @@ function wireYardControls16() {
     if(!mine)return;
     e.preventDefault();e.stopImmediatePropagation();tryFieldSkill('mine',{trap:mine});
   },true);
+  window.armHoldMenuRelease2274 = function armHoldMenuRelease2274(clientX, clientY, hitId = '') {
+    swipe = { x: clientX, y: clientY, pan, cameraY22, drag: false, hit: { id: hitId }, held: true, shift: false };
+    highlightHoldMenu16(clientX, clientY);
+  };
+
   field.addEventListener('pointerdown', e => {
     if (!ready || modal.open || gate18) return;
     if (e.target.closest('#yardMenu16')) return;
@@ -2853,18 +3048,22 @@ function wireYardControls16() {
       yardHold16 = setTimeout(() => {
         if (!swipe || swipe.drag) return;
         swipe.held = true;
-        openYardMenu16(hit.id, e.clientX, e.clientY);
-      }, 340);
+        openYardMenu16(hit.id, e.clientX, e.clientY, null, true);
+      }, 240);
     }
   });
 
   field.addEventListener('pointermove', e => {
+    if (ready && !gate18 && !modal.open && waitCursorEl16 && field.classList.contains('enemy-turn37')) {
+      const rect = field.getBoundingClientRect();
+      waitCursorEl16.style.transform = 'translate3d(' + (e.clientX - rect.left - 12) + 'px,' + (e.clientY - rect.top - 16) + 'px,0)';
+      field.classList.add('pointing');
+    }
     if (!ready || motion20 || gate18) { clearSight(); return; }
     if (e.target.closest('#yardMenu16') && !swipe?.held) { field.classList.add('menu-hover'); return; }
     field.classList.remove('menu-hover');
     if (yardMenuOpen16 && swipe?.held) {
-      const btn = document.elementFromPoint(e.clientX, e.clientY)?.closest('#yardMenu16 button');
-      for (const b of yardMenuEl16.querySelectorAll('button')) b.classList.toggle('hot16', b === btn);
+      highlightHoldMenu16(e.clientX, e.clientY);
       return;
     }
     if(swipe&&!swipe.held){
@@ -2909,14 +3108,29 @@ function wireYardControls16() {
     }
   });
 
+  window.addEventListener('pointermove', e => {
+    if (yardMenuOpen16 && swipe?.held) highlightHoldMenu16(e.clientX, e.clientY);
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!swipe?.held || !yardMenuOpen16) return;
+    clearTimeout(yardHold16);
+    const down = swipe; swipe = null;
+    if (down.hit?.id === 'enemy') { suppressEnemyClick16 = true; setTimeout(() => { suppressEnemyClick16 = false; }, 0); }
+    const btn = resolveHoldMenuButton16(e.clientX, e.clientY);
+    if (btn) btn.click();
+    else closeYardMenu16();
+  });
+
   field.addEventListener('pointerup', e => {
     clearTimeout(yardHold16);
     const down = swipe; swipe = null;
     if (!down || !ready || gate18) return;
     if (down.held && yardMenuOpen16) {
       if (down.hit?.id === 'enemy') { suppressEnemyClick16 = true; setTimeout(() => { suppressEnemyClick16 = false; }, 0); }
-      const btn = document.elementFromPoint(e.clientX, e.clientY)?.closest('#yardMenu16 button');
+      const btn = resolveHoldMenuButton16(e.clientX, e.clientY);
       if (btn) btn.click();
+      else closeYardMenu16();
       return;
     }
     if(down.drag){

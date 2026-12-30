@@ -408,10 +408,13 @@ ${runtime}
     }
   }
   const talkingHeadsScript = serializePrivateTalkingHeads(loadPrivateTalkingHeads());
+  const cursorsManifestPath = path.join(artDir, 'cursors-private', 'manifest.js');
+  const cursorsScript = fs.existsSync(cursorsManifestPath) ? fs.readFileSync(cursorsManifestPath, 'utf8') : '';
   const privHtml = buildHtml(
     'window.LAST_DRAW_BAKED_SFX = ' + JSON.stringify(baked) + ';\n' +
     'window.LAST_DRAW_BAKED_EXTRAS32 = ' + JSON.stringify(bakedExtras) + ';' +
-    (talkingHeadsScript ? '\n' + talkingHeadsScript : ''),
+    (talkingHeadsScript ? '\n' + talkingHeadsScript : '') +
+    (cursorsScript ? '\n' + cursorsScript : ''),
     privateScore, privateCore
   );
   assert(!privHtml.includes('art/vaultboy/'), 'External character sheet icon in single file');

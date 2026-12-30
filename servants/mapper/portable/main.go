@@ -253,6 +253,9 @@ func run() error {
 			}
 		}
 	}
+	if _, err := root.Stat("servants/art/cursors-private/manifest.js"); err == nil {
+		play = bytes.Replace(play, []byte("<head>"), []byte(`<head><script src="art/cursors-private/manifest.js"></script>`), 1)
+	}
 	if _, err := root.Stat("servants/mapper/album/frames.json"); err == nil {
 		play = bytes.Replace(play, []byte("<head>"), []byte(`<head data-stills="1">`), 1)
 	}
