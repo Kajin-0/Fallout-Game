@@ -1,7 +1,9 @@
 # Field registers and migration rules
 [VC03](README.md) • Source snapshot ad8db852e319862ba71fa9d83e304fd3764a7dbc • CAM01 staged kit
 
-## P04 and P03 overlays
+## P05, P04 and P03 overlays
+
+[P05](p05.md) is the active placement delta for new M01 saves. Continue using these source keys for old saves and for the unconverted groups. The short work street does not reclassify a historical container as Connar’s cache.
 
 The [P04 record](p04.md) covers 16 reviewed [source rows](storage.csv) and the extra furniture outside that population. Only the Courtyard review columns have been filled. “Verified” covers in-place binding and a staged mouse open, with separate fixture checks for working sides. It makes no claim about human review or future moves.
 

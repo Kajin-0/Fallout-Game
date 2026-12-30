@@ -4,7 +4,7 @@ Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**VC03 · P04 ready for manual review.** [Courtyard storage](docs/locations/vault-city/p04.md) opens 18 existing units, including the two renamed fittings, without adding loot. [Delivery](docs/locations/vault-city/delivery.md) · [Design](docs/locations/vault-city/p03.md) · [Migration](docs/locations/vault-city/p03-migration.md). A with one fence-side locker 04F remains the selected plan. Connar stays at Processing. W1 housing and secure C05 fit remain open. All routes remain live. No relocation approved.
+**VC03 · P05 ready for manual review.** [Play the new opening](docs/locations/vault-city/p05.md) from a fresh M01 character. A with one 04F cache is live in the historical Courtyard. Older saves keep their original routes. [P04 storage](docs/locations/vault-city/p04.md) shares the restored Use action. W1 remains reserved. [Delivery](docs/locations/vault-city/delivery.md) stops here.
 
 **LD08 · Awaiting visual review.** Meter Row now uses a full opening and
 a swinging leaf. The screen stays behind the trays. The outside drums

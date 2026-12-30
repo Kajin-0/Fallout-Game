@@ -5,10 +5,11 @@
 
 The player has worked here for two winters. A stranger at the keyboard should be able to find the wash crew, get help for an injured man and find the way back by watching the street. Someone playing for the second time should know whose desk to try while the clerk is away.
 
-**Decision recorded.** The User chose A with one Connar locker at 04F outside the C08 wire. Keep the C06 work frontage, covered Toma, C05 counter and both clinic rooms. [P03](p03.md) starts from the historical city after 33 years. Its proposed west sleeping frontage and secure-room holds await review. All fourteen extra layouts retire from the target design. Keep every live route and dependency until a tested replacement exists. No construction or deletion authorized.
+**P05 awaits player review.** The User chose A with a single 04F locker outside C08 wire. New M01 games start on the C06 wash frontage. Vance controls the C05 threshold to the existing Annex. Both clinic rooms remain. Old campaigns keep their routes. [P03](p03.md) remains the plan for the wider city, including the proposed west sleeping frontage. No additional layout or retirement is approved.
 
 | Read in order | What to decide |
 | --- | --- |
+| [P05 playable street](p05.md) | New Game, 04F, guard and cellar returns, search motion and holds |
 | [P04 searchable Courtyard](p04.md) | Live units, protected surfaces, tests and manual review |
 | [P03 city and opening plan](p03.md) | Approved anchors, W1 recommendation, alternative capacity and all 18 destinations |
 | [P03 migration](p03-migration.md) | Directed links, cast, fixtures, save rules, storage limits and acceptance |
@@ -48,4 +49,4 @@ The most important sight in town should be two neighbors receiving different tre
 
 From a new save a player can tell where they work, approach or ignore Toma, reach a useful person, open an ordinary container and return home without an overlay, a forced conversation or a loading screen between neighboring workstations. A second player can spend the same time stealing, gambling or following a clue and see different consequences. A returning player finds the items they left behind, people responding to their actions and a recognizable way out.
 
-Keep the first release small. No new district, art campaign, camera change, editor feature, main story rewrite or automatic quest tutorial is needed to prove this design. P01 and P04 await player review. The [P03 recommendation](p03.md) awaits review. The selected layout remains unbuilt.
+Keep the release small. No new district, art campaign, camera change, editor feature or story rewrite. Review the opening separately from the reserved W1 housing and long-term secure room fit.

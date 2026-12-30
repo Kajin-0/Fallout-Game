@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** — P01 implemented, P02 decision recorded and P03 design frozen. The User approved P04 in place only. [Courtyard storage](p04.md) awaits manual review. P05 through P15 remain unstarted. No automatic continuation.
+**Current state** — [P05](p05.md) is ready for manual review. A with 04F is live for fresh campaigns. The earlier route remains available to existing saves. P01–P04 evidence remains below. Stop here.
 
 ## Ordered work
 
@@ -56,6 +56,10 @@ Rechecked 18 bound records against P02, all 38 directions and the additional wor
 30 December 2026 · User authorized storage only. Baseline `287a39f`, first implementation `569a13c`, tested runtime `e826e7c`. [Decisions and reproduction](p04.md) · [Reviewed register](storage.csv). All 14 direct matches and two aliases opened, plus one paired computer desk and one street desk. Eighteen unique units, 49 tested working sides on the open grid. Existing authored and quest inventories stay separate. No new loot or movement of objects.
 
 Matched private videos show the previous descriptions and the new two-panel searches. Tested deposit and retrieval, quickload, restart and district return, separate neighboring stock, access denial, interruption, current scripts, work release and P01 controls in Linux Chromium. Isolated positions and injected edge cases are identified in the record. Manual and Windows review remain open. No approval for relocation or another pass.
+
+## P05 • Courtyard opening and Use
+
+30 December 2026 · Based on P04 `21aec29`. The User authorized this opening, animation correction and gameplay evidence. [Placement, compatibility, tests and limitations](p05.md). Use a fresh character for A. Continue a pre-P05 character to check the old edition. W1, longer-term staffing, permanent secure capacity and layout retirements remain held. Private recordings and receipts stay outside the repository.
 
 ## Acceptance instruments
 

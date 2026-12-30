@@ -1,7 +1,7 @@
 # Searching, property and the value of an empty shelf
 [VC03](README.md) • Interaction specification • [Storage register](storage.csv)
 
-**P04 in place.** See [verified dispositions](p04.md) and the [original P03 constraints](p03-migration.md). The 16 source candidates and two more existing desks now open with separate persistent inventories. The worksheet and economy suggestions below remain proposals. No new stock, ownership or theft rule. Connar's quest locker stays at Processing. 04F is a future location only.
+**P05.** [P04](p04.md) keeps 18 independent stores. [P05](p05.md) restores their player reach. A new campaign has one separate quest cache at 04F. A pre-P05 campaign keeps it at Processing. Neither version stocks a second ledger. The worksheet and economy suggestions below remain proposals. [Original constraints](p03-migration.md).
 
 ## Diagnosis
 

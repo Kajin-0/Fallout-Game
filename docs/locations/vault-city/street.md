@@ -1,5 +1,5 @@
 # The Courtyard first
-[VC03](README.md) • Proposed spatial brief • [P02 room key and fit findings](p02-survey.md) • [Selected A with 04F and P03 fit review](p03.md)
+[VC03](README.md) • [Playable subset and manual checks](p05.md) • Proposed spatial brief • [P02 evidence](p02-survey.md) • [Selected A with 04F](p03.md)
 
 ## Play the first ten minutes on paper
 
