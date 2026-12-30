@@ -2,7 +2,9 @@
 
 [Delivery record](delivery.md) · [Street brief](street.md) · [Act I](../../story/01_ACT1_VAULT_CITY_BRIDGE.md) · [Canon](../../story/07_CANON_AUDIT_2274.md)
 
-30 December 2026 · Baseline `ef580e9` · **User selection pending.** The two layouts are drawings on the same historical Courtyard. Neither exists in the game. Preserve the playable opening, every destination and all existing state until an explicit decision.
+**Historical submission.** The original comparison and recommendation below predate the User's selection of A with 04F. [P03](p03.md) now governs placement and review. The figures below remain the P02 evidence.
+
+30 December 2026 · Baseline `ef580e9` · **Selection was pending at submission.** The two layouts are drawings on the same historical Courtyard. Neither exists in the game. Preserve the playable opening, every destination and all existing state until an explicit decision.
 
 **Recommend A with the fence-side locker (04F).** The clerk stays in the first view, the clinic keeps both rooms and the walk avoids patient traffic. Toma says the locker is beside the fence. The first bunk-side placements in both drawings miss this clue. Use one locker outside the C08 wire, reached from the lane, in place of 04. This costs A its first-frame view of the locker. Verify cover, sight through wire and patrols before accepting it. Retain the existing locker and route if the site fails.
 
@@ -91,4 +93,4 @@ The following are additional entry paths, checks and side effects, including scr
 | World road and campaign reentry | Courtyard road and applicable road command from gate, Courtyard or chamber. Preserve outcome and custody checks, actual departure, return and subsequent changes. Keep outward road independent of the inner closure. |
 | Crossings, defeat, party and reload | Recompute landings around occupants, traps and current doors. Preserve discovery, visited state, death and hostility, hired or dismissed companions, drops, ambient sound, music and district arrival hooks. A fatal or absent actor cannot be reinstated by a room assignment. |
 
-This is a structural survey. No outcome, hour, legacy save, party landing or proposed transfer has been certified by this pass. Only the selection is open. No migration, construction or removal is authorized.
+This is a structural survey. No outcome, hour, legacy save, party landing or proposed transfer has been certified by this pass. Selection was the open decision at submission. No migration, construction or removal is authorized.

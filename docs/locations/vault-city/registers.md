@@ -1,6 +1,10 @@
 # Field registers and migration rules
 [VC03](README.md) • Source snapshot ad8db852e319862ba71fa9d83e304fd3764a7dbc • CAM01 staged kit
 
+## P03 overlay
+
+The original CSVs preserve their source observations and open review columns. Use [P03](p03.md) for physical destinations and [migration](p03-migration.md) for conditions, storage dispositions and holds. Join [cast assignments](p03-cast.csv) to host and placement, [crossings](p03-crossings.csv) to host and exit, [fixtures](p03-fixtures.csv) and [other bindings](p03-objects.csv) to the source host and object ID. The 13 district placements use their own IDs. Two Courtyard trace keys have script aliases. Nothing here marks a move as play-tested.
+
 ## How to read the evidence
 
 The tables capture project identifiers and review fields. Blank values mean unresolved. Every row begins open. Review status follows open → proposed → approved → verified, or held with a reason. Record the build, evidence reference and decision in proof. A missing match is a question, not permission to add another object. Keep private source material, media, saves and full coordinates out of Git.

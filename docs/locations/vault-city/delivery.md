@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** — design submitted for review. P01 implemented and awaiting player review. P02 surveyed and awaiting a layout choice. P03 through P15 unstarted. No approval inferred from publication. No persistent mode. One explicitly authorized pass, then stop. Review can reject a technically passing pass.
+**Current state** — P01 implemented and awaiting player review. P02 decision recorded, A with one locker at 04F. P03 documentation frozen for review. P04 through P15 unstarted. No persistent mode or automatic continuation. Publication grants no implementation approval.
 
 ## Ordered work
 
@@ -33,13 +33,23 @@ M01 routes both Field menu choices and F7 to Travel Records. Before the fix, occ
 
 Linux Chromium on an isolated M01 release stage passed these steps, empty manual slots, export and reimport, a synthetic v21 copy, malformed import, stale entries and storage failures. Run `qa_journals.cjs` with the local Mapper URL and a private `GATE_PROOF` directory. Windows remains unverified. Stop here for review.
 
-## P02 • User selection pending
+## P02 • Historical submission and subsequent selection
 
-30 December 2026 · Survey only · Baseline `ef580e9` · [Survey result](p02-survey.md) at `51c3129`. Authorization covered research and proposals. No fit has been approved.
+30 December 2026 · Survey only · Baseline `ef580e9` · [Survey result](p02-survey.md) at `51c3129`. Authorization covered research and proposals. The initial submission awaited a decision.
 
 Compared the four supplied floors with the P01 M01 stage (runtime checkpoint `cc8f417`, CAM01 and existing overlays). Verified 13,513 installed files and 174 aliases. Checked 36 places, 73 spaces including open approaches, both sides of 67 doors, 78 comparable storage candidates, 91 placements, 18 records and 38 directed references. Traced scripted routes separately. Walked the current street and clinic with pointer input in Chromium. Recorded the same centered CAM01 view for each proposal. The private historical atlas, A, B and comparison contain annotated mockups. No new building or scene was tested.
 
-**Choose A or B.** A keeps the clinic intact. B gives the bunk privacy but needs a new service aperture. The first estimates of 69 and 119 steps put the locker away from the fence mentioned by Toma. The recommended adjustment moves the only locker to 04F, giving 93 and 123 estimated steps respectively. The guard is screened on approach in both. Keeper clearance, secure equipment fit, party and queue clearance, patrol visibility, night behavior and the proposed cellar landing are unproven. Keep all existing interiors and permissions. Stop for review.
+**Original comparison.** A keeps the clinic intact. B gives the bunk privacy but needs a new service aperture. The first estimates of 69 and 119 steps put the locker away from the fence mentioned by Toma. The recommended adjustment moves the only locker to 04F, giving 93 and 123 estimated steps respectively. The guard is screened on approach in both. Keeper clearance, secure equipment fit, party and queue clearance, patrol visibility, night behavior and the proposed cellar landing are unproven. Keep all existing interiors and permissions. Stop for review.
+
+**Subsequent User decision** — A with 04F replacing 04. Preserve the original [survey](p02-survey.md) as submitted. The choice is closed.
+
+## P03 • Design frozen for User review
+
+30 December 2026 · Documentation only · Baseline `b76df3d` · [Plan](p03.md) and [migration schedule](p03-migration.md) at checkpoint `f0e89e9`. User authorization covered planning and Git integration only. Keep both clinic rooms, C06 work frontage, sheltered Toma and visible C05 intake. All custom layouts leave the target design. Current routes, maps and saves remain in service.
+
+Rechecked 18 bound records against P02, all 38 directions and the additional world road, 91 placements, 77 counters, five one-use actions, 97 doors, 202 details and 111 examine bindings. Matched 16 Courtyard storage identities including two script aliases. Checked unique keys, reverse sides, hearing references, document links and unchanged production. Private evidence consists of source comparisons, walking graphs, sight samples and footprint masks. No build, save migration or playable certification.
+
+**Review decision** — reserve W1 for two beds on the connected west street. No immediate tent wing passed the tested 5 × 4 footprints. W1 preserves the static 93-step loop and all 121 Courtyard margin cells. Full housing, larger W6, perimeter growth, threat isolation and C05 secure fit remain held. Test light, shelter, witnesses, follower clearance, landings and every displaced callback before any cutover. P04 would cover ordinary storage in place only. P05 relocation requires separate approval. Stop here.
 
 ## Acceptance instruments
 

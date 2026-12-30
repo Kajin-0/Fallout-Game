@@ -1,10 +1,10 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
 
-**VC03 · Design review only.** [Vault City brief](docs/locations/vault-city/README.md) · [Passes and status](docs/locations/vault-city/delivery.md) · [Reusable location template](docs/locations/TEMPLATE.md). No pass started. The proposed first task is save deletion and recovery on disposable slots.
+**VC03 · P03 frozen for review.** The User selected A with a single fence-side locker 04F. [City and opening plan](docs/locations/vault-city/p03.md) · [Migration and storage holds](docs/locations/vault-city/p03-migration.md) · [Passes and status](docs/locations/vault-city/delivery.md) · [Location template](docs/locations/TEMPLATE.md). Recommend reserving W1 on the west work street. Housing capacity and secure C05 fit remain open. Legacy access stays live. No construction, conversion or P04 authorized.
 
 **LD08 · Awaiting visual review.** Meter Row now uses a full opening and
 a swinging leaf. The screen stays behind the trays. The outside drums

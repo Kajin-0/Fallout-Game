@@ -1,6 +1,8 @@
 # Who lives here and what changes
 [VC03](README.md) • Story spoilers • [Cast register](cast.csv) • [Act I authority](../../story/01_ACT1_VAULT_CITY_BRIDGE.md)
 
+Use the [P03 station schedule](p03.md), [placement keys](p03-cast.csv) and [special identities](p03-migration.md) for the current review.
+
 ## A town with obligations
 
 Every speaking resident should be able to answer three questions. What are they trying to finish today? Who makes it difficult? What changes if the player interferes? Use a gesture, a different position or a short remark where a dialogue tree adds little. Let some people be occupied, terse, friendly or wrong.
@@ -14,17 +16,17 @@ These are desired stations within approved story locations. Use current actor ID
 | Station | Principal activity | Change over the day or after intervention | Fallback |
 | --- | --- | --- | --- |
 | Awning and bunk | Toma can be helped or left. Nadia makes room if her route permits. | After rescue use only the eligible Stacks placement. After death leave appropriate recovery access. | Key and dose follow the existing recovery path. No living witness speaks for him. |
-| Bunks and wash crew | Tessa keeps a ledger. Rico watches the gate and Vex runs Bell business. | One bed in use on the day shift makes the shortage visible. | Do not introduce Edie until her optional story is approved. |
-| Service counter | Vance watches the secure threshold. A proposed work clerk handles routine business. | A permitted character can walk past. An unauthorized character can still use the public counter. | Preserve bypasses and dead-guard route. Never spawn a duplicate Vance. |
+| Bunks and wash crew | Tessa keeps a ledger. Rico watches the cellar approach and Vex runs Bell business. | One bed in use on the day shift makes the shortage visible. | Keep the existing Edie and Ione conditions and cutoff. |
+| Service counter | Vance watches the secure threshold. Lindner is the proposed public operator subject to story checks. | A permitted character can walk past. An unauthorized character can still use the public counter. | Preserve bypasses and dead-guard route. Never spawn a duplicate Vance. |
 | Medicine | Dr. Lin treats workers. Someone waits near a bed. | Show an empty or replenished working shelf after the actual medicine result. | Preserve Auto-Doc conditions and do not imply Lin survived. |
 | Trade | Bram tends sales. Mira has caravan work. A carrier checks freight. | Day two stock and Guthrie rumor respect time. A passed-up joke can finish without the player. | Keep rumor and payment triggers independent of optional scenes. |
 | Field Post | Taggart, Krell and guard each have a different duty. | Increase scrutiny when flagged. Keep a clear line for legitimate work. | Clerk death matters to the bid. A substitute may give directions only. |
-| Spittoon | Curtis pours, Cass visits if eligible, Red plays, Skeev, Dorn and promoter follow current conditions. | Change a conversational opportunity after a wager or relevant history. | Keep Cass's knowledge distinct from Stark's. No mandatory approach. |
+| Spittoon | Curtis pours, Cass visits if eligible, Red plays, Skeev, Butch (dornBounty) and promoter follow current conditions. | Change a conversational opportunity after a wager or relevant history. | Keep Cass's knowledge distinct from Stark's. No mandatory approach. |
 | Downtown | Permit clerk processes requests. Castellano handles NCR business. Barkus controls confinement. | Arrest changes access. Della is a prisoner or elsewhere according to her actual state. | No free walk from prison to a newly adjacent street. |
 | Maintenance and shops | Valerie works at a service bench. Each merchant keeps one stock source. | Completed work changes availability or acknowledgment. | A closed counter should still tell the player where to return. |
 | Council | Marsh receives petitions. Examiner tests applicants. Swanson convenes proceedings. | A live hearing takes precedence over ordinary posts. | No duplicate participants outside or revival after violence. |
 | Vault | Troy, Phyllis and technical staff work on separate sides of medical and records access. | Index knowledge opens information only. | If refused, return to Downtown and other hearing strategies. |
-| Below and beyond | Trix, Griggs, Bex and the Ridge parties retain their existing routes and conditions. | Show a cleared threat, surviving ally or silenced relay when actually earned. | Do not turn an optional expedition into a required commute. |
+| Below and beyond | Trix (bex), Griggs and the Ridge parties retain their existing routes and conditions. | Show a cleared threat, surviving ally or silenced relay when actually earned. | Do not turn an optional expedition into a required commute. |
 
 ### Density, measured in play
 
@@ -39,7 +41,7 @@ At the approved scale, inspect each public approach on an ordinary shift. Expect
 - **Evening.** Move only eligible residents between approved stations. Leave a route to essential help. Let the Spittoon and bunk room feel occupied without blocking a chair, companion or door.
 - **Emergency.** Resolve death and departure first, then confinement, scripted event, lockdown and routine. Validate against actual story precedence. Resume only if still eligible. Save midway through a handoff and reload.
 
-Use a small pool of situation-specific remarks with cooldowns. Silence is better than repeated exposition. A single exchange about a fitted sheet can carry warmth, status and a joke. It must not spend Toma's day. Keep the proposed Mira scene and the much larger Edie Vale story out of the first playable block.
+Use a small pool of situation-specific remarks with cooldowns. Silence is better than repeated exposition. A single exchange about a fitted sheet can carry warmth, status and a joke. It must not spend Toma's day. Keep the proposed Mira scene separate. Preserve existing optional baths interactions without extending their window or adding scenes.
 
 ## Things worth doing without following a quest marker
 
@@ -63,7 +65,7 @@ For each opportunity verify an environmental cue, a second way to learn of it, a
 ### Story continuity tests
 
 - Keep the suit and armor distinction. Exercise voluntary, raided, slaver, outsideBorn, expelled, dontRemember and unresolved origin. Preserve one-use answers and low-IN choices. Never force a particular age or a literal surviving Vault 13 childhood.
-- Connar's locker ledger and the 2268 last-stand tape are different objects. Track Marta, Pell and Kess separately. The tape names no seller. Preserve their ability to hear it before proceedings.
+- Connar's locker ledger and the 2268 last-stand tape are different objects. Track Marta, Sneed (Pell flags) and Roxy (Kess flags) separately. The tape names no seller. Preserve their ability to hear it before proceedings.
 - Preserve day one rescue, day two changes and the day three 18:00 summons while free and out of combat. Finishing business costs one Heat under the established rule. Do not start the sale automatically. Test early hearing, prison, delayed return and post-slide exploration. Snapshot at actual departure.
 - The 2272 archive concerns the Citizen register. The 2274 estate receipt does not establish murder. Do not promote the proposed washhouse chronology, printout or broken die search to live evidence by seeding generic shelves.
 - Della uses prisonerJora and joraStacks. Respect joraFreed, soldJora, companion and held states. Gate guard Vance is the keeper binding. Castellano uses deputyRook and chamberRook, Marsh uses councilorMarsh and chamberMarsh, Halvorsen uses chamberCorvus. Preserve one identity across placements and deaths. Distinguish Red the gambler from Kellerman, and Kellerman from gate guard Vance. No early Latch or Buzzer scenes.

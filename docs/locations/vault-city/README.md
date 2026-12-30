@@ -1,15 +1,17 @@
 # VC03 • Vault City, 2274
 ## The workday before the Second Auction
 
-**Location design review • revision 1 • 29 December 2026 • Act I spoilers**
+**Location design review • revision 2 • 30 December 2026 • Act I spoilers**
 
 The player has worked here for two winters. A stranger at the keyboard should be able to find the wash crew, get help for an injured man and find the way back by watching the street. Someone playing for the second time should know whose desk to try while the clerk is away.
 
-**Decision requested:** adopt the Courtyard as the opening, place existing activities in the historical city wherever they fit and review the first playable block before widening the scope. This document authorizes no work on the game. All new arrangements, thresholds and encounters below are proposals. No map is cleared for deletion.
+**Decision recorded.** The User chose A with one Connar locker at 04F outside the C08 wire. Keep the C06 work frontage, covered Toma, C05 counter and both clinic rooms. [P03](p03.md) starts from the historical city after 33 years. Its proposed west sleeping frontage and secure-room holds await review. All fourteen extra layouts retire from the target design. Keep every live route and dependency until a tested replacement exists. No construction or deletion authorized.
 
 | Read in order | What to decide |
 | --- | --- |
-| [P02 survey and opening choice](p02-survey.md) | Historical and current rooms, door key, crossings, conflicts and the pending A or B choice |
+| [P03 city and opening plan](p03.md) | Approved anchors, W1 recommendation, alternative capacity and all 18 destinations |
+| [P03 migration](p03-migration.md) | Directed links, cast, fixtures, save rules, storage limits and acceptance |
+| [P02 historical comparison](p02-survey.md) | Source rooms, doors, original alternatives and evidence behind the selection |
 | [Street and room plan](street.md) | First ten minutes, all 18 map records, room uses, residents, access and return |
 | [Searching and ownership](search.md) | Why furniture is inert, restoration by object, contents, crime and persistent state |
 | [People and consequences](people.md) | Who is present, how a day changes, choices, skill opportunities and the twelve outcomes |
@@ -35,8 +37,8 @@ The most important sight in town should be two neighbors receiving different tre
 | ID | Recommended choice | Condition that reopens it |
 | --- | --- | --- |
 | VC-A | Begin on the work side of the existing Courtyard barracks with Toma under shelter. | If the historic sightline fails, test the adjoining yard before moving a wall. |
-| VC-B | Adapt the barracks for the Stacks, a public desk for Processing and a separate secure room for the Annex. | If patrols, privacy or saved-state boundaries fail, retain the smallest existing interior that resolves the conflict. |
-| VC-C | Keep genuinely separate underground, ridge and hearing spaces where justified. | A duplicate interior can retire only after every inbound route, event and save has a replacement. |
+| VC-B | Keep C06 work and C05 intake with a secure side. Review W1 for sleep. | If capacity or security fails, preserve legacy access and review a new physical fit. |
+| VC-C | Design the utility level and ridge anew. Test a controlled sitting in P01b. | A duplicate interior can retire only after every inbound route, event and save has a replacement. |
 | VC-D | Give plausible storage consistent interaction, including empty storage. | Record each physical exception. Never replace a named quest inventory with generic loot. |
 | VC-E | Build density through real work, decisions and reactions. | Add residents only after a normal-camera walk reveals an unexplained vacancy. |
 | VC-F | Make one small change at a time with a player review after each pass. | Expand only on acceptance. A technical pass does not clear a visual rejection. |
@@ -45,4 +47,4 @@ The most important sight in town should be two neighbors receiving different tre
 
 From a new save a player can tell where they work, approach or ignore Toma, reach a useful person, open an ordinary container and return home without an overlay, a forced conversation or a loading screen between neighboring workstations. A second player can spend the same time stealing, gambling or following a clue and see different consequences. A returning player finds the items they left behind, people responding to their actions and a recognizable way out.
 
-Keep the first release small. No new district, art campaign, camera change, editor feature, main story rewrite or automatic quest tutorial is needed to prove this design. P01 awaits player review. The [P02 selection](p02-survey.md) is open. Neither layout has been built.
+Keep the first release small. No new district, art campaign, camera change, editor feature, main story rewrite or automatic quest tutorial is needed to prove this design. P01 awaits player review. The [P03 recommendation](p03.md) awaits review. The selected layout remains unbuilt.

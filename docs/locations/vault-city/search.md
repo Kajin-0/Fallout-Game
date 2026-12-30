@@ -1,6 +1,8 @@
 # Searching, property and the value of an empty shelf
 [VC03](README.md) • Interaction specification • [Storage register](storage.csv)
 
+**P03 scope.** The [in-place crosswalk](p03-migration.md) governs the 16 Courtyard units. Preserve script aliases and protect ownership. The older item suggestions below confer no stock, relocation or implementation approval. Connar's only locker is the separate 04F plan.
+
 ## Diagnosis
 
 [Archive reader](../../../servants/mapper/survey/archive.py) reads nested inventory for parsing. [Conversion](../../../servants/mapper/survey/convert.py) marks container prototypes. [Campaign weaving](../../../servants/mapper/survey/weave.mjs) removes the flag on bound districts to avoid inventing stock. This explains why a recognizable cabinet can survive conversion yet only support examination. [Field behavior](../../../servants/mapper/field.mjs) and [municipal bindings](../../../servants/mapper/frontier/districts/municipal.mjs) must also be checked for separate actions.
@@ -37,13 +39,13 @@ These are editorial candidates keyed to the CAM01 survey, pending inspection of 
 | 59516 | Shelf | Empty | Verify upper shelf click and cabling |
 | 62236 | Locker | Empty, assigned | Ensure no Connar alias |
 | 65716 | Tabletop storage | Small repair supply if workshop use confirmed | Verify visible loose contents or justify exception |
-| 74956 | Desk, unmatched | No new inventory yet | Trace replacement or purposeful removal |
+| 74956 | Desk, script alias | Hold | Preserve barracks-cot-a / berth in C02b |
 | 79552 | Tabletop storage | Empty if visibly a tray | Ensure adjacent use action wins |
 | 121472 | Desk | Routine tally if a records desk | No duplicate quest paper |
 | 126316 | Bookcase | Empty of portable material | Check face reachable behind chair |
 | 145400 | Bookcase | One worn reference if supported | Avoid repeatable skill reward |
 | 145928 | Desk | A few coins if private and economically justified | Confirm owner and economy units |
-| 182032 | Locker, unmatched | No new inventory yet | Compare removed object, alias and current door |
+| 182032 | Locker, script alias | Hold | Preserve field-plant / badge in C07 |
 | 182392 | Desk | Empty, locked only if sensible | Check key, lock state and return |
 | 184124 | Footlocker | Personal keepsake or modest consumable | Verify bedside owner and no quest dependency |
 | 196740 | Locker | Empty or service tool if needed | Check opening frames and nearby collision |
