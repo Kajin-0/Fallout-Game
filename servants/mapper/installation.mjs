@@ -37,20 +37,20 @@ export function installation(objects,reg,warnings){
     const k=(pipe.x-pump.x)/(pw*(a[0]-.5)-rw*(b[0]-.5))
     const joint=[pump.x+pw*k*(a[0]-.5),pump.y+ph*k*(a[1]-.81)]
     for(const [o,w,h,end] of [[pump,pw,ph,a],[pipe,rw,rh,b]]){
-      places.set(o.id,{joint,end,rect:{x:joint[0]-end[0]*w*k,y:joint[1]-end[1]*h*k,w:w*k,h:h*k}})
+      places.set(o.id,{member:o,joint,end,rect:{x:joint[0]-end[0]*w*k,y:joint[1]-end[1]*h*k,w:w*k,h:h*k}})
     }
   }
   // The adjacent falling water used to cover the handwheel. Seat the
   // handwheel rim beside the left edge of the downpipe with a small gap.
   for(const o of objects)if(o.proto==='hand-valve'&&o.action?.apply?.once==='diversion-wheel'&&known(reg,o)){
     const chute=objects.find(t=>t.proto==='overflow-sluice'&&t.x-o.x===56&&t.y-o.y===49&&known(reg,t))
-    if(chute&&!o.scale&&!chute.scale)places.set(o.id,{edge:chute.x-49*kitX-3})
+    if(chute&&!o.scale&&!chute.scale)places.set(o.id,{member:o,edge:chute.x-49*kitX-3})
   }
   return places
 }
 export function install(e,places){
   const seat=places?.get(e.o.id)
-  if(!seat)return
+  if(!seat||seat.member!==e.o)return
   if(seat.joint){
     e.union=seat.joint
     e.socket=seat.end

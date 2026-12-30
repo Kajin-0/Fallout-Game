@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from PIL import Image
-from registered_paint import align, digest, install
+from registered_paint import align, digest, install, validate_groups
 
 
 class Registration(unittest.TestCase):
@@ -13,6 +13,17 @@ class Registration(unittest.TestCase):
         self.ink = Image.new('RGBA', (12, 9))
         self.ink.paste('#bc5241', (2, 3, 5, 7))
         self.ink.paste('#0a2301', (7, 0, 12, 2))
+
+    def test_housing_and_strip(self):
+        names = ['frame/door', 'fixtures/door']
+        rows = [dict(id='door', kind=k, members=names, scale=4, socket=[0, 1])
+                for k in ['frame', 'fixtures']]
+        validate_groups(rows)
+        for broken in [rows[:1], [rows[0], dict(rows[1], scale=8)],
+                       [rows[0], dict(rows[1], socket=None)],
+                       [rows[0], dict(rows[1], members=names[::-1])]]:
+            with self.assertRaisesRegex(ValueError, 'member'):
+                validate_groups(broken)
 
     def test_padded_keys_and_transparent_trim(self):
         for n in (1, 2, 4, 8):

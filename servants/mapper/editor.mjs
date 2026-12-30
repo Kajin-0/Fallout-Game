@@ -236,7 +236,11 @@ function field(name,label,value) {
   return '<label>'+label+'<input data-field="'+name+'" maxlength="46" type="text" placeholder="bay" value="'+escape(value)+'"></label>'
 }
 function fittingHint(p,en){
-  const old=mountHint(p)
+  const image=kit.art.get(p.id)?.image
+  const density=image&&p.pixels?image.width/p.pixels[0]:1
+  const old=(density>1?'<p class="note" data-density>Registered paint · '+density+'× · fixed floor pin</p>':'')+mountHint(p)
+  if(en?.course)return '<p class="note" data-fit>Joined wall · '+Math.round(en.course.height)+' rise · fixed sill</p>'+old
+  if(en?.union)return '<p class="note" data-fit>Paired pump · move both parts to keep the pipe seated</p>'+old
   if(p.fitIssue)return '<p class="note" data-fit>Stale frame. Check alias and paint before use.</p>'+old
   if(p.survey)return '<p class="note" data-fit>Source frame · '+escape(p.projectArt||p.id)+' · '+p.width+' × '+p.height+
     ' survey units · '+(p.coat?'registered paint':'original')+'</p>'+old

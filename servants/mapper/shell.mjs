@@ -15,7 +15,7 @@ export function structure(map,reg,refresh=false){
   if(!map?.objects||map.survey)return flat
   const old=courses.get(map.objects)
   if(!refresh&&old&&old.reg===reg&&old.length===map.objects.length)return old
-  const lids=new Map(),walls=[],rooms=new Set(),warnings=[]
+  const lids=new Map(),walls=[],sides=new Map(),rooms=new Set(),warnings=[]
   const warn=(o,text)=>warnings.push({id:o.id,code:'SHELL_PIN',text,physical:false})
   for(const o of map.objects){
     const p=reg.get(o.proto)
@@ -29,15 +29,17 @@ export function structure(map,reg,refresh=false){
     if(!lids.has(id)||p.survey||wallHeight(p)<150)continue
     const leaf=o.door?.leaf&&reg.get(o.door.leaf)
     if(![194,175,168,162].includes(wallHeight(p))||o.pivot||o.offset||
-       o.scale!=null&&o.scale!==1||leaf&&(leaf.axis!==p.axis||wallHeight(leaf)!==194)){
+       o.scale!=null&&o.scale!==1||o.door?.leaf&&(!leaf||leaf.axis!==p.axis||wallHeight(leaf)!==194)){
       warn(o,'Check wall span, jamb and leaf at the original pin. Retaining the drafting elevation.')
       continue
     }
+    if(!sides.has(id))sides.set(id,new Set())
+    sides.get(id).add(p.axis)
     if(wallHeight(p)===draftRise)rooms.add(id)
   }
   for(const [id,o] of lids){
-    if(!rooms.has(id)||reg.get(o.proto)?.survey||o.nativePrint)
-      warn(o,'No matching full-height wall in this roof group. Check the roof group and supports before raising it.')
+    if(!rooms.has(id)||sides.get(id)?.size!==2||reg.get(o.proto)?.survey||o.nativePrint||o.pivot||o.offset||(o.scale??1)!==1)
+      warn(o,'Check the roof pin, both wall axes and a full-height support. Retaining the drafting elevation.')
   }
   const result={reg,length:map.objects.length,rooms,warnings,rise:rooms.size&&!warnings.length?ridge:draftRise}
   result.places=installation(map.objects,reg,warnings)

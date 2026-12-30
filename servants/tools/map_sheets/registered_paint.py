@@ -46,12 +46,36 @@ def align(source, candidate, scale, origin, count):
     return paint
 
 
+def socket(piece):
+    # Include the projected joint as well as the pixel identity. A recycled
+    # texture with another lintel, axis or span is a different installation.
+    return [piece.get(k) for k in ('layer','axis','span','opening','pivot','width','height','overhang')]
+
+
+def validate_groups(rows):
+    by_id = {r['kind'] + '/' + r['id']: r for r in rows}
+    for r in rows:
+        if 'members' not in r:
+            continue
+        members = r['members']
+        require(isinstance(members, list) and 2 <= len(members) == len(set(members))
+                and r['kind'] + '/' + r['id'] in members, 'incomplete assembly')
+        for address in members:
+            item = by_id.get(address)
+            require(item and item.get('members') == members and item['scale'] == r['scale']
+                    and item.get('socket'), 'missing or incompatible member ' + address)
+            require(item['kind'] in ('frame', 'fixtures'), 'unsupported assembly member')
+            if item['kind'] == 'fixtures':
+                require('frame/' + item['id'] in members, 'missing fixture housing')
+
+
 def install(kit, manifest, out):
     catalog = json.loads((kit/'catalog.json').read_bytes())
     index = json.loads((kit/'survey/index.json').read_bytes())
     pieces = catalog['pieces'] + json.loads((kit/'survey/pieces.json').read_bytes())
     rows = json.loads(manifest.read_text())
     require(rows and isinstance(rows, list), 'empty review')
+    validate_groups(rows)
     result = catalog.setdefault('registeredPaint', {})
     files = {}
     for r in rows:
@@ -61,6 +85,7 @@ def install(kit, manifest, out):
         matches = [p for p in pieces if p['id'] == key]
         if kind in ('leaves', 'fixtures'):
             data = index[kind][key]
+            data_rate = data.get('rate')
             raw = base64.b64decode(data['png'], validate=True)
             view, count = [data['x'], data['y']], data['count']
             identity = sha256(raw).hexdigest()
@@ -68,6 +93,8 @@ def install(kit, manifest, out):
             require(len(matches) == 1, 'missing or ambiguous piece '+key)
             p, = matches
             if kind == 'frame':
+                if 'members' in r and key in index.get('fixtures', {}):
+                    require('fixtures/' + key in r['members'], 'missing moving strip')
                 require(not p.get('survey'), 'use the catalog paint of a registered survey coat')
                 view, count = p.get('orientation'), 1
                 raw = (kit/p['art']).read_bytes()
@@ -94,6 +121,10 @@ def install(kit, manifest, out):
         files[token] = payload
         result[address] = dict(id=key, kind=kind, view=view, identity=identity, keys=count,
                                scale=r['scale'], hash=token, approved=r['approved'], origin=r['origin'])
+        if 'members' in r:
+            joint = socket(p) if kind == 'frame' else [*view, data_rate]
+            require(r['socket'] == joint, 'changed attachment on ' + address)
+            result[address].update(socket=joint, members=r['members'], canvas=list(output.size))
     out.mkdir(mode=0o700)
     (out/'art').mkdir()
     for name, data in files.items():

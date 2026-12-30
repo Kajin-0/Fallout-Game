@@ -53,10 +53,14 @@ export async function loadKit(options={}) {
   }
   // Districts copy resident entries into another Map (even across frames).
   // Store one compositor on those entries, not on the collection.
-  const reference=options.survey?await index.json():null
+  const familyPaint=Object.values(catalog.registeredPaint||{}).some(r=>r.members)
+  // A small editor session omits the historical catalog. It still needs
+  // the moving strips to verify a declared replacement family.
+  const reference=options.survey?await index.json():familyPaint?
+    await fetch(new URL('survey/index.json',root)).then(r=>r.json()).catch(()=>null):null
   const visibility=reference?foreground(reference.foreground):null
   const table=!original&&catalog.registeredPaint
-  const texture=textures(root,table)
+  const texture=textures(root,table,catalog.pieces,reference)
   const doors=new Map()
   async function leaf(name){
     const data=reference?.leaves?.[name]||reference?.fixtures?.[name]
