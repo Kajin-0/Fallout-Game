@@ -1807,6 +1807,8 @@ function rocketLand(shot){
         }
       }
     }
+    if(t===state.companion&&a.kind==='wait')
+      window.actorTakes?.exchange?.(a,source,t,'rocketLauncher',result);
     update(label+(t===player?' take ':' takes ')+damage+' explosive damage.'+(died&&t!==state.companion?' Killed.':''));
   }
   for(const v of victims){
@@ -1823,7 +1825,7 @@ function rocketLand(shot){
     }
   }
   if(source===player&&!wall)window.mapperSession?.tactics?.pressure(a,target);
-  if(source!==player&&(source.dead||source.downed))c.enemyAP=0;
+  if(!party&&(source.dead||source.downed))c.enemyAP=0;
   const witnesses=victims.map(v=>v.t);
   if(!wall&&!witnesses.includes(target))witnesses.push(target);
   witnessImpact(witnesses,source,true,wall?target:null);
@@ -6206,7 +6208,7 @@ function districtPose31(t,row){
       return adultDrop31(pose,row,Math.min(8,Math.floor(9*(1-a.t/a.span))));
     }
     if(!reduced&&districtDrop31.get(a)===t){
-      return adultDrop31(pose,row,Math.floor(Math.max(0,a.t-a.wind)*25));
+      return adultDrop31(pose,row,Math.floor(Math.max(0,a.t-(a.rocketAt??a.wind))*25));
     }
     return pose('back',0);
   }
@@ -6224,7 +6226,7 @@ function districtPose31(t,row){
     if(age>=-.145&&age<.285)return pose('dodge',adultDuck31(age));
   }
   if(!reduced&&a?.target===t&&(unarmed(a.kind)||a.kind==='pistol')){
-    const age=a.t-a.wind,outcome=a.result||a.pending;
+    const age=a.t-(a.rocketAt??a.wind),outcome=a.result||a.pending;
     if(outcome&&!outcome.hit&&!outcome.fumble&&age>=-.145&&age<.285){
       return pose('dodge',adultDuck31(age));
     }
@@ -6260,7 +6262,7 @@ function adultPose31(c){
   if(a.kind==='scuttle'){
     return pose('walk',((f.phase||0)+Math.min(3,Math.floor(4*a.t/a.span)))%8);
   }
-  const age=a.t-a.wind;
+  const age=a.t-(a.rocketAt??a.wind);
   if(a.kind==='sting'||a.kind==='claw'){
     const u=clamp(a.t/a.wind),v=clamp(age/(a.span-a.wind));
     // Frame 3 is the forward snap. Contact and audio use the same action clock.

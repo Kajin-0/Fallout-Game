@@ -261,3 +261,57 @@ test('clean miss flies beyond intended hex, walls stop splash on incoming side, 
   assert.equal(target.hp,80)
   assert.equal(fx.active,false)
 })
+
+test('both shooter routes respect the loaded round and typed explosive armor on secondary hits',()=>{
+  const {world:w}=bench()
+  const core=read('engine/core.js'),ammo=read('data/items.js')
+  const mods={}
+  for(const id of ['rocketExplosive','rocketAP']){
+    const spec=ammo.split(id+': ammunition(')[1].split('\n')[0].split(',')
+    mods[id]={drMod:Number(spec[6])}
+  }
+  assert.deepEqual([mods.rocketExplosive.drMod,mods.rocketAP.drMod],[-25,-50])
+  w.AMMO21=mods
+  vm.runInContext(core.slice(core.indexOf('function defenseForType2274('),core.indexOf('function formatClock21(')),w)
+  vm.runInContext(engine.slice(engine.indexOf('  function normalDamage('),engine.indexOf('  function counter('))+
+    ';window.Rules={normalDamage};Math.random=()=>0',w)
+  const armored={isNpc:true,dt:30,dr:90,resist:{explosive:[5,60]}}
+  for(const source of [w.player,{isNpc:true}]){
+    const mode={id:'pistol',energy:'explode'}
+    for(const [ammoType,expected] of [['rocketExplosive',20],['rocketAP',27]]){
+      assert.equal(w.rocketDamage(source,armored,ammoType,{...mode,ammoType}),expected)
+    }
+  }
+})
+test('ordinary lethal, threshold and trait, immunity to repeated ticks, no displaced corpse',()=>{
+  for(const [damage,trait,expected] of [[44,false,0],[45,false,1],[25,true,1]]){
+    const {world:w,labels}=bench()
+    const t={...cell(1,1),hp:20,isNpc:true},c=w.state.combat
+    let clips=0,awards=0
+    w.fieldMotion.fragment=()=>clips++
+    w.playerKillConsequences=()=>awards++
+    w.hasTrait21=()=>trait
+    w.rocketFire({x:0,y:0},w.player,t,{hit:true,damage})
+    w.rocketTick(c,.17)
+    assert.equal(t.hp,20)
+    w.rocketTick(c,.01)
+    w.rocketTick(c,.8)
+    assert.equal(clips,expected)
+    assert.equal(t.dead,true)
+    assert.equal(awards,1)
+    assert.ok(!labels.includes('KNOCKBACK!'))
+  }
+})
+test('six outward pushes stop at walls, occupants or exits',()=>{
+  const {world:w}=bench()
+  for(const [q,r] of ring)for(const gate of ['move','occupied','exit']){
+    const a=cell(q,r),b=cell(2*q,2*r),d=cell(3*q,3*r)
+    a.near=[b];b.near=[a,d]
+    const t={x:a.x,y:a.y,cell:a}
+    w.traceChannel=(_,p,k)=>p===d&&k===gate
+    w.freeGround=p=>p!==d||gate!=='occupied'
+    w.isPointOnExit2274=p=>p===d&&gate==='exit'
+    w.rocketPush(t,cell(0,0),90,{arrived:true,t:.45,span:.88})
+    assert.equal(t.cell,b)
+  }
+})

@@ -719,10 +719,11 @@ function registeredTakes(registry,styled=false){
  function partnerHit(t){
   if(t!==state.companion)return returnHit(t);
   const a=state.combat.action,r=exchanges.get(a);
-  if(!r?.reaction||t!==r.target||t!==state.companion||a.t>=.28||t.skin!==r.skin||
+  const age=r?a.t-(a.rocketAt??0):0;
+  if(!r?.reaction||t!==r.target||t!==state.companion||age>=.28||t.skin!==r.skin||
      t.weapon!==r.id||t.dead||t.prone||t.downed||t.ko||t.movingPose||t.attackPose||
      reduced||!inBattle()||!supported())return null;
-  const skin=t.skin,id=t.weapon,i=clipFrame(r.reaction,a.t/.28),plain=playerCell(skin,i);
+  const skin=t.skin,id=t.weapon,i=clipFrame(r.reaction,age/.28),plain=playerCell(skin,i);
   // Trix's dedicated pistol is holstered until her own turn.
   if(!id||t.id==='bex'&&id==='pistol')return art.reactions?.[skin]?plain:null;
   if(plain===0)return null;

@@ -21,7 +21,7 @@ def overlay(base):
         require(digest(data) == sums[name], name)
         paths = [name]
         if item == 'engine/male.js':
-            paths.append('servants/tools/coverage/field.js')
+            paths.extend(['servants/tools/fidelity/player.js', 'servants/tools/coverage/field.js'])
         for path in paths:
             old = source(BASE, path)
             new = (ROOT/path).read_bytes()

@@ -534,7 +534,7 @@ const maleMotion = (() => {
   // Keep the regular .67 s cap. On an empty-hand punch battleTick
   // holds exactly at contact. That first sample and nine intervals
   // fit the ten back keys between .300 and .667 at 25 Hz.
-  const wind=partner?0:a.wind,span=Math.min(.67,a.span-wind);
+  const wind=a.rocketAt??(partner?0:a.wind),span=Math.min(.67,a.span-wind);
   const held=!partner&&a.kind==='punch'&&!a.mode?.weapon&&a.t===wind;
   if(!(span>=count/25||held&&span>(count-1)/25)||
      humanFrames[t.skin]?.['body/'+clip]?.length!==count)return;
