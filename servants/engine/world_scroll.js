@@ -575,7 +575,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       const isGuardZone = zId === 'vcDowntown' || zId === 'vcCouncil' || zId === 'vcCouncilChamber' ||
         zId === 'vcVault8Interior' || zId === 'outerCourtyard';
       if (isGuardZone &&
-          (a.ambientRole === 'guard' || a.id === 'vault8Guard' || a.id === 'councilGuard' ||
+          (a.ambientRole === 'guard' || a.id === 'keeper' || a.id === 'vault8Guard' || a.id === 'councilGuard' ||
            a.id === 'innerGateGuard' || a.id === 'chamberGuard')) {
         if ((!playerIndoors || !!a.buildingId) &&
             Math.hypot(a.x - player.x, a.y - player.y) < 260 &&
@@ -1439,7 +1439,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         const y = yStart + row * HEX_H;
         if (y > H - 36) continue;
         if (!ptInPoly(x, y, z.walkPoly)) continue;
-        if (zoneId === 'processingGate' && dist(x - npc.x, y - npc.y) <= 85) continue;
+        if (zoneId === 'processingGate' && !state.story?.workStreet && dist(x - npc.x, y - npc.y) <= 85) continue;
         let blocked = false;
         if (z.wallBoxes) {
           for (const [bx1, by1, bx2, by2] of z.wallBoxes) {
@@ -1561,7 +1561,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const enemyEl = $('#enemy');
     if (enemyEl) enemyEl.hidden = !showGateActors || !state.combat?.foe?.hp;
     const doseEl = $('#dose20');
-    if (doseEl) doseEl.hidden = !showGateActors || !!state.tookDose;
+    if (doseEl) doseEl.hidden = !showGateActors || !!state.tookDose || !!state.story?.workStreet;
     for (const [id, t] of Object.entries(targets)) {
       if (t.marker) {
         const visible = (showGateActors && !(state.story?.workStreet&&['dose','keeper','cache','hatch','pump','console'].includes(id)) && !(id === 'dose' && state.tookDose)) || (isAnnex && !!fittings[id]);

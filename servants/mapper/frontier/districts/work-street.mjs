@@ -15,11 +15,11 @@ const fittings=[
   ['chain','sv-i61-135',124,173,1],
   ['works-hatch','square-hatch',130,163,1],
   ['works-drum','drum',131,164,.85,[18,0]],
-  ['service-counter','clean-steel-desk',119,162,.8,[38,0]],
-  ['service-screen','crt',119,162,.84,[45,-60]],
+  ['service-counter','clean-steel-desk',119,162,.8,[57,0]],
+  ['service-screen','crt',119,162,.84,[68,-60]],
   ['service-sign','yellow-board',119,165,.78]
 ]
-export const streetArt=[...fittings.map(row=>row[1]),'angled-zinc-sheet']
+export const streetArt=[...fittings.map(row=>row[1]),'metal-roof']
 const xy=c=>[c.x,c.y]
 const at=(map,col,row)=>hex(map,col,row)
 const flat=new Set(['wash-line','wash-grille','service-screen'])
@@ -37,7 +37,7 @@ export function streetMap(map){
 }
 const stops={
   dose:['wash-bed','Toma','Toma lies under the wash awning. Two ways out to the clinic.',[124,151],[125,152],[124,152]],
-  cache:['chain',"Connar’s locker",'Two chalk ticks below the hood. The latch faces the lane, outside the wire.',[124,172],[123,173]],
+  cache:['chain',"Connar’s locker",'Two chalk ticks below the hood. The latch faces the lane, outside the wire.',[123,173],[124,172]],
   pump:['wash-grille','Storm grate','Chalk ticks on the return pipe. The grille is bolted down.',[121,145],[122,146],[122,144]],
   gauge:['wash-gauge','Return gauge','The pipe on the rinse line runs to the clinic.',[124,145],[125,146],[125,144]],
   cellarHatch:['works-hatch','Stacks cellar hatch','A ladder below the open trapdoor. A chain hangs under the barrel.',[130,162],[129,163],[130,164]],
@@ -63,6 +63,15 @@ export function publicReturn(z,scene,cell,clear){
   }
 }
 export function staffStreet(z,m){
+  // Keep the original home and occupation. Two old straight patrol
+  // legs crossed the new spawn and the barrel's picking surface.
+  for(const [id,track] of Object.entries({yardServ1:[[128,167],[125,164]],yardCaravan2:[[121,158],[118,156]]})){
+    const a=z.zoneActors.find(t=>t.id===id)
+    const yard=a.patrol
+    const lane=[yard[0],...track.map(p=>xy(at(m,...p)))]
+    Object.defineProperty(a,'patrol',{configurable:true,enumerable:true,
+      get:()=>state?.story?.workStreet?lane:yard})
+  }
   const {x,y}=at(m,118,167)
   const post=SERVANTS_ZONES.processingGate.targets.keeper
   z.zoneActors.push({id:'keeper',name:post.name,label:post.label,examine:post.examine,
@@ -78,7 +87,7 @@ export function bindStreet(z,m){
     const ground=id==='dose'||id==='pump'||id==='cellarHatch'
     const y=id==='dose'?o.y-22:r.y+r.h*.5
     z.zoneProps[id]={subject,name,examine,look,street:true,reach:ground?'pickup':'use',
-      x:id==='console'?o.x+38:id==='toolBarrel'?o.x+18:o.x,y,hit:id==='dose'?[152,74]:[Math.min(142,r.w*.9),Math.max(50,r.h*.8)],
+      x:id==='console'?o.x+57:id==='toolBarrel'?o.x+18:o.x,y,hit:id==='dose'?[152,74]:[Math.min(142,r.w*.9),Math.max(50,r.h*.8)],
       label:(look?'Look at ':id==='dose'?'Help ':'Use ')+name,
       goal:{id:subject,x:o.x,y:o.y},anchor:look?xy(o):address(map,id)}
   }
@@ -98,6 +107,9 @@ export function bindStreet(z,m){
     const occupied=occupancy(m.scene,m.actors()),sides=faces(item).filter(c=>!occupied.has(c))
     if(sides.includes(from))return from
     const {cost}=paths(from,{occupied})
+    // At the corner use the west lip first. Its hand remains visible
+    // beside the tall locker. Keep the second face for a blocked lane.
+    if(item.subject==='chain'&&cost.has(sides[0]))return sides[0]
     return sides.filter(c=>cost.has(c)).sort((a,b)=>cost.get(a)-cost.get(b))[0]
   }
   m.closeTo=(item,p)=>item.street&&!(item.subject===door&&inside())?faces(item).includes(p.cell):closeTo(item,p)
@@ -113,7 +125,7 @@ export function bindStreet(z,m){
 export function paintStreet(m,list,g,art){
   // The short awning and the weather hood share existing zinc artwork.
   // The supports, not the overhang, occupy the working hexes.
-  const sheet=art.get('angled-zinc-sheet')?.image
+  const sheet=art.get('metal-roof')?.image
   if(sheet)for(const [id,dx,dy,w,h] of [['wash-bed',-196,-243,318,140],['chain',-59,-246,119,56]]){
     const {x,y}=m.scene.ids.get(id).o
     list.push({y:y+11,draw:()=>g.drawImage(sheet,x+dx,y+dy,w,h)})

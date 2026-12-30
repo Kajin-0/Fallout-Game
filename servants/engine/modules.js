@@ -6814,6 +6814,7 @@ function locate(e){
   if(!state.room){
     // Hit-test ALL processingGate human NPCs both inside AND outside combat (front-to-back)
     for(const id of ['walker21','clerk','keeper','cook','fitter']){
+      if(state.story?.workStreet&&id==='keeper')continue;
       const ct=getNpcCombatant(id,'processingGate');
       if(!ct)continue;
       if(ct.dead){
@@ -6828,7 +6829,7 @@ function locate(e){
     }
   }
   if(!inBattle())for(const id of ['dose','hatch','pump','console','cache']){
-    if(state.room&&!fittings[id])continue;
+    if(state.room?!fittings[id]:state.story?.workStreet)continue;
     const t=targets[id], [a,b,c,d]=t.box;
     if((x>a&&x<c&&y>b&&y<d)||(gridOn&&Math.hypot(x-t.x,y-t.y)<36))return {id};
   }

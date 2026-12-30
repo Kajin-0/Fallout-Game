@@ -304,7 +304,7 @@ function configure(table,z,reg,art,regional){
       const busy=W.occupancy(live.scene,live.actors())
       for(const t of state.traps||[])if(t.armed&&t.zoneId===z.id)busy.add(live.scene.at(t))
       if(z.id==='processingGate'){
-        for(const a of [npc,...crew,state.combat?.foe])if(a&&a.hp!==0)busy.add(live.scene.at(a))
+        for(const a of [!live.workStreet&&npc,...crew,state.combat?.foe])if(a&&a.hp!==0)busy.add(live.scene.at(a))
       }
       const cell=inside(live.scene,z.exits,edge,busy)
       return cell&&pair(cell)

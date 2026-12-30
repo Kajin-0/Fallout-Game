@@ -83,10 +83,22 @@ async function district(p,shot=async()=>{},track=console.log){
     await frames()
   }
   async function workDetail(){
-    await click('dose');await pick(/patrol hit/i);await pick(/Inject Toma/);await pick(/cookfire safely/)
+    const street=await ev(()=>!!state.story.workStreet)
+    const work=street?visit:click
+    await work('dose');await pick(/patrol hit/i);await pick(/Inject Toma/);await pick(/cookfire safely/)
     await packUse('connarKey',/^Use$/i);await wait(()=>!player.moving&&!motion20&&state.story.lockerUnlocked)
-    await click('cache');await take()
-    await click('pump');await pick(/two chalk ticks/i);await pick(/Follow the pipe/)
+    await work('cache');await take()
+    if(street){
+      await visit('hatch');await pick(/Step back/)
+      assert(await ev(()=>!state.story.annexAccess&&!state.room))
+    }
+    await work('pump');await pick(/two chalk ticks/i);await pick(/Follow the pipe/)
+    if(street){
+      await visit('toolBarrel');await still()
+      await visit('cellarHatch');await pick(/Climb down/)
+      await wait(()=>ACTIVE_ZONE_ID==='maintenanceTunnels')
+      await visit('stacksLadder');await wait(()=>ACTIVE_ZONE_ID==='outerCourtyard')
+    }
     // X01 moved the actual crossing off the old housing lane.
     const edge=async zone=>{
       const pt=await ev(zone=>{
@@ -97,7 +109,7 @@ async function district(p,shot=async()=>{},track=console.log){
     }
     await edge('stacksTenements')
     await visit('tomaStacks');await pick(/Stay safe/)
-    await visit('cellarHatch');await pick(/Pull the chain/)
+    if(!street){await visit('cellarHatch');await pick(/Pull the chain/)}
     await edge('outerCourtyard')
     const survey=await ev(()=>!!SERVANTS_ZONES.outerCourtyard.mapper?.scene.map.survey)
     if(survey){
@@ -138,8 +150,14 @@ async function district(p,shot=async()=>{},track=console.log){
       await f.waitForFunction(()=>ACTIVE_ZONE_ID==='processingGate'&&!player.moving,null,{timeout:60000})
     }else await cross(145,745,'processingGate')
     await click('fitter');await pick(/Toma sent me/)
-    await click('keeper');await pick(/return gauge/);await pick(/Head for the Annex/)
-    await click('hatch');await wait(()=>state.room&&!player.moving)
+    if(street){
+      await edge('outerCourtyard')
+      await visit('hatch');await pick(/Talk to Gate Guard/)
+    }else await click('keeper')
+    await pick(/return gauge/);await pick(/Head for the Annex/)
+    await work('hatch')
+    if(street)await pick(/Enter the Processing/)
+    await wait(()=>state.room&&!player.moving)
     await click('pump');await pick(/Use the Wrench/);await pick(/Leave it ready/)
     await click('console');await pick(/File the completed/);await shot('parcel',p)
     await pick(/Sign for the parcel/);await take()

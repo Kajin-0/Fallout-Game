@@ -6459,7 +6459,7 @@ window.initServantsModule = function initServantsModule() {
         ...(aliveGate('cook') ? [[crew[0], 'Keep the petitions off the curb.']] : []),
         ...(aliveGate('fitter') ? [[crew[1], 'Watch the grate at nightfall.']] : []),
         ...(aliveGate('clerk') ? [[crew[2], 'Lot #09: UNVERIFIED…']] : []),
-        ...(aliveGate('keeper') ? [[npc, 'Keep your collar plate visible.']] : []),
+        ...(!state.story.workStreet && aliveGate('keeper') ? [[npc, 'Keep your collar plate visible.']] : []),
         ...(typeof walker19 === 'object' && state.companion?.id !== 'kess' && aliveGate('walker21') ? [[walker19, 'Guards double-shifted the gate.']] : []),
         ...(foeAlive() ? [[state.combat.foe, '*Hiss*']] : [])
       ];
@@ -6532,7 +6532,7 @@ window.initServantsModule = function initServantsModule() {
     update('2274 — Vault City, Servant Yard. Three days until they put you back on the auction block.');
     update('Lindner has you running errands between the yard, barracks, and Stacks — miss roll call and it’s Corrections.');
     update('Check your bond papers in Inventory to see where you’re allowed to walk.');
-    update('Toma’s slumped under the shack awning, and Clerk Lindner’s watching by the terminal.');
+    update(Z.outerCourtyard.workStart?'Toma’s down under the wash awning. Vance is around the corner from the Processing counter.':'Toma’s slumped under the shack awning, and Clerk Lindner’s watching by the terminal.');
   };
 
   state = newLoadout();
