@@ -130,3 +130,31 @@ const order=structuredClone(hand.workOrder)
 jobs.tick(hand,hand,1,true,player,()=>false)
 assert.deepEqual(hand.workOrder,order)
 console.log('PASS offscreen, occupied channel, concealed or dead speaker, reply, heard topic and hold')
+
+// A changing clue gets the same topic budget. A reading taken between
+// speakers must retire a stale answer even when the topic ID survives.
+const topic=(id,s={},period=0,absent=()=>false)=>exchange({day:1,...s},period,
+  id==='dam',()=>true,absent).find(row=>row[0]===id)
+assert.match(topic('count')[4],/grate/)
+assert.match(topic('count',{gaugeSeen:true})[4],/rinse tank/)
+assert.equal(topic('count',{gaugeSeen:true,returnGauge:true}),undefined)
+assert.match(topic('count',{conduitOpened:true})[4],/seam/)
+assert.equal(topic('count',{chiefServant:true}),undefined)
+assert.equal(topic('queue',{act1Outcome:'gate'}),undefined)
+assert.equal(topic('badges',{},4),undefined)
+assert.match(topic('price')[4],/wire/)
+assert.match(topic('price',{bramRestockedDay2:true})[4],/Medicine/)
+assert.equal(topic('price',{},0,id=>id==='caravanMira'),undefined)
+assert.match(topic('dam')[4],/selling wire/)
+assert.equal(topic('dam',{day:2}),undefined)
+assert.equal(topic('dam',{act1Outcome:'gate'}),undefined)
+delete hand.overheard
+talk=workday(z,floor).talk
+spoken.length=0
+listen(20)
+state.story.gaugeSeen=true
+listen(3)
+listen(20)
+assert.deepEqual(spoken,['washHand'])
+assert.deepEqual(hand.overheard,['count'])
+console.log('PASS same topic budget, changed reading, earned repair, late freight and retired news')

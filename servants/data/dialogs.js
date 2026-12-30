@@ -2956,7 +2956,9 @@ window.initServantsModule = function initServantsModule() {
           }]);
         }
         opts.push(['“What’s the word on the NCR annexation vote?”', () => speakAs('Courtyard Field Post', 'Clerk Taggart', 'Vault',
-          'Castellano’s NCR people have been counting every servant in the Courtyard. Halvorsen’s crowd insists servants are “city property,” not slaves. Frankly, I just stamp what hits my desk until eight o’clock.',
+          courtMap() && !s.act1Outcome && !s.vcLockdown
+            ? 'Castellano wants a head count for the NCR. Halvorsen wants “city property” at the top. Same bunk tally. Your wash tag gets you back to barracks. Work releases go through Intake. I stamp till eight.'
+            : 'Castellano’s NCR people have been counting every servant in the Courtyard. Halvorsen’s crowd insists servants are “city property,” not slaves. Frankly, I just stamp what hits my desk until eight o’clock.',
           [['“Step back.”', hide]])]);
         opts.push(['“Never mind.”', hide]);
         return localTalk('fieldClerk', 'Courtyard Field Post', 'Clerk Taggart', 'Vault',
