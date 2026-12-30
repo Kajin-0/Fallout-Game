@@ -50,18 +50,15 @@ class Patch:
         pin[(z[ids] < 1.25) & (q.w[ids, 10] > 0.2)] = 0.12
         pin[z[ids] < 1.16] = 0.85
         pin[z[ids] < 1.13] = 2.0
-        # Taper toward the cap rather than cutting across the seam.
-        edge = np.clip((x[ids] + 0.219) / 0.085, 0, 1)
-        top = np.clip((z[ids] - 1.365) / 0.080, 0, 1)
-        pin += 3.8 * (edge * top) ** 3
+        pin[(x[ids] > -0.183) & (z[ids] > 1.42)] = 3.8
         # The collar blend alone can retain volume while leaving the
         # actual socket outside the sleeve. Anchor the outer cap to
         # the pre-collar skin, away from the rigid partition.
         shoulder = np.linalg.norm(v[ids] - q.home[9], axis=1)
         radial = np.clip((0.163 - shoulder) / 0.071, 0, 1)
-        side = np.clip((-x[ids] - 0.171) / 0.060, 0, 1)
+        side = np.clip((-x[ids] - 0.180) / 0.060, 0, 1)
         self.cap = (radial * side * active[ids])[:, None]
-        pin += 0.007 * self.cap[:, 0]
+        pin += 0.022 * self.cap[:, 0]
         pin[~active[ids]] = 1e6
         self.pin = pin[:, None]
         self.solve = splu((self.diff @ unit_edges.T + diags(pin)).tocsc()).solve
@@ -85,7 +82,7 @@ class Patch:
                 covariance = (u[self.i] - u[self.j])[:, :, None] * self.base[:, None, :]
                 local = (self.incidence @ covariance.reshape(-1, 9)).reshape(-1, 3, 3)
                 R = proper(local + 0.000015 * preferred)
-        body[self.ids[self.active]] += t**0.33 * (u - p)[self.active]
+        body[self.ids[self.active]] += t**0.29 * (u - p)[self.active]
 
 
 def sleeve(q, body, t):
