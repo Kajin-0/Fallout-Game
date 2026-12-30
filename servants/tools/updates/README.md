@@ -202,3 +202,25 @@ An ordinary miss flies past without a blast. Check both shooters in all six
 directions, a third-party target and the closed door on the QA range. When
 replacing launcher art, recheck the native tube marks and joined 109 key 2
 pins in modules.js against the new registration. Keep fixtures out of the game.
+
+## Standard 109 falls and recoveries
+
+Use the private VC03-P06R3 stage, approved R13.4 pages and verified FX03
+archive. Supply each supported intervening installation with another
+`--start`. Include VC03-P04, P05 and P05R for their original inventory
+ordering, the FX03 installation itself, CAM01 and the later district releases.
+
+```sh
+python3 servants/tools/updates/falls109.py "$M01_CURRENT" "$R134_PAGES" "$NEW_OUTPUT" \
+  --prior "$FX03_UPDATE" --start "$VC03_P04" --start "$VC03_P05" --start "$VC03_P05R" \
+  --start "$FX03_BUILD" --start "$CAM01" "${ADDITIONAL_STARTS[@]}"
+```
+
+Omit the update arguments to stage only. Copy the contents of overlay onto
+a disposable full copy of the input, then run WorldMapper --verify there.
+Use qa_falls109.cjs with that copy and the source pages. The builder checks
+the parent inventory, registration hashes and original WebPs. Each action
+keeps its own page with a content hash in the filename. The existing 109
+packer deduplicates identical rectangles, keeps the logical crop and signed
+pin, reserves a two-pixel margin and checks every decoded cell. Publish the
+inventory last. Keep the overlay, art, measurements and update private.

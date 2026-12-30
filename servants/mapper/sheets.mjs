@@ -96,6 +96,23 @@ export function frame(group,name,dir,phase){
   if(cell)return {name,block,key,contact,cell}
 }
 
+// FX03 owns world travel, fall duration and the paid stand clock. Interpolate
+// neither pins nor phases here. During a slide the final drop exposure holds.
+function recovery109(t,f,reaction){
+  if(t.dead || t.death || t.terminalPose)return
+  const active=reaction?.family==='sheet'
+  const fall=active && reaction.phase==='fall'
+  const flat=active ? reaction.phase==='down' : f.name==='DownFront'||f.name==='Down'
+  const rise=active ? reaction.phase==='rise' : f.name==='RiseFront'||f.name==='Rise'
+  if(!fall && !flat && !rise)return
+  const front=active ? reaction.front : f.name.endsWith('Front')
+  const name=(rise?'Stand':'Drop')+(front?'Chest':'Back')
+  const last=front?18:30
+  const key=rise?f.key:flat?last:Math.min(last-1,Math.floor((reaction.age+1e-7)*30))
+  const phase=rise && active ? Math.max(0,reaction.age-reaction.floor)/((front?11:15)*.1) : f.u
+  return {name,key,phase}
+}
+
 // A single cache per game frame. Pin only the actors and weapon classes
 // on the incoming map. Evict least recently used idle groups after a move.
 export function originalCast(profiles,clock,limit=32*1024*1024){
@@ -218,6 +235,10 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
     const f=sample(t,pose)
     if(!f)return false
     const d=((t.dead||t.prone||t.ko||t.downed)?t.downDir:null)??t.dir??2
+    if(!pose && t.skin==='SuperMutant' && f.group==='Body'){
+      const r=recovery109(t,f,globalThis.impactMotion?.sample(t))
+      if(r && globalThis.restoredCast?.draw(t,'Body',r.name,d,r.key,f.k,x,y,ctx,r.phase))return true
+    }
     if(t.skin==='SuperMutant' && f.group==='Body' && f.name==='Walk' && !t.weapon && !pose){
       const a=clock.action()
       if(a?.kind==='npcMove' && a.attacker===t && a.t===0){

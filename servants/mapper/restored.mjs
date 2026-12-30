@@ -63,6 +63,17 @@ export function restoredCast(banks=installed, load=decode, budget=64*1024*1024) 
     }
     const [landWalk]=await Promise.all([prepareWalk,worker(),worker(),worker()])
     for (const group of incomplete) for (const name of sequences) next.delete(group+'/'+name)
+    // A grounded hold must match the first recovery cell. Fall back by
+    // landing side if either page is absent, truncated or failed to decode.
+    for(const [side,last,count] of [['Chest',18,63],['Back',30,53]]){
+      const drop=key('SuperMutant','Body','Drop'+side)
+      const stand=key('SuperMutant','Body','Stand'+side)
+      const a=next.get(drop)?.row,b=next.get(stand)?.row
+      if(a?.frames.every(line=>line.length===last+1) &&
+         b?.times?.length===count && b.frames.every(line=>line.length===count))continue
+      next.delete(drop)
+      next.delete(stand)
+    }
     // The caller owns the landing. A failed trip never mutates active pins.
     return () => {
       landWalk()
