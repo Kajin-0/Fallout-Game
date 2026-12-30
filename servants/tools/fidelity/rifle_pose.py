@@ -412,7 +412,7 @@ def grip(q, j):
         if beat == "Lower2":
             return ["saddle", load, 0]
         if (beat in ("Draw6", "Unequip1") and q.power) or (
-            beat in ("Draw7", "Unequip1") and q.name == "Peasant"
+            beat in ("Draw8", "Unequip1") and q.name == "Peasant"
         ):
             return ["saddle", load, 0]
         approach = ((q.p[6] - center) @ F)[0]
@@ -424,7 +424,8 @@ def grip(q, j):
         # The late draw crosses the stock just before the final catch.
         inside = approach < -0.105 or ((q.p[7] - center) @ F)[2] < 0
         if q.name == "Peasant" and "Draw" in q.tag and inc > 0.7:
-            inside = False
+            # Keep the fingers seated while the heel rolls over the crest.
+            return ["stock", round(float(inc * 0.65 + F[1, 1] * 0.32), 3), 0.4]
         if "Dodge" in q.tag or inside:
             return ["wrap", round(float(np.clip(inc * 0.7, -0.6, 0.6)), 3), 0]
         if not q.power and any(beat in q.tag for beat in ("Raise", "Fire", "Lower")):
