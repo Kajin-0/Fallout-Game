@@ -368,6 +368,7 @@
     window.applyFieldItem2274=(item,id,meta)=>{
       const tool=goods[item];
       if(tool?.lockBonus&&state.bag[item]>0&&s.useSkill('lockpick',id,tool.lockBonus))return;
+      if(tool?.repairBonus&&state.bag[item]>0&&s.useSkill('repair',id,tool.repairBonus))return;
       return useItemOn(item,id,meta);
     };
     const originalSnapshot=duelSnapshot;

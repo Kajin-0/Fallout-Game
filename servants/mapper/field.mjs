@@ -131,6 +131,14 @@ export function field(session){
     if(unlock)o.door.locked=false
     try{
       api.door(o.id,!o.door.open)
+      if(api.state.sneak&&typeof window!=='undefined'&&typeof window.skillRoll16==='function'){
+        if(!window.skillRoll16('sneak',-15).ok){
+          api.state.sneak=false
+          window.renderStatus16?.()
+          api.note(name(o)+(o.door.open?' opens.':' closes.')+' The noise breaks your Sneak.')
+          return
+        }
+      }
       api.note(name(o)+(o.door.open?' opens.':' closes.'))
     }catch(e){api.warn(e.message)}
   }
@@ -148,16 +156,21 @@ export function field(session){
       return
     }
     if(o.door?.locked||(!o.door&&k&&!area.unlocked[o.id])){
-      if(!(k?.key&&visit.tokens[k.key])&&!(skill==='lockpick'&&k?.level&&api.skill(skill)+bonus>=k.level))
+      const lockMod=Math.max(bonus||0,typeof window!=='undefined'&&typeof window.toolSkillBonus2274==='function'?window.toolSkillBonus2274('lockpick'):0)
+      if(!(k?.key&&visit.tokens[k.key])&&!(skill==='lockpick'&&k?.level&&api.skill(skill)+lockMod>=k.level))
         return api.warn(k?.hint||'Locked.')
       if(o.door)o.door.locked=false
       else area.unlocked[o.id]=true
-      api.note('Unlocked '+name(o)+'.')
+      api.note('Unlocked '+name(o)+(lockMod?' (tools +'+lockMod+'%).':'.'))
     }
     if(o.door)return door(o)
     if(o.container)return box(o)
     if(!a)return api.note(o.examine||name(o))
-    if(a.skill&&skill!==a.skill||!matches(session,a.test))return api.warn(a.fail||o.examine||'No response.')
+    const skillMod=skill==='repair'?Math.max(bonus||0,typeof window!=='undefined'&&typeof window.toolSkillBonus2274==='function'?window.toolSkillBonus2274('repair'):0):(bonus||0)
+    const testOk=a.skill&&skill===a.skill&&skillMod>0&&a.test?.skill
+      ? matches(session,{...a.test,skill:Object.fromEntries(Object.entries(a.test.skill).map(([sk,req])=>[sk,sk===skill?Math.max(0,req-skillMod):req]))})
+      : matches(session,a.test)
+    if(a.skill&&skill!==a.skill||!testOk)return api.warn(a.fail||o.examine||'No response.')
     if(a.regional)return session.openRoad?session.openRoad(a.regional):api.note('Regional travel is available in the campaign.')
     if(a.change){
       const reason=preflight(session,a.apply)
@@ -253,7 +266,46 @@ export function field(session){
   function rest(){
     if(visit.flags['m-dark'])return api.warn('The watch is on. Return to the dry barn.')
     if(!api.canRest())return api.warn('No chance of sleep here.')
-    const wait=h=>{back();api.time(60*h);api.note('Time passes. '+api.clock())}
+    const wait=h=>{
+      back()
+      const mins=60*h
+      api.time(mins)
+      const s=api.state
+      const effEn=typeof window!=='undefined'&&typeof window.effectiveStat2274==='function'
+        ? window.effectiveStat2274('endurance',s) : (s.profile?.endurance??5)
+      const healRate=Math.max(1,Math.floor(effEn/3))
+      const cycles=Math.max(1,Math.floor(mins/180)|| (h>=1&&s.hp<s.maxHP?0:0))
+      // Authentic Fallout 2 Healing Rate: healRate HP per 3 hours (min 1 HP on 1-2h rest if wounded only after 3h, or fractional carry)
+      let healed=0,poisonDmg=0
+      if(s.poison>0){
+        const ticks=Math.min(s.poison,Math.max(1,Math.floor(mins/30)))
+        for(let i=0;i<ticks;i++){
+          const dmg=Math.min(Math.max(0,s.hp-1),Math.max(1,Math.ceil(s.poison/2)))
+          s.poison=Math.max(0,s.poison-1)
+          if(dmg>0){s.hp-=dmg;poisonDmg+=dmg}
+        }
+      }
+      const restGain=Math.floor((mins/180)*healRate)
+      if(restGain>0&&s.hp<s.maxHP){
+        healed=Math.min(s.maxHP-s.hp,restGain)
+        s.hp+=healed
+      }
+      const party=typeof window!=='undefined'&&typeof window.allCompanions2274==='function'
+        ? window.allCompanions2274(s) : (s.companion?[s.companion]:[])
+      for(const cp of party){
+        if(cp&&!cp.dead&&!cp.downed&&cp.hp<cp.maxHP&&restGain>0){
+          cp.hp=Math.min(cp.maxHP,cp.hp+restGain)
+        }
+      }
+      if(mins>=360){s.firstAidUses=3;s.doctorUses=2}
+      if(typeof window!=='undefined'){
+        window.tickChems2274?.()
+        window.tickRadiation2274?.(mins)
+        window.tickSuperStimpak2274?.(mins)
+        window.renderVitals?.()
+      }
+      api.note('Rested '+h+'h.'+(healed?' Recovered '+healed+' HP.':'')+(poisonDmg?' Suffered '+poisonDmg+' poison dmg.':'')+' '+api.clock())
+    }
     api.show('Rest  /  '+api.clock(),session.map.title,'Wait without leaving the area.',[
       ['One hour.',()=>wait(1)],['Four hours.',()=>wait(4)],['Eight hours.',()=>wait(8)],['Back.',journal]],'system',journal)
   }

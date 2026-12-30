@@ -1213,7 +1213,8 @@ function modes18(id){
  if(w.throwOnly)return [3];
  if(!w.capacity){
   const canThrow=w.throwable===true;
-  return [0,...(fast?[]:[1]),...(canThrow?(fast?[3]:[3,4]):[])];
+  // Authentic Fallout 2: Fast Shot affects ranged & throwing only — melee keeps aimed attacks!
+  return [0,1,...(canThrow?(fast?[3]:[3,4]):[])];
  }
  return [0,...(fast?[]:[1]),...(w.burst?[3]:[]),2];
 }
@@ -1241,8 +1242,14 @@ function mode18(id=handAction(state),target=activeTarget()){
   minDamage:w.min+modMin,maxDamage:w.max+bonus+modMax,critical:modCrit,range:range18(target),maxRange};
 }
 function armLocked(id,actor=state){
-  return !!(actor?.arms||actor?.crippled==='arm')&&
-    (['huntingRifle','combatShotgun','laserRifle','smg10'].includes(id)||!!goods[id]?.weapon?.twoHanded);
+  if(!id||!goods[id]?.weapon)return false;
+  if(actor===state){
+    const arms=typeof crippledArmCount2274==='function'?crippledArmCount2274(actor):(actor?.crippled==='arm'?1:0);
+    if(arms>=2)return true;
+    if(arms===1)return ['huntingRifle','combatShotgun','laserRifle','smg10'].includes(id)||!!goods[id]?.weapon?.twoHanded;
+    return false;
+  }
+  return !!(actor?.arms)&&(['huntingRifle','combatShotgun','laserRifle','smg10'].includes(id)||!!goods[id]?.weapon?.twoHanded);
 }
 function energyShotLife2274(weaponId){
  const e=goods[weaponId]?.weapon?.energy;
@@ -1327,11 +1334,11 @@ function fire18(forceAim,explicitTarget){
  if(!f||f.hp<=0||f.dead||(f.zoneId&&f.zoneId!==ACTIVE_ZONE_ID))return warn('Select a living target to attack.');
  if(!startCombat(false,f))return;
  state.combat.target=f;
- if(forceAim&&!hasTrait21('fastShot')){mag.gunMode=mode18(id,f).throwing?4:1;renderSlot()}
+ if(forceAim&&!(hasTrait21('fastShot')&&(goods[id].weapon.capacity||mode18(id,f).throwing))){mag.gunMode=mode18(id,f).throwing?4:1;renderSlot()}
  const owner=state,c=state.combat,mode=mode18(id,f);
  const approach=weaponApproachPath2274(mode,f);
  if(approach===null)return warn('Out of range — no clear path within '+mode.maxRange+' hexes.');
- const stepCost=state.crippled==='leg'?2:1;
+ const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1);
  const netMoveCost=approach.length?Math.max(0,approach.length*stepCost-(c.freeMoveAP||0)):0;
  if(netMoveCost+mode.ap>c.ap){
   return warn(approach.length
@@ -1822,6 +1829,7 @@ function rocketFire(a,source,target,hit,ammoType,wall){
 }
 function rocketRelease(a){
   const mine=a.kind==='pistol',c=state.combat;
+  if(mine&&state.sneak){state.sneak=false;renderStatus16();}
   const source=mine?player:a.attacker,target=mine?a.target||activeTarget()||c.foe:a.mark||player;
   if(!source||source.dead||source.downed||!target||target.dead||
      a.mark&&!window.mapperSession?.sides?.legal(source,target,goods.rocketLauncher.weapon)){
@@ -1926,11 +1934,16 @@ function rocketLand(shot){
     if(t===player){
       a.reaction=shot.reaction&&hit.hit?shot.reaction:'hit1';
       if(!damage)audio.play('armorClang');
-      if(result.critical&&damage>=9&&!state.crippled&&Math.random()<.35){
+      if(result.critical&&damage>=9&&Math.random()<.35){
         const roll=Math.random(),limb=roll<.38?'arm':roll<.74?'leg':'eye';
         if(limb!=='leg'||state.story?.reclamation_clamp!=='leg'){
-          state.crippled=limb;spawnFloat16(player,'CRIPPLED!','fumble');
+          const hitLimb=typeof crippleLimb2274==='function'?crippleLimb2274(limb):(state.crippled?false:(state.crippled=limb));
+          if(hitLimb){spawnFloat16(player,hitLimb==='eye'?'EYE DAMAGE!':'CRIPPLED!','fumble');renderStatus16();}
         }
+      }
+      if(!died&&damage>=14){
+        state.playerProne=true;
+        spawnFloat16(player,'KNOCKED DOWN!','fumble');
       }
     }
     if(died){
@@ -2162,7 +2175,9 @@ function wear(s,id){
   s.baseStrength=rawSt;
   s._lastArmorStrength=strength;
   Object.assign(s,{armor:id,ac,dt,dr});
-  if(s.profile)s.profile={...s.profile,strength};
+  // Keep s.profile.strength at natural baseStrength so temporary Power Armor ST never unlocks permanent ST-gated perks;
+  // effectiveStat2274('strength') applies goods[s.armor].st dynamically everywhere.
+  if(s.profile)s.profile={...s.profile,strength:rawSt};
   if(s.combat)s.combat.modes=[0,0];
   return true;
 }
@@ -2191,11 +2206,9 @@ function consume(s,id,slot=s.hands.indexOf(id)){
   const gain=Math.min(s.maxHP-s.hp,item.heal);
   s.hp+=gain;
   deduct16(s,id,slot);s.bag[id]--;if(antivenom)s.poison=Math.max(0,s.poison-4);
+  if(id==='super'&&typeof queueSuperStimpak2274==='function')queueSuperStimpak2274(s,s);
   if(s.bag[id]===0){for(let h=0;h<s.hands.length;h++)if(s.hands[h]===id){s.hands[h]=null;if(s.reserved)s.reserved[h]=0}}
-
-
-
-  return item.name+' · '+(gain?'+'+gain+' HP':'')+(antivenom?(gain?' · ':'')+(s.poison?'Venom eased':'Venom purged'):'')+'.';
+  return item.name+' · '+(gain?'+'+gain+' HP':'')+(antivenom?(gain?' · ':'')+(s.poison?'Venom eased':'Venom purged'):'')+(id==='super'?' (backlash warning)':'')+'.';
 }
 function takeCache(s){
   if(s.searched)return false;
@@ -2312,7 +2325,9 @@ const Rules = (() => {
       return rangedChance21(mode, part, profile, penalty, tgt);
     }
     if (!['punch', 'kick'].includes(mode?.id) || !Object.hasOwn(penalty, part)) return 0;
-    const armMod = state?.crippled === 'arm' ? -20 : state?.crippled === 'eye' ? -25 : 0;
+    const armsCrip = typeof crippledArmCount2274 === 'function' ? crippledArmCount2274() : (state?.crippled === 'arm' ? 1 : 0);
+    if (mode.id === 'punch' && armsCrip >= 2) return 0;
+    const armMod = (armsCrip > 0 ? -20 : 0) + (typeof isLimbCrippled2274 === 'function' && isLimbCrippled2274('eye') ? -25 : (state?.crippled === 'eye' ? -25 : 0));
     const ac = tgt?.isNpc ? (tgt.ac ?? 8) : foe.ac;
     const sizeBonus = tgt?.isNpc ? (tgt.sizeBonus ?? (tgt.skin === 'Radscorpion' ? 15 : 0)) : foe.sizeBonus;
     const proneBonus = (tgt?.prone || tgt?.ko) ? 40 : 0;
@@ -2405,10 +2420,12 @@ const Rules = (() => {
       else if (part === 'head' || part === 'groin') multiplier = tier <= 2 ? 2 : tier === 5 ? 3 : 2.5;
       else multiplier = tier <= 2 ? 1.5 : 2;
     }
-    // Bounds already include the technique and strength bonuses.
-    const raw = mode.minDamage - 1 + die(rng, mode.maxDamage - mode.minDamage + 1);
+    // Authentic Fallout 2: Heavy Handed raises max Melee Damage by +4 BEFORE critical multiplier
+    const heavyMelee = mode.id !== 'pistol' && !mode.throwing && hasTrait21('heavyHanded', profile);
+    const maxDmg = mode.maxDamage + (heavyMelee ? 4 : 0);
+    const raw = mode.minDamage - 1 + die(rng, Math.max(1, maxDmg - mode.minDamage + 1));
     const baseDT = tgt?.isNpc ? (tgt.dt ?? 0) : foe.threshold;
-    const damage = applyAmmoAndTraitsDamage21(mode, Math.floor(raw * multiplier), baseDT, bypass, profile, tgt);
+    const damage = applyAmmoAndTraitsDamage21(heavyMelee ? { ...mode, _heavyApplied: true } : mode, Math.floor(raw * multiplier), baseDT, bypass, profile, tgt);
     return { hit: true, damage, critical, ...(effect ? { effect } : {}), ...(critical && bypass ? { bypass: true } : {}) };
   }
 
@@ -2435,7 +2452,7 @@ const Rules = (() => {
     const skill = w ? (attacker.skill ?? 72) : (attacker.skill ?? 58);
     const blindPen = attacker?.blind ? 25 : 0;
     const armPen = attacker?.arms ? 25 : 0;
-    const proneBonus = (defense?.prone || defense?.ko) ? 40 : 0;
+    const proneBonus = (defense?.prone || defense?.ko || (defense === state && state.playerProne)) ? 40 : 0;
     const ammoInfo = opts?.ammoType && typeof AMMO21 === 'object' ? AMMO21[opts.ammoType] : null;
     const effAC = Math.max(0, armorClass + (ammoInfo?.acMod || 0));
     const targetObj = defense === state ? player : defense;
@@ -2445,7 +2462,7 @@ const Rules = (() => {
       const hexDist = Math.max(1, Math.round(localRange(attacker, targetObj)));
       const pe = Math.max(1, attacker.perception ?? 5);
       const peMult = w.perk === 'Scope Range' ? 5 : w.perk === 'Long Range' ? 4 : 2;
-      let dm = hexDist - peMult * pe;
+      let dm = hexDist - peMult * (pe - 2);
       if (dm < -2 * pe) dm = -2 * pe;
       distMod = dm >= 0 ? dm * (attacker?.blind ? -12 : -4) : dm * -4;
     }
@@ -3000,6 +3017,8 @@ function targetAimPoint(f,high=false,part=''){
 }
 function resolveTargetById(id){
   if(!id)return null;
+  if(id==='companion')return state?.companion||null;
+  if(id.startsWith('companion:'))return allCompanions2274().find(c=>c.id===id.slice(10))||null;
   if(id==='enemy')return window.ACTIVE_ZONE_ID==='processingGate'&&!state.room?state.combat.foe:null;
   if(id.startsWith('zactor:'))return getNpcCombatant(id.slice(7),window.ACTIVE_ZONE_ID);
   if(window.ACTIVE_ZONE_ID==='processingGate'&&!state.room&&['keeper','cook','fitter','clerk','walker21'].includes(id)){
@@ -3512,7 +3531,7 @@ function queueCombatLoot2274(dest, openFn, reachPx = 152, chargesOwnAP = true) {
   let path = accessiblePath(player.cell, dest);
   if (!path.length && dest !== player.cell) path = closePath(player.cell, dest) || [];
   if (!path.length) return warn('No path to loot target.');
-  const stepCost = state.crippled === 'leg' ? 2 : 1;
+  const stepCost = typeof moveStepCost2274 === 'function' ? moveStepCost2274() : (state.crippled === 'leg' ? 2 : 1);
   const netMoveCost = Math.max(0, path.length * stepCost - (c.freeMoveAP || 0));
   if (netMoveCost + lootAP > c.ap) {
     return warn('Need ' + netMoveCost + ' AP to reach + ' + lootAP + ' AP to loot (' + c.ap + ' AP available).');
@@ -3871,11 +3890,12 @@ function duelSnapshot(){
   }
   return {dog:structuredClone(state.dog),story:structuredClone(state.story),profile:structuredClone(state.profile),
     xpEarned:state.xpEarned,levelUps:state.levelUps,maxHP:state.maxHP,foeXP:state.foeXP,zoneId:window.ACTIVE_ZONE_ID,ammoType:state.ammoType,weapons:structuredClone(state.weapons||{}),drops:structuredClone(state.drops||[]),
-    rounds:state.rounds,gunMode:state.gunMode,armor:state.armor,hp:state.hp,poison:state.poison||0,crippled:state.crippled||null,
+    rounds:state.rounds,gunMode:state.gunMode,armor:state.armor,hp:state.hp,poison:state.poison||0,rads:state.rads||0,crippled:structuredClone(state.crippled||null),playerProne:!!state.playerProne,playerStun:state.playerStun||0,superBacklash:structuredClone(state.superBacklash||[]),radFlush:structuredClone(state.radFlush||[]),
     caps:state.caps??0,karma:state.karma??0,clockMin:state.clockMin??480,
     traits:(state.traits||[]).slice(),perks:(state.perks||[]).slice(),
     appearance:structuredClone(state.appearance),
     companion:state.companion?structuredClone({...state.companion,cell:undefined,movingPose:0}):null,
+    party:(state.party||[]).filter(Boolean).map(cp=>structuredClone({...cp,cell:undefined,movingPose:0})),
     chems:structuredClone(state.chems||{active:{},addicted:{}}),
     traps:structuredClone(state.traps||[]),
     merchants:structuredClone(state.merchants||{}),
@@ -3984,12 +4004,13 @@ function restoreDuel(){
   if(k.story)Object.assign(state,{dog:structuredClone(k.dog),story:structuredClone(k.story),profile:structuredClone(k.profile),xpEarned:k.xpEarned,
     levelUps:k.levelUps,maxHP:k.maxHP,foeXP:k.foeXP});
   cancel18();state.ammoType=k.ammoType;state.weapons=structuredClone(k.weapons||{});state.drops=structuredClone(k.drops||[]);renderDrops21();
-  state.rounds=k.rounds;state.gunMode=k.gunMode;state.hp=k.hp;state.poison=k.poison||0;state.crippled=k.crippled||null;
+  state.rounds=k.rounds;state.gunMode=k.gunMode;state.hp=k.hp;state.poison=k.poison||0;state.rads=k.rads||0;state.crippled=structuredClone(k.crippled||null);state.playerProne=!!k.playerProne;state.playerStun=k.playerStun||0;state.superBacklash=structuredClone(k.superBacklash||[]);state.radFlush=structuredClone(k.radFlush||[]);
   state.caps=k.caps??state.caps;state.karma=k.karma??state.karma;if(k.clockMin!=null)state.clockMin=k.clockMin;
   if(k.traits)state.traits=k.traits.slice();
   if(k.perks)state.perks=k.perks.slice();
   if(k.appearance!==undefined){state.appearance=structuredClone(k.appearance);Appearance.apply(state.appearance);}
   state.companion=k.companion?structuredClone(k.companion):null;
+  state.party=Array.isArray(k.party)?k.party.map(cp=>structuredClone(cp)):[];
   if(k.chems)state.chems=structuredClone(k.chems);
   if(k.traps)state.traps=structuredClone(k.traps);
   if(k.merchants)state.merchants=structuredClone(k.merchants);
@@ -4099,7 +4120,7 @@ function requestStrike(mode,part,target=activeTarget()){
   if(!f||f.hp<=0||f.dead)return;
   const steps=meleePathToTarget(f);
   if(!canManage()||!c.active||steps===null||handAction(state)!==mode.id||!Rules.chance(mode,part,state.profile,f))return;
-  const moveCost=state.crippled==='leg'?steps.length*2:steps.length;
+  const moveCost=steps.length*(typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1));
   const netMoveCost=Math.max(0,moveCost-(c.freeMoveAP||0));
   if(netMoveCost+mode.ap>c.ap)return warn(steps.length?'Need '+netMoveCost+' AP to move into range + '+mode.ap+' AP to strike ('+c.ap+' AP available).':'Need '+mode.ap+' AP for '+mode.name+' ('+c.ap+' AP available).');
   c.target=f;
@@ -4109,7 +4130,7 @@ function requestStrike(mode,part,target=activeTarget()){
 }
 function moveCombat(path,allowPartial=false,exit){
   if(!inBattle()||!canManage()||!path.length)return;
-  const stepCost=state.crippled==='leg'?2:1;
+  const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1);
   const totalMovePool=state.combat.ap+(state.combat.freeMoveAP||0);
   const maxSteps=Math.floor(totalMovePool/stepCost);
   if(!maxSteps)return spend(stepCost);
@@ -4489,6 +4510,7 @@ function companionApplyArmor2274(cp,aId){
 function companionBestWeapon2274(cp=state?.companion,opts={}){
   if(!cp)return null;
   ensureCompanionInventory2274(cp);
+  if(cp.weaponPref==='unarmed')return null;
   const exclude=opts.exclude||null;
   const hexDist=opts.hexDist??null;
   let bestId=null,bestScore=-1;
@@ -4499,11 +4521,13 @@ function companionBestWeapon2274(cp=state?.companion,opts={}){
     const ammo=companionAmmoCount2274(cp,k);
     if(w.capacity>0&&ammo.total<=0)continue;
     let avg=(w.min+w.max)/2;
-    if(w.burst)avg*=1.35;
+    if(w.burst&&cp.burstPref!=='never')avg*=1.35;
     if(w.perk==='Penetrate')avg*=1.12;
     if(w.perk==='Accurate')avg*=1.06;
     const prefMult=(cp.preferredSkills||[]).includes(w.skill)?1.25:0.9;
     let score=avg*prefMult;
+    if(cp.weaponPref==='ranged')score*=w.capacity>0?1.65:0.45;
+    else if(cp.weaponPref==='melee')score*=w.capacity>0?0.45:1.65;
     if(k===cp.defaultWeapon)score*=1.08;
     if(w.capacity>0&&ammo.loaded>0)score*=1.06;
     if(hexDist!=null&&w.range<hexDist)score*=w.capacity>0?0.78:0.65;
@@ -4605,128 +4629,177 @@ function companionInventorySummary2274(cp=state?.companion){
 }
 window.companionInventorySummary2274=companionInventorySummary2274;
 
+// Authentic Fallout 2 Charisma Party Limit: floor(CH / 2) active companions (max 5; 0 at CH 1)
+function partyLimit2274(s=state){
+  const ch=typeof effectiveStat2274==='function'?effectiveStat2274('charisma',s):(s?.profile?.charisma??5);
+  return Math.max(0,Math.min(5,Math.floor(ch/2)));
+}
+function allCompanions2274(s=state){
+  const out=[];
+  if(s?.companion)out.push(s.companion);
+  if(Array.isArray(s?.party)){
+    for(const cp of s.party)if(cp&&!out.includes(cp))out.push(cp);
+  }
+  return out;
+}
+function companionsPresentHere2274(s=state){
+  return allCompanions2274(s).filter(cp=>cp&&!cp.dead&&(!cp.waitingZone||cp.waitingZone===window.ACTIVE_ZONE_ID));
+}
+window.partyLimit2274=partyLimit2274;
+window.allCompanions2274=allCompanions2274;
+window.companionsPresentHere2274=companionsPresentHere2274;
+
 function companionPresentHere(){
   const cp=state?.companion;
-  if(!cp||cp.dead)return null;
-  if(cp.waitingZone&&cp.waitingZone!==window.ACTIVE_ZONE_ID)return null;
-  return cp;
+  if(cp&&!cp.dead&&(!cp.waitingZone||cp.waitingZone===window.ACTIVE_ZONE_ID))return cp;
+  return companionsPresentHere2274()[0]||null;
 }
 window.companionPresentHere=companionPresentHere;
 
-function placeCompanionNearPlayer(cp=state?.companion,force=false){
-  if(!cp||cp.dead||!player)return;
-  if(cp.waitingZone&&cp.waitingZone!==window.ACTIVE_ZONE_ID)return;
-  if(!force&&cp.zoneId===window.ACTIVE_ZONE_ID&&cp.x>0){
-    cp.cell=activeNearest(cp.x,cp.y);return;
-  }
-  followSteps.delete(cp);
+function placeCompanionNearPlayer(cp=null,force=false){
+  if(!player)return;
+  const list=cp?[cp]:allCompanions2274();
   const g=activeGrid();
   if(!g?.length)return;
-  const occupied=(cell)=>cell===player.cell||window.isPointOnExit2274?.(cell)||(foeAlive()&&cell===state.combat?.foe?.cell);
-  const cands=g.filter(c=>!occupied(c)&&!window.traceChannel(player,c,'move')&&freeGround(c,cp)&&dist(c.x-player.x,c.y-player.y)>=72&&dist(c.x-player.x,c.y-player.y)<=220)
-    .sort((a,b)=>Math.abs(dist(a.x-player.x,a.y-player.y)-115)-Math.abs(dist(b.x-player.x,b.y-player.y)-115));
-  const m=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
-  const pick=cands[0]||(m?.path?g.find(c=>!occupied(c)&&freeGround(c,cp)&&m.path(player.cell,c).length):g.find(c=>!occupied(c)))||player.cell;
-  cp.cell=pick;cp.x=pick.x;cp.y=pick.y;cp.zoneId=window.ACTIVE_ZONE_ID;
-  cp.dir=toward(player.x-cp.x,player.y-cp.y);
-  cp.movingPose=0;
+  const usedCells=new Set();
+  for(const member of list){
+    if(!member||member.dead)continue;
+    if(member.waitingZone&&member.waitingZone!==window.ACTIVE_ZONE_ID)continue;
+    if(!force&&member.zoneId===window.ACTIVE_ZONE_ID&&member.x>0){
+      member.cell=activeNearest(member.x,member.y);
+      if(member.cell)usedCells.add(member.cell);
+      continue;
+    }
+    followSteps.delete(member);
+    const occupied=(cell)=>cell===player.cell||usedCells.has(cell)||window.isPointOnExit2274?.(cell)||(foeAlive()&&cell===state.combat?.foe?.cell);
+    const cands=g.filter(c=>!occupied(c)&&!window.traceChannel(player,c,'move')&&freeGround(c,member)&&dist(c.x-player.x,c.y-player.y)>=72&&dist(c.x-player.x,c.y-player.y)<=240)
+      .sort((a,b)=>Math.abs(dist(a.x-player.x,a.y-player.y)-115)-Math.abs(dist(b.x-player.x,b.y-player.y)-115));
+    const m=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
+    const pick=cands[0]||(m?.path?g.find(c=>!occupied(c)&&freeGround(c,member)&&m.path(player.cell,c).length):g.find(c=>!occupied(c)))||player.cell;
+    member.cell=pick;member.x=pick.x;member.y=pick.y;member.zoneId=window.ACTIVE_ZONE_ID;
+    member.dir=toward(player.x-member.x,player.y-member.y);
+    member.movingPose=0;
+    if(pick)usedCells.add(pick);
+  }
 }
 window.placeCompanionNearPlayer=placeCompanionNearPlayer;
 
 function syncCompanionMarker2274(){
   const host=$('#markers');
   if(!host)return;
-  let btn=host.querySelector('[data-companion-mark="1"]');
-  const cp=companionPresentHere();
-  const deadHere=state?.companion?.dead&&state.companion.zoneId===window.ACTIVE_ZONE_ID?state.companion:null;
-  const shown=cp||deadHere;
-  if(!shown){if(btn)btn.remove();return;}
-  if(!btn){
-    btn=document.createElement('button');
-    btn.type='button';btn.className='mark';
-    btn.dataset.companionMark='1';
-    btn.style.pointerEvents='auto';
-    btn.style.width='82px';btn.style.height='152px';
-    btn.style.marginLeft='-41px';btn.style.marginTop='-140px';
-    btn.onclick=e=>{
-      e.stopPropagation();btn.blur();
-      const cur=state?.companion;
-      if(cur?.dead){
-        if(!inBattle()&&!modal.open){ensureCompanionInventory2274(cur);loot22('companion',cur.name,cur.bag,false,cur);}
-        return;
-      }
-      if(tryFieldSkill('companion'))return;
-      if(!inBattle()&&!modal.open)openCompanionControl2274();
-    };
-    btn.onmouseenter=()=>{
-      const cur=state?.companion;
-      window._hoverZoneBadge=cur?.dead?'LOOT':'TALK';
-      const line=$('#hint');
-      if(line&&!modal.open){
-        line.textContent=cur?.dead
-          ?(cur.name+' (Deceased) · Click to search remains')
-          :((cur?.name||'Companion')+' · '+(cur?.hp||0)+'/'+(cur?.maxHP||0)+' HP · Click for Combat Control & Trade');
-        line.hidden=false;const old=$('#oldline');if(old)old.hidden=true;
-      }
-    };
-    btn.onmouseleave=()=>{
-      window._hoverZoneBadge='';
-      const line=$('#hint');
-      if(line){line.textContent='';line.hidden=true;const old=$('#oldline');if(old)old.hidden=false;}
-    };
-    host.appendChild(btn);
+  const shownList=allCompanions2274().filter(cp=>cp&&((!cp.dead&&(!cp.waitingZone||cp.waitingZone===window.ACTIVE_ZONE_ID))||(cp.dead&&cp.zoneId===window.ACTIVE_ZONE_ID)));
+  const wantedKeys=new Set(shownList.map(cp=>cp===state.companion?'1':cp.id));
+  for(const old of host.querySelectorAll('[data-companion-mark]')){
+    if(!wantedKeys.has(old.dataset.companionMark))old.remove();
   }
-  const cl=Math.round(shown.x),ct=Math.round(shown.y);
-  const al=(shown.dead?'Loot fallen companion: ':'Companion: ')+shown.name;
-  if(btn._al!==al){btn._al=al;btn.setAttribute('aria-label',al);}
-  if(btn._lx!==cl){btn._lx=cl;btn.style.left=cl+'px';}
-  if(btn._ly!==ct){btn._ly=ct;btn.style.top=ct+'px';}
+  for(const shown of shownList){
+    const key=shown===state.companion?'1':shown.id;
+    let btn=host.querySelector('[data-companion-mark="'+key+'"]');
+    if(!btn){
+      btn=document.createElement('button');
+      btn.type='button';btn.className='mark';
+      btn.dataset.companionMark=key;
+      btn.style.pointerEvents='auto';
+      btn.style.width='82px';btn.style.height='152px';
+      btn.style.marginLeft='-41px';btn.style.marginTop='-140px';
+      let holdTimer=null,heldMenu=false;
+      const getCur=()=>key==='1'?state?.companion:(state?.party||[]).find(c=>c&&c.id===key);
+      btn.onpointerdown=e=>{
+        if(e.button!==0||inBattle()||modal.open||gate18)return;
+        heldMenu=false;
+        clearTimeout(holdTimer);
+        const cx=e.clientX,cy=e.clientY;
+        holdTimer=setTimeout(()=>{
+          const cur=getCur();
+          if(!cur||modal.open)return;
+          heldMenu=true;
+          openYardMenu16('companion:'+cur.id,cx,cy);
+        },340);
+      };
+      btn.onpointerup=btn.onpointercancel=btn.onpointerleave=()=>{clearTimeout(holdTimer);};
+      btn.onclick=e=>{
+        e.stopPropagation();btn.blur();
+        if(heldMenu){heldMenu=false;return;}
+        const cur=getCur();
+        if(!cur)return;
+        if(cur.dead){
+          if(!inBattle()&&!modal.open){ensureCompanionInventory2274(cur);loot22('companion',cur.name,cur.bag,false,cur);}
+          return;
+        }
+        if(tryFieldSkill('companion',{actor:cur}))return;
+        if(!inBattle()&&!modal.open)openCompanionControl2274(hide,cur);
+      };
+      btn.onmouseenter=()=>{
+        const cur=getCur();
+        window._hoverZoneBadge=cur?.dead?'LOOT':'TALK';
+        const line=$('#hint');
+        if(line&&!modal.open){
+          line.textContent=cur?.dead
+            ?(cur.name+' (Deceased) · Click to search remains')
+            :((cur?.name||'Companion')+' · '+(cur?.hp||0)+'/'+(cur?.maxHP||0)+' HP · Click for Combat Control · Hold to Push/Menu');
+          line.hidden=false;const old=$('#oldline');if(old)old.hidden=true;
+        }
+      };
+      btn.onmouseleave=()=>{
+        window._hoverZoneBadge='';
+        const line=$('#hint');
+        if(line){line.textContent='';line.hidden=true;const old=$('#oldline');if(old)old.hidden=false;}
+      };
+      host.appendChild(btn);
+    }
+    const cl=Math.round(shown.x),ct=Math.round(shown.y);
+    const al=(shown.dead?'Loot fallen companion: ':'Companion: ')+shown.name;
+    if(btn._al!==al){btn._al=al;btn.setAttribute('aria-label',al);}
+    if(btn._lx!==cl){btn._lx=cl;btn.style.left=cl+'px';}
+    if(btn._ly!==ct){btn._ly=ct;btn.style.top=ct+'px';}
+  }
 }
 window.syncCompanionMarker2274=syncCompanionMarker2274;
 
 const followSteps=new WeakMap();
 function tickCompanionFollow2274(dt){
-  const cp=companionPresentHere();
-  if(!cp||cp.downed||cp.waitingZone||modal.open||!player||!dt)return;
-  const gap=cp.distance==='close'?1.1:cp.distance==='far'?2.8:1.9;
-  let step=followSteps.get(cp);
-  if(inBattle()&&!step?.combat){
-    followSteps.delete(cp);cp.movingPose=0;return;
-  }
+  if(modal.open||!player||!dt)return;
+  const party=companionsPresentHere2274();
+  if(!party.length)return;
   const mapper=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
-  // The other side of a wall can be within the normal stopping distance.
-  // Recover the actual lane to the leader without changing walk timing.
-  const turn=!step&&mapper?.followCorners&&mapper.trace(cp,player,'move');
-  // When both stop at a bottleneck leave the walking lane clear, using
-  // the same occupied hexes and the same stride as the rest of the walk.
-  const aside=!step&&!turn&&!player.moving&&mapper?.followCorners&&
-    mapper.passingPlace?.(cp,player,gap,freeGround,localRange,mapper.actors);
-  if(!step&&(aside||turn||localRange(cp,player)>gap+(cp.movingPose ? .18 : 1.05))){
-    // Stay on this graph until stopped. Switching back to crow-flight
-    // scoring on the jamb made the follower alternate between two cells.
-    const path=aside?[aside]:mapper?.followCorners?mapper.path(mapper.scene.at(cp),player.cell):
-      groundPaths(cp,24,(p,n)=>-Math.abs(localRange(p,player)-gap)-n*.018);
-    if(path.length){
-      const {x,y}=path[0];
-      step={to:{x,y}};followSteps.set(cp,step);
-      cp.dir=toward(step.to.x-cp.x,step.to.y-cp.y);
+  for(let idx=0;idx<party.length;idx++){
+    const cp=party[idx];
+    if(!cp||cp.downed||cp.waitingZone)continue;
+    const baseGap=cp.distance==='close'?1.1:cp.distance==='far'?2.8:1.9;
+    const gap=baseGap+idx*0.65;
+    let step=followSteps.get(cp);
+    if(inBattle()&&!step?.combat){
+      followSteps.delete(cp);cp.movingPose=0;continue;
     }
+    const turn=!step&&mapper?.followCorners&&mapper.trace(cp,player,'move');
+    const aside=!step&&!turn&&!player.moving&&mapper?.followCorners&&
+      mapper.passingPlace?.(cp,player,gap,freeGround,localRange,mapper.actors);
+    if(!step&&(aside||turn||localRange(cp,player)>gap+(cp.movingPose ? .18 : 1.05))){
+      const path=aside?[aside]:mapper?.followCorners?mapper.path(mapper.scene.at(cp),player.cell):
+        groundPaths(cp,24,(p,n)=>-Math.abs(localRange(p,player)-gap)-n*.018);
+      if(path.length){
+        const {x,y}=path[0];
+        step={to:{x,y}};followSteps.set(cp,step);
+        cp.dir=toward(step.to.x-cp.x,step.to.y-cp.y);
+      }
+    }
+    if(step&&freeGround(step.to,cp)&&!(mapper?.path&&(route.some(c=>c.x===step.to.x&&c.y===step.to.y)||window.traceChannel(cp,step.to,'move')))){
+      const dx=step.to.x-cp.x,dy=step.to.y-cp.y;
+      const left=Math.hypot(dx,dy*Math.sqrt(.75)*HEX_DX/HEX_DY);
+      const distance=Math.min(left,HEX_DX*Math.min(dt,.08)/.55);
+      const f=left?distance/left:1;
+      cp.x+=dx*f;cp.y+=dy*f;
+      cp._phase=((cp._phase||0)+distance*8/HEX_DX)%8;
+      cp.movingPose=1+Math.floor(cp._phase);
+      cp.cell=activeNearest(cp.x,cp.y);
+      if(f===1)followSteps.delete(cp);
+    }else{
+      followSteps.delete(cp);cp.movingPose=0;cp._phase=0;
+    }
+    const key=cp===state.companion?'1':cp.id;
+    const btn=document.querySelector('[data-companion-mark="'+key+'"]');
+    if(btn){btn.style.left=Math.round(cp.x)+'px';btn.style.top=Math.round(cp.y)+'px';}
   }
-  if(step&&freeGround(step.to,cp)&&!(mapper?.path&&(route.some(c=>c.x===step.to.x&&c.y===step.to.y)||window.traceChannel(cp,step.to,'move')))){
-    const dx=step.to.x-cp.x,dy=step.to.y-cp.y;
-    const left=Math.hypot(dx,dy*Math.sqrt(.75)*HEX_DX/HEX_DY);
-    const distance=Math.min(left,HEX_DX*Math.min(dt,.08)/.55);
-    const f=left?distance/left:1;
-    cp.x+=dx*f;cp.y+=dy*f;
-    cp._phase=((cp._phase||0)+distance*8/HEX_DX)%8;
-    cp.movingPose=1+Math.floor(cp._phase);
-    cp.cell=activeNearest(cp.x,cp.y);
-    if(f===1)followSteps.delete(cp);
-  }else{
-    followSteps.delete(cp);cp.movingPose=0;cp._phase=0;
-  }
-  const btn=document.querySelector('[data-companion-mark="1"]');
-  if(btn){btn.style.left=Math.round(cp.x)+'px';btn.style.top=Math.round(cp.y)+'px';}
 }
 window.tickCompanionFollow2274=tickCompanionFollow2274;
 
@@ -4735,39 +4808,64 @@ function recruitCompanion2274(id){
   if(!spec)return false;
   const lost=window.Travellers?.lost(state.story,id);
   if(lost)return warn(lost);
-  if(state.companion)dismissCompanion2274();
-  if(state.companion)return false;
+  const existing=allCompanions2274();
+  if(existing.some(c=>c.id===id))return warn(spec.name+' is already in your party.');
+  const limit=partyLimit2274();
+  const effCh=typeof effectiveStat2274==='function'?effectiveStat2274('charisma'):(state.profile?.charisma??5);
+  if(limit<=0){
+    audio.play('denied');
+    warn('Your Charisma ('+effCh+') is too low to lead a companion (requires Charisma 2+ for 1 slot).');
+    return false;
+  }
+  state.party||=[];
+  if(existing.length>=limit){
+    if(limit===1&&state.companion){
+      dismissCompanion2274(state.companion);
+      if(state.companion)return false;
+    }else{
+      audio.play('denied');
+      warn('Your party is full ('+existing.length+'/'+limit+' at Charisma '+effCh+'). Dismiss a companion first.');
+      return false;
+    }
+  }
   const starterBag={...(spec.starterBag||{})};
   const starterWeapons={};
   for(const [wId,mag] of Object.entries(spec.starterWeapons||{})){
     starterWeapons[wId]={rounds:mag.rounds,ammoType:mag.ammoType};
   }
-  state.companion={
+  const fresh={
     ...spec,
     starterBag:undefined,starterWeapons:undefined,
     defaultSkin:spec.skin,defaultWeapon:spec.weapon,
     customWeapon:null,customArmor:null,armor:null,
     bag:starterBag,weapons:starterWeapons,playerGiven:{},caps:0,
-    hp:spec.maxHP,distance:'medium',tactic:'defensive',waitingZone:null,
+    hp:spec.maxHP,distance:'medium',tactic:'defensive',
+    attackWho:'closest',weaponPref:'best',burstPref:'safe',runAway:'never',chemPref:'stimpaks',
+    waitingZone:null,
     dead:false,downed:false,x:0,y:0,dir:2,zoneId:window.ACTIVE_ZONE_ID,movingPose:0,hitT:0
   };
+  if(state.companion){
+    state.party.unshift(state.companion);
+  }
+  state.companion=fresh;
   if(id==='bex'&&state.story)state.story.bexRounds=starterWeapons.pistol?.rounds??goods.pistol.weapon.capacity;
-  placeCompanionNearPlayer(state.companion,true);
+  placeCompanionNearPlayer(fresh,true);
   window.refreshZoneMarkers?.();
   syncCompanionMarker2274();
   if(typeof renderScene16==='function')renderScene16();
   audio.play('skillOk');
-  update(spec.name+' joined your party! Click them anytime for Combat Control & Barter/Gear Trade.');
+  const countNow=allCompanions2274().length;
+  update(spec.name+' joined your party ('+countNow+'/'+limit+' slots)! Click for Combat Control & Trade, or hold to Push.');
   return true;
 }
 window.recruitCompanion2274=recruitCompanion2274;
 
-function dismissCompanion2274(){
-  if(!state?.companion)return;
-  const cp=state.companion,nm=cp.name;
+function dismissCompanion2274(targetCp=null){
+  const cp=targetCp||state?.companion;
+  if(!cp)return;
+  const nm=cp.name;
   ensureCompanionInventory2274(cp);
   if(cp.id==='bex')state.story.bexServed=true;
-  // Return player-supplied items still held by the companion without duplicating starter kit
   const returned=new Set();
   for(const [k,n] of Object.entries(cp.playerGiven||{})){
     const avail=Math.min(n,cp.bag[k]||0);
@@ -4779,7 +4877,11 @@ function dismissCompanion2274(){
   }
   if(cp.customWeapon&&!returned.has(cp.customWeapon)){state.bag[cp.customWeapon]=(state.bag[cp.customWeapon]||0)+1;}
   if(cp.customArmor&&!returned.has(cp.customArmor)){state.bag[cp.customArmor]=(state.bag[cp.customArmor]||0)+1;}
-  state.companion=null;
+  if(cp===state.companion){
+    state.companion=Array.isArray(state.party)&&state.party.length?state.party.shift():null;
+  }else if(Array.isArray(state.party)){
+    state.party=state.party.filter(x=>x!==cp);
+  }
   window.refreshZoneMarkers?.();
   syncCompanionMarker2274();
   if(typeof renderScene16==='function')renderScene16();
@@ -4876,12 +4978,23 @@ function equipCompanionArmor2274(aId){
 window.equipCompanionWeapon2274=equipCompanionWeapon2274;
 window.equipCompanionArmor2274=equipCompanionArmor2274;
 
-function openCompanionControl2274(backFn=hide){
-  const cp=state?.companion;
+function openCompanionControl2274(backFn=hide,targetCp=null){
+  const cp=targetCp||state?.companion;
   if(!cp)return;
   ensureCompanionInventory2274(cp);
+  cp.attackWho||='closest';
+  cp.weaponPref||='best';
+  cp.burstPref||='safe';
+  cp.runAway||='never';
+  cp.chemPref||='stimpaks';
   const distLabels={close:'Stay Close (1 hex)',medium:'Medium Range (2 hexes)',far:'Keep Back (4 hexes)'};
   const tacLabels={defensive:'Defensive (support)',aggressive:'Aggressive (push forward)',passive:'Hold Fire (passive)'};
+  const attackWhoLabels={closest:'Closest Enemy',attackingMe:'Attacking Me',strongest:'Strongest Enemy',weakest:'Weakest Enemy',myTarget:'My Target'};
+  const wepPrefLabels={best:'Best Weapon',ranged:'Ranged Preferred',melee:'Melee Preferred',unarmed:'Unarmed'};
+  const burstLabels={safe:'Burst When Clear',never:'Single Shot Only',always:'Burst Freely'};
+  const runLabels={never:'Stand & Fight',hurt:'Retreat <25% HP',coward:'Retreat <50% HP'};
+  const chemLabels={stimpaks:'Stimpaks When Hurt',combatChems:'Combat Chems + Stimpaks',never:'Never Use Chems'};
+  const reopen=()=>openCompanionControl2274(backFn,cp);
   const info=companionInventorySummary2274(cp);
   const wName=info.weaponName;
   const ammoTxt=(cp.weapon&&goods[cp.weapon]?.weapon?.capacity>0)?(' ['+info.ammoLoaded+'/'+(goods[cp.weapon].weapon.capacity)+' · Res '+info.ammoReserve+']'):'';
@@ -4896,13 +5009,13 @@ function openCompanionControl2274(backFn=hide){
     return;
   }
   opts.push(['Trade / Manage Inventory (Barter Screen)…',()=>{
-    if(typeof openAllyTrade2274==='function')openAllyTrade2274(()=>openCompanionControl2274(backFn));
-    else openBarter21('companion',()=>openCompanionControl2274(backFn));
+    if(typeof openAllyTrade2274==='function')openAllyTrade2274(reopen,cp);
+    else openBarter21('companion',reopen,{ally:true,actor:cp});
   },'gold','barter']);
   opts.push(['Use Best Weapon & Armor (Auto-Equip)',()=>{
     const eq=companionAutoEquip2274(cp);
     audio.play(eq?.weapon?weaponSfx2274(eq.weapon).reload:'tick');
-    openCompanionControl2274(backFn);
+    reopen();
   }]);
   if(cp.downed){
     if((state.bag.shot||0)>0){
@@ -4911,7 +5024,7 @@ function openCompanionControl2274(backFn=hide){
         cp.downed=false;cp.hp=Math.max(12,Math.round(cp.maxHP*.45));
         audio.play('stimpak');spawnFloat16(cp,'REVIVED!','heal');
         update('Revived '+cp.name+' with a Stimpak ('+cp.hp+'/'+cp.maxHP+' HP).');
-        openCompanionControl2274(backFn);
+        reopen();
       }]);
     }
     opts.push(['Revive with Doctor / First Aid skill.',()=>{hide();useDoctor16();}]);
@@ -4919,7 +5032,7 @@ function openCompanionControl2274(backFn=hide){
     if(COMPANION_HEAL_ORDER_2274.some(k=>(cp.bag[k]||0)>0)){
       opts.push(['Tell '+cp.name.split(' (')[0]+' to heal from their own pack.',()=>{
         companionUseHealingItem2274(cp);
-        openCompanionControl2274(backFn);
+        reopen();
       }]);
     }
     if((state.bag.shot||0)>0){
@@ -4929,38 +5042,71 @@ function openCompanionControl2274(backFn=hide){
         cp.hp+=g;audio.play('stimpak');
         spawnFloat16(cp,'+'+g+' HP','heal');
         update('Healed '+cp.name+' (+'+g+' HP).');
-        openCompanionControl2274(backFn);
+        reopen();
       }]);
     }
+  }
+  if(!cp.downed&&state.hp<state.maxHP&&((cp.bag.shot||0)>0||(cp.bag.super||0)>0)){
+    opts.push(['Ask '+cp.name.split(' (')[0]+' to patch you up with a Stimpak.',()=>{
+      const itemId=(cp.bag.shot||0)>0?'shot':'super';
+      cp.bag[itemId]--;if(cp.bag[itemId]<=0)delete cp.bag[itemId];
+      const gain=Math.min(state.maxHP-state.hp,goods[itemId]?.heal||25);
+      state.hp+=gain;
+      if(itemId==='super'&&typeof queueSuperStimpak2274==='function')queueSuperStimpak2274(state,state);
+      audio.play('stimpak');spawnFloat16(player,'+'+gain+' HP','heal');
+      renderVitals();
+      update(cp.name+' patches you up with '+goods[itemId].name+' (+'+gain+' HP).');
+      reopen();
+    }]);
   }
   const looseWeps=Object.keys(state.bag).filter(k=>goods[k]?.weapon&&!goods[k].weapon.throwOnly&&loose16(state,k)>0);
   if(looseWeps.length||cp.customWeapon){
     opts.push(['Equip Weapon ('+wName+')…',()=>{
-      const wOpts=looseWeps.map(k=>['Give '+goods[k].name,()=>{equipCompanionWeapon2274(k);openCompanionControl2274(backFn);}]);
-      if(cp.customWeapon)wOpts.push(['Take back '+goods[cp.customWeapon].name,()=>{equipCompanionWeapon2274(null);openCompanionControl2274(backFn);}]);
-      wOpts.push(['Back.',()=>openCompanionControl2274(backFn)]);
+      const prevLead=state.companion;
+      const wOpts=looseWeps.map(k=>['Give '+goods[k].name,()=>{state.companion=cp;equipCompanionWeapon2274(k);state.companion=prevLead;reopen();}]);
+      if(cp.customWeapon)wOpts.push(['Take back '+goods[cp.customWeapon].name,()=>{state.companion=cp;equipCompanionWeapon2274(null);state.companion=prevLead;reopen();}]);
+      wOpts.push(['Back.',reopen]);
       show('Party   /   Companion Gear',cp.name+' — Weapons','Select a loose firearm or melee weapon from your pack to equip on '+cp.name+'.',wOpts,'','system');
     }]);
   }
   const looseArms=Object.keys(state.bag).filter(k=>companionCanWearArmor2274(cp,k).ok&&loose16(state,k)>0);
   if(looseArms.length||cp.customArmor){
     opts.push(['Equip Armor ('+aName+')…',()=>{
-      const aOpts=looseArms.map(k=>['Equip '+goods[k].name+' (AC +'+goods[k].ac+', '+goods[k].dt+'/'+goods[k].dr+'%)',()=>{equipCompanionArmor2274(k);openCompanionControl2274(backFn);}]);
-      if(cp.customArmor)aOpts.push(['Take back '+goods[cp.customArmor].name,()=>{equipCompanionArmor2274(null);openCompanionControl2274(backFn);}]);
-      aOpts.push(['Back.',()=>openCompanionControl2274(backFn)]);
+      const prevLead=state.companion;
+      const aOpts=looseArms.map(k=>['Equip '+goods[k].name+' (AC +'+goods[k].ac+', '+goods[k].dt+'/'+goods[k].dr+'%)',()=>{state.companion=cp;equipCompanionArmor2274(k);state.companion=prevLead;reopen();}]);
+      if(cp.customArmor)aOpts.push(['Take back '+goods[cp.customArmor].name,()=>{state.companion=cp;equipCompanionArmor2274(null);state.companion=prevLead;reopen();}]);
+      aOpts.push(['Back.',reopen]);
       show('Party   /   Companion Armor',cp.name+' — Armor','Equipping armor visibly updates '+cp.name+'’s sprite and combat defenses.',aOpts,'','system');
     }]);
   }
-  opts.push(['Follow Distance: '+distLabels[cp.distance]+' (click to cycle)',()=>{
+  opts.push(['Follow Distance: '+distLabels[cp.distance],()=>{
     const ord=['close','medium','far'];
     cp.distance=ord[(ord.indexOf(cp.distance)+1)%ord.length];
-    audio.play('tick');openCompanionControl2274(backFn);
+    audio.play('tick');reopen();
   }]);
-  opts.push(['Combat Tactics: '+tacLabels[cp.tactic]+' (click to cycle)',()=>{
+  opts.push(['Combat Tactics: '+tacLabels[cp.tactic],()=>{
     const ord=['defensive','aggressive','passive'];
     cp.tactic=ord[(ord.indexOf(cp.tactic)+1)%ord.length];
-    audio.play('tick');openCompanionControl2274(backFn);
+    audio.play('tick');reopen();
   }]);
+  opts.push(['Combat Control Settings (Target / Weapon / Burst / Morale / Chems)…',()=>{
+    const openSub=()=>{
+      const sub=[
+        ['Attack Who: '+attackWhoLabels[cp.attackWho],()=>{const o=['closest','attackingMe','strongest','weakest','myTarget'];cp.attackWho=o[(o.indexOf(cp.attackWho)+1)%o.length];audio.play('tick');openSub();}],
+        ['Weapon Preference: '+wepPrefLabels[cp.weaponPref],()=>{const o=['best','ranged','melee','unarmed'];cp.weaponPref=o[(o.indexOf(cp.weaponPref)+1)%o.length];companionAutoEquip2274(cp,{silent:true});audio.play('tick');openSub();}],
+        ['Burst Control: '+burstLabels[cp.burstPref],()=>{const o=['safe','never','always'];cp.burstPref=o[(o.indexOf(cp.burstPref)+1)%o.length];audio.play('tick');openSub();}],
+        ['Run Away / Morale: '+runLabels[cp.runAway],()=>{const o=['never','hurt','coward'];cp.runAway=o[(o.indexOf(cp.runAway)+1)%o.length];audio.play('tick');openSub();}],
+        ['Chem Use: '+chemLabels[cp.chemPref],()=>{const o=['stimpaks','combatChems','never'];cp.chemPref=o[(o.indexOf(cp.chemPref)+1)%o.length];audio.play('tick');openSub();}],
+        ['Back to '+cp.name+'.',reopen]
+      ];
+      show('Party   /   Fallout 2 Combat Control',cp.name+' — Tactical Orders',
+        'Configure how '+cp.name+' chooses targets, weapons, bursts, retreats, and chems during turn-based combat.',sub,'','system',reopen);
+    };
+    openSub();
+  }]);
+  if(!cp.downed&&!inBattle()){
+    opts.push(['“Step aside for a second.” (Push)',()=>{hide();pushActor2274(cp);}]);
+  }
   if(cp.waitingZone){
     opts.push(['“Let’s move — follow me again.”',()=>{
       cp.waitingZone=null;followSteps.delete(cp);syncCompanionMarker2274();
@@ -4972,18 +5118,18 @@ function openCompanionControl2274(backFn=hide){
       audio.play('tick');update(cp.name+' will wait for you here.');backFn();
     }]);
   }
-  if(!cp.downed&&!inBattle()&&window.Travellers)
-    opts.push(...Travellers.options(()=>openCompanionControl2274(backFn)));
-  opts.push(['“Let’s part ways for now — head back to your post.”',()=>{dismissCompanion2274();backFn();}]);
+  if(!cp.downed&&!inBattle()&&window.Travellers&&cp===state.companion)
+    opts.push(...Travellers.options(reopen));
+  opts.push(['“Let’s part ways for now — head back to your post.”',()=>{dismissCompanion2274(cp);backFn();}]);
   opts.push(['“Stay ready.”',backFn]);
+  const partyNow=allCompanions2274().length,partyCap=partyLimit2274();
   const copyHtml='<div class="talkrow"><div class="radio"><canvas id="speaker" width="240" height="240"></canvas></div><p>'+
-    'HP: '+cp.hp+'/'+cp.maxHP+(cp.downed?' (DOWNED — NEEDS REVIVE)':'')+' &nbsp;·&nbsp; AC: '+(cp.ac??10)+' ('+(cp.dt??0)+'/'+(cp.dr??0)+'%)<br>'+
-    'Weapon: '+wName+ammoTxt+'<br>'+
+    'HP: '+cp.hp+'/'+cp.maxHP+(cp.downed?' (DOWNED — NEEDS REVIVE)':'')+' &nbsp;·&nbsp; AC: '+(cp.ac??10)+' ('+(cp.dt??0)+'/'+(cp.dr??0)+'%) &nbsp;·&nbsp; Party: '+partyNow+'/'+partyCap+'<br>'+
+    'Weapon: '+wName+ammoTxt+' &nbsp;·&nbsp; Pref: '+wepPrefLabels[cp.weaponPref]+'<br>'+
     'Armor: '+aName+' &nbsp;·&nbsp; Carry: '+info.weight+'/'+info.carryMax+' lb<br>'+
-    'Distance: '+distLabels[cp.distance]+' &nbsp;·&nbsp; Tactics: '+tacLabels[cp.tactic]+'</p></div>';
+    'Distance: '+distLabels[cp.distance]+' &nbsp;·&nbsp; Tactics: '+tacLabels[cp.tactic]+'<br>'+
+    'Target: '+attackWhoLabels[cp.attackWho]+' &nbsp;·&nbsp; Burst: '+burstLabels[cp.burstPref]+' &nbsp;·&nbsp; Morale: '+runLabels[cp.runAway]+'</p></div>';
   show('Party   /   Companion Combat Control',cp.name,'',opts,copyHtml,'dialogue');
-  // Only a streamed project can still be preparing the rifle or spear
-  // in another suit. Keep orders usable while the transfer pages arrive.
   const loading=window.mapperBanks?.ensure(state,window.mapperSession?.map.actors,false,true);
   if(loading){
     const buttons=[...pane.querySelectorAll('.choices button')].filter((_,i)=>
@@ -5066,27 +5212,81 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
   }
   return false;
 }
-function runCompanionCombatTurn2274(){
-  const cp=companionPresentHere();
+function districtLaneUnsafe2274(shooter,target,isBurst=false){
+  if(!shooter||!target||!player)return false;
+  const dx=target.x-shooter.x,dy=target.y-shooter.y,len=Math.hypot(dx,dy);
+  if(len<1)return false;
+  const ux=dx/len,uy=dy/len,wide=isBurst?72:32,over=isBurst?96:0;
+  const friendlies=[player,...companionsPresentHere2274().filter(c=>c!==shooter)];
+  for(const fr of friendlies){
+    if(!fr||fr.dead||fr.downed)continue;
+    const px=fr.x-shooter.x,py=fr.y-shooter.y;
+    const proj=px*ux+py*uy;
+    if(proj<=24||proj>=len+over)continue;
+    if(Math.abs(px*uy-py*ux)<=wide)return true;
+  }
+  return false;
+}
+function selectCompanionTarget2274(cp,hostiles,team){
+  const pref=cp.attackWho||'closest';
+  if(pref==='myTarget'&&state.combat?.target&&hostiles.includes(state.combat.target))return state.combat.target;
+  if(pref==='strongest')return hostiles.slice().sort((a,b)=>(b.hp||0)-(a.hp||0))[0];
+  if(pref==='weakest')return hostiles.slice().sort((a,b)=>(a.hp||0)-(b.hp||0))[0];
+  if(pref==='attackingMe'){
+    const nearMe=hostiles.slice().sort((a,b)=>dist(a.x-player.x,a.y-player.y)-dist(b.x-player.x,b.y-player.y));
+    return nearMe[0];
+  }
+  return team?.selectAllyTarget(cp,hostiles,goods[cp.weapon]?.weapon)||
+    hostiles.slice().sort((a,b)=>dist(a.x-cp.x,a.y-cp.y)-dist(b.x-cp.x,b.y-cp.y))[0];
+}
+function runSingleCompanionTurn2274(cp){
   if(!cp||cp.dead||cp.downed||cp.tactic==='passive')return false;
   ensureCompanionInventory2274(cp);
   const hostiles=getLivingHostiles();
   if(!hostiles.length)return false;
-  // 1. Self-heal from companion's own inventory when injured
-  const healThresh=cp.tactic==='defensive'?0.60:0.48;
-  if(cp.hp<=Math.floor(cp.maxHP*healThresh)&&companionUseHealingItem2274(cp)){
-    return false;
+  // 1. Morale / Run Away check
+  const runThresh=cp.runAway==='coward'?0.50:cp.runAway==='hurt'?0.25:0;
+  if(runThresh>0&&cp.hp<=Math.floor(cp.maxHP*runThresh)&&!cp.waitingZone){
+    const closest=hostiles.slice().sort((a,b)=>dist(a.x-cp.x,a.y-cp.y)-dist(b.x-cp.x,b.y-cp.y))[0];
+    if(closest){
+      const away=pushCell16(closest.cell||activeNearest(closest.x,closest.y),cp.cell||activeNearest(cp.x,cp.y),1);
+      if(away.moved&&away.cell&&freeGround(away.cell,cp)&&!window.traceChannel(cp,away.cell,'move')){
+        cp.dir=toward(away.cell.x-cp.x,away.cell.y-cp.y);
+        followSteps.set(cp,{to:away.cell,combat:true});
+        spawnFloat16(cp,'FALLING BACK!','bark');
+        return false;
+      }
+    }
+  }
+  // 2. Self-heal / Combat Chem usage from companion's own inventory
+  if(cp.chemPref!=='never'){
+    const healThresh=cp.tactic==='defensive'?0.60:0.48;
+    if(cp.hp<=Math.floor(cp.maxHP*healThresh)&&companionUseHealingItem2274(cp)){
+      return false;
+    }
+    if(cp.chemPref==='combatChems'&&!cp._chemUsedInFight){
+      const chemId=['psycho','buffout','jet'].find(k=>(cp.bag[k]||0)>0);
+      if(chemId){
+        cp.bag[chemId]--;if(cp.bag[chemId]<=0)delete cp.bag[chemId];
+        cp._chemUsedInFight=true;
+        if(chemId==='psycho')cp.dr=Math.min(90,(cp.dr||0)+25);
+        else if(chemId==='buffout'){cp.maxHP+=10;cp.hp=Math.min(cp.maxHP,cp.hp+10);}
+        else if(chemId==='jet')cp.skill=Math.min(95,(cp.skill||70)+10);
+        audio.play('stimpak');spawnFloat16(cp,chemId.toUpperCase()+'!','heal');
+        update(cp.name+' uses '+goods[chemId].name+'!');
+      }
+    }
   }
   const team=window.mapperSession?.tactics;
-  const target=team?.selectAllyTarget(cp,hostiles,goods[cp.weapon]?.weapon)||
-    hostiles.slice().sort((a,b)=>dist(a.x-cp.x,a.y-cp.y)-dist(b.x-cp.x,b.y-cp.y))[0];
+  const target=selectCompanionTarget2274(cp,hostiles,team);
   if(!target)return false;
   cp.cell=activeNearest(cp.x,cp.y);
   const hexDist=Math.max(1,Math.round(dist(cp.x-target.x,cp.y-target.y)/HEX_DX));
   const losBlocked=window.traceWall(cp,target);
 
-  // 2. Verify equipped weapon & per-companion ammo; reload, switch to loaded weapon, or fall back to melee/unarmed
-  if(cp.weapon&&!(cp.bag[cp.weapon]>0)){
+  // 3. Verify equipped weapon & per-companion ammo; reload, switch to loaded weapon, or fall back to melee/unarmed
+  if(cp.weaponPref==='unarmed')cp.weapon=null;
+  else if(cp.weapon&&!(cp.bag[cp.weapon]>0)){
     cp.weapon=companionBestWeapon2274(cp,{hexDist});
   }
   let w=cp.weapon?goods[cp.weapon]?.weapon:null;
@@ -5096,7 +5296,6 @@ function runCompanionCombatTurn2274(){
       const reloaded=companionReloadWeapon2274(cp,cp.weapon);
       if(reloaded>0){
         if(cp.id==='bex'&&cp.weapon==='pistol'&&bexLane(cp,target)){
-          // Let Trix fire/reload cleanly through his authored sidearm sequence
           state.story.bexRounds=mag.rounds;
         }else{
           audio.play(weaponSfx2274(cp.weapon).reload);
@@ -5118,21 +5317,21 @@ function runCompanionCombatTurn2274(){
     }
   }
 
-  // 3. Execute ranged attack (consuming real ammo), melee strike, or unarmed fallback
+  // 4. Execute ranged attack (respecting burstPref + lane safety in both Mapper AND base districts!), melee, or unarmed
   if(w&&w.capacity>0){
     const mag=companionWeaponState2274(cp,cp.weapon);
-    if(mag.rounds>0&&!armLocked(cp.weapon,cp)&&!losBlocked&&hexDist<=w.range&&
-       !team?.unsafe(cp,target,!!w.burst)){
+    const wantBurst=!!w.burst&&cp.burstPref!=='never';
+    const laneUnsafe=cp.burstPref==='always'?false:(team?team.unsafe(cp,target,wantBurst):districtLaneUnsafe2274(cp,target,wantBurst));
+    if(mag.rounds>0&&!armLocked(cp.weapon,cp)&&!losBlocked&&hexDist<=w.range&&!laneUnsafe){
       cp.dir=toward(target.x-cp.x,target.y-cp.y);
-      if(cp.id==='bex'&&cp.weapon==='pistol')return bexLane(cp,target)&&readyBex(cp,target);
-      const burstCap=w.burst?(cp.weapon==='smg10'?3:Math.min(w.burst,5)):1;
+      if(cp.id==='bex'&&cp.weapon==='pistol'&&cp===state.companion)return bexLane(cp,target)&&readyBex(cp,target);
+      const burstCap=wantBurst?(cp.weapon==='smg10'?3:Math.min(w.burst,5)):1;
       const shotsUsed=Math.min(mag.rounds,burstCap);
       const ammoType=mag.ammoType||w.ammo?.[0]||'ammo';
       mag.rounds=Math.max(0,mag.rounds-shotsUsed);
       return resolveCompanionFire(cp,target,false,shotsUsed,ammoType);
     }
   }else{
-    // Melee weapon or Unarmed fallback
     const reach=w?Math.max(1,w.range):1;
     const pxDist=dist(cp.x-target.x,cp.y-target.y);
     if(!window.traceChannel(cp,target,'interact')&&(hexDist<=reach||pxDist<=(reach===1?148:reach*HEX_DX+24))){
@@ -5141,9 +5340,9 @@ function runCompanionCombatTurn2274(){
     }
   }
 
-  // 4. Advance toward hostile when out of range or LOS blocked
+  // 5. Advance toward hostile when out of range or LOS blocked
   if(!cp.waitingZone){
-    const unsafe=team&&w?.capacity&&team.laneCheck(cp,target,!!w.burst);
+    const unsafe=team&&w?.capacity&&team.laneCheck(cp,target,!!w.burst&&cp.burstPref!=='never');
     const [to]=groundPaths(cp,5,(p,n)=>-localRange(p,target)-(window.traceWall(p,target)?4:0)-
       (unsafe&&unsafe(p)?5:0)-n*.04);
     if(to){
@@ -5151,6 +5350,13 @@ function runCompanionCombatTurn2274(){
       followSteps.set(cp,{to,combat:true});
       audio.play('bootStep');
     }
+  }
+  return false;
+}
+function runCompanionCombatTurn2274(){
+  const party=companionsPresentHere2274();
+  for(const cp of party){
+    if(runSingleCompanionTurn2274(cp))return true;
   }
   return false;
 }
@@ -5338,7 +5544,7 @@ function npcEnemyAction(e){
   }
   const losBlocked=window.traceChannel(e,player,w?.capacity?'shot':'interact');
   const hexDist=Math.max(1,Math.round(dist(e.x-player.x,e.y-player.y)/HEX_DX));
-  // Authentic Fallout 2 enemy weapon reloading (2 AP when magazine runs empty!)
+  // Authentic Fallout 2 enemy weapon reloading (2 AP when magazine runs empty — finite ammo even in base districts!)
   if(w&&w.capacity){
     if(e._roundsFor!==wId||e.rounds==null){e.rounds=w.capacity;e._roundsFor=wId;}
     if(e.rounds<=0){
@@ -5349,7 +5555,23 @@ function npcEnemyAction(e){
             spawnFloat16(e,'Empty!','bark');
             nextAction('wait',.32);return;
           }
-        }else e.rounds=w.capacity;
+        }else{
+          const ammoId=(w.ammo||[]).find(a=>(e.loot?.[a]||0)>0);
+          if(ammoId){
+            const take=Math.min(w.capacity,e.loot[ammoId]);
+            e.loot[ammoId]-=take;if(e.loot[ammoId]<=0)delete e.loot[ammoId];
+            e.rounds=take;
+          }else{
+            if(e._reserveMags==null)e._reserveMags=2;
+            if(e._reserveMags>0){e._reserveMags--;e.rounds=w.capacity;}
+            else{
+              e.disarmed=true;e.weapon=null;e.attackPose=null;
+              spawnFloat16(e,'Empty!','bark');
+              update(e.name+'’s '+goods[wId].name+' clicks dry — out of ammo!');
+              nextAction('wait',.32);return;
+            }
+          }
+        }
         c.enemyAP-=2;
         audio.play(weaponSfx2274(wId).reload);
         spawnFloat16(e,'RELOAD','bark');
@@ -5502,8 +5724,29 @@ function enemyAction(){
     const maxAPNow = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : Rules.maxAP;
     c.action=null;c.guard=0;c.ap=maxAPNow;c.freeMoveAP=(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0);c.turn='player';c.round++;
     if(typeof tickArmedDynamite2274==='function')tickArmedDynamite2274();
-    renderVitals();audio.play('ready');update('Your turn. Round '+c.round+'.');
+    if(typeof tickSuperStimpak2274==='function')tickSuperStimpak2274(0,true);
     if(state.poison>0)tickPoison16(true);
+    if(state.hp<=0)return;
+    if(state.playerStun>0){
+      state.playerStun--;
+      c.ap=0;
+      renderVitals();
+      spawnFloat16(player,'UNCONSCIOUS!','fumble');
+      update('You are knocked unconscious and cannot act this round!');
+      nextAction('wait',.72);
+      return;
+    }
+    if(state.playerProne){
+      const standCost=Math.min(c.ap,2);
+      c.ap=Math.max(0,c.ap-standCost);
+      state.playerProne=false;
+      audio.play('humanStand');
+      spawnFloat16(player,'STANDS UP (−2 AP)','bark');
+      update('You scramble back to your feet (−'+standCost+' AP). Round '+c.round+'.');
+      renderVitals();
+      return;
+    }
+    renderVitals();audio.play('ready');update('Your turn. Round '+c.round+'.');
     return;
   }
   const active=c.enemyQueue[0];
@@ -5555,13 +5798,20 @@ function rollCounter(kind){
   const c=state.combat,f=c.foe;
   return Rules.counter(kind,state.ac+c.guard,kind==='claw'?f.claws:f.tail,Math.random,f.blind,state);
 }
-// Each projectile gets a separate hit, critical and armor roll. Only the
-// opening roll can jam the weapon. Resolve one reaction for the whole burst.
+// Authentic Fallout 2 3-cone Burst Fire model (fallout2-ce combat.cc):
+// Point-blank puts ~90% of rounds on the center cone; longer range splits
+// rounds into center / left / right cones so flanking rounds feed stray fire.
 function weaponStrike(mode,part,profile,rng=Math.random,target=activeTarget()){
   const result=Rules.strike(mode,part,profile,rng,target);
   if(!mode.burst||result.fumble)return result;
   result.hits=Number(result.hit);
-  for(let i=1;i<mode.shots;i++){
+  const totalShots=Math.max(1,mode.shots||1);
+  const range=Number.isFinite(mode.range)?mode.range:4;
+  const centerFrac=range<=2?0.90:range<=6?0.65:range<=12?0.45:0.35;
+  const centerRounds=Math.max(Math.min(totalShots,2),Math.round(totalShots*centerFrac));
+  const flankRounds=Math.max(0,totalShots-centerRounds);
+  result.flankMisses=0;
+  for(let i=1;i<centerRounds;i++){
     const shot=Rules.strike(mode,part,profile,rng,target);
     if(!shot.hit)continue;
     result.hit=true;result.hits++;result.damage+=shot.damage;
@@ -5569,8 +5819,34 @@ function weaponStrike(mode,part,profile,rng=Math.random,target=activeTarget()){
     result.effect||=shot.effect;
     result.bypass||=shot.bypass;
   }
+  // Flanking cone bullets suffer spread penalty (-20% effective range/spread) and miss more often into stray lanes
+  const flankMode={...mode,range:range+5};
+  for(let i=0;i<flankRounds;i++){
+    const shot=Rules.strike(flankMode,part,profile,rng,target);
+    if(!shot.hit){result.flankMisses++;continue;}
+    result.hit=true;result.hits++;result.damage+=shot.damage;
+    result.critical||=shot.critical;
+    result.effect||=shot.effect;
+    result.bypass||=shot.bypass;
+  }
   return result;
 }
+// Active chemical Flares illuminate dark zones (negates night accuracy & sneak darkness penalties within 6 hexes)
+function isLitByFlare2274(pt,s=state){
+  if(!pt||!Array.isArray(s?.flares)||!s.flares.length)return false;
+  const nowMin=s.clockMin??0,z=window.ACTIVE_ZONE_ID;
+  for(const fl of s.flares){
+    if(fl.zoneId===z&&fl.until>nowMin&&dist(fl.x-pt.x,fl.y-pt.y)<=6*HEX_DX)return true;
+  }
+  return false;
+}
+function tickFlares2274(minutes=0,s=state){
+  if(!Array.isArray(s?.flares)||!s.flares.length)return;
+  const nowMin=s.clockMin??0;
+  s.flares=s.flares.filter(fl=>fl.until>nowMin);
+}
+window.isLitByFlare2274=isLitByFlare2274;
+window.tickFlares2274=tickFlares2274;
 // Only the weapon in hand moves. A corpse must not grant it again.
 function dropCombatWeapon(actor,id){
   const own=actor===player,origin=own?player.cell:activeNearest(actor.x,actor.y);
@@ -5655,6 +5931,7 @@ function makeImpact(a){
     renderSlot();return;
   }
   if(mine&&f.roadDog)window.fieldMotion?.approach(a,f);
+  if(mine&&state.sneak){state.sneak=false;renderStatus16();}
   if(mine)engageTarget(f);
   const hit=a.pending||(mine?weaponStrike(a.mode,a.part,state.profile,Math.random,f):rollCounter(a.kind));
   if(mine&&a.mode?.throwing){
@@ -5662,7 +5939,13 @@ function makeImpact(a){
     deduct16(state,wId,state.active);
     state.bag[wId]=(state.bag[wId]||1)-1;
     if(state.bag[wId]<=0)delete state.bag[wId];
-    if(wObj?.recoverable){
+    if(wId==='flare'){
+      state.flares||=[];
+      state.flares.push({zoneId:window.ACTIVE_ZONE_ID,x:Math.round(f.x),y:Math.round(f.y),until:(state.clockMin??360)+60});
+      spawnFloat16(f,'FLARE LIT','heal');
+      update('The chemical flare ignites, flooding the ground with crimson light.');
+      renderSlot();
+    }else if(wObj?.recoverable){
       const dropAnchor=f.cell||activeNearest(f.x,f.y);
       const cell=dropAnchor?.near?.find(v=>v!==player.cell)||dropAnchor||player.cell;
       state.drops.push({id:wId,qty:1,zoneId:window.ACTIVE_ZONE_ID,x:cell.x,y:cell.y,cellIdx:activeGrid().indexOf(cell)});
@@ -5733,39 +6016,85 @@ function makeImpact(a){
   }
 
   let extra='';
+  // Flamer short fire cone AOE (hits additional targets in the forward flame arc!)
+  if(mine&&a.mode?.weapon==='flamer'&&goods.flamer?.weapon?.cone&&!hit.fumble){
+    const wObj=goods.flamer.weapon;
+    const dx=f.x-player.x,dy=f.y-player.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+    const coneRange=5*HEX_DX;
+    const coneCands=[...getZoneHumanCombatants(window.ACTIVE_ZONE_ID),...(foeAlive()?[c.foe]:[]),yardDog.here()]
+      .filter(ct=>ct&&ct!==f&&!ct.dead&&ct.hp>0&&!window.unseenActor(ct)&&!window.traceChannel(player,ct,'damage'));
+    let burned=0;
+    for(const ct of coneCands){
+      if(burned>=3)break;
+      const px=ct.x-player.x,py=ct.y-player.y,d=Math.hypot(px,py)||1;
+      if(d>coneRange)continue;
+      if((px*ux+py*uy)/d<0.70)continue;
+      engageTarget(ct);victims.push(ct);
+      const rawF=wObj.min+Math.floor(Math.random()*(wObj.max-wObj.min+1));
+      const fDef=typeof defenseForType2274==='function'?defenseForType2274(ct,'fire'):ct;
+      const fdmg=Rules.normalDamage(Math.round(rawF*.75),fDef);
+      ct.hp=Math.max(0,ct.hp-fdmg);
+      roadImpact.flash(ct,player);
+      spawnFloat16(ct,fdmg?'BURN −'+fdmg:'BLOCK','crit');
+      if(ct.hp<=0&&ct.isNpc&&!ct.dead){
+        ct.dead=true;ct.hostile=false;ct.fallT=0;ct.attackPose=null;
+        roadImpact.settle(ct,player);
+        window.fieldMotion?.burn?.(ct,'flamer',fdmg);
+        audio.play((ct.isRat||ct.isDog||ct.isWild)?'impact':ct.skin==='Radscorpion'?'death':'deathExplode');
+        defeatReward(ct);syncNpcVisual(ct);
+      }
+      burned++;
+    }
+    if(burned)extra+=' Flame cone engulfs '+burned+' additional target'+(burned>1?'s':'')+'!';
+  }
   if(mine&&a.mode?.throwing&&goods[a.mode.weapon]?.weapon?.aoe){
     const wObj=goods[a.mode.weapon].weapon;
-    const blastX=hit.fumble?player.x:f.x,blastY=hit.fumble?player.y:f.y;
+    // Authentic Fallout 2 grenade scatter on non-fumble miss (1-2 hexes off target in random direction)
+    let blastX=f.x,blastY=f.y,scattered=false;
+    if(hit.fumble){
+      blastX=player.x;blastY=player.y;
+      hit._grenadeFumbleHandled=true;
+    }else if(!hit.hit){
+      const ang=Math.random()*Math.PI*2;
+      const off=(1+Math.random())*HEX_DX;
+      blastX=Math.round(f.x+Math.cos(ang)*off);
+      blastY=Math.round(f.y+Math.sin(ang)*off);
+      scattered=true;
+      extra+=' The '+goods[a.mode.weapon].name+' bounces wide before detonating!';
+    }
     const rad=wObj.aoe*HEX_DX;
     c.blasts||=[];
     c.blasts.push({x:blastX,y:blastY,r:rad,t:0,span:.52,fire:wObj.energy==='fire'});
     if(wObj.energy==='explode')window.fieldMotion?.area?.(c.blasts.at(-1));
     audio.play('explosion');
     if(hit.fumble){
-      const selfD=Math.min(Math.max(1,state.hp-1),Math.round((wObj.min+wObj.max)*.35));
-      state.hp=Math.max(1,state.hp-selfD);
-      spawnFloat16(player,'−'+selfD,'fumble');
-      extra+=' Fumble! The '+goods[a.mode.weapon].name+' explodes at your feet (−'+selfD+' HP)!';
+      const selfDef=typeof defenseForType2274==='function'?defenseForType2274(state,wObj.energy||'explosive'):state;
+      const rawSelf=Math.round((wObj.min+wObj.max)*.35);
+      const selfD=wObj.energy==='emp'&&selfDef.dr>=100?0:Math.min(Math.max(0,state.hp-1),Rules.normalDamage(rawSelf,selfDef));
+      if(selfD>0){state.hp=Math.max(1,state.hp-selfD);spawnFloat16(player,'−'+selfD,'fumble');}
+      else spawnFloat16(player,'NO EFFECT','info');
+      extra+=' Fumble! The '+goods[a.mode.weapon].name+' explodes at your feet'+(selfD>0?' (−'+selfD+' HP)!':', but has no effect on organic flesh!');
     }else{
+      const blastOrigin={x:blastX,y:blastY};
       const splashTargets=[];
       const dog=yardDog.here();
       if(dog&&dog!==f&&!dog.dead)splashTargets.push(dog);
-      if(foeAlive()&&c.foe!==f)splashTargets.push(c.foe);
+      if(foeAlive()&&(c.foe!==f||scattered))splashTargets.push(c.foe);
       for(const nt of getZoneHumanCombatants(window.ACTIVE_ZONE_ID)){
-        if(nt!==f&&!nt.dead&&nt.hp>0)splashTargets.push(nt);
+        if((nt!==f||scattered)&&!nt.dead&&nt.hp>0)splashTargets.push(nt);
       }
       let splashCount=0;
       for(const stgt of splashTargets){
-        if(dist(stgt.x-blastX,stgt.y-blastY)<=rad&&!window.traceChannel(f,stgt,'damage')){
+        if(dist(stgt.x-blastX,stgt.y-blastY)<=rad&&!window.traceChannel(blastOrigin,stgt,'damage')){
           engageTarget(stgt);victims.push(stgt);
           const rawS=wObj.min+Math.floor(Math.random()*(wObj.max-wObj.min+1));
           const splashDef=typeof defenseForType2274==='function'?defenseForType2274(stgt,wObj.energy||'explosive'):stgt;
-          const sdmg=Rules.normalDamage(Math.round(rawS*.8),splashDef);
+          const sdmg=(wObj.energy==='emp'&&splashDef.dr>=100)?0:Rules.normalDamage(Math.round(rawS*.8),splashDef);
           stgt.hp=Math.max(0,stgt.hp-sdmg);
           if(stgt.isDog&&!stgt.roadDog)yardDog.react(true);
-          else roadImpact.flash(stgt,{x:blastX,y:blastY});
-          spawnFloat16(stgt,sdmg?'−'+sdmg:'BLOCK','info');
-          splashCount++;
+          else if(sdmg>0)roadImpact.flash(stgt,{x:blastX,y:blastY});
+          spawnFloat16(stgt,sdmg?'−'+sdmg:(wObj.energy==='emp'?'EMP IMMUNE':'BLOCK'),'info');
+          if(sdmg>0)splashCount++;
           if(stgt.hp<=0&&stgt.isNpc&&!stgt.dead){
             stgt.dead=true;stgt.hostile=false;stgt.fallT=0;stgt.attackPose=null;
             roadImpact.settle(stgt,{x:blastX,y:blastY});
@@ -5803,9 +6132,11 @@ function makeImpact(a){
         if(perp>HEX_DX*1.05)continue;
         if(Math.random()>Math.min(.62,.16*strayCount))continue;
         const wSpec=goods[a.mode.weapon]?.weapon;
-        const rawStray=wSpec?(wSpec.min+Math.floor(Math.random()*(wSpec.max-wSpec.min+1))):6;
-        const strayDef=typeof defenseForType2274==='function'?defenseForType2274(ct,wSpec?.energy||'normal'):ct;
-        const sdmg=Rules.normalDamage(Math.max(1,Math.round(rawStray*.75)),strayDef);
+        const rawStray=wSpec?(wSpec.min+Math.floor(Math.random()*(wSpec.max-wObjFallback(wSpec)+1))):6;
+        function wObjFallback(ws){return ws.min;}
+        const sdmg=typeof applyAmmoAndTraitsDamage21==='function'
+          ? applyAmmoAndTraitsDamage21(a.mode,Math.max(1,Math.round(rawStray*.75)),ct.dt??0,false,state.profile,ct)
+          : Rules.normalDamage(Math.max(1,Math.round(rawStray*.75)),ct);
         if(ct.isNpc){engageTarget(ct);victims.push(ct);}
         ct.hp=Math.max(0,ct.hp-sdmg);
         if(ct.isDog&&!ct.roadDog)yardDog.react(true);
@@ -5874,7 +6205,7 @@ function makeImpact(a){
     window.impactMotion.begin(a,f,player,null);
   }else if(!hit.hit&&hit.fumble==='drop'){
     dropCombatWeapon(source,mine?a.mode.weapon:a.weapon);
-  }else if(mine&&!hit.hit&&hit.fumble){
+  }else if(mine&&!hit.hit&&hit.fumble&&!hit._grenadeFumbleHandled){
     if(hit.fumble==='jam'){
       weaponState(a.mode.weapon).rounds=0;audio.play('jam');
       spawnFloat16(player,'JAMMED!','fumble');
@@ -5903,13 +6234,16 @@ function makeImpact(a){
     }
   }else if(!mine&&hit.hit){
     function hurtLimb2274(limb){
-      if(limb==='leg'&&state.story?.reclamation_clamp==='leg'){
+      if((limb==='leg'||limb==='rightLeg'||limb==='leftLeg')&&state.story?.reclamation_clamp==='leg'){
         extra+=' Your clamp takes the blow.';
         return;
       }
-      state.crippled=limb;
-      spawnFloat16(player,limb==='eye'?'EYE DAMAGE!':'CRIPPLED!','fumble');
-      extra+=' '+(limb==='eye'?'Your eyes are damaged (−40% accuracy)!':'Your '+(limb==='arm'?'right arm':'right leg')+' is crippled!');
+      const struck=typeof crippleLimb2274==='function'?crippleLimb2274(limb):(state.crippled?false:(state.crippled=limb));
+      if(!struck)return;
+      const limbNames={eye:'eyes are damaged (−25% accuracy, −12%/hex at range)',rightArm:'right arm is crippled',leftArm:'left arm is crippled',rightLeg:'right leg is crippled',leftLeg:'left leg is crippled'};
+      spawnFloat16(player,struck==='eye'?'EYE DAMAGE!':'CRIPPLED!','fumble');
+      extra+=' Your '+(limbNames[struck]||(struck+' is crippled'))+'!';
+      renderStatus16();
     }
     if(hit.damage===0){
       audio.play('armorClang');
@@ -5917,15 +6251,39 @@ function makeImpact(a){
     }else if(a.kind==='claw'||a.kind==='sting'||a.radSting){
       if(typeof playExtra32==='function')playExtra32((a.kind==='sting'||a.radSting)?'stingHit':'clawHit');
       if((a.kind==='sting'||a.radSting)&&applyPoison16(hit.critical?4:2))extra+=' You feel poison coursing through your veins.';
-      if(hit.critical&&hit.damage>=6&&!state.crippled&&Math.random()<.5){
+      if(hit.critical&&hit.damage>=6&&Math.random()<.5){
         const rollLimb=Math.random();
         hurtLimb2274(rollLimb<.35?'arm':rollLimb<.72?'leg':'eye');
-        renderStatus16();
       }
-    }else if(hit.critical&&hit.damage>=9&&!state.crippled&&Math.random()<.35){
+    }else if(hit.critical&&hit.damage>=9&&Math.random()<.35){
       const rollLimb=Math.random();
       hurtLimb2274(rollLimb<.38?'arm':rollLimb<.74?'leg':'eye');
-      renderStatus16();
+    }
+    // Authentic Fallout 2 player knockdown, knockback & stun/KO on heavy incoming criticals!
+    if(state.hp>0&&hit.critical&&hit.damage>=14){
+      const att=a.attacker||f;
+      if(att&&player.cell){
+        const push=pushCell16(att.cell||activeNearest(att.x,att.y),player.cell,1);
+        if(push.moved&&push.cell&&!window.traceChannel(player.cell,push.cell,'move')&&freeGround(push.cell,player)){
+          player.cell=push.cell;player.x=push.cell.x;player.y=push.cell.y;
+          audio.play('humanKnockback');
+          spawnFloat16(player,'KNOCKBACK!','knockback');
+          extra+=' The blow knocks you back 1 hex!';
+        }else if(push.blocked){
+          const wd=Math.min(Math.max(0,state.hp-1),3);
+          if(wd>0){state.hp-=wd;spawnFloat16(player,'WALL −'+wd,'knockback');extra+=' You slam into the wall (−'+wd+' HP)!';}
+        }
+      }
+      if(!state.playerProne){
+        state.playerProne=true;
+        spawnFloat16(player,'KNOCKED DOWN!','fumble');
+        extra+=' You are knocked off your feet!';
+      }
+      if(hit.damage>=20&&Math.random()<.25){
+        state.playerStun=1;
+        spawnFloat16(player,'STUNNED!','fumble');
+        extra+=' The impact knocks you unconscious for a round!';
+      }
     }
   }
   if(mine&&!f.isDog&&!f.isRat&&!f.isWild&&hit.hit&&hit.damage>0&&f.hp>0){
@@ -6120,8 +6478,22 @@ function battleTick(dt){
     const maxAPNow = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : Rules.maxAP;
     c.action=null;c.guard=0;c.ap=maxAPNow;c.freeMoveAP=(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0);c.turn='player';if(!opening)c.round++;
     if(!opening&&typeof tickArmedDynamite2274==='function')tickArmedDynamite2274();
-    audio.play('ready');update('Your turn. Round '+c.round+'.');
+    if(!opening&&typeof tickSuperStimpak2274==='function')tickSuperStimpak2274(0,true);
     if(!opening&&state.poison>0)tickPoison16(true);
+    if(state.hp<=0)return;
+    if(!opening&&state.playerStun>0){
+      state.playerStun--;c.ap=0;renderVitals();
+      spawnFloat16(player,'UNCONSCIOUS!','fumble');
+      update('You are knocked unconscious and cannot act this round!');
+      nextAction('wait',.72);return;
+    }
+    if(!opening&&state.playerProne){
+      const standCost=Math.min(c.ap,2);c.ap=Math.max(0,c.ap-standCost);state.playerProne=false;
+      audio.play('humanStand');spawnFloat16(player,'STANDS UP (−2 AP)','bark');
+      update('You scramble back to your feet (−'+standCost+' AP). Round '+c.round+'.');
+      renderSlot();renderVitals();return;
+    }
+    audio.play('ready');update('Your turn. Round '+c.round+'.');
     renderSlot();return;
   }
   if(a.kind==='fall'){
@@ -6522,10 +6894,23 @@ function scorpion(){
   ctx.restore();
 }
 const radShadows=new Map();
-// === Live Tactical Traps & Classic Fallout 2 "Shady Sands Shuffle" Timed Dynamite ===
-function plantTrap2274(id='mine'){
+// === Live Tactical Traps, Configurable Timed Dynamite, Explosive Door Breaching & "Shady Sands Shuffle" ===
+function plantTrap2274(id='mine',delayMs=null){
   if(!ready||!player||(state.bag[id]||0)<=0)return false;
   const fromPack=modal.open&&modal.classList.contains('inventory');
+  const isDyn=id==='dynamite';
+  if(isDyn&&delayMs===null&&!inBattle()){
+    show('Explosives   /   Timed Dynamite','Set Fuse Timer',
+      'Set the mechanical fuse timer before dropping Timed Dynamite on the ground (step clear before detonation — blasts nearby locked doors and enemies alike).',
+      [
+        ['3 seconds (quick fuse)',()=>{hide();plantTrap2274('dynamite',3000);}],
+        ['10 seconds',()=>{hide();plantTrap2274('dynamite',10000);}],
+        ['30 seconds',()=>{hide();plantTrap2274('dynamite',30000);}],
+        ['60 seconds',()=>{hide();plantTrap2274('dynamite',60000);}],
+        ['Cancel.',hide]
+      ],'','system');
+    return true;
+  }
   if(inBattle()&&!fromPack&&!spend(4))return false;
   if(!fromPack&&state.hands[state.active]===id)deduct16(state,id,state.active);
   state.bag[id]--;if(state.bag[id]<=0)delete state.bag[id];
@@ -6537,22 +6922,64 @@ function plantTrap2274(id='mine'){
     }
   }
   state.traps||=[];
-  const isDyn=id==='dynamite',owner=state;
+  const owner=state,fuseMs=isDyn?Math.max(1200,Number(delayMs)||2600):0;
   const tr={id,zoneId:window.ACTIVE_ZONE_ID,x:Math.round(player.x),y:Math.round(player.y),armed:true,min:isDyn?35:16,max:isDyn?55:28,fire:false};
   state.traps.push(tr);
   window.fieldMotion?.primeArea?.(tr);
   audio.play('skillOk');
-  spawnFloat16(player,isDyn?'DYNAMITE ARMED!':'MINE SET','heal');
-  update(isDyn?'Armed Timed Dynamite on the ground — step clear!':'Planted an Improvised Trip-Mine on your hex (16–28 blast + cripples legs).');
+  spawnFloat16(player,isDyn?('DYNAMITE '+Math.round(fuseMs/1000)+'s!'):'MINE SET','heal');
+  update(isDyn?('Armed Timed Dynamite ('+Math.round(fuseMs/1000)+'s fuse) on the ground — step clear!'):'Planted an Improvised Trip-Mine on your hex (16–28 blast + cripples legs).');
   hide();renderVitals();renderSlot();
   if(isDyn){
-    setTimeout(()=>{if(state===owner&&tr.armed)detonateTrapAt2274(tr);},2600);
+    setTimeout(()=>{if(state===owner&&tr.armed)detonateTrapAt2274(tr);},fuseMs);
   }
   return true;
+}
+function breachNearbyLocks2274(tr){
+  if(!tr||tr.id!=='dynamite')return 0;
+  let breached=0;
+  const blastReach=2.4*HEX_DX;
+  // 1. Mapper / Frontier locked doors & containers
+  const m=window.SERVANTS_ZONES?.[tr.zoneId]?.mapper;
+  if(m?.scene){
+    for(const entry of m.scene.ids.values()){
+      const o=entry?.o;
+      if(!o||(!o.door?.locked&&!o.lock))continue;
+      const ox=entry.x??o.x,oy=entry.y??o.y;
+      if(!Number.isFinite(ox)||!Number.isFinite(oy)||dist(ox-tr.x,oy-tr.y)>blastReach)continue;
+      if(o.door?.locked){
+        o.door.locked=false;
+        try{window.mapperSession?.api?.door?.(o.id,true);}catch{}
+        breached++;
+      }else if(o.lock&&window.mapperSession?.area){
+        window.mapperSession.area.unlocked[o.id]=true;
+        breached++;
+      }
+    }
+  }
+  // 2. Vault City locked/jammed containers & latches
+  const s=state.story;
+  if(s){
+    if(tr.zoneId==='processingGate'&&!s.lockerUnlocked&&targets.cache&&dist(targets.cache.x-tr.x,targets.cache.y-tr.y)<=blastReach){
+      s.lockerUnlocked=true;if(s.jammed)delete s.jammed.locker;breached++;
+    }
+    if(tr.zoneId==='processingGate'&&!s.annexAccess&&targets.hatch&&dist(targets.hatch.x-tr.x,targets.hatch.y-tr.y)<=blastReach){
+      s.annexAccess=true;breached++;
+    }
+    const zProps=window.SERVANTS_ZONES?.[tr.zoneId]?.zoneProps||{};
+    for(const [pid,p] of Object.entries(zProps)){
+      if(!p||dist((p.x||0)-tr.x,(p.y||0)-tr.y)>blastReach)continue;
+      if(pid==='correctionsArmory'&&!s.correctionsArmoryOpen){s.correctionsArmoryOpen=true;if(s.jammed)delete s.jammed.armory;breached++;}
+      if(pid==='fieldPostDesk'&&!s.sealTaken&&s.jammed?.desk){delete s.jammed.desk;breached++;}
+      if(pid==='tunnelCache'&&!s.tunnelTrapDisarmed){s.tunnelTrapDisarmed=true;breached++;}
+    }
+  }
+  return breached;
 }
 function detonateTrapAt2274(tr,triggerActor=null){
   if(!tr||!tr.armed)return false;
   tr.armed=false;
+  if(state.sneak&&!tr.silentPocket){state.sneak=false;renderStatus16();}
   const c=state.combat;
   if(c){
     c.blasts||=[];
@@ -6560,6 +6987,7 @@ function detonateTrapAt2274(tr,triggerActor=null){
     window.fieldMotion?.area?.(c.blasts.at(-1));
   }
   audio.play('explosion');
+  const breached=breachNearbyLocks2274(tr);
   const victims=[];
   if(foeAlive()&&dist(c.foe.x-tr.x,c.foe.y-tr.y)<=2*HEX_DX)victims.push(c.foe);
   for(const nt of getZoneHumanCombatants(tr.zoneId)){
@@ -6572,7 +7000,7 @@ function detonateTrapAt2274(tr,triggerActor=null){
     const dmg=Rules.normalDamage(raw,trapDef);
     v.hp=Math.max(0,v.hp-dmg);
     if(v.isNpc)roadImpact.flash(v,tr,.32);
-    v.slow=true;
+    if(tr.id==='mine'||dmg>=18)v.slow=true;
     spawnFloat16(v,'BOOM −'+dmg,'crit');
     if(v.hp<=0){
       if(v.isFoe){v.fallT=0;v.engaged=false;audio.play('death');if(!state.foeXP){state.foeXP=true;awardXP21(110,'blasting the radscorpion with a trap');}}
@@ -6592,7 +7020,32 @@ function detonateTrapAt2274(tr,triggerActor=null){
       }
     }
   }
-  update('KABOOM! '+(goods[tr.id]?.name||'Explosive')+' detonates, hitting '+victims.length+' target'+(victims.length===1?'':'s')+'!');
+  // Blast danger to player & companions standing right inside a ground explosion
+  if(!tr.silentPocket&&tr.zoneId===window.ACTIVE_ZONE_ID){
+    if(player&&state.hp>0&&dist(player.x-tr.x,player.y-tr.y)<=2*HEX_DX){
+      const rawP=tr.min+Math.floor(Math.random()*(tr.max-tr.min+1));
+      const pDef=typeof defenseForType2274==='function'?defenseForType2274(state,'explosive'):state;
+      const pdmg=Rules.normalDamage(rawP,pDef);
+      if(pdmg>0){
+        state.hp=Math.max(0,state.hp-pdmg);
+        state.playerProne=true;
+        spawnFloat16(player,'BOOM −'+pdmg,'fumble');
+        renderVitals();
+      }
+    }
+    const party=typeof companionsPresentHere2274==='function'?companionsPresentHere2274():(companionPresentHere()?[companionPresentHere()]:[]);
+    for(const cp of party){
+      if(!cp||cp.dead||cp.hp<=0||dist(cp.x-tr.x,cp.y-tr.y)>2*HEX_DX)continue;
+      const rawC=tr.min+Math.floor(Math.random()*(tr.max-tr.min+1));
+      const cDef=typeof defenseForType2274==='function'?defenseForType2274(cp,'explosive'):cp;
+      const cdmg=Rules.normalDamage(rawC,cDef);
+      cp.hp=Math.max(0,cp.hp-cdmg);
+      spawnFloat16(cp,'BOOM −'+cdmg,'enemy');
+      if(cp.hp<=0){cp.downed=true;spawnFloat16(cp,'DOWNED!','fumble');}
+    }
+    if(victims.length||breached)witnessImpact(victims.length?victims:[{x:tr.x,y:tr.y,name:'blast'}],player,true);
+  }
+  update('KABOOM! '+(goods[tr.id]?.name||'Explosive')+' detonates, hitting '+victims.length+' target'+(victims.length===1?'':'s')+(breached?(' and blowing '+breached+' lock'+(breached>1?'s':'')+' open!'):'!'));
   if(inBattle()&&!hasEngagedHostile())leaveBattle('Hostiles eliminated by trap!');
   return true;
 }
@@ -6630,13 +7083,30 @@ function tickArmedDynamite2274(){
     if(nt.armedDynamite>0&&!nt.dead&&nt.hp>0){
       nt.armedDynamite--;
       if(nt.armedDynamite<=0){
-        const tr={id:'dynamite',zoneId:nt.zoneId,x:nt.x,y:nt.y,armed:true,min:38,max:58};
+        const tr={id:'dynamite',zoneId:nt.zoneId,x:nt.x,y:nt.y,armed:true,min:38,max:58,silentPocket:true};
         detonateTrapAt2274(tr,nt);
       }
     }
   }
 }
 function drawTraps2274(){
+  if(state?.flares?.length){
+    const nowMin=state.clockMin??0;
+    for(const fl of state.flares){
+      if(fl.zoneId!==window.ACTIVE_ZONE_ID||fl.until<=nowMin)continue;
+      ctx.save();
+      const pulse=0.85+0.15*Math.sin(now*9);
+      const gr=ctx.createRadialGradient(fl.x,fl.y-4,4,fl.x,fl.y-4,HEX_DX*2.2*pulse);
+      gr.addColorStop(0,'rgba(255,140,80,0.48)');
+      gr.addColorStop(0.5,'rgba(255,60,30,0.18)');
+      gr.addColorStop(1,'rgba(255,40,20,0)');
+      ctx.fillStyle=gr;
+      ctx.beginPath();ctx.arc(fl.x,fl.y-4,HEX_DX*2.2*pulse,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#ffe89c';
+      ctx.beginPath();ctx.arc(fl.x,fl.y-4,3.5,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    }
+  }
   if(!state?.traps?.length)return;
   for(const tr of state.traps){
     if(!tr.armed||tr.zoneId!==window.ACTIVE_ZONE_ID)continue;
@@ -6702,7 +7172,7 @@ function paintRoute(){
     if(!tp.length)return;
     ctx.save();ctx.fillStyle=hexRed;ctx.strokeStyle=hexEdge;ctx.lineWidth=1.6;
     for(const cell of tp.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
-    const end=tp.at(-1),stepCost=state.crippled==='leg'?2:1,cost=tp.length*stepCost,over=cost>c.ap;
+    const end=tp.at(-1),stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1),cost=tp.length*stepCost,over=cost>c.ap;
     if(!onPlayerFoot(end))drawHex(end,'active');
     const shown=over?(c.ap>=stepCost?Math.floor(c.ap/stepCost)*stepCost:'×'):cost;
     ctx.font='bold 24px CRT';ctx.textAlign='center';ctx.fillStyle=shown==='×'?'#ff895c':'#dbffa9';ctx.lineWidth=4;
@@ -6722,7 +7192,7 @@ function paintRoute(){
     const bp=near&&near!==player.cell?accessiblePath(player.cell,near):[];
     for(const cell of bp.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
     drawHex(live,'active');
-    const stepCost=state.crippled==='leg'?2:1,cost=bp.length*stepCost,over=cost>c.ap;
+    const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1),cost=bp.length*stepCost,over=cost>c.ap;
     const label=near===player.cell?'':(bp.length?(over?(c.ap>=stepCost?String(Math.floor(c.ap/stepCost)*stepCost):'×'):String(cost)):'×');
     if(label){
       ctx.font='bold 24px CRT';ctx.textAlign='center';ctx.fillStyle=label==='×'?'#ff895c':'#dbffa9';ctx.lineWidth=4;ctx.strokeStyle=hexEdge;
@@ -7545,7 +8015,7 @@ function advance(dt){
    if(state.story?.courtBuildings&&window.ACTIVE_ZONE_ID==='outerCourtyard')
      window.courtStep2274?.(previousCell,player.cell);
    if(inBattle()){
-     let stepCost=state.crippled==='leg'?2:1;
+     let stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1);
      if(state.combat.freeMoveAP>0){
        const usedFree=Math.min(state.combat.freeMoveAP,stepCost);
        state.combat.freeMoveAP-=usedFree;
@@ -7579,7 +8049,7 @@ function drawHex(p,style='active'){
     // Authentic Fallout 2 (game_mouse.cc:805-833): show movement AP cost (or red X) inside the red hex during combat
     if(style==='active'&&inBattle()&&state.combat.turn==='player'&&!state.combat.action&&!player.moving&&yardMode16==='move'){
       const path=accessiblePath(player.cell,p);
-      const stepCost=state.crippled==='leg'?2:1;
+      const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1);
       const reqAP=path.length?Math.max(0,path.length*stepCost-(state.combat.freeMoveAP||0)):99;
       const canReach=path.length>0&&reqAP<=state.combat.ap;
       const txt=canReach?String(reqAP):'X';
@@ -7636,9 +8106,9 @@ function renderScene16(dt=0,view){
    ctx.globalCompositeOperation='source-over';
    if(typeof window.drawZoneExitGrids==='function')window.drawZoneExitGrids();
  paintRoute();
- const cpAnnex=typeof companionPresentHere==='function'?companionPresentHere():null;
+ const annexParty=typeof companionsPresentHere2274==='function'?companionsPresentHere2274():(companionPresentHere()?[companionPresentHere()]:[]);
  const annexList=[{y:player.y,draw:()=>unit(player,0)}];
- if(cpAnnex)annexList.push({y:cpAnnex.y,draw:()=>drawHumanCombatant(cpAnnex,cpAnnex.x,cpAnnex.y,armorSize*(cpAnnex.scale||.9),false,false)});
+ for(const cpAnnex of annexParty)annexList.push({y:cpAnnex.y,draw:()=>drawHumanCombatant(cpAnnex,cpAnnex.x,cpAnnex.y,armorSize*(cpAnnex.scale||.9),false,false)});
  // The Mapper plate is just the floor. The old painted Annex
  // already contains scenery and continues to use actor-only sorting.
  const annex=window.SERVANTS_ZONES?.processingAnnex?.mapper;
@@ -7670,7 +8140,8 @@ function renderScene16(dt=0,view){
  paintRoute();
  const f=state.combat.foe;
  const toma=targets.dose;
- const cpGate=typeof companionPresentHere==='function'?companionPresentHere():null;
+ const gateParty=typeof companionsPresentHere2274==='function'?companionsPresentHere2274():(companionPresentHere()?[companionPresentHere()]:[]);
+ const allPartyIds=new Set((typeof allCompanions2274==='function'?allCompanions2274():[]).map(c=>c.id));
  const actors=[
    ...(window.ACTIVE_ZONE_ID==='processingGate'&&!state.story?.workStreet&&toma&&art.reactions?.Jacket&&!state.story?.tomaSaved?[{
      y:toma.y+12,
@@ -7684,11 +8155,11 @@ function renderScene16(dt=0,view){
        }
      }
    }]:[]),
-   ...(state.companion?.id==='kess'||window.frontierExit?.held?.('kess')?[]:[{y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','walker21')],walker19.feet),draw:paintWalker19}]),
-   ...(cpGate?[{y:cpGate.y,draw:()=>{
+   ...(allPartyIds.has('kess')||window.frontierExit?.held?.('kess')?[]:[{y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','walker21')],walker19.feet),draw:paintWalker19}]),
+   ...gateParty.map(cpGate=>({y:cpGate.y,draw:()=>{
      ctx.save();ctx.translate(cpGate.x,cpGate.y);ctx.save();ctx.scale(1,.34);window.actorGround2274(ctx,()=>glow(0,-4,castHeight(cpGate.skin,armorSize*(cpGate.scale||.9))*.28,'#140b03',.68));ctx.restore();ctx.restore();
      drawHumanCombatant(cpGate,cpGate.x,cpGate.y,armorSize*(cpGate.scale||.9),false,false);
-   }}]:[]),
+   }})),
    ...crew.map(t=>{
      const ct=getNpcCombatant(t.id,'processingGate');
      const dead=!!ct?.dead;
@@ -7974,7 +8445,7 @@ function useItem(id){
  if(inBattle()&&!goods[id].heal)return warn('Use INV to free this hand.');
  const fromPack=modal.open&&modal.classList.contains('inventory');
  if(goods[id].heal){
-   const canHeal=state.hp<state.maxHP||((id==='antidote'||id==='super')&&state.poison>0)||(id==='doctorsBag'&&(state.crippled||state.poison>0));
+   const canHeal=state.hp<state.maxHP||((id==='antidote'||id==='super')&&state.poison>0)||(id==='doctorsBag'&&((typeof hasCrippledLimb2274==='function'?hasCrippledLimb2274():!!state.crippled)||state.poison>0));
    const healCue=(id==='shot'||id==='super'||id==='antidote'||id==='doctorsBag'||id==='firstAidKit'||id==='fieldMedicKit')?'stimpak':'pickup';
    if(!fromPack&&canHeal){
      if(!spend(Rules.price(id)))return;
@@ -8545,8 +9016,9 @@ function inventory(selection,opts=null){
   }
   if(!item.heal)return;
   const before=state.bag[id]||0,hp=state.hp,poison0=state.poison;
-  if(id==='doctorsBag'&&(state.crippled||state.poison>0)){
-   state.crippled=null;state.poison=0;
+  if(id==='doctorsBag'&&((typeof hasCrippledLimb2274==='function'?hasCrippledLimb2274():!!state.crippled)||state.poison>0)){
+   if(typeof clearCrippled2274==='function')clearCrippled2274();else state.crippled=null;
+   state.poison=0;
    const gain=Math.min(state.maxHP-state.hp,item.heal||20);
    state.hp+=gain;deduct16(state,id,Number(src.dataset.bin));state.bag[id]--;
    if(!state.bag[id]){delete state.bag[id];for(let h=0;h<state.hands.length;h++)if(state.hands[h]===id){state.hands[h]=null;if(state.reserved)state.reserved[h]=0}}
@@ -10076,13 +10548,20 @@ function character(back=null){
   let tab=0,chosen=matchMedia("(max-width:660px)").matches?"courier":"speech",heading=2,training=false,lastSkill="speech";
   const digits=n=>String(n).padStart(2,'0').split('').map(x=>'<b>'+x+'</b>').join('');
   const button=(id,label,cls='',extra='')=>`<button data-entry="${id}" class="${cls}" ${extra}>${label}</button>`;
-  const conditions=['Poisoned','Radiated','Eye Damage','Crippled Right Arm','Crippled Left Arm','Crippled Right Leg','Crippled Left Leg'];
+  const conditions=['Poisoned','Radiated','Eye Damage','Crippled Right Arm','Crippled Left Arm','Crippled Right Leg','Crippled Left Leg','Addicted'];
   const chemStatFor=code=>typeof chemMod2274==='function'?chemMod2274(code.toLowerCase()):0;
-    const condDesc=i=>{
+  const cripMap=typeof crippledMap2274==='function'?crippledMap2274(state):{eye:state.crippled==='eye',rightArm:state.crippled==='arm',leftArm:false,rightLeg:state.crippled==='leg',leftLeg:false};
+  const radStage=typeof radiationStage2274==='function'?radiationStage2274(state):{rads:state.rads||0,name:'Clear',desc:'No signs of radiation.'};
+  const addList=Object.keys(state.chems?.addicted||{}).map(k=>goods?.[k]?.name||k);
+  const condDesc=i=>{
     if(i===0&&state.poison>0)return 'Active radscorpion venom (severity '+state.poison+'). Cure with Doctor, Radscorpion Antidote, Super Stimpak, Dr. Lin, or Dr. Troy.';
-    if(i===2&&state.crippled==='eye')return 'Eye Damage: −40% accuracy on all attacks until treated with Doctor or an Auto-Doc.';
-    if(i===3&&state.crippled==='arm')return 'Crippled Right Arm: −20% accuracy on attacks until treated with Doctor or an Auto-Doc.';
-    if(i===5&&state.crippled==='leg')return 'Crippled Right Leg: running is disabled and combat movement costs 2 AP/hex until treated with Doctor or an Auto-Doc.';
+    if(i===1&&(state.rads||0)>0)return 'Radiated ('+radStage.rads+' rem — '+radStage.name+'): '+radStage.desc;
+    if(i===2&&cripMap.eye)return 'Eye Damage: −25% accuracy and −12%/hex at range until treated with Doctor, Doctor’s Bag, or an Auto-Doc.';
+    if(i===3&&cripMap.rightArm)return 'Crippled Right Arm: −20% accuracy and two-handed weapons locked'+(cripMap.leftArm?' (both arms crippled — weapons unusable!)':'')+' until treated with Doctor or an Auto-Doc.';
+    if(i===4&&cripMap.leftArm)return 'Crippled Left Arm: −20% accuracy and two-handed weapons locked'+(cripMap.rightArm?' (both arms crippled — weapons unusable!)':'')+' until treated with Doctor or an Auto-Doc.';
+    if(i===5&&cripMap.rightLeg)return 'Crippled Right Leg: running is disabled and combat movement costs '+(cripMap.leftLeg?3:2)+' AP/hex until treated with Doctor or an Auto-Doc.';
+    if(i===6&&cripMap.leftLeg)return 'Crippled Left Leg: running is disabled and combat movement costs '+(cripMap.rightLeg?3:2)+' AP/hex until treated with Doctor or an Auto-Doc.';
+    if(i===7&&addList.length)return 'Addicted to '+addList.join(', ')+'. Withdrawal penalizes stats when the chem wears off. Cure with Dr. Lin, Dr. Troy, Jet Antidote, or 7 clean days (non-Jet).';
     return 'No signs of this condition.';
   };
   const perkStep=hasTrait21('skilled',d.profile)?4:3;
@@ -10126,9 +10605,9 @@ function character(back=null){
     }
     const a=d.special.findIndex(s=>s.id===chosen),attr=d.special[a];
     if(attr){
-      const cMod=chemStatFor(attr.code);
-      const eff=Math.max(1,Math.min(10,attr.value+cMod));
-      const note=cMod?('Base '+attr.value+(cMod>0?' + '+cMod:' − '+Math.abs(cMod))+' (Chems)'):'';
+      const eff=typeof effectiveStat2274==='function'?effectiveStat2274(attr.id,state):Math.max(1,Math.min(10,attr.value+chemStatFor(attr.code)));
+      const diff=eff-attr.value;
+      const note=diff?('Base '+attr.value+(diff>0?' + '+diff:' − '+Math.abs(diff))+' (Gear/Chems/Rads)'):'';
       return [attr.name,18+a,attr.description,eff+'  ·  '+attr.rank,note];
     }
     const j=d.derived.findIndex(s=>s.id===chosen),stat=d.derived[j];
@@ -10181,11 +10660,11 @@ function character(back=null){
   }
   function record(){
     const spec=d.special.map(s=>{
-      const eff=Math.max(1,Math.min(10,s.value+chemStatFor(s.code)));
+      const eff=typeof effectiveStat2274==='function'?effectiveStat2274(s.id,state):Math.max(1,Math.min(10,s.value+chemStatFor(s.code)));
       return button(s.id,`<strong>${s.code}</strong><span class="cr-count">${digits(eff)}</span><span>${s.rank}</span>`,'','title="'+s.name+'"');
     }).join('');
     const status=button('hp','Hit Points <output>'+d.hp+'/'+d.maxHP+'</output>')+
-      conditions.map((s,i)=>{const active=(i===0&&state.poison>0)||(i===2&&state.crippled==='eye')||(i===3&&state.crippled==='arm')||(i===5&&state.crippled==='leg');return button('condition'+i,s,active?'cr-cond active21':'dim')}).join('');
+      conditions.map((s,i)=>{const active=(i===0&&state.poison>0)||(i===1&&(state.rads||0)>0)||(i===2&&cripMap.eye)||(i===3&&cripMap.rightArm)||(i===4&&cripMap.leftArm)||(i===5&&cripMap.rightLeg)||(i===6&&cripMap.leftLeg)||(i===7&&addList.length>0);return button('condition'+i,s,active?'cr-cond active21':'dim')}).join('');
     const derived=d.derived.map(s=>button(s.id,s.name+'<output>'+s.value+'</output>')).join('');
     const skills=d.skills.map(s=>button(s.id,s.name+'<output>'+s.value+'%</output>',s.tagged?'tagged':'')).join('');
     const data=`<div class="cr-panel" role="group" aria-label="${charName} character record">
