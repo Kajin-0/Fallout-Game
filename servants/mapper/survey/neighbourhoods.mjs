@@ -226,7 +226,17 @@ const loose={
   service:'spare-parts'
 }
 
-const former=new WeakMap()
+const former=new WeakMap(),streetPages=new WeakMap()
+// Keep both earlier address books for the stock campaign. A document
+// opened from disk must never be retrofitted with a different layout.
+export function rememberStreet(page,updated){
+  if(page!==updated&&!page.district){
+    streetPages.set(updated,page)
+    if(former.has(page))former.set(updated,former.get(page))
+  }
+  return updated
+}
+export const beforeRepairs=m=>streetPages.get(m)||m
 export const beforeStreets=m=>former.get(m)||m
 export function neighbourhood(m,reg){
   if(m.survey)return m

@@ -4,8 +4,8 @@ import {beforeStreets} from './neighbourhoods.mjs'
 
 // Caller must have validated the entire old record. Districts use
 // migrateLot instead. The original graph keeps closed doors closed.
-export function relocateField(field,map,reg){
-  const previous=beforeStreets(map),region=field.visit.regions[map.id]
+export function relocateField(field,map,reg,previous=beforeStreets(map)){
+  const region=field.visit.regions[map.id]
   if(previous===map||!region)return 0
   const layout=page=>{
     const area=arrivalMap(page,field.visit.flags)

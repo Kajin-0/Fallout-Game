@@ -6,6 +6,8 @@ import * as W from './world.mjs'
 import * as X from './project.mjs'
 import {footprint,room,instance} from './construction.mjs'
 import {fittingNotes} from './fitting-check.mjs'
+import {beforeRepairs} from './survey/neighbourhoods.mjs'
+import {relocateField} from './survey/addresses.mjs'
 import {edition} from './survey/edition.mjs'
 import {structure} from './shell.mjs'
 import {recommended} from './piece-use.mjs'
@@ -87,3 +89,29 @@ for(const map of root.maps){
 }
 assert.equal(sockets,14)
 console.log('PASS contours, returns, negative examples, turnout, '+sockets+' frame and door keys')
+
+
+// Check all displaced ground cells against both graphs. The reader
+// validates the whole record against the earlier edition first.
+let displacements=0
+for(const map of root.maps){
+  const prior=beforeRepairs(map)
+  if(prior===map)continue
+  assert(!map.district)
+  const old=W.compile(prior,reg),scene=W.compile(map,reg)
+  for(const c of old.cells){
+    if(scene.at(c))continue
+    const body={dead:true,x:c.x,y:c.y}
+    const region={actors:{body},doors:{}}
+    const f={visit:{here:map.id,regions:{[map.id]:region}},at:{cell:[c.col,c.row]}}
+    assert.equal(relocateField(f,map,reg,prior),1,map.id)
+    const to=scene.byHex.get(String(f.at.cell))
+    assert(to&&W.paths(c,{limit:6}).cost.has(old.at(to)),map.id)
+    assert(!map.exits.some(e=>String(e.cell)===String(f.at.cell)))
+    assert.equal(relocateField(f,map,reg,prior),0)
+    assert.deepEqual(body,{dead:true,x:c.x,y:c.y})
+    displacements++
+  }
+}
+assert(displacements>0)
+console.log('PASS previous addresses:',displacements)
