@@ -1533,8 +1533,7 @@ const joinedLauncher=[[25.25,-75.25,89,156],[26.25,-63.25,93,150],[2,-56.75,107,
  [-24.75,-62,119,185],[-26.25,-72.75,117,165],[-2.75,-79.5,93,166]];
 function launcherOrigin(t,row,a){
  if(t===player)return flashPoint18(a);
- const shift=window.fieldMotion?.displacement?.(t);
- const x=t.x+(shift?.[0]||0),y=t.y+(shift?.[1]||0);
+ const x=t.x,y=t.y;
  const mark=launcherSockets[t.skin]?.[row];
  const f=mark&&window.sheetCast?.sample?.(t,['Rocket','Launch',2/8]);
  if(f?.group==='Rocket'&&f.name==='Launch'){
@@ -1562,6 +1561,149 @@ function rocketAim(t,target,a){
  const [tx,ty]=target===player?[player.x,player.y-armorSize*.56]:targetAimPoint(target,a?.high,a?.part);
  return {row,sx,sy,tx,ty,from:t.y,to:target.y,missLift:armorSize*(target===player?.36:.38)};
 }
+// FX03. A reaction owns the victim until both the registered fall and the
+// straight path finish. The shooter's recovery runs alongside it. Neither
+// drawing nor loading an image can extend a turn.
+function impactReactions(){
+  const step=.1; // CE artGetFramesPerSecond fallback when no FRM rate is available.
+  let owner,room,zone,session;
+  const tracks=new Map();
+  function clear(){
+    tracks.clear();
+    owner=state.combat;room=state.room;zone=window.ACTIVE_ZONE_ID;session=window.mapperSession;
+  }
+  function sync(){
+    if(owner!==state.combat||room!==state.room||zone!==window.ACTIVE_ZONE_ID||
+       session!==window.mapperSession||!state.combat?.active)clear();
+  }
+  function clips(t,front){
+    const skin=t===player?playerSkin():t.skin;
+    if(t.isFoe||skin==='Radscorpion')return {family:'scorpion',fall:9,rise:9};
+    const body=typeof humanFrames==='object'&&humanFrames[skin];
+    const name=front?'Forward':'Back',up=front?'RiseChest':'RiseBack';
+    if(body?.['body/'+name]&&body['body/'+up])
+      return {family:'human',fall:body['body/'+name].length,rise:body['body/'+up].length};
+    const city=window.fieldMotion?.fallCounts?.(skin,name,up);
+    if(city)return {family:'city',...city};
+    // Some banks (notably 109) have the two down poses and the recoveries
+    // but no falling strip. Only use that actor's own exposures.
+    const counts=window.sheetCast?.fallCounts?.(t,front);
+    if(counts)return {family:'sheet',...counts};
+    return {family:'hit',fall:0,rise:0};
+  }
+  function riseTime(t,otherwise){
+    if(reduced)return otherwise;
+    return clips(t,!!t.faceDown).rise*step||otherwise;
+  }
+  // On the classic grid E/W spans 32 pixels and the four obliques span
+  // 16 x 12. CE walks the dominant axis four pixels per animation tick.
+  function pathTime(start,end){
+    return step*Math.max(Math.abs(end.x-start.x)*8/HEX_DX,Math.abs(end.y-start.y)*4/HEX_DY);
+  }
+  function begin(a,t,from,to,terminal=false){
+    sync();
+    if(reduced||!owner?.active||tracks.has(t)||t.downed||t.terminalPose||t.death)return;
+    const row=t===player?heading(player.dir,player.row):t.isFoe?adultRow31(t):t.dir??2;
+    const incoming=toward(t.x-from.x,t.y-from.y);
+    const gap=Math.abs(row-incoming);
+    const front=t.prone?!!t.faceDown:gap<=1||gap===5;
+    const profile=clips(t,front);
+    if(terminal&&profile.family!=='sheet')return;
+    const start=rocketCell(t);
+    const travel=to?pathTime(start,to):0;
+    // Without a registered fall the existing hit response is safer
+    // than translating an upright idle for the length of the path.
+    if(!profile.fall)return;
+    const rec={...profile,action:a,t,row,front,terminal,age:0,travel,to,
+      x:t.x,y:t.y,grounded:!!t.prone,pending:true};
+    tracks.set(t,rec);
+  }
+  function position(m,final){
+    const {t,to}=m;
+    if(!to||!m.travel)return;
+    // Preserve the distance and time of every node. Ease just the last
+    // four classic pixels to a stop. Signed pins stay in the actor atlas.
+    let u=final?1:Math.min(1,m.age/m.travel);
+    const tail=step/m.travel;
+    if(u>1-tail&&u<1){
+      const p=(u-1+tail)/tail;
+      u=1-tail+tail*(p+p*p-p*p*p);
+    }
+    t.x=u===1?to.x:m.x+(to.x-m.x)*u;
+    t.y=u===1?to.y:m.y+(to.y-m.y)*u;
+    t.cell=u===1?to:activeNearest(t.x,t.y);
+    if(t.isNpc)syncNpcVisual(t);
+    if(t.isFoe)positionFoe();
+  }
+  // Called after all damage, collision reservations, critical flags and
+  // knockdown decisions have settled, before the first impact paint.
+  function commit(){
+    for(const m of tracks.values()){
+      if(!m.pending)continue;
+      m.pending=false;
+      const t=m.t;
+      if(t.dead&&!m.terminal||t.downed||t.terminalPose||t.death){
+        tracks.delete(t);continue;
+      }
+      m.hold=!!(m.terminal||t.prone||t.ko);
+      if(m.hold&&!m.grounded&&!t.isFoe){t.faceDown=m.front;t.downDir=m.row}
+      m.floor=Math.max(m.travel,m.grounded?0:m.fall*step);
+      m.end=m.floor+(m.hold?0:m.rise*step);
+      position(m,false);
+    }
+  }
+  function tick(dt){
+    sync();
+    for(const m of tracks.values()){
+      if(m.pending)continue;
+      const t=m.t;
+      m.age+=dt;
+      const interrupted=t.dead&&!m.terminal||t.downed||t.terminalPose||t.death;
+      const done=interrupted||reduced||m.age+1e-7>=m.end||m.action!==owner.action;
+      // A new terminal animation owns the point of interruption.
+      if(!interrupted&&m.age-dt<m.travel)position(m,done);
+      if(done)tracks.delete(t);
+    }
+  }
+  function sample(t){
+    const m=tracks.get(t);
+    if(!m||m.pending||owner!==state.combat||reduced)return;
+    const {family,age,row,front,fall,rise,floor,travel,end}=m;
+    const phase=age+1e-7>=floor&&!m.hold?'rise':
+      m.grounded||age+1e-7>=fall*step?'down':'fall';
+    const elapsed=phase==='rise'?Math.max(0,age-floor):age;
+    const count=phase==='rise'?rise:fall;
+    const key=phase==='down'||!count?0:Math.min(count-1,Math.floor((elapsed+1e-7)/step));
+    const name=phase==='rise'?(front?'RiseChest':'RiseBack'):
+      phase==='fall'?(front?'Forward':'Back'):(front?'Prone':'Supine');
+    return {family,phase,name,key,row,front,age,travel,floor,end};
+  }
+  function human(t){
+    const f=sample(t);
+    if(f?.family==='human')return {pose:'body/'+f.name+':'+f.key,row:f.row};
+  }
+  function recover(t){
+    // The KO timer already consumed this turn. A separate real prone
+    // condition still needs the normal AP-gated npcStand next turn.
+    if(t.prone||reduced)return false;
+    const profile=clips(t,!!t.faceDown);
+    if(!profile.rise)return false;
+    sync();
+    const end=profile.rise*step;
+    nextAction('wait',end,{recovered:t});
+    tracks.set(t,{...profile,t,action:owner.action,row:t.downDir??t.dir??2,
+      front:!!t.faceDown,age:0,floor:0,travel:0,end});
+    return true;
+  }
+  function scorpion(t){
+    const f=sample(t);
+    if(f?.family==='scorpion')return f.phase==='down'?8:f.phase==='rise'?8-f.key:f.key;
+  }
+  return {begin,commit,tick,clear,recover,sample,human,scorpion,riseTime,pathTime,
+    active:t=>tracks.has(t),busy(){sync();return tracks.size>0}};
+}
+window.impactMotion=impactReactions();
+
 // FX02. The action owns the discharge and deadline. Presentation is optional.
 // Fallout 2 CE item.cc explosionsReset and combat.cc compute_explosion_on_extras.
 const rocketSeconds=.26*.68;
@@ -1703,24 +1845,24 @@ function rocketRelease(a){
   rocketFire(a,source,target,hit,a.mode?.ammoType||a.rocketAmmo,wall);
   if(mine)renderSlot();
 }
-function rocketPush(t,from,damage,a){
+function rocketPush(t,from,damage,a,reserved=new Set()){
   const start=rocketCell(t);
   if(!start||t.multiHex||t.noKnockback||t.dead||t.downed)return;
   const dir=toward(start.x-from.x,start.y-from.y);
+  const steps=Math.floor(damage/10);
+  if(!steps)return;
   let dest=start;
-  for(let n=Math.floor(damage/10);n>0;n--){
+  for(let n=steps;n>0;n--){
     const p=dest.near.find(v=>toward(v.x-dest.x,v.y-dest.y)===dir);
-    if(!p||window.isPointOnExit2274?.(p)||window.traceChannel(dest,p,'move')||!freeGround(p,t))break;
+    if(!p||reserved.has(p)||window.isPointOnExit2274?.(p)||
+       window.traceChannel(dest,p,'move')||!freeGround(p,t))break;
+    reserved.add(p);
     dest=p;
   }
+  window.impactMotion.begin(a,t,from,dest===start?null:dest);
   if(dest===start)return;
-  if(t.isFoe){
-    t.kb={fx:t.x,fy:t.y,tx:dest.x,ty:dest.y,t:0,span:.22};t.cell=dest;
-  }else{
-    window.fieldMotion?.pushed(a,t,dest);
-    t.cell=dest;t.x=dest.x;t.y=dest.y;
-    if(t.isNpc){t.moved=true;delete t.escape;syncNpcVisual(t)}
-  }
+  t.cell=dest;t.x=dest.x;t.y=dest.y;
+  if(t.isNpc){t.moved=true;delete t.escape;syncNpcVisual(t)}
   spawnFloat16(t,'KNOCKBACK!','knockback');
 }
 function rocketDeath(t,hit,before,shot,explode){
@@ -1811,10 +1953,19 @@ function rocketLand(shot){
       window.actorTakes?.exchange?.(a,source,t,'rocketLauncher',result);
     update(label+(t===player?' take ':' takes ')+damage+' explosive damage.'+(died&&t!==state.companion?' Killed.':''));
   }
+  // Keep initial occupancy and every traversed cell for this impulse.
+  // Later victims cannot move through an earlier victim's vacated hex.
+  const reserved=new Set(victims.map(v=>v.at));
   for(const v of victims){
     const {t,hit:result,at}=v;
-    if(v.died||!result.damage)continue;
-    rocketPush(t,rocketHex(at,cell)?cell:origin,result.damage,a);
+    const from=rocketHex(at,cell)?cell:origin;
+    if(v.died){
+      if(t.dead&&t.isNpc)window.impactMotion.begin(a,t,from,null,true);
+      continue;
+    }
+    if(!result.damage)continue;
+    rocketPush(t,from,result.damage,a,reserved);
+    if(result.effect==='ko')window.impactMotion.begin(a,t,from,null);
     if(source===player&&t===target&&result.critical&&result.damage>=12&&t.isNpc&&
        !t.isWild&&!t.isDog&&!t.isRat&&!t.prone){
       t.downDir=t.dir??2;t.prone=true;
@@ -3429,13 +3580,16 @@ function partyShot(t){
   return shot;
 }
 function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,reuseRim=null){
-  // Keep the contact, actor stencil, and native shadow together. Game
-  // coordinates, travel and collision already hold the resolved cell.
-  const recoil=!useLocalOrigin&&window.fieldMotion?.displacement(t);
-  if(recoil){x+=recoil[0];y+=recoil[1]}
   const skin=t.skin||'Peasant',id=Appearance.clean(t.appearance);
   const row=t.dir??2;
   let gx=useLocalOrigin?0:x,gy=useLocalOrigin?0:y;
+  const fall=window.impactMotion.human(t);
+  if(fall){
+    g.save();g.translate(Math.round(gx),Math.round(gy));
+    if(g===ctx)maleMotion.shade(g,skin,fall.row,fall.pose,h);
+    castFrame(g,skin,fall.row,fall.pose,0,0,h,id);
+    g.restore();return;
+  }
   if(window.sheetCast?.uses(t)&&sheetCast.draw(t,gx,gy,g))return;
   if(t.isWild)return roadFauna.draw(t,gx,gy,g);
   if(t.isRat)return rats.draw(t,gx,gy,g);
@@ -3802,7 +3956,8 @@ function endCombat(){
 }
 function leaveBattle(line){
   const c=state.combat;
-  if(rocketImpacts.has(c))return;
+  if(rocketImpacts.has(c)||window.impactMotion.busy())return;
+  window.impactMotion.clear();
   const wasActive=c.active;
   c.ratsActed=false;c.opening=false;c.initiative=null;
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
@@ -3992,7 +4147,7 @@ function beginStrike(){
   renderSlot();
 }
 function nextAction(kind,span,extra={}){
-  if(rocketImpacts.has(state.combat))return;
+  if(rocketImpacts.has(state.combat)||window.impactMotion.busy())return;
   if(kind==='npcShoot'&&extra.weapon==='rocketLauncher'){
     rocketWarm(extra.mark||player);
     // A pending miss normally cues an early dodge on the target sheet.
@@ -5103,7 +5258,10 @@ function npcEnemyAction(e){
   if(e.ko>0){
     e.ko--;c.enemyAP=0;
     update(e.ko>0?(e.name+' lies unconscious.'):(e.name+' groans and struggles back up!'));
-    if(e.ko===0)spawnFloat16(e,'RECOVERED','bark');
+    if(e.ko===0){
+      spawnFloat16(e,'RECOVERED','bark');
+      if(window.impactMotion.recover(e))return;
+    }
     return advanceEnemyQueue();
   }
   if(e.stun){e.stun=false;c.enemyAP=0;update(e.name+' is stunned and cannot act.');return advanceEnemyQueue();}
@@ -5113,7 +5271,7 @@ function npcEnemyAction(e){
       audio.play(e.skin==='Radscorpion'?'foeStand':'humanStand');
       spawnFloat16(e,'STANDS UP','bark');
       update(e.name+' scrambles back to their feet.');
-      nextAction('npcStand',reduced ? .12 : e.faceDown ? .77 : 1.02,{attacker:e});return;
+      nextAction('npcStand',window.impactMotion.riseTime(e,reduced ? .12 : e.faceDown ? .77 : 1.02),{attacker:e});return;
     }
     c.enemyAP=0;return advanceEnemyQueue();
   }
@@ -5353,7 +5511,7 @@ function enemyAction(){
   if(f.stun){f.stun=false;c.enemyAP=0;update('Radscorpion is stunned and cannot act.')}
   if(f.prone&&c.enemyAP>=2){
     c.enemyAP-=2;
-    nextAction('stand',.30);
+    nextAction('stand',window.impactMotion.riseTime(f,.30));
     audio.play('foeStand');
     update('Radscorpion struggles back to its feet.');
     return;
@@ -5670,18 +5828,23 @@ function makeImpact(a){
   if(mine&&hit.hit&&f.hp>0&&(f.isFoe||(f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild))&&heavyKnock){
     const heavy=HEAVY_MODES16.has(a.mode?.name);
     const fCell=f.cell||activeNearest(f.x,f.y);
-    const push=fCell?pushCell16(player.cell,fCell,hit.critical&&heavy?2:1):{moved:0,blocked:false};
-    if(push.moved>0&&push.cell&&!window.traceChannel(f,push.cell,'move')&&freeGround(push.cell,f)){
-      if(f.isFoe){
-        f.kb={fx:f.x,fy:f.y,tx:push.cell.x,ty:push.cell.y,t:0,span:.22};
-        f.cell=push.cell;
-      }else{
-        window.fieldMotion?.pushed(a,f,push.cell);
-        f.cell=push.cell;f.x=push.cell.x;f.y=push.cell.y;f.moved=true;syncNpcVisual(f);
-      }
+    const steps=hit.critical&&heavy?2:1;
+    const push=fCell?pushCell16(player.cell,fCell,steps):{moved:0,blocked:false};
+    // Keep the original obstruction damage decision. Validate intermediate
+    // cells as well as the destination of a two-hex critical.
+    let dest=fCell,moved=0;
+    for(let n=1;n<=push.moved;n++){
+      const next=pushCell16(player.cell,fCell,n).cell;
+      if(!next||window.traceChannel(dest,next,'move')||!freeGround(next,f))break;
+      dest=next;moved++;
+    }
+    if(fCell&&!f.noKnockback&&!f.multiHex)window.impactMotion.begin(a,f,player,moved?dest:null);
+    if(moved&&!f.noKnockback&&!f.multiHex){
+      f.cell=dest;f.x=dest.x;f.y=dest.y;
+      if(f.isNpc){f.moved=true;syncNpcVisual(f)}
       audio.play((f.isNpc&&f.skin!=='Radscorpion')?'humanKnockback':'knockback');
       spawnFloat16(f,'KNOCKBACK!','knockback');
-      extra+=' '+(f.isFoe?'It is':f.name+' is')+' knocked back '+push.moved+' hex'+(push.moved>1?'es':'')+'!';
+      extra+=' '+(f.isFoe?'It is':f.name+' is')+' knocked back '+moved+' hex'+(moved>1?'es':'')+'!';
     }else if(push.blocked){
       const wall=Math.min(f.hp,3);
       f.hp=Math.max(0,f.hp-wall);
@@ -5703,6 +5866,8 @@ function makeImpact(a){
       }
       extra+=' '+(f.isFoe?'It is':'They are')+' knocked off '+(f.isFoe?'its':'their')+' feet!';
     }
+  }else if(mine&&effect==='ko'&&f.hp>0){
+    window.impactMotion.begin(a,f,player,null);
   }else if(!hit.hit&&hit.fumble==='drop'){
     dropCombatWeapon(source,mine?a.mode.weapon:a.weapon);
   }else if(mine&&!hit.hit&&hit.fumble){
@@ -5786,6 +5951,7 @@ function makeImpact(a){
       }
       audio.play(cue);
       extra+=' '+f.name+' was killed.';
+      window.impactMotion.begin(a,f,player,null,true);
       extra+=playerKillConsequences(f);
     }
   }else if(mine&&hit.critical&&hit.damage>0&&hasTrait21('bloodyMess')){
@@ -5838,18 +6004,13 @@ function battleTick(dt){
     const end=nt.death?.duration??window.fieldMotion?.endTime(nt)??1;
     if(nt.dead&&nt.fallT!=null&&nt.fallT<end)nt.fallT=Math.min(end,nt.fallT+dt);
   }
-  if(f.kb){
-    f.kb.t+=dt;
-    const u=Math.min(1,f.kb.t/f.kb.span),e=1-(1-u)*(1-u);
-    f.x=f.kb.fx+(f.kb.tx-f.kb.fx)*e;f.y=f.kb.fy+(f.kb.ty-f.kb.fy)*e;
-    positionFoe();
-    if(f.kb.t>=f.kb.span){f.x=f.kb.tx;f.y=f.kb.ty;f.kb=null;positionFoe();frameDuel();}
-  }
+  window.impactMotion.tick(dt);
   rocketTick(c,dt);
   if(!c.active||player.moving)return;
   if(c.queue){beginStrike();return}
   const a=c.action;
   if(!a){if(!c.ap&&c.turn==='player')endTurn();return}
+  if(a.waitedForImpact)a.extraRecovery+=dt;
   if(a.kind==='bexFire')return tickBex(a,dt);
   if(a.kind==='ratStep'||a.kind==='ratStrike')return rats.tickHelp(a,dt);
   if(a.motion){
@@ -5908,13 +6069,27 @@ function battleTick(dt){
     const sfx=weaponSfx2274(a.mode.weapon);
     while(count>a.fired){a.fired++;audio.play(sfx.fire)}
   }
+  window.impactMotion.commit();
   if(a.t<a.span||rocketImpacts.has(c))return;
+  // Complete the attack once. A longer reaction borrows no additional
+  // frames from the weapon or turn. Consequences resume below on expiry.
+  if(window.impactMotion.busy()){
+    if(!a.waitedForImpact)a.extraRecovery=Math.max(0,a.t-a.span);
+    if(state.hp>0)a.t=a.span;
+    if(a.attacker)a.attacker.attackPose=null;
+    a.waitedForImpact=true;
+    return;
+  }
   if(a.kind==='scuttle'){f.cell=a.to;f.phase=((f.phase||0)+4)%8;positionFoe();if(typeof checkTrapTrigger2274==='function')checkTrapTrigger2274(f);}
   if(a.kind==='npcMove'&&a.attacker){
     const att=a.attacker;att.x=a.to.x;att.y=a.to.y;att.cell=a.to;att.movingPose=0;syncNpcVisual(att);
     if(typeof checkTrapTrigger2274==='function')checkTrapTrigger2274(att);
   }
   if((a.kind==='npcShoot'||a.kind==='npcPunch')&&a.attacker){a.attacker.attackPose=null;}
+  if(a.recovered){
+    delete a.recovered.downDir;delete a.recovered.faceDown;
+    return advanceEnemyQueue();
+  }
   if(a.kind==='npcStand'){
     a.attacker.prone=false;delete a.attacker.downDir;delete a.attacker.faceDown;
   }
@@ -5922,7 +6097,7 @@ function battleTick(dt){
   if(a.arrived&&state.hp<=0){
     const death=c.death;
     c.faceDown=death?death.clip==='Forward':a.reaction==='hit2';
-    nextAction('down',death?.duration??.67,{t:death?Math.max(0,a.t-a.rocketAt):0});
+    nextAction('down',death?.duration??.67,{t:Math.max(0,a.t-a.rocketAt-(death?0:a.span-a.rocketAt))});
     return;
   }
   if(a.arrived&&a.ally){
@@ -5931,7 +6106,10 @@ function battleTick(dt){
     nextAction('handoff',.24);return;
   }
   if(a.arrived&&a.rocketFall){
-    nextAction('npcFall',Math.max(.52,a.rocketFall-(a.t-a.rocketAt)),{target:a.target});return;
+    const remaining=a.rocketFall-(a.t-a.rocketAt)-(a.extraRecovery||0);
+    if(remaining>1e-7){nextAction('npcFall',remaining,{target:a.target});return}
+    if(!hasEngagedHostile()&&!window.mapperSession?.sides?.queue().length)
+      return leaveBattle((a.target?.name||'Target')+' defeated.');
   }
   if(a.kind==='handoff'){
     const opening=c.opening;c.opening=false;
@@ -5964,7 +6142,11 @@ function battleTick(dt){
   if(a.target?.isNpc&&a.target.dead&&!a.target.fallDone){
     a.target.fallDone=true;
     const remaining=(a.target.death?.duration??0)-(a.target.fallT??0);
-    nextAction('npcFall',Math.max(.52,remaining),{target:a.target});return;
+    if(!a.waitedForImpact||remaining>0){
+      nextAction('npcFall',a.waitedForImpact?remaining:Math.max(.52,remaining),{target:a.target});return;
+    }
+    if(!hasEngagedHostile()&&!window.mapperSession?.sides?.queue().length)
+      return leaveBattle((a.target.name||'Target')+' defeated.');
   }
   if(window.ACTIVE_ZONE_ID==='processingGate'&&!state.room&&f.hp<=0&&!f.fallenDone){
     const elapsed=f.fallT??0;
@@ -6091,17 +6273,18 @@ function unit(p,n){
   const dir=n?(player.x<npc.x?-1:1):p.dir;
   const row=!n&&c.death?c.death.heading:!n&&c.action?.kind==='kick'?strikeView(c.action.target):heading(dir,p.row);
   const index=n?0:poseFor(p,c);
-  const slide=!n&&window.fieldMotion?.displacement(player);
-  const x=p.x-(inDuel?facing()*duelOffset():0)+(slide?.[0]||0), y=p.y+(slide?.[1]||0);
+  const x=p.x-(inDuel?facing()*duelOffset():0), y=p.y;
   if(n){
     const kt=getNpcCombatant('keeper','processingGate');
-    if(kt&&(kt.dead||kt.prone||kt.ko||maleMotion.equipped(kt)||kt.attackPose||kt.hitT>0||kt.movingPose||workerResponse(kt)!==null)){
+    if(kt&&(window.impactMotion.active(kt)||kt.dead||kt.prone||kt.ko||maleMotion.equipped(kt)||kt.attackPose||kt.hitT>0||kt.movingPose||workerResponse(kt)!==null)){
       return drawHumanCombatant(kt,kt.x,kt.y,h,false,false);
     }
     const kRow=player.y>y+86?(player.x<x?3:2):toward(player.x-x,player.y-y);
     return drawCast(npc.skin||'Enclave',kRow,0,x,y,h,false,'keeper',window.SERVANTS_NPCS.keeper.appearance);
   }
   const skin=c.death?.skin??playerSkin();
+  const fall=window.impactMotion.human(player);
+  if(fall&&state.hp>0)return drawCast(skin,fall.row,fall.pose,x,y,h*(skin==='T51b'?1:.94),true);
   const lab=maleMotion.sample();
   if(lab)return maleMotion.stage(lab,x,y,h);
   const pose=pose18(p,c,p.moving&&skin!=='T51b'?1+Math.min(15,Math.floor(p.phase*16)):playerCell(skin,index));
@@ -6198,6 +6381,8 @@ function districtPose31(t,row){
     frame:adultFrames31[name]?.[r]?.[i]||((t.dead||t.prone)&&adultFrames31.back?.[row]?.[0])||
       adultFrames31.hit?.[row]?.[5]||adultFrames31.walk?.[row]?.[0]||adultFrames31.back[row][0],mirror
   });
+  const moving=window.impactMotion.scorpion(t);
+  if(moving!=null)return adultDrop31(pose,row,moving);
   if(t.dead){
     const time=t.fallT??1;
     if(reduced)return pose(time<.44?'back':'pool',0);
@@ -6246,6 +6431,8 @@ function adultPose31(c){
   const idle=()=>pose('hit',5);
   const back=()=>pose('back',0);
   const drop=n=>adultDrop31(pose,row,n);
+  const moving=window.impactMotion.scorpion(f);
+  if(moving!=null)return drop(moving);
   if(!f.hp){
     const time=!c.active?1:a?.kind==='fall'?(a.offset||0)+a.t:(f.fallT??1);
     const p=adultDeath31(pose,row,time,f.downAtDeath31,.46);
@@ -6889,6 +7076,7 @@ function findPath(a,b,blocked=null){
 }
 function resetField(){
   window.rocketFlights.clear();
+  window.impactMotion.clear();
   if(state?.combat)rocketImpacts.delete(state.combat);
   // Both starts are six walkable hexes from the radscorpion. On a phone,
   // use the upper diagonal to keep the courier and the keeper in view.
@@ -7501,7 +7689,7 @@ function renderScene16(dt=0,view){
      const ct=getNpcCombatant(t.id,'processingGate');
      const dead=!!ct?.dead;
      const fist=ct?.skin==='Peasant'&&state.combat.action?.attacker===ct&&state.combat.action.kind==='npcPunch';
-     const customDraw=ct&&(fist||dead||ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null);
+     const customDraw=ct&&(window.impactMotion.active(ct)||fist||dead||ct.prone||ct.ko||maleMotion.equipped(ct)||ct.attackPose||ct.hitT>0||ct.movingPose||workerResponse(ct)!==null);
      return {
        y:maleMotion.corpseDepth(ct,t.feet),
        draw:()=>customDraw
@@ -7545,7 +7733,7 @@ function frame(ms){
  const gateActive=!state.room&&window.ACTIVE_ZONE_ID==='processingGate';
  const gateAnim=gateActive&&(walker19.pose||crew.some(t=>t.pose));
  const ambientAnim=followSteps.size>0||!!yardDog?.moving?.()||!!window._zoneAnimating2274?.();
- if(!window.rocketFlights.active&&!motion20&&!player.moving&&!state.combat.action&&!state.combat.foe.kb&&!npcAnim&&!ambientAnim&&!floats16.length&&!gateAnim&&ms-previous<40){requestAnimationFrame(frame);return}
+ if(!window.rocketFlights.active&&!motion20&&!player.moving&&!state.combat.action&&!npcAnim&&!ambientAnim&&!floats16.length&&!gateAnim&&ms-previous<40){requestAnimationFrame(frame);return}
  const visitClock=window.mapperSession;
  if(visitClock?.chamberTime&&(visitClock.visit.flags.purging||visitClock.visit.flags['rescue-pending'])&&!visitClock.busy)
    visitClock.chamberTime(Math.max(0,ms-previous));

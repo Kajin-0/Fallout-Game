@@ -42,7 +42,7 @@ export function strike(t,a,group,clips){
 }
 
 export function selectPose(t,a,groups,time,reduced){
-  const acting=a?.attacker===t
+  const acting=a?.attacker===t&&!a.waitedForImpact
   const down=t.dead||t.prone||t.downed||t.ko>0||t.resting
   const armed=weaponClass(acting&&a.weapon||t.weapon)
   const group=armed&&groups[armed]?armed:'Body'
@@ -174,10 +174,30 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
     const p=profiles[t.skin]
     return !p.overlay||(!clock.reduced()&&p.overlay(t,clock.action())&&!!sample(t))
   }
+  function fallCounts(t,front){
+    if(!uses(t))return
+    const body=manifests.get(t.skin)?.Body?.clips
+    const rise=body?.[front?'RiseFront':'Rise']?.[1]
+    if(!rise||!body[front?'DownFront':'Down'])return
+    return {rise,fall:body[front?'FallFront':'Fall']?.[1]||(front?6:10)}
+  }
+  function reactionPose(t,body){
+    const r=globalThis.impactMotion?.sample(t)
+    if(r?.family!=='sheet')return
+    const rise=r.front?'RiseFront':'Rise',fall=r.front?'FallFront':'Fall'
+    if(r.phase==='down')return ['Body',r.front?'DownFront':'Down',0]
+    if(r.phase==='rise')return ['Body',rise,(r.key+.01)/body[rise][1]]
+    if(body[fall])return ['Body',fall,(r.key+.01)/body[fall][1]]
+    // Start with this actor's struck pose, then descend through the
+    // registered recovery in reverse. The flat key meets its own hold.
+    const hit=r.front&&body.RearHit?'RearHit':'Hit'
+    if(r.key<2&&body[hit])return ['Body',hit,(r.key+.01)/body[hit][1]]
+    return ['Body',rise,Math.max(0,1-(r.key-1)/(r.front?4:8))]
+  }
   function sample(t,pose){
     const groups=manifests.get(t.skin)
     if(!groups)return
-    const [group,requested,phase]=pose||selectPose(t,clock.action(),groups,clock.time(),clock.reduced())
+    const [group,requested,phase]=pose||reactionPose(t,groups.Body.clips)||selectPose(t,clock.action(),groups,clock.time(),clock.reduced())
     const clip=!pose&&requested==='Hit'&&groups.Body.clips.RearHit&&clock.rear?.(t)
       ?'RearHit':requested
     const rest=t.dead||t.prone||t.ko||t.downed
@@ -239,6 +259,6 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
     }
     return scan
   }
-  return {prepare,has,uses,sample,draw,box,marker,contains,aim,load,profile:skin=>has(skin)?profiles[skin]:null,
+  return {prepare,has,uses,sample,draw,fallCounts,box,marker,contains,aim,load,profile:skin=>has(skin)?profiles[skin]:null,
     stats:()=>({bytes,groups:[...cache.keys()],active:[...pins]})}
 }
