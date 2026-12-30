@@ -399,7 +399,23 @@ def firing(s, load):
     return [palm, index, *fingers, thumb]
 
 
-def guides(kind, s, load, seat):
+def support_offset(s):
+    # Set the heel under the deeper wood, at the joint with the lower tube.
+    # The same longitudinal seat through recoil prevents sliding.
+    return np.array([0.0, -0.014, -0.0122 + (s - 1) * 0.005])
+
+
+def hybrid_flex(paths):
+    # Open the proximal joints to span the wood. Let the distal pads
+    # return up the recess. Each entire phalangeal ring travels together.
+    for digit in paths[1:5]:
+        digit[:, 0] += np.array([0, 2, 4, 6, 6, 5, 5, 5]) * .001
+        digit[:, 2] += np.array([0, .1, .2, .4, .5, .7, .9, 1]) * .011
+    paths[5][1:, 0] -= .004
+    paths[5][:, 2] += np.array([0, .1, .3, .5, .7, .9, 1]) * .01
+
+
+def guides(kind, s, load, seat, hybrid=False):
     if kind in ("lift", "stock", "level", "pivot"):
         paths = stock(s, load, seat)
         if kind == "lift":
@@ -426,7 +442,13 @@ def guides(kind, s, load, seat):
         paths = {"firing": firing, "saddle": saddle, "wrap": over_stock, "cradle": cradle, "carry": carry}[
             kind
         ](s, load)
-    return [(p + [0, seat, 0]) * 0.001 for p in paths]
+    if hybrid and kind not in ("support", "cradle"):
+        raise ValueError("Hybrid offset is left support only")
+    offset = support_offset(s) if hybrid else 0.0
+    course = [(p + [0, seat, 0]) * 0.001 + offset for p in paths]
+    if hybrid:
+        hybrid_flex(course)
+    return course
 
 
 def transport(v, groups, paths, kind, reach):
@@ -456,7 +478,20 @@ def transport(v, groups, paths, kind, reach):
 
 
 @lru_cache(256)
-def local_hand(name, side, kind, load, seat):
+def local_hand(name, side, kind, load, seat, hybrid=False):
+    if hybrid:
+        if side != -1 or kind not in ("support", "cradle"):
+            raise ValueError("Expected a support hand")
+        v, tri, color, g = local_hand(name, side, kind, load, seat)
+        size = hands.size(name)
+        paths = guides(kind, size, load, seat)
+        target = guides(kind, size, load, seat, True)
+        hand = v.copy()
+        for j, (before, after) in enumerate(zip(paths, target)):
+            mask = g == j
+            rings = v[mask].reshape(len(before), -1, 3)
+            hand[mask] = (rings + (after - before)[:, None]).reshape(-1, 3)
+        return hand, tri, color, g
     source = {
         "lift": "stock",
         "firing": "stock",
