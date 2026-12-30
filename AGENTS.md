@@ -119,6 +119,17 @@ Exclude the entire `ProtectedAssets` tree, accepted production masters wherever 
 
 ## Building inhabited districts
 
+### Required historical audit for every returning location
+
+Before designing or changing any returning location, including individual districts, vaults, caves and minor sites, read its existing audit and verify it covers the affected area. If missing, incomplete or superseded, complete the relevant audit first. Record it in the location brief using the [template](docs/locations/TEMPLATE.md). Reuse verified findings for later passes.
+
+- Identify the reference game, edition, source maps, elevations and evidence. Inspect supplied originals, interiors and gameplay. Check scripts and actual use before trusting labels. Keep private assets and raw extracts out of Git.
+- Count human placements by district and floor. Separate named and generic roles, occupations, animals, other creatures, conditional appearances, aliases and scripted arrivals. Distinguish placements, unique people and active shift counts.
+- Inventory buildings and room uses, landmarks, routes, thresholds, access, services, searchable storage and other interactive objects. Record verified zeroes for empty sites and flag unknowns explicitly.
+- Compare historical evidence with current implementation and the proposed story year. Explain what survived, what changed and why. Preserve unresolved canon branches. If evidence is missing, hold unsupported changes and continue verified work. See [Vault City](docs/locations/vault-city/population.md) for an example.
+
+### Construction
+
 Before building or substantially redesigning a settlement, use the [location design brief](docs/locations/README.md) and record the approved scope for the affected area. For Vault City see [VC03](docs/locations/vault-city/README.md). A design proposal does not authorize construction.
 
 Follow [Building places](servants/mapper/BUILDING-PLACES.md#street-before-dressing). Read the comparable original in context, identify who works and lives here, draw the street and service routes, then terrain, shells and rooms. Plan around real actors and gates. Fit supported assemblies, integrate the bindings, subtract distractions and compare matched ordinary play. Leave uncertain space clear.

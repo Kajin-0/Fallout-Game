@@ -8,6 +8,12 @@ Write the first minute as a player would experience it. What is in frame? What l
 
 ## 2. Evidence and authority
 
+**Required for every returning location.** Link the dated audit, reference edition and source evidence. Complete a row per district and elevation. Separate zero, unknown and inapplicable. Explain differences from the original in terms of elapsed time and story. Record any unresolved hold.
+
+| Map and floor | Human placements and roles | Other creatures | Aliases, scripts and active counts | Buildings, room uses and routes | Storage, services and interactions | Current vs proposed |
+| --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | |
+
 | Claim or defect | Kind of evidence | Source, date and build | Confidence | What this constrains | Missing check |
 | --- | --- | --- | --- | --- | --- |
 | | | | | | |

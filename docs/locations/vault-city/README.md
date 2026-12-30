@@ -18,6 +18,7 @@ The player has worked here for two winters. A stranger at the keyboard should be
 | [P02 historical comparison](p02-survey.md) | Source rooms, doors, original alternatives and evidence behind the selection |
 | [Street and room plan](street.md) | First ten minutes, all 18 map records, room uses, residents, access and return |
 | [Searching and ownership](search.md) | Why furniture is inert, restoration by object, contents, crime and persistent state |
+| [Population and historical census](population.md) | 122 original human placements, revised 150-person plan, district and occupational distribution |
 | [People and consequences](people.md) | Who is present, how a day changes, choices, skill opportunities and the twelve outcomes |
 | [Passes and acceptance](delivery.md) | Scope, dependencies, proof and stop conditions for P01–P15 |
 | [Field registers](registers.md) | Inspect the [91 placements](cast.csv), [38 directed exits](routes.csv) and [140 storage candidates](storage.csv) before assigning exact positions |
