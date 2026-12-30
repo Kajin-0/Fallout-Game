@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** — design submitted for review. P01 through P15 unstarted. No approval inferred from publication. No persistent mode. One explicitly authorized pass, then stop. Review can reject a technically passing pass.
+**Current state** — design submitted for review. P01 implemented and awaiting player review. P02 through P15 unstarted. No approval inferred from publication. No persistent mode. One explicitly authorized pass, then stop. Review can reject a technically passing pass.
 
 ## Ordered work
 
@@ -22,6 +22,16 @@
 | P13 | Consolidate genuinely redundant underground routes and prove peripheral return paths. | Cellar, conduit, cistern, ridge, companion, battle, waybill and relay cases. No scenery teleport. |
 | P14 | Reconcile citywide shifts, services, prior decisions and optional stories separately approved. | Before and after at fixed times, alias/death audit, economy and travel review. Verify story consequences remain visible after reentry. |
 | P15 | Independent end-to-end qualification on the integrated game. | New and legacy saves through auction and departure, outcome diff, performance report and User review. Release only upon request. |
+
+## P01 • Manual review
+
+M01 routes both Field menu choices and F7 to Travel Records. Before the fix, occupied journals offered no deletion control and the campaign store had no removal operation. The Delete key did nothing. Runtime checkpoint `cc8f417` adds a confirmed Delete action to occupied manual journals. It checks the displayed entry against storage, removes only that journal key, verifies absence and refreshes the list. Automatic, Quick save, Previous and imported district originals remain available.
+
+1. Launch M01 with a fresh browser profile. Use **Options → Save game** to save in Journal I and II. Overwrite I. Open **Load game** or press **F7**.
+2. Click **Delete** beside I. Check the journal, character, place and time. Cancel and load each entry. Repeat and confirm for I. Its row should immediately say **Empty**.
+3. Reopen M01 in the same profile, host and port. Check I stays empty, II loads and I accepts a new save. Previous can still load the earlier version of I.
+
+Linux Chromium on an isolated M01 release stage passed these steps, empty manual slots, export and reimport, a synthetic v21 copy, malformed import, stale entries and storage failures. Run `qa_journals.cjs` with the local Mapper URL and a private `GATE_PROOF` directory. Windows remains unverified. Stop here for review.
 
 ## Acceptance instruments
 
