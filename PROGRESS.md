@@ -3,6 +3,9 @@
 Updated 2026-12-29 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+
+**VC03 · Design review only.** [Vault City brief](docs/locations/vault-city/README.md) · [Passes and status](docs/locations/vault-city/delivery.md) · [Reusable location template](docs/locations/TEMPLATE.md). No pass started. The proposed first task is save deletion and recovery on disposable slots.
+
 **LD08 · Awaiting visual review.** Meter Row now uses a full opening and
 a swinging leaf. The screen stays behind the trays. The outside drums
 clear the return and the cart. Interactive lockers use the supplied hinge

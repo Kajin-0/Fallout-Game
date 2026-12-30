@@ -1,0 +1,54 @@
+# VC03 execution and review
+[VC03](README.md) • Active checkpoint for future work
+
+**Current state** — design submitted for review. P01 through P15 unstarted. No approval inferred from publication. No persistent mode. One explicitly authorized pass, then stop. Review can reject a technically passing pass.
+
+## Ordered work
+
+| Pass | Boundaries and deliverable | Evidence required before advancing |
+| --- | --- | --- |
+| P01 | Reproduce the save deletion failure using disposable slots. Trace UI, storage and browser origin. Repair only the demonstrated cause. | Record create, overwrite, cancel delete, confirm delete, refresh, restart, import and load on the shipped launch path. Verify adjacent slots unchanged. |
+| P02 | Survey the four comparable floors, original interiors, all current destinations and candidate opening rooms. No geometry edits. | Annotated street, interiors and normal camera views, A/B fit comparison, actual counts and chosen room IDs. User selects fit. |
+| P03 | Freeze opening design, record identity and state destinations for all displaced functions. Classify all 18 records, 38 directions and scripted moves. | No unknown binding in the affected block. Review actor schedules, travel conditions, save migration and held areas. Explicit approval before relocation. |
+| P04 | Implement ordinary Courtyard storage in place. Restore every approved unit, investigate both missing records and exercise named overrides. | Show empty, occupied, locked, already emptied and quest cases. Verify all 16 source dispositions and added lookalikes. Keep content modest. |
+| P05 | Build just the approved starting street, safe spawn, public return, Toma, locker, real hatch and controlled Annex route. | New character walks the loop and back with Vance refusing, then permitting. Verify old start and inside saves, no accidental transfers. |
+| P06 | Staff the street. Reuse existing residents first. Add only approved work, waiting and response changes. | Day, night, rescue, death, absence and lockdown comparison. No duplicate identities, inaccessible workers or blocked companion routes. |
+| P07 | Author optional finds, tune value and verify existing property and theft behavior. | Legal, hidden and witnessed runs. Price ledger, no second rewards, one stateful discovery and a preserved deposit. |
+| P08 | Connect clinic, trade, rail, board and Spittoon to visible activity. | Demonstrate a purchase, care, rumor, wager or refusal and return after a clock change. Test approved skill alternatives. |
+| P09 | Freeze expansion. Play from character creation through the first fifteen minutes. | Uncut cold run and two divergent replays. Resolve blockers and obtain a direct playability verdict before touching Downtown. |
+| P10 | Downtown only. Restore permit, Corrections, commerce, maintenance and evidence routes. Account for 41 source units. | Public, refused, imprisoned, released, revoked and covert approaches. Inspect Drawer 09 and legal return. |
+| P11 | Council only. Public floor, examination, witnesses, summons and chamber. Account for 20 units. | Early and delayed hearing, denied exam, survival variants, all twelve outcomes and emergency exits. |
+| P12 | Accessible Vault only. Medical floor, authority, lab, terminal, archive and one comparable container. | Test each access mechanism, refusal and return. Index code never unlocks elevator. Hold deeper floors. |
+| P13 | Consolidate genuinely redundant underground routes and prove peripheral return paths. | Cellar, conduit, cistern, ridge, companion, battle, waybill and relay cases. No scenery teleport. |
+| P14 | Reconcile citywide shifts, services, prior decisions and optional stories separately approved. | Before and after at fixed times, alias/death audit, economy and travel review. Verify story consequences remain visible after reentry. |
+| P15 | Independent end-to-end qualification on the integrated game. | New and legacy saves through auction and departure, outcome diff, performance report and User review. Release only upon request. |
+
+## Acceptance instruments
+
+**Save safety.** Work on copies. Record browser, host, port, origin, profile, schema, slot ID and storage backend without exposing personal data. Test two distinct saves with similar display names. Confirm cancel by reloading both. Delete one by stable ID and check the storage record and visible list after a restart. Export/import where supported and test corrupted input in isolation. Check unavailable storage and write failure. Never fix a missing slot by clearing all storage. If the cause is specific to Windows, provide a precise reproduction and leave that platform unverified until tested.
+
+**Human play.** Use the normal launcher, public controls, current private overlays and CAM01. No debug travel, coordinates, scripted dialogue skips, guides or position injection in acceptance footage. Record the first wrong turn. Ask an unfamiliar tester to find help, search for something useful and return to work without naming destinations. Record time, wrong clicks, transfers, what the player believed and whether the route was found unaided. Automated input is a separate regression tool. If no independent tester is available, mark human review pending.
+
+**Three play styles.** Run a compassionate medic, a curious thief and a low-IN practical character. Include both player bodies, companions and an empty party across the suite. Also exercise walking away from Toma, day two, gate refusal, prison, a violent branch and a lawful hearing. Use old saves for expensive branch testing. Never substitute a late save for the opening run.
+
+| Measure | Proposed review target | Method |
+| --- | --- | --- |
+| Orientation | Useful voluntary interaction within 90 seconds and return without coaching | Cold run, exclude creation and menu reading, report actual time |
+| Agency | Three optional discoveries and two consequential decisions available by minute 15 | Demonstrate across routes. Do not require every player to encounter them. |
+| Storage | All visible candidates adjudicated, 10–20 nearby where physical layout supports them | Count distinct usable units, explain lower count before adding furniture |
+| Skills | Eight different noncombat opportunities across opening neighborhood and services | Show cue, attempt, success or refusal and fallback |
+| Circulation | Zero accidental transfers, blocked critical approaches or bouncing arrivals | Walk and run, both directions, path past edge and full party |
+| State | Zero duplicated actors, items, lost deposits or unexpected outcome differences | Before and after save comparison and second reload |
+| Performance | Flag over 5% median FPS loss or over 10% p95 frame-time growth, investigate every stall over 250 ms | Three equal traversals per build, same hardware, zoom and route. Report cold and warm separately. |
+
+These are design checks, not historical benchmarks. Report P50, P95, P99, worst frame, stalls over 50 and 100 ms and activation delays. Compare browser and OS separately. Never hide a hitch with a video cut or average away a reproducible blocker.
+
+## Stop and handoff
+
+A lost save, unreachable route, accidental grid, missed story state or duplicate reward blocks promotion. Record cosmetic defects and defer them unless they conceal an interaction. Keep unrelated work intact. Test the combined tip per [project rules](../../../AGENTS.md), push compatible changes, merge and verify local and remote main. Preserve unresolved work separately. Record source SHA separately from the tested build.
+
+For each pass append date, scope, approval, baseline, result SHA, tests, actual measures, evidence, defects, disposition and the next decision here. Store private clips and annotated sheets outside Git. Provide matched before and after video plus a normal-speed uninterrupted run when relevant. No giant build, unrelated editor or reference packs. If a release is requested, follow the cumulative update policy.
+
+### Single-pass dispatch template
+
+> Execute only VC03-P__ after confirming explicit authorization. Read VC03, the affected registers, project rules and relevant story entries. State the approved change and player-visible test. Preserve current working behavior outside scope. Capture baseline evidence first. Use the real launcher and disposable saves. Do not start persistent mode or a subsequent pass. If a design choice is unresolved, stop that change and report the exact decision with evidence. Update the registers and checkpoint, verify compatible work on GitHub main and report what a player can actually do. Stop for review.

@@ -1,0 +1,47 @@
+# VC03 • Vault City, 2274
+## The workday before the Second Auction
+
+**Location design review • revision 1 • 29 December 2026 • Act I spoilers**
+
+The player has worked here for two winters. A stranger at the keyboard should be able to find the wash crew, get help for an injured man and find the way back by watching the street. Someone playing for the second time should know whose desk to try while the clerk is away.
+
+**Decision requested:** adopt the Courtyard as the opening, place existing activities in the historical city wherever they fit and review the first playable block before widening the scope. This document authorizes no work on the game. All new arrangements, thresholds and encounters below are proposals. No map is cleared for deletion.
+
+| Read in order | What to decide |
+| --- | --- |
+| [Street and room plan](street.md) | First ten minutes, all 18 map records, room uses, residents, access and return |
+| [Searching and ownership](search.md) | Why furniture is inert, restoration by object, contents, crime and persistent state |
+| [People and consequences](people.md) | Who is present, how a day changes, choices, skill opportunities and the twelve outcomes |
+| [Passes and acceptance](delivery.md) | Scope, dependencies, proof and stop conditions for P01–P15 |
+| [Field registers](registers.md) | Inspect the [91 placements](cast.csv), [38 directed exits](routes.csv) and [140 storage candidates](storage.csv) before assigning exact positions |
+| [Location standard](../README.md) | Repeat this process for the next settlement |
+
+### The problem we are solving
+
+Player reports describe an empty city, inert furniture, an ambiguous exit past Vance, a prop resembling exercise equipment leading underground, accidental transitions and save slots that could not be deleted. These are reproduction targets. The source audit establishes a storage failure and a fragmented travel network. It cannot establish the causes of every report. A successful scripted walk has already proved insufficient.
+
+The most important sight in town should be two neighbors receiving different treatment at the same counter. The clerk knows both names. One signs for a parcel. The other needs a signature to go home. Show the difference through the queue, the lock on the cabinet, what the clerk calls the player and who is allowed to walk past. Keep the political explanation optional.
+
+### Authority and limits
+
+1. [Project rules](../../../AGENTS.md), [story bible](../../story/00_STORY_BIBLE.md), [Act I](../../story/01_ACT1_VAULT_CITY_BRIDGE.md), [side stories](../../story/05_SIDE_QUESTS_AND_COMPANIONS.md) and [canon audit](../../story/07_CANON_AUDIT_2274.md) control chronology, character identity, encounters and consequences. Vault City governs itself under NCR pressure. Leave accession unresolved. Preserve the original story's distinction between implemented and proposed material.
+2. Use the supplied historical floors, interiors and ordinary gameplay for visual evidence. Follow [Building places](../../../servants/mapper/BUILDING-PLACES.md). Preserve CAM01 framing. Match approaching and departing views before changing a landmark. A familiar building can change tenants over 33 years. Give the new tenant a reason, keep the entrance and leave a trace of the old use.
+3. [Zones](../../../servants/data/zones.js), [dialogue](../../../servants/data/dialogs.js), [NPCs](../../../servants/data/npcs.js), [items](../../../servants/data/items.js) and [engine rules](../../../servants/engine/modules.js) are the implementation cross-check. Verify both visible Mapper and scripted layers. Resolve differences in a decision record before editing. The older Act I count of thirteen and the eighteen staged records measure different snapshots.
+4. Keep Processing, Stacks and Annex as logical places with their own permissions and histories. Consolidating floors must preserve the order and availability of events. Any change to a story location, actual cast movement or new encounter requires explicit approval. A proposed scene in the bible remains proposed.
+
+### Decisions for review
+
+| ID | Recommended choice | Condition that reopens it |
+| --- | --- | --- |
+| VC-A | Begin on the work side of the existing Courtyard barracks with Toma under shelter. | If the historic sightline fails, test the adjoining yard before moving a wall. |
+| VC-B | Adapt the barracks for the Stacks, a public desk for Processing and a separate secure room for the Annex. | If patrols, privacy or saved-state boundaries fail, retain the smallest existing interior that resolves the conflict. |
+| VC-C | Keep genuinely separate underground, ridge and hearing spaces where justified. | A duplicate interior can retire only after every inbound route, event and save has a replacement. |
+| VC-D | Give plausible storage consistent interaction, including empty storage. | Record each physical exception. Never replace a named quest inventory with generic loot. |
+| VC-E | Build density through real work, decisions and reactions. | Add residents only after a normal-camera walk reveals an unexplained vacancy. |
+| VC-F | Make one small change at a time with a player review after each pass. | Expand only on acceptance. A technical pass does not clear a visual rejection. |
+
+### What success looks like
+
+From a new save a player can tell where they work, approach or ignore Toma, reach a useful person, open an ordinary container and return home without an overlay, a forced conversation or a loading screen between neighboring workstations. A second player can spend the same time stealing, gambling or following a clue and see different consequences. A returning player finds the items they left behind, people responding to their actions and a recognizable way out.
+
+Keep the first release small. No new district, art campaign, camera change, editor feature, main story rewrite or automatic quest tutorial is needed to prove this design. The first decision after review is whether to start **P01 only**.

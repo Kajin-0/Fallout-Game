@@ -119,4 +119,6 @@ Exclude the entire `ProtectedAssets` tree, accepted production masters wherever 
 
 ## Building inhabited districts
 
+Before building or substantially redesigning a settlement, use the [location design brief](docs/locations/README.md) and record the approved scope for the affected area. For Vault City see [VC03](docs/locations/vault-city/README.md). A design proposal does not authorize construction.
+
 Follow [Building places](servants/mapper/BUILDING-PLACES.md#street-before-dressing). Read the comparable original in context, identify who works and lives here, draw the street and service routes, then terrain, shells and rooms. Plan around real actors and gates. Fit supported assemblies, integrate the bindings, subtract distractions and compare matched ordinary play. Leave uncertain space clear.

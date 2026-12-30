@@ -1,0 +1,37 @@
+# Designing a location before building it
+
+[Vault City design and active checkpoint](vault-city/README.md) · [Copyable brief](TEMPLATE.md) · [Mapper construction](../../servants/mapper/BUILDING-PLACES.md) · [Story authority](../story/00_STORY_BIBLE.md)
+
+Plan each inhabited location around what a player can discover, change and return to. Write the plan before modifying the street. Use a small brief for a roadside stop and linked room, people, storage and test records for a city. Keep one current version in this directory, with review decisions in its history. Link it from the project progress record.
+
+## Five review questions
+
+1. **Why here?** Identify who needs this place, who keeps it running and who loses if it changes. Give a player who ignores the main plot a reason to enter and a reason to return. Define the feeling on arrival and one choice worth remembering.
+2. **What must remain recognizable?** Inspect the supplied location and actual interiors. Record landmark order, axes, approaches, threshold behavior, materials, occupants and common assemblies. Check the story date and competing endings. Label source observation, current build, player report, inference, proposal and approved change separately.
+3. **Where does the work happen?** Walk a resident's day from home to job, supplies, food and return. Draw the public approach and service route. Trace an injured person, a stranger refused entry and a companion. Decide on terrain, shell and working sides before choosing decoration.
+4. **What can I touch or change?** Inventory objects by what a player sees. Resolve empty containers, ownership, service costs, locks, meaningful examinations and alternate skill paths. Include the cost of doing nothing. Show how residents and physical space respond next visit.
+5. **How can this fail?** Walk both ways, fail the check, miss the appointment, lose a companion, break the law, kill an eligible actor, revisit after time passes and load a prior save. Specify evidence for each risk. Distinguish player review from automated verification.
+
+## Space and visual discipline
+
+Prefer reuse of an existing function, then a new tenant in an existing room, a small interior change, an extension and finally a justified new site. Record the least disruptive fit that works and why a simpler one failed. Never remove an old space until every live dependency and save has a tested destination.
+
+For an original settlement, choose comparable locations by climate, economy, social structure, technology and building stock. Compare complete rooms and the way people use them. A collection of individually plausible assets can still make an impossible room. Use supplied old sheets to identify the corresponding remaster cell, confirm the original silhouette, anchor, real scale and neighboring pieces, then test the whole assembly in motion. Keep a verified fallback when the remaster breaks function.
+
+Each prop needs a physical support, a plausible owner or history and a reason for occupying that particular spot. Keep thresholds, working sides, interaction faces and tactical lanes clear. Distinguish public, controlled, private, hazardous and inaccessible space by use and construction. An empty lane is valuable.
+
+## Design freeze by playable area
+
+| Review | Minimum evidence | Decision |
+| --- | --- | --- |
+| Brief | Story constraints, source views, current failures and intended experience | Accept the problem and boundaries |
+| Layout | Two credible fits for a disputed area, measured routes, doors, room jobs and access rules | Choose one and record tradeoffs |
+| Content | Actor, storage, economy, trigger and migration records with acceptance cases | Approve the affected rooms or hold gaps |
+| First playable area | Smallest complete loop from a real arrival through a choice and back | Play, revise or allow the next area |
+| Integration | Combined build, legacy saves, independent review and remaining defects | Accept, hold or request a targeted correction |
+
+Freeze the approved block only. Future blocks can remain rough. A new discovery that changes story, movement, permissions, economy or save compatibility reopens the relevant decision. Log the evidence and affected tests. Do not reinterpret a reference sheet or a polished model as permission to change a scene.
+
+## Reuse
+
+Copy [the template](TEMPLATE.md) into a named location folder. Use stable project IDs and the column headings of the Vault City registers where helpful. Start with fresh rows. Never transfer another town's loot percentages, density, politics or architecture as a default. Mark genuinely irrelevant sections with a short reason. An unknown that changes player behavior needs an owner and a decision before implementation.
