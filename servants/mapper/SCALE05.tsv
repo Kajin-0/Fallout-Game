@@ -1,0 +1,404 @@
+index	asset	uses	previous	new	remaining	source	registration	disposition	retained uses by reason
+1	brush	78	0	0	78	weed03.frm	-	OPEN	cell 78
+2	tyre	52	0	43	9	tirs002.frm	rim	MIX	neighbor 9
+3	bottles	46	0	0	46	-	-	OPEN	key 46
+4	bucket-lid	42	0	36	6	weed16.frm	uniform	MIX	neighbor 5, mount 1
+5	green-bush	36	0	0	36	maryj01.frm	-	OPEN	review 36
+6	orchard	36	0	24	12	tree11.frm	root	MIX	neighbor 8, sightline 2, space 2
+7	garden-tree	34	24	0	10	tree10.frm	prior	MIX	review 10
+8	red-column	34	0	0	34	-	-	OPEN	key 34
+9	black-pot	29	0	0	29	pot1.frm	-	OPEN	review 29
+10	split-wood	28	0	0	28	njunk4.frm	-	OPEN	review 28
+11	blue-light	27	0	0	27	encl02.frm	-	OPEN	review 27
+12	green-reeds	27	0	0	27	weed01.frm	-	OPEN	review 27
+13	grey-cage	27	0	23	4	gektank1.frm	uniform	MIX	neighbor 2, space 2
+14	field-bed	25	0	24	1	bedchld1.frm	joined	MIX	neighbor 1
+15	lever	25	0	0	25	mbpipe1.frm	uniform	OPEN	role / fitted member 25
+16	dry-plant	24	15	0	9	corn4.frm	prior	MIX	pin 9
+17	tree	24	0	0	24	tree8.frm	-	OPEN	review 24
+18	planter	23	0	0	23	bvs16.frm	uniform	OPEN	role / fitted member 23
+19	bent-mast	21	0	0	21	sfroad13.frm	uniform	OPEN	sightline 20, space 1
+20	book	21	0	5	16	book.frm	pixel	MIX	support 8, mount 7, space 1
+21	windlass	20	0	0	20	unit000.frm	uniform	OPEN	role / fitted member 20
+22	card-table	19	0	9	10	crptbl01.frm	joined	MIX	neighbor 10
+23	pointed	19	0	0	19	weed04.frm	-	OPEN	cell 19
+24	tray	19	0	8	11	stltrap1.frm	uniform	MIX	mount 4, support 4, neighbor 3
+25	toolchest	18	0	0	18	crate1.frm	uniform	OPEN	recovered role 18
+26	flash-red	17	0	0	17	mblight2.frm	-	OPEN	recovered cycle 17
+27	potting-bed	17	0	0	17	bvs13.frm	uniform	OPEN	role / fitted member 17
+28	prep-table	17	0	0	17	ltable5.frm	-	OPEN	cell 17
+29	relay-press	17	2	0	15	glcomp01.frm	uniform	MIX	space 15
+30	winder-wheel	17	0	0	17	encl55.frm	-	OPEN	state 17
+31	plank-table	16	10	0	6	ltable2.frm	uniform	MIX	clearance 5, paired 1
+32	bundled-crates	15	0	0	15	bone05.frm	-	OPEN	review 15
+33	cantilever-beam	15	0	0	15	wdbeam04.frm	uniform	OPEN	role / fitted member 15
+34	iron-straps	15	0	0	15	gizbase.frm	uniform	OPEN	role / fitted member 15
+35	register	15	0	0	15	acomp.frm	uniform	OPEN	space 15
+36	backless	14	0	0	14	chair9.frm	-	OPEN	review 14
+37	backlit-window	14	0	0	14	wareh04.frm	uniform	OPEN	role / fitted member 14
+38	campbed	14	10	0	4	ss122.frm	uniform	MIX	clearance 3, paired berth 1
+39	oil-light	14	0	7	7	wlamp1.frm	uniform	MIX	support 3, mount 3, space 1
+40	thorns	14	0	0	14	bush1.frm	-	OPEN	review 14
+41	twins	14	0	13	1	weed15.frm	pixel	MIX	neighbor 1
+42	crate	13	0	0	13	bone03.frm	-	OPEN	review 13
+43	crop-ears	13	0	0	13	corn7.frm	-	OPEN	review 13
+44	feed-bank	13	0	0	13	paf1000.frm	-	OPEN	review 13
+45	rim	13	0	0	13	-	-	OPEN	key 13
+46	signal	13	0	0	13	stplit1.frm	uniform	OPEN	space 13
+47	team-ox	13	0	0	13	-	-	OPEN	key 13
+48	battery	12	0	0	12	geckm02.frm	-	OPEN	state 12
+49	bound-storage-tank	12	0	0	12	gektank5.frm	uniform	OPEN	role / fitted member 12
+50	ladder	12	0	0	12	ladder.frm	-	OPEN	review 12
+51	pewter-cup	12	0	0	12	trophy.frm	-	OPEN	review 12
+52	radio-u	12	0	9	3	bvs35.frm	uniform	MIX	clearance 3
+53	salt-bush	12	0	0	12	bush3.frm	-	OPEN	review 12
+54	sluice-tube	12	0	0	12	pbp7000.frm	-	OPEN	review 12
+55	stripped-tree-post	12	0	0	12	wpap23.frm	-	OPEN	review 12
+56	sunk-car	12	4	0	8	shorcar2.frm	uniform	MIX	role / fitted member 8
+57	three-cartons	12	0	0	12	bone02.frm	-	OPEN	review 12
+58	tread-junk	12	0	0	12	glowslid.frm	uniform	OPEN	role / fitted member 12
+59	turn-elbow	12	0	0	12	pac1000.frm	uniform	OPEN	role / fitted member 12
+60	boxes-on-skid	11	0	0	11	-	-	OPEN	key 11
+61	burnt-frame	11	0	0	11	-	-	OPEN	key 11
+62	damaged-mechanism	11	0	0	11	pump.frm	-	OPEN	review 11
+63	fan-shroud	11	0	0	11	door03.frm	-	OPEN	state 11
+64	halfshaft	11	7	0	4	junk4.frm	uniform	MIX	paired 2, space 2
+65	kitchen	11	0	0	11	ltable3.frm	-	OPEN	cell 11
+66	oilcloth	11	0	0	11	ylf1013.frm	-	OPEN	review 11
+67	old-logo	11	0	0	11	gassign3.frm	uniform	OPEN	space 11
+68	alarm	10	0	0	10	mblight1.frm	-	OPEN	state 10
+69	can-stack	10	0	0	10	njunk5.frm	-	OPEN	pin 10
+70	curtain	10	0	0	10	curtain.frm	-	OPEN	state 10
+71	engine-room-cables	10	0	0	10	wire04.frm	-	OPEN	review 10
+72	iron-coupling	10	0	0	10	pbp1000.frm	pixel	OPEN	role / fitted member 10
+73	long-wreck	10	0	0	10	-	-	OPEN	key 10
+74	reciprocating-pump	10	0	0	10	carw074.frm	-	OPEN	review 10
+75	sacks	10	0	0	10	tbltop04.frm	uniform	OPEN	variant 9, mount 1
+76	splayed-salt-spines	10	0	0	10	cvweed05.frm	-	OPEN	review 10
+77	cabin-shutter	9	0	0	9	wareh11.frm	-	OPEN	state 9
+78	gas-rack	9	0	0	9	geckm04.frm	-	OPEN	state 9
+79	screen	9	0	0	9	curtain2.frm	-	OPEN	state 9
+80	silo-wall	9	0	0	9	v13secr2.frm	-	OPEN	state 9
+81	spark-coils	9	0	0	9	encldor3.frm	-	OPEN	state 9
+82	steel-slat-barrier	9	0	0	9	-	-	OPEN	key 9
+83	torn-tarp	9	0	5	4	crane1.frm	uniform	MIX	neighbor 4
+84	white-needle-grass	9	0	0	9	bush2.frm	-	OPEN	review 9
+85	wire-cross	9	0	0	9	cross03.frm	-	OPEN	review 9
+86	access-stairs	8	0	0	8	vstair.frm	uniform	OPEN	role / fitted member 8
+87	dark-runner	8	0	0	8	encl18.frm	-	OPEN	review 8
+88	fair-flags-u	8	0	0	8	banner05.frm	uniform	OPEN	role / fitted member 8
+89	hanger	8	0	0	8	cavbrac1.frm	uniform	OPEN	role / fitted member 8
+90	motor	8	0	0	8	shorjnk1.frm	uniform	OPEN	variant 8
+91	pale-split-stone	8	0	0	8	-	-	OPEN	key 8
+92	pink-silage-corn	8	0	8	0	corn5.frm	uniform	FULL	-
+93	plaster-elbow-counter	8	0	0	8	bar020.frm	-	OPEN	review 8
+94	press	8	0	0	8	holo.frm	uniform	OPEN	role / fitted member 8
+95	rotary-pump	8	0	0	8	pumpnec.frm	uniform	OPEN	role / fitted member 8
+96	sandbags-v	8	0	0	8	junk18.frm	-	OPEN	review 8
+97	spare-board-stock	8	0	0	8	-	-	OPEN	key 8
+98	tester	8	0	0	8	keybrd01.frm	uniform	OPEN	space 8
+99	ballasted-pole	7	0	0	7	stake12.frm	-	OPEN	review 7
+100	bathtub	7	0	7	0	tub1.frm	uniform	FULL	-
+101	board-table	7	0	0	7	prestabl.frm	-	OPEN	review 7
+102	charred-u	7	0	0	7	nec131.frm	-	OPEN	review 7
+103	charred-v	7	0	0	7	nec129.frm	-	OPEN	review 7
+104	depot-crates	7	0	0	7	-	-	OPEN	key 7
+105	intake-housing	7	0	0	7	stmain01.frm	uniform	OPEN	space 7
+106	reel	7	0	6	1	tbl2000.frm	pixel	MIX	neighbor 1
+107	rough-cross	7	0	0	7	cross05.frm	-	OPEN	review 7
+108	short-pole	7	0	0	7	stake10.frm	-	OPEN	review 7
+109	square-board	7	0	0	7	stop2.frm	-	OPEN	review 7
+110	turbine	7	0	0	7	compglw2.frm	-	OPEN	review 7
+111	twin-beds-u	7	0	0	7	bedmilt1.frm	uniform	OPEN	space 5, mount 2
+112	wall-light	7	0	5	2	wlamp6.frm	uniform	MIX	mount 1, space 1
+113	alarm-post	6	0	0	6	geckm06.frm	-	OPEN	state 6
+114	barrier-block	6	0	0	6	stop000.frm	-	OPEN	review 6
+115	burnt-gear	6	0	0	6	mstr55.frm	uniform	OPEN	recovered role 6
+116	carpenter-board	6	0	1	5	sttools.frm	uniform	MIX	mount 4, neighbor 1
+117	case	6	0	3	3	bcasefl.frm	uniform	MIX	mount 1, space 1, neighbor 1
+118	cemetery-gate	6	0	0	6	gate001.frm	uniform	OPEN	role / fitted member 6
+119	console-back	6	6	0	0	bvs48.frm	uniform	FULL	-
+120	drain-ferrule	6	0	0	6	-	-	OPEN	key 6
+121	farm-stand	6	0	6	0	medtbl06.frm	uniform	FULL	-
+122	files	6	0	1	5	ibox02.frm	uniform	MIX	mount 2, neighbor 1, space 1, shared contact 1
+123	flow-light	6	0	0	6	altar2.frm	-	OPEN	review 6
+124	glass-light	6	0	2	4	wlamp3.frm	uniform	MIX	mount 3, space 1
+125	hanging-warning-triangle	6	0	0	6	arwlsc01.frm	-	OPEN	review 6
+126	jack	6	0	4	2	junk3.frm	uniform	MIX	space 2
+127	lunch	6	0	0	6	tbl3000.frm	-	OPEN	cell 6
+128	pipes	6	0	0	6	gektank3.frm	uniform	OPEN	role / fitted member 6
+129	radio	6	4	0	2	bvs34.frm	uniform	MIX	mount 1, paired 1
+130	sludge-stones	6	0	0	6	drock3.frm	-	OPEN	review 6
+131	thin-chase-lights	6	0	0	6	casino1.frm	-	OPEN	state 6
+132	turbine-can	6	0	0	6	cargt031.frm	-	OPEN	review 6
+133	vent-pipe-return	6	0	0	6	encl35.frm	-	OPEN	review 6
+134	army-strongbox	5	0	0	5	-	-	OPEN	key 5
+135	control-bed	5	0	5	0	encl40.frm	uniform	FULL	-
+136	crystalline-slab	5	0	0	5	cvweed14.frm	-	OPEN	review 5
+137	empty-slatted-box	5	0	5	0	wepnbox.frm	uniform	FULL	-
+138	l-shaped-tile-counter	5	0	0	5	bar010.frm	-	OPEN	review 5
+139	lunch-u	5	0	0	5	tbl4000.frm	-	OPEN	cell 5
+140	pipe	5	0	0	5	garpipe1.frm	uniform	OPEN	role / fitted member 5
+141	pressure-dial-side	5	0	0	5	vcwind05.frm	-	OPEN	review 5
+142	red-pilot-light	5	0	0	5	mblight2.frm	-	OPEN	state 5
+143	reel-table	5	0	5	0	tbl1000.frm	uniform	FULL	-
+144	relay-front	5	4	0	1	glcomp02.frm	uniform	MIX	role / fitted member 1
+145	rope-end	5	0	0	5	-	-	OPEN	key 5
+146	shelf-u	5	3	0	2	stbed01.frm	uniform	MIX	paired 2
+147	signal-back	5	0	0	5	stplit3.frm	uniform	OPEN	space 5
+148	slat-case	5	0	5	0	crate2.frm	uniform	FULL	-
+149	smashed-fence-section	5	4	0	1	njunk3.frm	uniform	MIX	role / fitted member 1
+150	staff-car	5	4	0	1	carspec1.frm	uniform	MIX	paired 1
+151	stove-burn	5	0	0	5	bvs27.frm	-	OPEN	review 5
+152	tin-horn	5	0	0	5	-	-	OPEN	key 5
+153	yellow-board	5	0	0	5	yield2.frm	-	OPEN	review 5
+154	amber-flask	4	0	0	4	beer.frm	-	OPEN	review 4
+155	arch-vent	4	0	0	4	bvs21.frm	-	OPEN	review 4
+156	bend-pipe	4	0	0	4	garpipe2.frm	uniform	OPEN	role / fitted member 4
+157	betting-counter	4	0	3	1	crptbl06.frm	joined	MIX	neighbor 1
+158	call-bell-standard	4	0	0	4	shipsc21.frm	-	OPEN	review 4
+159	clean-desk	4	0	0	4	robcomp1.frm	uniform	OPEN	role / fitted member 4
+160	flood	4	0	0	4	junklit1.frm	-	OPEN	review 4
+161	floor-lock-lamp	4	0	0	4	encl03.frm	-	OPEN	review 4
+162	foreman-mallet	4	0	2	2	sledge.frm	uniform	MIX	space 1, shared contact 1
+163	forked-ore-seam	4	0	0	4	cvweed09.frm	-	OPEN	review 4
+164	hand-valve	4	0	0	4	pap3000.frm	uniform	OPEN	role / fitted member 4
+165	heater-grate	4	0	0	4	sink1.frm	-	OPEN	review 4
+166	intake-elbow	4	0	0	4	pac2000.frm	pixel	OPEN	role / fitted member 4
+167	iron-examination-lamp	4	0	0	4	flamp6.frm	uniform	OPEN	mount 2, clearance 2
+168	lock-shaft	4	0	0	4	encl46.frm	-	OPEN	review 4
+169	metal-step-and-rail	4	0	0	4	exstr2.frm	uniform	OPEN	role / fitted member 4
+170	mineral-flue-mouth	4	0	0	4	-	-	OPEN	key 4
+171	panel-end	4	0	0	4	bvs33.frm	uniform	OPEN	role / fitted member 4
+172	petrified-stump	4	0	0	4	shorjnk3.frm	uniform	OPEN	recovered role 4
+173	pub-counter	4	0	0	4	coffin05.frm	uniform	OPEN	role / fitted member 4
+174	pub-end	4	0	0	4	coffin06.frm	uniform	OPEN	role / fitted member 4
+175	return-pair	4	0	0	4	pbp2000.frm	-	OPEN	review 4
+176	steel-twin	4	0	0	4	pipes1.frm	-	OPEN	review 4
+177	stock	4	0	0	4	-	-	OPEN	key 4
+178	yard-beacon	4	0	0	4	sfroad12.frm	uniform	OPEN	space 2, sightline 2
+179	acetylene	3	0	0	3	still.frm	-	OPEN	state 3
+180	backlit-window-side	3	0	0	3	wareh01.frm	uniform	OPEN	role / fitted member 3
+181	basin	3	0	1	2	urinal1.frm	uniform	MIX	neighbor 1, clearance 1
+182	bivouac	3	0	0	3	-	-	OPEN	key 3
+183	brass-lever-crate	3	0	0	3	chthrone.frm	-	OPEN	review 3
+184	crop	3	0	0	3	corn1.frm	-	OPEN	review 3
+185	dial-u	3	0	0	3	encl09.frm	-	OPEN	review 3
+186	drum	3	0	0	3	brl1000.frm	-	OPEN	review 3
+187	duct	3	0	0	3	robcomp4.frm	uniform	OPEN	role / fitted member 3
+188	generator	3	0	0	3	geckm03.frm	-	OPEN	state 3
+189	grey-braced-door	3	0	0	3	ncrdoor2.frm	-	OPEN	state 3
+190	grill-u	3	0	0	3	geckm07.frm	-	OPEN	review 3
+191	ground-light	3	0	2	1	vclight1.frm	uniform	MIX	clearance 1
+192	hook	3	0	0	3	wire03.frm	-	OPEN	review 3
+193	hook-ladder	3	0	0	3	poolladr.frm	uniform	OPEN	role / fitted member 3
+194	iron-stair	3	0	0	3	stair10.frm	uniform	OPEN	role / fitted member 3
+195	iron-trade-lamps	3	0	0	3	casino4.frm	-	OPEN	state 3
+196	lobby	3	0	3	0	chr1000.frm	uniform	FULL	-
+197	monitor-wheel	3	0	0	3	cathcmp1.frm	-	OPEN	review 3
+198	old-cast-bootprint	3	0	0	3	-	-	OPEN	key 3
+199	overhead	3	0	0	3	holo02.frm	uniform	OPEN	clearance 2, space 1
+200	pier-anchor	3	0	0	3	vccorn01.frm	-	OPEN	review 3
+201	podium	3	0	1	2	bvs41.frm	uniform	MIX	shared contact 1, clearance 1
+202	pump-other	3	3	0	0	gaspump2.frm	uniform	FULL	-
+203	reactor-can	3	0	2	1	vosb000.frm	uniform	MIX	space 1
+204	receipt	3	0	0	3	encl48.frm	uniform	OPEN	role / fitted member 3
+205	red-screen	3	0	0	3	-	-	OPEN	key 3
+206	sapling	3	0	0	3	tree5.frm	-	OPEN	review 3
+207	shutoff	3	0	0	3	encl34.frm	-	OPEN	review 3
+208	siding-rail	3	0	0	3	-	-	OPEN	project 3
+209	signal-stack	3	0	0	3	paf3000.frm	uniform	OPEN	role / fitted member 3
+210	sugar-cases	3	0	0	3	bone04.frm	-	OPEN	review 3
+211	supply-plinth	3	0	0	3	colsmal1.frm	uniform	OPEN	role / fitted member 3
+212	switchboard	3	0	0	3	bvs47.frm	uniform	OPEN	role / fitted member 3
+213	tap-set	3	0	0	3	geckm09.frm	-	OPEN	state 3
+214	tarnished-plaque	3	0	0	3	brndor01.frm	-	OPEN	state 3
+215	waste-stand	3	0	0	3	expnch.frm	-	OPEN	state 3
+216	yard-lift	3	0	0	3	fork2.frm	uniform	OPEN	role / fitted member 3
+217	ash-chair	2	0	0	2	ss110.frm	-	OPEN	review 2
+218	bar	2	0	0	2	-	-	OPEN	key 2
+219	bent-lantern	2	0	0	2	flamp4.frm	-	OPEN	review 2
+220	blade-switch	2	0	0	2	encldor4.frm	-	OPEN	state 2
+221	boarded-stairway	2	0	0	2	cnx1004.frm	-	OPEN	review 2
+222	boxes	2	0	1	1	boxes1.frm	uniform	MIX	space 1
+223	broken-farm-wall	2	0	0	2	rockmb02.frm	-	OPEN	review 2
+224	broken-round-window	2	0	0	2	vcwind04.frm	-	OPEN	review 2
+225	bund	2	0	0	2	junk14.frm	-	OPEN	review 2
+226	callbox	2	0	0	2	slmach2.frm	-	OPEN	review 2
+227	cantilever	2	0	0	2	brace2.frm	-	OPEN	pin 2
+228	chimney	2	2	0	0	stoveb3.frm	uniform	FULL	-
+229	circular-tablet	2	0	0	2	-	-	OPEN	key 2
+230	clean-steel-desk	2	0	2	0	dskmilt3.frm	uniform	FULL	-
+231	conduit-support	2	0	0	2	bvs11.frm	uniform	OPEN	role / fitted member 2
+232	crow-rock	2	0	0	2	drock1.frm	-	OPEN	review 2
+233	crt	2	0	0	2	comp3.frm	uniform	OPEN	role / fitted member 2
+234	desk	2	0	1	1	desk1.frm	uniform	MIX	neighbor 1
+235	dripping-ore-shelf	2	0	0	2	cvweed06.frm	-	OPEN	review 2
+236	empty-satchel	2	0	2	0	backpack.frm	pixel	FULL	-
+237	field-eye	2	0	0	2	stcomp07.frm	-	OPEN	review 2
+238	field-telephone	2	0	0	2	box2.frm	-	OPEN	review 2
+239	float-valve	2	0	0	2	pwrarmor.frm	uniform	OPEN	role / fitted member 2
+240	freight-bay-boxes	2	0	0	2	-	-	OPEN	key 2
+241	fruit-and-jars	2	0	0	2	medtbl07.frm	uniform	OPEN	clearance 1, space 1
+242	hall-post	2	0	0	2	nec166.frm	uniform	OPEN	role / fitted member 2
+243	hall-statue	2	0	0	2	statue.frm	uniform	OPEN	role / fitted member 2
+244	hand-brake	2	0	0	2	char03.frm	uniform	OPEN	role / fitted member 2
+245	handcart	2	0	0	2	cart1.frm	-	OPEN	review 2
+246	hauler	2	0	0	2	-	-	OPEN	key 2
+247	hazard-board	2	0	1	1	posts.frm	uniform	MIX	clearance 1
+248	heat-bank	2	0	0	2	paf2000.frm	-	OPEN	review 2
+249	hoisting-hook	2	0	0	2	wire05.frm	-	OPEN	review 2
+250	hot-inlet	2	0	1	1	garpipe3.frm	uniform	MIX	space 1
+251	impeller	2	0	0	2	gtank02.frm	uniform	OPEN	role / fitted member 2
+252	interior-door-veneer	2	0	0	2	doorb07.frm	-	OPEN	state 2
+253	iron-hub	2	0	0	2	firedoor.frm	uniform	OPEN	space 2
+254	kiosk	2	0	0	2	doorcomp.frm	uniform	OPEN	role / fitted member 2
+255	lean-to	2	0	0	2	wdbeam09.frm	uniform	OPEN	role / fitted member 2
+256	mat	2	0	1	1	exmat4.frm	uniform	MIX	clearance 1
+257	oil	2	0	0	2	barrel2.frm	-	OPEN	review 2
+258	ore-carrier	2	0	2	0	minecrt2.frm	uniform	FULL	-
+259	outlet	2	0	0	2	encl33.frm	-	OPEN	review 2
+260	pilot-valve	2	0	0	2	shipsc20.frm	uniform	OPEN	role / fitted member 2
+261	rail-lip	2	0	0	2	rl10000.frm	uniform	OPEN	role / fitted member 2
+262	reading	2	0	0	2	bokcas2.frm	-	OPEN	review 2
+263	reading-desk	2	0	0	2	robcomp3.frm	-	OPEN	review 2
+264	red-key	2	0	0	2	retscan1.frm	-	OPEN	review 2
+265	relay-cube	2	0	0	2	bigbox2.frm	-	OPEN	review 2
+266	saddle-gear	2	0	0	2	cvweed02.frm	-	OPEN	review 2
+267	severed	2	0	0	2	-	-	OPEN	key 2
+268	shaft	2	0	0	2	junk5.frm	uniform	OPEN	role / fitted member 2
+269	slat-vent	2	0	0	2	luvers1.frm	-	OPEN	review 2
+270	stained-hide	2	0	2	0	dedbrom6.frm	pixel	FULL	-
+271	standpipe	2	0	2	0	pap2000.frm	uniform	FULL	-
+272	still	2	0	0	2	bar01.frm	uniform	OPEN	clearance 2
+273	trunk	2	0	0	2	footlkr4.frm	-	OPEN	state 2
+274	upright-ctl	2	0	0	2	keybrd02.frm	uniform	OPEN	clearance 2
+275	vent-face	2	0	0	2	shipsc09.frm	-	OPEN	review 2
+276	water-sign	2	0	0	2	sign12.frm	-	OPEN	review 2
+277	weed	2	0	0	2	maryj02.frm	-	OPEN	review 2
+278	well-board	2	0	0	2	modwell1.frm	-	OPEN	state 2
+279	winder-wheel-side	2	0	0	2	encl54.frm	-	OPEN	state 2
+280	air-return	1	0	0	1	vent3.frm	-	OPEN	review 1
+281	arch-light	1	0	0	1	strlit2.frm	-	OPEN	review 1
+282	armoured-ticket-booth	1	0	0	1	shack.frm	uniform	OPEN	role / fitted member 1
+283	arrester	1	0	0	1	encl13.frm	uniform	OPEN	role / fitted member 1
+284	bar-arrow	1	0	0	1	barsign.frm	-	OPEN	review 1
+285	barn-door-panel	1	0	0	1	wdoor3.frm	-	OPEN	state 1
+286	beam-u	1	0	0	1	wdbeam27.frm	-	OPEN	review 1
+287	beam-v	1	0	0	1	wdbeam26.frm	-	OPEN	review 1
+288	blank-projection-screen	1	0	0	1	bath02.frm	uniform	OPEN	role / fitted member 1
+289	booth	1	0	0	1	v13comm.frm	uniform	OPEN	role / fitted member 1
+290	braced-hitch	1	0	0	1	ca088.frm	uniform	OPEN	role / fitted member 1
+291	broken-instrument-pair	1	0	0	1	vcwind02.frm	-	OPEN	review 1
+292	canopy	1	0	0	1	wdbeam02.frm	uniform	OPEN	role / fitted member 1
+293	canvas-wall	1	0	0	1	yar2011.frm	-	OPEN	review 1
+294	ceramic-bank	1	0	0	1	geckm01.frm	-	OPEN	state 1
+295	chain-mesh-swing-gate	1	0	0	1	fencdor1.frm	-	OPEN	state 1
+296	chair	1	0	1	0	chrc000.frm	uniform	FULL	-
+297	cobalt-case	1	0	1	0	box03.frm	uniform	FULL	-
+298	cobble-bank	1	0	0	1	weed09.frm	uniform	OPEN	role / fitted member 1
+299	colour-frequency-console	1	0	0	1	bvs47.frm	uniform	OPEN	role / fitted member 1
+300	comm-box	1	0	0	1	shipsc23.frm	uniform	OPEN	clearance 1
+301	cone-rock	1	0	1	0	cstalag1.frm	uniform	FULL	-
+302	dark-slab-end	1	0	0	1	-	-	OPEN	key 1
+303	dedication	1	0	0	1	head2.frm	uniform	OPEN	space 1
+304	dial-v	1	0	0	1	-	-	OPEN	key 1
+305	drawers	1	0	0	1	sttable.frm	uniform	OPEN	clearance 1
+306	drinks-machine	1	0	0	1	outhouse.frm	-	OPEN	state 1
+307	drive	1	0	0	1	-	-	OPEN	key 1
+308	drive-light	1	0	1	0	strlit6.frm	uniform	FULL	-
+309	dusty-corkboard	1	0	0	1	brndor02.frm	-	OPEN	state 1
+310	earth-line	1	0	0	1	weed07.frm	uniform	OPEN	role / fitted member 1
+311	electric-switch-bank	1	0	0	1	geckm05.frm	-	OPEN	state 1
+312	empty-box	1	0	0	1	coffin03.frm	-	OPEN	review 1
+313	enamel-signal-horn	1	0	0	1	stcomp02.frm	uniform	OPEN	role / fitted member 1
+314	extinguisher	1	0	0	1	encl10.frm	-	OPEN	review 1
+315	fluted-bronze-grille	1	0	0	1	bvs23.frm	-	OPEN	review 1
+316	folding-gate	1	0	0	1	elbar.frm	-	OPEN	state 1
+317	frame-post	1	0	0	1	cni2001.frm	uniform	OPEN	role / fitted member 1
+318	full-pump	1	0	0	1	gaspump4.frm	uniform	OPEN	role / fitted member 1
+319	gas-lamp	1	0	0	1	ffgen06.frm	uniform	OPEN	space 1
+320	gauge-post	1	0	0	1	pac4000.frm	uniform	OPEN	role / fitted member 1
+321	grant-board	1	0	0	1	-	-	OPEN	project 1
+322	green-supply-case	1	0	0	1	iceche.frm	-	OPEN	state 1
+323	hall-bench	1	0	0	1	medtbl10.frm	uniform	OPEN	space 1
+324	hanging-set	1	0	0	1	pswitch.frm	-	OPEN	state 1
+325	hitch	1	0	0	1	fen9001.frm	pixel	OPEN	role / fitted member 1
+326	hotel-panel	1	0	0	1	arwlsc04.frm	uniform	OPEN	role / fitted member 1
+327	ignition-cutoff	1	0	0	1	-	-	OPEN	key 1
+328	instrument-on-plinth	1	0	0	1	statue2.frm	-	OPEN	review 1
+329	iron-shaft	1	0	0	1	ship27.frm	uniform	OPEN	role / fitted member 1
+330	iron-spout	1	0	0	1	pbc2000.frm	uniform	OPEN	role / fitted member 1
+331	iron-well	1	0	1	0	ladrdwn.frm	uniform	FULL	-
+332	lidded	1	0	0	1	scomp1.frm	-	OPEN	review 1
+333	lift-machinery-pit	1	0	0	1	abomb2.frm	-	OPEN	review 1
+334	link-rack	1	0	1	0	comp5.frm	uniform	FULL	-
+335	long-field-gun	1	0	0	1	howitzr2.frm	uniform	OPEN	clearance 1
+336	long-tail	1	0	0	1	shorcar1.frm	uniform	OPEN	clearance 1
+337	louvered-air-intake	1	0	0	1	vccorn06.frm	-	OPEN	review 1
+338	low-table	1	0	0	1	ss102.frm	-	OPEN	cell 1
+339	medicine-plinth	1	0	0	1	colsmal2.frm	uniform	OPEN	role / fitted member 1
+340	memorial-post	1	0	0	1	pillar.frm	uniform	OPEN	role / fitted member 1
+341	mine-rubble-fan	1	0	0	1	cavein.frm	uniform	OPEN	role / fitted member 1
+342	orange-pressure-gauge	1	0	0	1	-	-	OPEN	key 1
+343	padded	1	0	0	1	bvs01.frm	-	OPEN	review 1
+344	pair-of-work-lights	1	0	0	1	encl01.frm	-	OPEN	review 1
+345	paired-pressure-gauges	1	0	0	1	vcwind01.frm	-	OPEN	review 1
+346	pale-eggs	1	0	1	0	eggs1.frm	uniform	FULL	-
+347	pallets	1	0	0	1	njunk6.frm	-	OPEN	pin 1
+348	partition-bed	1	0	0	1	bedmilt4.frm	uniform	OPEN	neighbor 1
+349	picket	1	0	0	1	stelbar1.frm	-	OPEN	review 1
+350	picket-end	1	0	0	1	stelbar2.frm	-	OPEN	review 1
+351	pine-screen	1	0	0	1	sfroad11.frm	uniform	OPEN	role / fitted member 1
+352	plaque	1	0	0	1	ncrsign1.frm	-	OPEN	pin 1
+353	plow-blade	1	0	0	1	-	-	OPEN	key 1
+354	pyramid	1	0	0	1	bone01.frm	-	OPEN	review 1
+355	rail-corner	1	0	0	1	rl11000.frm	uniform	OPEN	role / fitted member 1
+356	red-slab	1	0	0	1	tblrust3.frm	-	OPEN	review 1
+357	rig	1	0	0	1	truck3.frm	uniform	OPEN	role / fitted member 1
+358	right-board	1	0	1	0	arrow2.frm	uniform	FULL	-
+359	rock	1	0	0	1	rock03.frm	uniform	OPEN	clearance 1
+360	roof-drum	1	0	0	1	stoveb1.frm	uniform	OPEN	role / fitted member 1
+361	round-well	1	0	1	0	modhole1.frm	uniform	FULL	-
+362	rush-mat	1	0	0	1	rug3.frm	uniform	OPEN	space 1
+363	salt-flower	1	0	0	1	tum1000.frm	-	OPEN	review 1
+364	screen-gate	1	0	0	1	fencdor2.frm	-	OPEN	state 1
+365	seat	1	0	0	1	char01.frm	-	OPEN	review 1
+366	shell	1	0	0	1	car4.frm	-	OPEN	review 1
+367	shutter-scar	1	0	0	1	saddoor1.frm	uniform	OPEN	space 1
+368	side-tap	1	0	0	1	encl32.frm	-	OPEN	review 1
+369	small-screen	1	0	0	1	bvs32.frm	uniform	OPEN	role / fitted member 1
+370	soft-drink	1	0	1	0	cola.frm	uniform	FULL	-
+371	speaking-tube	1	0	0	1	shipsc22.frm	pixel	OPEN	role / fitted member 1
+372	spherical-furnace	1	0	0	1	sstove2.frm	uniform	OPEN	neighbor 1
+373	spiral	1	0	0	1	encl50.frm	uniform	OPEN	role / fitted member 1
+374	stacked-trestle	1	0	0	1	necpew3.frm	uniform	OPEN	role / fitted member 1
+375	standpipe-west	1	0	0	1	pap1000.frm	-	OPEN	review 1
+376	steel-return	1	0	0	1	table7.frm	uniform	OPEN	role / fitted member 1
+377	steri-bin	1	0	0	1	sstove1.frm	uniform	OPEN	space 1
+378	still-and-coil	1	0	0	1	chip.frm	uniform	OPEN	role / fitted member 1
+379	stock-pen-barrier	1	0	0	1	gate4.frm	-	OPEN	state 1
+380	stock-pen-gate	1	0	0	1	gate2.frm	-	OPEN	state 1
+381	stone-loop	1	0	0	1	guardian.frm	uniform	OPEN	role / fitted member 1
+382	stool	1	0	0	1	ss108.frm	-	OPEN	cell 1
+383	stores-of-linens	1	0	0	1	wshelv2.frm	uniform	OPEN	role / fitted member 1
+384	street	1	0	0	1	strlit1.frm	-	OPEN	review 1
+385	striped-cot	1	0	0	1	bed8.frm	uniform	OPEN	neighbor 1
+386	swivel-frame-only	1	0	0	1	bvs04.frm	-	OPEN	review 1
+387	tanker	1	0	0	1	truck2.frm	uniform	OPEN	role / fitted member 1
+388	tar-vent	1	0	0	1	drock5.frm	-	OPEN	review 1
+389	three-tap-pipe	1	0	0	1	encl30.frm	-	OPEN	review 1
+390	tin-marker	1	0	0	1	cross01.frm	-	OPEN	review 1
+391	tool-rack-base	1	0	1	0	crate3.frm	uniform	FULL	-
+392	town-light	1	0	1	0	flamp7.frm	pixel	FULL	-
+393	transit-stacks	1	0	0	1	tbltop08.frm	-	OPEN	pin 1
+394	two-way-centre-beam	1	0	0	1	wdbeam08.frm	uniform	OPEN	role / fitted member 1
+395	vent-stack	1	0	1	0	box01.frm	uniform	FULL	-
+396	waste-feed-station	1	0	0	1	mstr54.frm	uniform	OPEN	recovered role 1
+397	way-board	1	0	0	1	arrow1.frm	-	OPEN	review 1
+398	weave	1	0	0	1	ss109.frm	uniform	OPEN	role / fitted member 1
+399	weeds-rust	1	0	0	1	corn6.frm	-	OPEN	review 1
+400	well	1	0	1	0	well2.frm	uniform	FULL	-
+401	well-walk	1	0	0	1	encl49.frm	uniform	OPEN	role / fitted member 1
+402	wooden-stool	1	0	1	0	bvs08.frm	uniform	FULL	-
+403	wrapped-chase-lights	1	0	0	1	casino2.frm	-	OPEN	state 1

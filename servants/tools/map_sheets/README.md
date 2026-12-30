@@ -147,3 +147,18 @@ Keep the calibrated kit and the private review directory immutable. Run this aft
 For a coupled housing, return and moving fixture, submit a single private manifest to the same importer. Repeat the ordered list of full addresses in `members` on every row, including the moving strip and its matching housing. Use one density throughout. Include each frame's `socket` from `socket(piece)` in the reviewed source catalog and each fixture's original array of x, y and rate. A missing strip, changed joint or altered key count invalidates the review. The runtime checks the declared set before drawing a replacement. Never infer the member list from texture names.
 
 Run [the connected-room checks](../../mapper/SCALE02.md) with the original kit, each candidate density and a missing-member fixture. Inspect the whole lintel throughout motion. A stable outer bounding box can hide a rising corner.
+
+### Native subjects and approved installations
+
+Use [SCALE05](../../mapper/SCALE05.md) when a cell is a fragment, a different state, or a composite. Compare the guide at native pitch and verify the view, orientation, paint hash, and every relevant motion key. Assemble pieces from repeated MAP translations before measuring a complete painted subject. Do not align each piece independently. For a tyre or tree, record the casing or trunk correspondence separately from surrounding grass and crown. Keep the unfiltered comparison.
+
+Use `silhouette_fit.fit` with explicit `regions` and corresponding `landmarks` where needed. Inspect the resulting edges and weighted errors. Keep offsets in native pixels. A passing fit alone does not approve an installation.
+
+Run `python3 native_seats.py private/review.json private/native-views.mjs` and review the diff against the Mapper registry. The input array uses one row per reviewed ID and view, with the following fields.
+
+* `id, source, view, hash, pixels, contact` identify the catalog brush, source frame, exact orientation, RGBA digest, raster dimensions and brush pivot.
+* `canvas, subject, ink, pin, origin, unit` are the assembled native size, subject and raster boxes with exclusive upper bounds, native support, mapped raster origin and native pixels per raster pixel. Optional `parts` give companion identities, relative x and y, and the number of supporting observations. Optional `root` gives the native and raster trunk landmark.
+* `identity, frames, agreement` are the independently confirmed source identity flag, motion count and measured fill agreement. Only static views are accepted here. Retain an existing animated bank and its offsets until a whole cycle is measured.
+* Set `loose` only for verified standalone brushes without an existing shared frame. Each entry in `seats` requires a reviewed `key` (map ID / object ID), the old `scale` and `offset` if present and a positive `checked` decision. Record a physical `support` for an offset and any small `adjust` in world units. Keep clearance evidence private. Skip unresolved uses. Never transfer a seat decision by list position.
+
+For a raster upgrade use registered paint over the existing canvas. Confirm placement with `node test-native-geometry.mjs KIT` from Mapper and compare `scale-audit.mjs` results, including transitions, vision, paths, cutaways and destination pins.

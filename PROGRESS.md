@@ -4,6 +4,8 @@ Updated 2026-12-30 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**SCALE05 · Partial calibration for manual review.** [Running, original dimensions and evidence](servants/mapper/SCALE05.md) · [Per-ID register](servants/mapper/SCALE05.tsv). Check an equipped sprint, the turnout bed, Courtyard desk and Modoc tyre. 313 new installations bring the cumulative count to 415 of 2,372. The 1,957 retained uses and inherited Station assertion remain open.
+
 **SCALE04 · Partial calibration for manual review.** [Coverage, remaining cases and checks](servants/mapper/SCALE04.md). Try the seed 24 farm locker and pump house with the repaired private kit. 102 uses changed across 15 definitions. Only three are complete across every variant. 400 still have open uses.
 
 **ARCH01 · Manual review.** [Generate, edit, export and walk four building types](servants/mapper/ARCH01.md). Try the two-room farm with seed 24. The constrained generator accepted 357 of 384 site trials. Historical prediction is below target. Only standalone draft tank and table sizes changed. Campaign towns remain intact.
