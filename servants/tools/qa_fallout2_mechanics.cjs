@@ -347,7 +347,7 @@ function startServer() {
           partyRes.hasTacticsBtn,
       'Charisma floor(CH/2) multi-companion party, Universal Push & 6-axis Combat Control verified: ' + JSON.stringify(partyRes));
 
-    // 11. All 56 Fallout 2 trait combinations & combat probes (matching qa_traits.cjs assertions)
+    // 11. All 137 Fallout 2 trait combinations (16 traits) & combat probes (matching qa_traits.cjs assertions)
     const traitProbeRes = await page.evaluate(() => {
       restart({ keepCharacter: false }); hide();
       const names = TRAITS21.map(t => t.id);
@@ -368,6 +368,10 @@ function startServer() {
           if (skills[k] !== Math.max(0, control[k] + bonus - (has('gifted') ? 10 : 0))) errs.push(k);
         }
         if (der.melee !== eff.strength - 5 + 4 * Number(has('heavyHanded')) || der.crit !== eff.luck + 10 * Number(has('finesse'))) errs.push('offense');
+        if (der.ap !== Math.max(2, 5 + Math.floor(eff.agility / 2) - 2 * Number(has('bruiser')))) errs.push('bruiser-ap');
+        if (der.heal !== Math.max(1, Math.floor(eff.endurance / 3)) + 2 * Number(has('fastMetabolism'))) errs.push('fastMet-heal');
+        if (der.pois !== (has('fastMetabolism') ? 0 : 5 * eff.endurance)) errs.push('fastMet-pois');
+        if (der.rad !== (has('fastMetabolism') ? 0 : 2 * eff.endurance)) errs.push('fastMet-rad');
       }
       const target = { x: player.x + 20, y: player.y, isNpc: true, dt: 0, dr: 0, ac: 0 };
       const harmless = { id: 'punch', minDamage: 10, maxDamage: 10 };
@@ -390,7 +394,7 @@ function startServer() {
       };
       return { count: combos.length, errs, base: probe(''), fastShot: probe('fastShot'), heavyHanded: probe('heavyHanded'), finesse: probe('finesse'), oneHander: probe('oneHander') };
     });
-    check(traitProbeRes.errs.length === 0 && traitProbeRes.count === 56 &&
+    check(traitProbeRes.errs.length === 0 && traitProbeRes.count === 137 &&
           traitProbeRes.base.gunAP - traitProbeRes.fastShot.gunAP === 1 &&
           traitProbeRes.base.aim && !traitProbeRes.fastShot.aim && traitProbeRes.base.thrust === traitProbeRes.fastShot.thrust &&
           traitProbeRes.heavyHanded.punch === traitProbeRes.base.punch + 4 &&
@@ -398,7 +402,7 @@ function startServer() {
           traitProbeRes.finesse.punch === 7 &&
           traitProbeRes.oneHander.colt - traitProbeRes.base.colt === 20 &&
           traitProbeRes.oneHander.rifle - traitProbeRes.base.rifle === -40,
-      'All 56 trait combinations & combat probes (fastShot/heavyHanded/finesse/oneHander) verified: ' + JSON.stringify({ count: traitProbeRes.count, errs: traitProbeRes.errs }));
+      'All 137 trait combinations (16 traits) & combat probes verified: ' + JSON.stringify({ count: traitProbeRes.count, errs: traitProbeRes.errs }));
 
     check(errors.length === 0, 'Zero page errors during full QA run: ' + JSON.stringify(errors));
     console.log('\nALL ' + passed + ' FALLOUT 2 MECHANICS QA CHECKS PASSED!');

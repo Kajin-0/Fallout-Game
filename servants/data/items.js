@@ -358,7 +358,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 2,
     value: 110,
     equippable: false,
-    description: 'Dog-eared pre-war engineering compendium issued to Brotherhood scribes. Permanently raises Science by +8% when read.',
+    description: 'Dog-eared pre-war engineering compendium issued to Brotherhood scribes. Permanently raises Science (diminishing returns up to 91%; takes 1 hour to study).',
     art: 'art/items/bookScience.webp'
   },
   bookGuns: {
@@ -369,7 +369,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 110,
     equippable: false,
-    description: 'Pre-war marksmanship & ballistics manual tucked inside Connar’s 2268 footlocker. Permanently raises Small Guns by +8% when read.',
+    description: 'Pre-war marksmanship & ballistics manual tucked inside Connar’s 2268 footlocker. Permanently raises Small Guns (diminishing returns up to 91%; takes 1 hour to study).',
     art: 'art/items/bookGuns.webp'
   },
   bookFirstAid: {
@@ -380,7 +380,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 95,
     equippable: false,
-    description: 'Clean Vault-Tec field triage handbook stamped with Guthrie’s initials. Permanently raises First Aid by +8% when read.',
+    description: 'Clean Vault-Tec field triage handbook stamped with Guthrie’s initials. Permanently raises First Aid (diminishing returns up to 91%; takes 1 hour to study).',
     art: 'art/items/bookFirstAid.webp'
   },
   connarHolotape: {
@@ -538,19 +538,19 @@ Object.assign(window.SERVANTS_ITEMS, {
 
   // === Canonical Fallout 2 Item Catalog (Batch incoming_20261225 — RPU v2.4.34 reference stats) ===
   // Ammunition (15)
-  ammo14mmAP: ammunition('14mm AP','art/items/14mm_AP.webp',30,1,150,0,-50,'14mm armor-piercing rounds for the 14mm pistol. Target DR −50%, Dmg ×0.5.',0.5),
-  ammo2mmEC: ammunition('2mm EC','art/items/2mm_EC.webp',50,1,400,-30,-20,'2mm electromagnetic cartridges for Gauss firearms. Target AC −30, DR −20%, Dmg ×1.5.',1.5),
-  ammo44FMJ: ammunition('.44 Magnum FMJ','art/items/44_Magnum_FMJ.webp',20,2,50,0,-20,'Full metal jacket .44 Magnum rounds. Target DR −20%.',1),
-  ammo44JHP: ammunition('.44 Magnum JHP','art/items/44_Magnum_JHP.webp',20,1,50,0,20,'Jacketed hollow-point .44 Magnum rounds. Target DR +20%, Dmg ×2.',2),
-  ammo45: ammunition('.45 Caliber','art/items/45_Caliber.webp',10,1,75,0,0,'Heavy .45 ACP cartridges for the M3A1 Grease Gun and Tommy Gun.',1),
-  ammo47mm: ammunition('4.7mm Caseless','art/items/47mm_Caseless.webp',50,1,600,-5,-10,'4.7mm caseless ammunition for the H&K G11 and Vindicator minigun. Target AC −5, DR −10%, Dmg ×1.5.',1.5),
-  ammo5mmAP: ammunition('5mm AP','art/items/5mm_AP.webp',50,1,120,0,-35,'Armor-piercing 5mm rounds for assault rifles and miniguns. Target DR −35%, Dmg ×0.5.',0.5),
-  ammo5mmJHP: ammunition('5mm JHP','art/items/5mm_JHP.webp',50,1,100,0,35,'Jacketed hollow-point 5mm rounds. Target DR +35%, Dmg ×2.',2),
-  ammo762: ammunition('7.62mm','art/items/762mm.webp',20,1,150,-5,-10,'Military 7.62mm cartridges for the FN FAL and M60. Target AC −5, DR −10%.',1),
-  ammo9mm: ammunition('9mm','art/items/9mm.webp',20,1,100,0,10,'Standard 9mm parabellum cartridges. Target DR +10%, Dmg ×0.5.',0.5),
-  ammo9mmBall: ammunition('9mm ball','art/items/9mm_Ball.webp',20,2,100,0,0,'Antique 9mm ball ammunition.',1),
-  rocketExplosive: ammunition('Explosive Rocket','art/items/Explosive_Rocket.webp',1,3,200,0,-25,'High-explosive warhead for the Rockwell rocket launcher. Target DR −25%.',1),
-  rocketAP: ammunition('Rocket AP','art/items/Explosive_Rocket_AP.webp',1,3,400,-15,-50,'Armor-piercing shaped-charge rocket. Target AC −15, DR −50%.',1),
+  ammo14mmAP: ammunition('14mm AP','art/items/14mm_AP.webp',30,1,150,0,-50,'14mm armor-piercing rounds for the 14mm pistol. Target DT −6, DR −50%, Dmg ×0.90.',0.9,-6),
+  ammo2mmEC: ammunition('2mm EC','art/items/2mm_EC.webp',50,1,400,-30,-20,'2mm electromagnetic cartridges for Gauss firearms. Target AC −30, DR −20%, Dmg ×1.5.',1.5,-2),
+  ammo44FMJ: ammunition('.44 Magnum FMJ','art/items/44_Magnum_FMJ.webp',20,2,50,0,-20,'Full metal jacket .44 Magnum rounds. Target DR −20%, DT −2.',1,-2),
+  ammo44JHP: ammunition('.44 Magnum JHP','art/items/44_Magnum_JHP.webp',20,1,50,0,20,'Jacketed hollow-point .44 Magnum rounds. Target DR +20%, Dmg ×1.5 (shreds unarmored targets).',1.5,2),
+  ammo45: ammunition('.45 Caliber','art/items/45_Caliber.webp',10,1,75,0,0,'Heavy .45 ACP cartridges for the M3A1 Grease Gun and Tommy Gun.',1,0),
+  ammo47mm: ammunition('4.7mm Caseless','art/items/47mm_Caseless.webp',50,1,600,-5,-10,'4.7mm caseless ammunition for the H&K G11 and Vindicator minigun. Target AC −5, DR −10%, Dmg ×1.5.',1.5,-1),
+  ammo5mmAP: ammunition('5mm AP','art/items/5mm_AP.webp',50,1,120,0,-35,'Armor-piercing 5mm rounds for assault rifles and miniguns. Target DT −6, DR −35%, Dmg ×0.85.',0.85,-6),
+  ammo5mmJHP: ammunition('5mm JHP','art/items/5mm_JHP.webp',50,1,100,0,35,'Jacketed hollow-point 5mm rounds. Target DR +35%, Dmg ×1.5 (shreds unarmored targets).',1.5,2),
+  ammo762: ammunition('7.62mm','art/items/762mm.webp',20,1,150,-5,-10,'Military 7.62mm cartridges for the FN FAL and M60. Target AC −5, DR −10%.',1,-1),
+  ammo9mm: ammunition('9mm','art/items/9mm.webp',20,1,100,0,10,'Standard 9mm parabellum cartridges. Target DR +10%, Dmg ×0.75.',0.75,0),
+  ammo9mmBall: ammunition('9mm ball','art/items/9mm_Ball.webp',20,2,100,0,0,'Antique 9mm ball ammunition.',1,0),
+  rocketExplosive: ammunition('Explosive Rocket','art/items/Explosive_Rocket.webp',1,3,200,0,-25,'High-explosive warhead for the Rockwell rocket launcher. Target DR −25%.',1,-2),
+  rocketAP: ammunition('Rocket AP','art/items/Explosive_Rocket_AP.webp',1,3,400,-15,-50,'Armor-piercing shaped-charge rocket. Target AC −15, DT −8, DR −50%.',1,-8),
   flamerFuel: ammunition('Flamethrower Fuel','art/items/Flamethrower_Fuel.webp',10,10,250,-20,25,'Pressurized incendiary cylinder for the Flambe 450 flamer. Target AC −20, DR +25%.',1),
   needlerCartridge: ammunition('HN Needler Cartridge','art/items/HN_Needler_Cartridge.webp',30,1,250,-10,0,'Hypodermic dart rounds for the Bringham needler pistol. Target AC −10.',1),
 
@@ -750,7 +750,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 130,
     equippable: false,
     art: 'art/items/Deans_Electronics.webp',
-    description: 'A study manual on electronics and circuit maintenance. Permanently raises Repair by +8% when read.'
+    description: 'A study manual on electronics and circuit maintenance. Permanently raises Repair (diminishing returns up to 91%; takes 1 hour to study).'
   },
   bookOutdoorsman: {
     name: 'Scout Handbook',
@@ -761,7 +761,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 200,
     equippable: false,
     art: 'art/items/Scout_Handbook.webp',
-    description: 'A practical manual on fieldcraft, wilderness navigation, and tracking. Permanently raises Outdoorsman by +8% when read.'
+    description: 'A practical manual on fieldcraft, wilderness navigation, and tracking. Permanently raises Outdoorsman (diminishing returns up to 91%; takes 1 hour to study).'
   },
 
   // Tools, Medical Kits, Keys & Misc Gear (19)
@@ -863,7 +863,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     verb: 'USE',
     weight: 10,
     value: 15,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
     art: 'art/items/Shovel.webp',
     description: 'A heavy iron spade for digging ditches, trenches, or wasteland graves.'
   },
@@ -873,9 +874,66 @@ Object.assign(window.SERVANTS_ITEMS, {
     verb: 'USE',
     weight: 10,
     value: 25,
-    equippable: false,
+    equippable: true,
+    targetUse: true,
     art: 'art/items/Rope.webp',
     description: 'A strong, thick line about 45 feet in length for descending shafts and ruins.'
+  },
+  motionSensor: {
+    name: 'Motion Sensor',
+    kind: 'Electronics',
+    verb: 'USE',
+    weight: 3,
+    value: 800,
+    equippable: false,
+    motionSensor: true,
+    art: 'art/items/Geiger_Counter.webp',
+    description: 'Wattz Electronics ultrasonic motion detector. Passively adds +20% Outdoorsman encounter detection on the World Map and reveals all live signatures on your Automap.'
+  },
+  electronicLockpick: {
+    name: 'Electronic Lockpick',
+    kind: 'Tool',
+    verb: 'USE',
+    weight: 2,
+    value: 375,
+    equippable: true,
+    targetUse: true,
+    lockBonus: 20,
+    elecLockBonus: 35,
+    art: 'art/items/Expanded_Lockpick_Set.webp',
+    description: 'Wattz Electronics Micromanipulator FingerLock bypass rig (+35% Lockpick on electronic security locks, +20% on standard locks).'
+  },
+  electronicLockpickMk2: {
+    name: 'Electronic Lockpick MKII',
+    kind: 'Tool',
+    verb: 'USE',
+    weight: 2,
+    value: 750,
+    equippable: true,
+    targetUse: true,
+    lockBonus: 25,
+    elecLockBonus: 55,
+    art: 'art/items/Expanded_Lockpick_Set.webp',
+    description: 'Upgraded military-grade electronic bypass suite (+55% Lockpick on electronic security locks, +25% on standard locks).'
+  },
+  crowbar: Object.assign(
+    weapon('Crowbar', 'art/items/Tool.webp', 5, 65, 5, 3, 10, 1, 0, [], {
+      throwable: false, crowbar: true,
+      note: 'Heavy iron pry-bar (+2 effective ST for bashing or prying locked wooden doors & lockers).'
+    }),
+    { targetUse: true, crowbarBonus: 2 }
+  ),
+  plasticExplosives: {
+    name: 'Plastic Explosives',
+    kind: 'Explosive',
+    verb: 'ARM',
+    weight: 2,
+    value: 650,
+    equippable: true,
+    targetUse: true,
+    explosive: true,
+    art: 'art/items/mine.webp',
+    description: 'Cordex military-grade C4 explosive block with digital timer (40–80 blast damage). Blows open locked doors and vaults — or slips cleanly into an enemy pocket.'
   },
   lighter: {
     name: 'Lighter',

@@ -6,7 +6,8 @@ const {north,entry}=require('./north_driver.cjs')
 const {create}=require('./intake_driver.cjs')
 const pairs=[
   ['gifted','smallFrame'],['goodNatured','skilled'],['fastShot','oneHander'],
-  ['heavyHanded','finesse'],['kamikaze','bloodyMess']
+  ['heavyHanded','finesse'],['kamikaze','bloodyMess'],
+  ['bruiser','fastMetabolism'],['jinxed','chemReliant'],['chemResistant','sexAppeal']
 ]
 boot(async ctx=>{
   const {assert,pass}=ctx
@@ -48,7 +49,7 @@ boot(async ctx=>{
       const skills=computeInitialSkills2274(eff,tags,traits)
       const control=computeInitialSkills2274(eff,tags,[])
       if(Object.keys(skills).length!==18)errors.push('missing skill')
-      for(const name of Object.keys(eff))if(eff[name]!==6+Number(has('gifted'))+Number(name==='agility'&&has('smallFrame')))errors.push(name)
+      for(const name of Object.keys(eff))if(eff[name]!==Math.min(10,6+Number(has('gifted'))+Number(name==='agility'&&has('smallFrame'))+2*Number(name==='strength'&&has('bruiser'))))errors.push(name)
       for(const k of Object.keys(control)){
         const bonus=has('goodNatured')?(social.includes(k)?15:arms.includes(k)?-10:0):0
         if(skills[k]!==Math.max(0,control[k]+bonus-(has('gifted')?10:0)))errors.push(k)

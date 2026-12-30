@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {field} from './field.mjs'
+import {bestTracker,reserve,validNotice,spottingXP} from './frontier/detection.mjs'
 
 function makeFieldHarness({skills={lockpick:30,repair:30,sneak:40},endurance=6,hp=20,maxHP=60,poison=0,companion=null,objects=[]}={}){
   const root={title:'Test Outpost',maps:[{id:'outpost',title:'Test Outpost',actors:[]}],dialogues:{},quests:{},tokens:{}}
@@ -73,4 +74,40 @@ test('Frontier useSkill() applies explicit Repair and Lockpick tool bonuses clea
   h.f.useSkill('lockpick','locker',40)
   assert.equal(h.area.unlocked.locker,true)
   assert(h.notes.some(n=>n.includes('Unlocked Steel Locker')))
+})
+
+test('Motion Sensor (+20%) and Cautious Nature (+10%) boost World Map encounter detection cleanly',()=>{
+  const base=bestTracker({bag:{},perks:[]},35)
+  const withSensor=bestTracker({bag:{motionSensor:1},perks:[]},35)
+  const withBoth=bestTracker({bag:{motionSensor:1},perks:['cautiousNature']},35)
+  assert.equal(base,35)
+  assert.equal(withSensor,55)
+  assert.equal(withBoth,65)
+  // Compatible with validNotice() and spottingXP()
+  const run={seed:42,serial:1}
+  const call=reserve({id:'geckos',state:'warned'},'42/leg/1',withBoth)
+  assert.equal(validNotice(run,call),true)
+  assert.equal(call.detection.skill,65)
+  assert(spottingXP(call)>=0)
+})
+
+test('Frontier bashable locked wooden doors honor ST >= 8 or Crowbar (+2 ST) and break Sneak',()=>{
+  const wooden={id:'shedDoor',name:'Wooden Shed Door',door:{locked:true,open:false},lock:{level:70,bashST:8}}
+  const vaultDoor={id:'secDoor',name:'Electronic Door',door:{locked:true,open:false},lock:{level:80,electronic:true}}
+  const h=makeFieldHarness({skills:{lockpick:20},objects:[wooden,vaultDoor]})
+  h.state.profile.strength=6
+  h.state.sneak=true
+  // ST 6 without Crowbar cannot bash ST 8 door
+  h.f.useSkill('bash','shedDoor',0)
+  assert.equal(wooden.door.locked,true)
+  // Carrying a Crowbar grants +2 ST (6 + 2 = 8) -> forces wooden door open & breaks Sneak!
+  h.state.bag.crowbar=1
+  h.f.useSkill('bash','shedDoor',0)
+  assert.equal(wooden.door.locked,false)
+  assert.equal(wooden.door.open,true)
+  assert.equal(h.state.sneak,false)
+  // Electronic doors cannot be bashed open even with Crowbar + high ST
+  h.state.profile.strength=10
+  h.f.useSkill('bash','secDoor',0)
+  assert.equal(vaultDoor.door.locked,true)
 })

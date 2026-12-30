@@ -560,9 +560,13 @@ window.initServantsModule = function initServantsModule() {
     }
     // Reactions describe the listener's attitude to this reply, never a roll or its outcome.
     const empathy = hasPerk2274('empathy');
+    const rxTarget = opts?.actor || (activeConv2274 ? (activeConv2274.zoneId + ':' + activeConv2274.id) : name);
     const replies = finalChoices.map(([label, action, reaction, role]) => {
       const tone = reaction === 'good' || reaction === 'bad' ? reaction : 'neutral';
-      return [label, action, empathy ? 'empathy-' + tone : '', role];
+      const wrapped = (typeof action === 'function' && action !== hide && (tone === 'good' || tone === 'bad') && typeof modNpcReaction2274 === 'function')
+        ? () => { modNpcReaction2274(rxTarget, tone === 'good' ? 10 : -15); return action(); }
+        : action;
+      return [label, wrapped, empathy ? 'empathy-' + tone : '', role];
     });
     const thId = opts?.dead ? '' : (opts?.talkingHead || (ACTIVE_ZONE_ID === 'vcCouncilChamber' && name === 'Councilor Halvorsen' ? 'halvorsen' : ''));
     const thMedia = thId && window.SERVANTS_TALKING_HEADS?.[thId];
@@ -892,7 +896,7 @@ window.initServantsModule = function initServantsModule() {
     if (id === 'geigerCounter') {
       startAudio(); audio.play('tick');
       const rs = typeof radiationStage2274 === 'function' ? radiationStage2274(state) : { rads: state.rads || 0, name: 'Clean', desc: 'Nominal.' };
-      const radRes = Math.min(95, 2 * effectiveStat2274('endurance') + (typeof chemMod2274 === 'function' ? chemMod2274('radRes') : 0));
+      const radRes = typeof radResist2274 === 'function' ? radResist2274(state) : Math.min(95, 2 * effectiveStat2274('endurance') + (typeof chemMod2274 === 'function' ? chemMod2274('radRes') : 0));
       const pendingFlush = (state.radFlush || []).reduce((acc, ev) => acc + (ev.amount || 0), 0);
       return show('Electronics   /   Geiger Counter', 'Wattz C-Radz Geiger Counter',
         'The Geiger counter ticks quietly in your palm.\n\n• Absorbed Dose: ' + rs.rads + ' rem (' + rs.name + ')\n• Status: ' + rs.desc +
@@ -900,17 +904,32 @@ window.initServantsModule = function initServantsModule() {
         '\n• Radiation Resistance: ' + radRes + '%\n• Ambient Reading: Vault City perimeter reads nominal background radiation.',
         [['Put away.', hide]]);
     }
-    if (id === 'mine' || id === 'dynamite') {
+    if (id === 'motionSensor') {
+      hide();
+      automap16();
+      return update('Motion Sensor sweep active — live signatures plotted on Automap (+20% World Map encounter detection while carried).');
+    }
+    if (id === 'mine' || id === 'dynamite' || id === 'plasticExplosives') {
       return plantTrap2274(id);
     }
     if (goods[id]?.skillBook) {
       if (inBattle()) return warn('Cannot read a skill book during combat.');
       if ((state.bag[id] || 0) <= 0) return;
+      const { skill, label } = goods[id].skillBook;
+      const cur = skillVal16(skill);
+      // Authentic Fallout 2 skill book formula: floor((100 - cur) / 10), min 1, capped at 91%, ×1.5 with Comprehension, 1 hour read time
+      if (cur >= 91) {
+        audio.play('denied');
+        hide();
+        return update('You learn nothing new from ' + goods[id].name + ' (' + label + ' is already ' + cur + '%).');
+      }
       const fromPack = modal.open && modal.classList.contains('inventory');
       if (!fromPack && state.hands[state.active] === id) deduct16(state, id, state.active);
-      const { skill, label, bonus } = goods[id].skillBook;
-      const cur = skillVal16(skill);
-      const nextVal = Math.min(200, cur + bonus);
+      let baseGain = Math.max(1, Math.floor((100 - cur) / 10));
+      const hasComp = typeof hasPerk2274 === 'function' && hasPerk2274('comprehension', state);
+      if (hasComp) baseGain = Math.max(1, Math.round(baseGain * 1.5));
+      const nextVal = Math.min(91, cur + baseGain);
+      const gain = nextVal - cur;
       state.profile ||= { level: 5, strength: 5, agility: 10, unarmed: 75 };
       state.profile.skills = { ...(state.profile.skills || {}), [skill]: nextVal };
       state.bag[id] -= 1;
@@ -925,11 +944,13 @@ window.initServantsModule = function initServantsModule() {
       const s = st();
       s.booksRead ||= {};
       s.booksRead[id] = (s.booksRead[id] || 0) + 1;
+      advanceClock21(60);
+      if (typeof tickChems2274 === 'function') tickChems2274();
       audio.play('skillOk');
       awardXP21(25, 'studying ' + goods[id].name);
       hide();
       renderSlot();
-      return update('Read ' + goods[id].name + ': ' + label + ' permanently raised +' + bonus + '% (' + cur + '% → ' + nextVal + '%).');
+      return update('Spent 1 hour studying ' + goods[id].name + ': ' + label + ' permanently raised +' + gain + '% (' + cur + '% → ' + nextVal + '%)' + (hasComp ? ' [Comprehension]' : '') + '.');
     }
     if (goods[id]?.transcript) {
       startAudio(); audio.play('ui');
@@ -1162,7 +1183,8 @@ window.initServantsModule = function initServantsModule() {
         if (itemId === 'super' && typeof queueSuperStimpak2274 === 'function') queueSuperStimpak2274(npcTgt);
         audio.play((itemId === 'shot' || itemId === 'super' || itemId === 'antidote' || itemId === 'doctorsBag' || itemId === 'firstAidKit' || itemId === 'fieldMedicKit') ? 'stimpak' : 'pickup');
         spawnFloat16(npcTgt, gain ? ('+' + gain + ' HP') : 'INJECTED', 'heal');
-        return update('You use ' + item.name + ' on ' + npcTgt.name + (gain ? ' (+' + gain + ' HP).' : '.'));
+        if (gain > 0 && typeof modNpcReaction2274 === 'function') modNpcReaction2274(npcTgt, 20);
+        return update('You use ' + item.name + ' on ' + npcTgt.name + (gain ? ' (+' + gain + ' HP — they look grateful).' : '.'));
       }
       audio.play('tick');
       return update('That does nothing.');
@@ -1201,15 +1223,86 @@ window.initServantsModule = function initServantsModule() {
       }
     }
 
-    // 4. Lockpick Sets on locked containers & doors (+20% / +40% Fallout 2 tool bonus!)
-    if (item?.lockBonus) {
+    // 4. Lockpick Sets & Electronic Lockpicks on locked containers & doors (+20% / +40% mechanical, +35% / +55% electronic!)
+    if (item?.lockBonus || item?.elecLockBonus) {
+      const electronicIds = new Set(['hatch', 'correctionsArmory', 'vault8WaterChips', 'forceFieldEmitter']);
+      const isElec = electronicIds.has(rawId);
+      const tBonus = isElec ? Math.max(item.elecLockBonus || 0, item.lockBonus || 0) : (item.lockBonus || 0);
       if ((z === 'processingGate' && (rawId === 'cache' || rawId === 'hatch')) ||
           (z === 'vcVault8' && rawId === 'vault8WaterChips') ||
           (z === 'outerCourtyard' && rawId === 'fieldPostDesk') ||
-          (z === 'vcDowntown' && rawId === 'correctionsArmory') ||
+          (z === 'vcDowntown' && (rawId === 'correctionsArmory' || rawId === 'forceFieldEmitter')) ||
           (z === 'maintenanceTunnels' && rawId === 'tunnelCache') ||
           (z === 'stacksTenements' && rawId === 'cellarHatch')) {
-        return applySkill('lockpick', rawId, { ...meta, toolBonus: item.lockBonus });
+        return applySkill('lockpick', rawId, { ...meta, toolBonus: tBonus, electronic: isElec });
+      }
+    }
+
+    // 5. Crowbar prying / bashing locked wooden doors, lockers & desks (+2 effective ST)
+    if (itemId === 'crowbar') {
+      const effSt = (typeof effectiveStat2274 === 'function' ? effectiveStat2274('strength') : (state.profile?.strength ?? 5)) + 2;
+      const m = window.SERVANTS_ZONES?.[z]?.mapper;
+      if (m?.scene && window.mapperSession?.field) {
+        const entry = m.scene.ids.get(rawId);
+        if (entry?.o?.door?.locked) return window.mapperSession.field.interact?.(entry.o, 'bash', 'crowbar');
+      }
+      if (z === 'processingGate' && rawId === 'cache') {
+        if (s.lockerUnlocked) { update('It is already unlocked.'); return openCacheLoot(); }
+        if (effSt < 6) { audio.play('denied'); return update('Crowbar (ST ' + effSt + '): Not enough leverage to snap the padlock.'); }
+        s.lockerUnlocked = true;
+        addHeat(1, 'You pry Connar’s locker open with a loud shriek of iron (+1 Heat).');
+        audio.play('unlock');
+        awardXP21(20, "prying open Connar's locker with a Crowbar");
+        return;
+      }
+      if (z === 'stacksTenements' && rawId === 'cellarHatch') {
+        if (effSt < 7) { audio.play('denied'); return update('Crowbar (ST ' + effSt + '): The bolted cellar hatch won’t budge.'); }
+        s.tunnelsDiscovered = true;
+        audio.play('unlock');
+        update('You wedge the Crowbar under the cellar hatch and pop the rusted hasp open!');
+        return runZoneAction(z, rawId);
+      }
+      if (z === 'outerCourtyard' && rawId === 'fieldPostDesk' && !s.sealTaken) {
+        if (effSt < 8) { audio.play('denied'); return update('Crowbar (ST ' + effSt + '): The steel Field Post drawer holds firm (needs ST 8 with Crowbar).'); }
+        if (s.jammed) delete s.jammed.desk;
+        addHeat(2, 'You crack the Field Post drawer open loudly with the Crowbar (+2 Heat)!');
+        audio.play('unlock');
+        return runZoneAction(z, rawId);
+      }
+    }
+
+    // 6. Classic Fallout 2 Rope on shafts, hatches, grates, culverts & vertical drops
+    if (itemId === 'rope') {
+      const propName = String(meta?.prop?.name || rawId || '');
+      if ((z === 'stacksTenements' && rawId === 'cellarHatch') ||
+          (z === 'maintenanceTunnels' && (rawId === 'geckoManifold' || rawId === 'tunnelCache')) ||
+          /shaft|hatch|well|pit|grate|culvert|manhole|cistern|riser/i.test(propName)) {
+        audio.play('skillOk');
+        if (z === 'stacksTenements' && rawId === 'cellarHatch') s.tunnelsDiscovered = true;
+        update('You tie off your 45-foot Rope cleanly onto ' + (meta?.prop?.name || rawId) + ' for a safe descent.');
+        if (z !== 'processingGate') return runZoneAction(z, rawId);
+        return interact(rawId);
+      }
+    }
+
+    // 7. Classic Fallout 2 Shovel on graves & buried earth mounds (grants Grave Digger reputation!)
+    if (itemId === 'shovel') {
+      const propName = String(meta?.prop?.name || rawId || '');
+      if (/grave|mound|burial|tomb|earth|dirt/i.test(propName)) {
+        const gKey = z + ':' + rawId;
+        s.dugGraves ||= {};
+        if (s.dugGraves[gKey]) {
+          audio.play('tick');
+          return update('This grave has already been dug up.');
+        }
+        s.dugGraves[gKey] = true;
+        if (typeof awardKarmaBadge2274 === 'function') awardKarmaBadge2274('graveDigger');
+        addKarma2274(-5);
+        state.caps = (state.caps || 0) + 18;
+        state.bag.shot = (state.bag.shot || 0) + 1;
+        audio.play('pickup');
+        update('You dig up ' + (meta?.prop?.name || 'the grave') + ' with your Shovel, turning up $18 and a Stimpak. (“They’re dead, they don’t care.”)');
+        return;
       }
     }
 
@@ -3124,12 +3217,14 @@ window.initServantsModule = function initServantsModule() {
             update('Sergeant Stark logs your Annex Clearance and issues a Vault City Inner Day Pass.');
           }]);
         }
-        if (!cleared && !s.passRevoked && !isBurned('stark') && (hasSkill('speech', 45) || hasStat('CH', 7))) {
+        if (!cleared && !s.passRevoked && !isBurned('stark') && (hasSkill('speech', 20) || hasStat('CH', 7))) {
+          const starkPen = (hasSkill('speech', 45) || hasStat('CH', 7)) ? -5 : -15;
           opts.push(['“Lot #09 estate summons — Councilor Adeline Marsh ordered me inspected at Central Council.”', () => {
-            const r = skillRoll16('speech', -5);
+            const r = typeof attemptSkill2274 === 'function' ? attemptSkill2274('speech', starkPen) : skillRoll16('speech', starkPen);
             if (r.ok) {
               s.downtownCleared = true;
               state.bag.downtownPass = 1;
+              if (typeof modNpcReaction2274 === 'function') modNpcReaction2274('outerCourtyard:innerGateGuard', 10);
               audio.play('skillOk');
               awardXP21(65, 'talking past Sergeant Stark into Vault City Downtown');
               update('Sergeant Stark stamps an escorted Day Pass for Inner Downtown.');
@@ -3138,6 +3233,7 @@ window.initServantsModule = function initServantsModule() {
                 [['Take Inner Day Pass.', hide]]);
             } else {
               burn('stark');
+              if (typeof modNpcReaction2274 === 'function') modNpcReaction2274('outerCourtyard:innerGateGuard', -15);
               addHeat(2, 'Sergeant Stark rejects your verbal summons and flags your collar (+2 Heat).');
               audio.play('denied');
               speakAs('Outer Courtyard   /   Inner City Checkpoint', 'Sergeant Stark', 'Vault',
@@ -5294,6 +5390,7 @@ window.initServantsModule = function initServantsModule() {
           s.joraFreed = false;
           addRep2274('stacks', -3);
           addKarma2274(-45);
+          if (typeof awardKarmaBadge2274 === 'function') awardKarmaBadge2274('slaver');
           state.caps += 180;
           addHeat(-2, 'You sell Della out to Den bounty hunter Butch (+180 caps, -2 Heat).');
           addSolidarity('stacks', -2);
@@ -5377,6 +5474,7 @@ window.initServantsModule = function initServantsModule() {
               let extra = '';
               if (b.rank === 3 && !s.pitChampBonus) {
                 s.pitChampBonus = true;
+                if (typeof awardKarmaBadge2274 === 'function') awardKarmaBadge2274('prizefighter');
                 const nextUn = Math.min(200, skillVal16('unarmed') + 5);
                 state.profile.unarmed = nextUn;
                 state.profile.skills = { ...(state.profile.skills || {}), unarmed: nextUn };
@@ -6566,7 +6664,7 @@ window.initServantsModule = function initServantsModule() {
     } else if (tab === 'rest') {
       const restGate = typeof canRest21 === 'function' ? canRest21() : { ok: !inBattle(), why: 'Cannot rest in combat.' };
       const enVal = typeof effectiveStat2274 === 'function' ? effectiveStat2274('endurance') : (state.profile?.endurance ?? 5);
-      const healRate = Math.max(1, Math.floor(enVal / 3));
+      const healRate = typeof healingRate2274 === 'function' ? healingRate2274(state) : Math.max(1, Math.floor(enVal / 3));
       crtHtml = '<h4>Alarm Clock &amp; Rest</h4>' +
         '<p class="pip21-log">Healing Rate: ' + healRate + ' HP / 3h (EN ' + enVal + ').' + (state.poison ? ' Poison severity: ' + state.poison + '.' : '') +
         ((state.rads || 0) > 0 ? ' Radiation: ' + state.rads + ' rem.' : '') +
@@ -6616,7 +6714,7 @@ window.initServantsModule = function initServantsModule() {
       const restGate = typeof canRest21 === 'function' ? canRest21() : { ok: !inBattle(), why: 'Cannot rest in combat.' };
       if (!restGate.ok) { audio.play('denied'); return warn(restGate.why); }
       const enVal = typeof effectiveStat2274 === 'function' ? effectiveStat2274('endurance') : (state.profile?.endurance ?? 5);
-      const healRate = Math.max(1, Math.floor(enVal / 3));
+      const healRate = typeof healingRate2274 === 'function' ? healingRate2274(state) : Math.max(1, Math.floor(enVal / 3));
       const code = b.dataset.rest;
       const curMin = state.clockMin % 1440;
       let deltaMin = 60;

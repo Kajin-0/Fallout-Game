@@ -1325,7 +1325,8 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && !!state.bag.connarHolotape && !!state.bag.bookGuns);
   const gunsAfter = await ev(() => { useItem('bookGuns'); return skillVal16('smallGuns'); });
-  ok(gunsAfter === gunsBefore + 8, 'Reading Guns and Bullets Skill Book permanently raises Small Guns by +8%: ' + gunsBefore + ' -> ' + gunsAfter);
+  const gunsExp = gunsBefore >= 91 ? gunsBefore : Math.min(91, gunsBefore + Math.max(1, Math.floor((100 - gunsBefore) / 10)));
+  ok(gunsAfter === gunsExp, 'Reading Guns and Bullets Skill Book applies classic Fallout 2 diminishing gain up to 91%: ' + gunsBefore + ' -> ' + gunsAfter);
 
   // 14b. Northern Perimeter Ridge & Relay 04: T-51b Torrence + Enclave APA McAllister (Vault 13 suit play extracts holodisk, turn in for Big Book of Science +8%, ZERO wearable Power Armor dropped!)
   await ev(() => {
@@ -1365,7 +1366,8 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open && state.story.bosRecognized && !!state.bag.bookScience);
   const sciAfter = await ev(() => { useItem('bookScience'); return skillVal16('science'); });
-  ok(sciAfter === sciBefore + 8, 'Torrence awards Big Book of Science (+8% Science) for Relay 04 Patrol Log: ' + sciBefore + ' -> ' + sciAfter);
+  const sciExp = sciBefore >= 91 ? sciBefore : Math.min(91, sciBefore + Math.max(1, Math.floor((100 - sciBefore) / 10)));
+  ok(sciAfter === sciExp, 'Torrence awards Big Book of Science (classic Fallout 2 diminishing gain up to 91%) for Relay 04 Patrol Log: ' + sciBefore + ' -> ' + sciAfter);
 
   // 14c. The Bounty on Della: Butch (Metal Armor) spawns in The Spittoon once Della is freed; verify Metal Armor loot spec & Cistern trick resolution!
   await ev(() => {

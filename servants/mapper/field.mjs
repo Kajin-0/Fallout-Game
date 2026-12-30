@@ -156,9 +156,31 @@ export function field(session){
       return
     }
     if(o.door?.locked||(!o.door&&k&&!area.unlocked[o.id])){
-      const lockMod=Math.max(bonus||0,typeof window!=='undefined'&&typeof window.toolSkillBonus2274==='function'?window.toolSkillBonus2274('lockpick'):0)
-      if(!(k?.key&&visit.tokens[k.key])&&!(skill==='lockpick'&&k?.level&&api.skill(skill)+lockMod>=k.level))
+      const isElec=!!k?.electronic
+      const lockMod=Math.max(bonus||0,typeof window!=='undefined'&&typeof window.toolSkillBonus2274==='function'?window.toolSkillBonus2274('lockpick',0,api.state,{electronic:isElec}):0)
+      const hasKey=!!(k?.key&&visit.tokens[k.key])
+      const picked=!!(skill==='lockpick'&&k?.level&&api.skill(skill)+lockMod>=k.level)
+      const bashST=k?.bashST??8
+      const rawSt=typeof window!=='undefined'&&typeof window.effectiveStat2274==='function'?window.effectiveStat2274('strength',api.state):(api.state?.profile?.strength??5)
+      const crowBonus=(api.state?.bag?.crowbar>0||bonus==='crowbar')?2:0
+      const canBash=!!(o.door?.locked&&!k?.unbreakable&&!isElec&&(rawSt+crowBonus)>=bashST)
+      if(skill==='bash'){
+        if(!canBash)return api.warn('It holds firm. Needs ST '+bashST+' (or a Crowbar for +2 ST).')
+        o.door.locked=false
+        if(api.state.sneak){api.state.sneak=false;if(typeof window!=='undefined')window.renderStatus16?.()}
+        api.note('You force open '+name(o)+(crowBonus?' with your Crowbar':' by brute strength')+' — the latch cracks loudly!')
+        return door(o)
+      }
+      if(!hasKey&&!picked){
+        if(!skill&&canBash){
+          api.show('Locked Door',name(o),(k?.hint||'The door is bolted shut.')+' Your strength'+(crowBonus?' and Crowbar':'')+' looks enough to pry it open (loud).',[
+            ['Force the door open.',()=>{back();interact(o,'bash')}],
+            ['Leave it.',back]
+          ])
+          return
+        }
         return api.warn(k?.hint||'Locked.')
+      }
       if(o.door)o.door.locked=false
       else area.unlocked[o.id]=true
       api.note('Unlocked '+name(o)+(lockMod?' (tools +'+lockMod+'%).':'.'))
@@ -216,7 +238,7 @@ export function field(session){
     const o=item&&session.zone.mapper.scene.ids.get(item.subject)?.o
     if(!o)return false
     if(!session.zone.mapper.closeTo(item,api.player))api.warn('No clear reach.')
-    else if(o.action?.skill===skill||skill==='lockpick'&&(o.door||o.lock)||skill==='traps'&&o.trap)interact(o,skill,bonus)
+    else if(o.action?.skill===skill||skill==='lockpick'&&(o.door||o.lock)||skill==='traps'&&o.trap||skill==='bash'&&o.door)interact(o,skill,bonus)
     else api.warn('That won’t help here.')
     return true
   }
@@ -273,7 +295,8 @@ export function field(session){
       const s=api.state
       const effEn=typeof window!=='undefined'&&typeof window.effectiveStat2274==='function'
         ? window.effectiveStat2274('endurance',s) : (s.profile?.endurance??5)
-      const healRate=Math.max(1,Math.floor(effEn/3))
+      const healRate=typeof window!=='undefined'&&typeof window.healingRate2274==='function'
+        ? window.healingRate2274(s) : Math.max(1,Math.floor(effEn/3))
       const cycles=Math.max(1,Math.floor(mins/180)|| (h>=1&&s.hp<s.maxHP?0:0))
       // Authentic Fallout 2 Healing Rate: healRate HP per 3 hours (min 1 HP on 1-2h rest if wounded only after 3h, or fractional carry)
       let healed=0,poisonDmg=0
@@ -319,7 +342,7 @@ export function field(session){
       apply(session,a.onDeath)
     }
   }
-  return {talk,use,useSkill,journal,checkExit,installShops,triggers,seenDeaths}
+  return {talk,use,useSkill,interact,journal,checkExit,installShops,triggers,seenDeaths}
 }
 
 // The menu owns neither the saved inventory nor the pickup consequences.

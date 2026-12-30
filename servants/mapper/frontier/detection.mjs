@@ -10,9 +10,15 @@ export function notice(skill,roll,{sensor=false,tile=0}={}){
 
 export function bestTracker(s,player){
   // The companion's scalar 'skill' is for combat, not tracking.
-  const a=s.companion
-  const tracking=a&&!a.dead&&!a.waitingZone&&!a.hidden?a.skills?.outdoorsman:0
-  return Math.max(0,Math.trunc(player||0),Number.isFinite(tracking)?Math.trunc(tracking):0)
+  const members=[...(s?.companion?[s.companion]:[]),...(Array.isArray(s?.party)?s.party:[])]
+  let best=Math.max(0,Math.trunc(player||0))
+  for(const a of members){
+    const tracking=a&&!a.dead&&!a.waitingZone&&!a.hidden?a.skills?.outdoorsman:0
+    if(Number.isFinite(tracking)&&Math.trunc(tracking)>best)best=Math.trunc(tracking)
+  }
+  const sensorBonus=s?.bag?.motionSensor>0?20:0
+  const cautiousBonus=Array.isArray(s?.perks)&&s.perks.includes('cautiousNature')?10:0
+  return best+sensorBonus+cautiousBonus
 }
 
 function draw(stamp,id){
