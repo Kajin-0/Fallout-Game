@@ -37,7 +37,7 @@ unit(145928,'sv-i19-67','Wooden desk',[[-42,32],[-84,0],[0,64]])
 unit(182032,'sv-i58-132','Locker',locker,
   {alias:'field-plant',detail:'badge',lid:true,hit:[.54,.29,.56,.26]})
 unit(182392,'sv-i101-186','Desk',[[-42,32],[-84,64],[84,0]])
-unit(184124,'sv-i56-130','Footlocker',[[-42,32],[-84,0],[42,32]],{lid:true})
+unit(184124,'sv-i56-130','Footlocker',[[-42,32],[-84,0],[42,32]],{lid:true,low:true})
 unit(196740,'sv-i61-135','Locker',[[-84,0],[-42,-32]],{lid:true})
 unit('petition','clean-steel-desk','Steel desk',[[-42,64],[-84,32]],{hit:[.42,.5,.62,.48]})
 
@@ -83,7 +83,7 @@ export function fitCourtyard(z,m,ordinary=m){
     z.zoneProps[key]={...z.zoneProps[key],name:u.name,label:'Search '+u.name,
       examine:o.examine||'You see a '+u.name.toLowerCase()+'.',look:false,
       x:r.x+r.w*x,y:r.y+r.h*y,hit:[r.w*w,r.h*h],subject:id,
-      anchor:[sides[0].x,sides[0].y],goal:{x:o.x,y:o.y,id},courtyard:u.key}
+      reach:u.low?'pickup':'use',anchor:[sides[0].x,sides[0].y],goal:{x:o.x,y:o.y,id},courtyard:u.key}
   }
   // Always delegate to the original methods, including after a door rebuild.
   const {approach,closeTo}=ordinary

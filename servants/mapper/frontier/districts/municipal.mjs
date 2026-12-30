@@ -80,7 +80,7 @@ function runDesk(z,m,key,item){
   if(state.story.imprisoned||!key.startsWith('part-'))return window.runZoneAction(z.id,key,item)
   const o=m.scene.ids.get(item.subject)?.o
   if(!o)return
-  if(item.courtyard)return searchCourtyard(z,m,item)
+  if(item.courtyard)return reachFixture2274(item,()=>searchCourtyard(z,m,item))
   if(o.door){
     try{
       const opened=!o.door.open

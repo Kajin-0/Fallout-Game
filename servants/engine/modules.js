@@ -952,6 +952,21 @@ function wheel20(commit){
  if(state.room||player.cell!==targets.pump.cell)return commit();
  hide();interact20('pump',commit);
 }
+// Live municipal props have no standalone mapperSession. Keep the same
+// body, six headings, holster, contact key and recovery clock as the yard.
+function reachFixture2274(item,commit){
+ const m=SERVANTS_ZONES[ACTIVE_ZONE_ID]?.mapper,owner=state,cell=player.cell;
+ const valid=()=>state===owner&&m===SERVANTS_ZONES[ACTIVE_ZONE_ID]?.mapper&&player.cell===cell&&
+   !modal.open&&!state.ending&&!state.story.imprisoned&&!inBattle()&&!m.hidden(item)&&m.closeTo(item,player);
+ if(!valid()||motion20||gate18||player.moving)return;
+ const at=item.goal;
+ const view=toward(at.x-player.x,at.y-player.y);
+ player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
+ const female=femaleClaimant(state.profile)&&state.armor!=='power';
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||
+    (female?!window.castMotion?.surveyClock?.():!art.interactions?.[playerSkin()]))return commit();
+ playMotion37(item.reach||'use',()=>{if(valid())commit()},null,{fixture:true});
+}
 function playMotion37(kind,commit,present=null,opts={}){
  if(motion20||gate18||!ready)return false;
  maleMotion.interrupt();
@@ -960,7 +975,7 @@ function playMotion37(kind,commit,present=null,opts={}){
  field.classList.remove('shift-peek');shiftPeek16=false;clearSight();hint('');
  const armed=maleMotion.held();
  motion20={id:kind,owner:state,commit,present,contact:false,clock:0,dx:0,dy:0,step:0,
-  allowBattle:!!opts.allowBattle,allowRoom:!!opts.allowRoom,
+  allowBattle:!!opts.allowBattle,allowRoom:!!opts.allowRoom,fixture:!!opts.fixture,
   frames:pickup?9:11,first:pickup?400:409,at:pickup?4:5,
   weapon:armed,lead:maleMotion.duration(armed)/1000,pose:armed?305:pickup?400:409};
  previous=performance.now();
@@ -1069,6 +1084,9 @@ function roll18(ms){
 for(const evt of ['keydown','keyup','pointerdown','pointerup','click','dblclick','contextmenu','wheel']){
  window.addEventListener(evt,e=>{
   if(!gate18&&(!motion20||modal?.open)&&!maleMotion.demo)return;
+  if(evt==='keydown'&&e.key==='Escape'&&motion20?.fixture){
+   motion20=null;hide();syncAttackMode();renderScene16();
+  }
   if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();
  },{capture:true,passive:false});
 }
@@ -8451,6 +8469,7 @@ window.collectNearbyLootables2274=collectNearbyLootables2274;
 function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  const storage=opts?.storage;
  const takeOnly=storage&&!storage.deposit;
+ const fitting=opts?.fitting||storage;
  const labelText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
  if(!ready||state.ending||(!storage&&state.room&&id!=='armory'&&id!=='companion'&&id!=='ground'&&!id.startsWith('npc:'))||!stock)return;
  if(!storage&&inBattle()&&!opts?.cycleFree){
@@ -8490,8 +8509,8 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
    :Object.keys(catalog).filter(k=>eligible(k,1)&&count(1,k)>0);
  let page=[0,0],focus=1,tries=0,qty=null,closed=false;
  const facingInfo=steal&&stealActor?stealFacingMod22(stealActor):{mod:0,label:''};
- const isLockerSound=!storage&&!steal&&(id==='cache'||/locker|footlocker|armory|safe|cabinet/i.test(id+' '+name));
- hint('');startAudio();if(!storage)audio.play(opts?.cycleFree?'tick':isLockerSound?'lockerOpen':'lootOpen');
+ const isLockerSound=!fitting&&!steal&&(id==='cache'||/locker|footlocker|armory|safe|cabinet/i.test(id+' '+name));
+ hint('');startAudio();if(!fitting)audio.play(opts?.cycleFree?'tick':isLockerSound?'lockerOpen':'lootOpen');
  modal.className=takeOnly?'loot22 field-stock':'loot22';modal.setAttribute('aria-label',(steal?'Steal from ':'Search ')+name);
  const close=()=>{
   if(closed)return;
@@ -8526,8 +8545,8 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   castFrame(faces[0].getContext('2d'),playerSkin(),2,0,120,326,279,state.appearance);
  faces[0].dataset.portraitState=state.hp<=0?'dead':'alive';
  const g=faces[1].getContext('2d');
- if(storage){
-  const img=storage.image;
+ if(fitting){
+  const img=fitting.image;
   if(img?.width){
    const scale=Math.min(212/img.width,324/img.height);
    const w=img.width*scale,h=img.height*scale;
@@ -8765,8 +8784,13 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  };
  redraw();start();
  const reveal=()=>{present20();done.focus({preventScroll:true})};
- const present=()=>storage?presentStorage2274(storage,reveal):reveal();
- if(motion20?.contact)motion20.present=present;
+ const present=()=>fitting?presentStorage2274(fitting,reveal):reveal();
+ if(motion20?.fixture&&motion20.contact&&fitting){
+  // The hinge moves during the returning hand, before the pane covers it.
+  releaseLid2274();
+  if(fitting.lid(true))activeLid2274=fitting;
+  motion20.present=reveal;
+ }else if(motion20?.contact)motion20.present=present;
  else present();
 }
 async function fullscreen22(){
