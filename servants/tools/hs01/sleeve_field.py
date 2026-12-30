@@ -207,6 +207,13 @@ class Field:
         # A flexed elbow needs contact compliance on the inner hinge.
         self.flex = splu((op.T @ op + diags(wt - 0.239 * shaft)).tocsc(), permc_spec="MMD_AT_PLUS_A")
         # Stabilize both sides of the layered belt with local affine fits.
+        # Long thin triangles around the left boot shaft can shear across
+        # each other. Keep their local mapping affine under loaded flexion.
+        center = np.array([-0.300, -0.026, 0.320])
+        distance = norm((v - center) * [1.2, 1, 0.90])
+        idx = np.flatnonzero(distance < 0.11)
+        A = np.c_[v[idx] - center, np.ones(len(idx))]
+        self.boot = (idx, A, np.linalg.pinv(A), 1 - smooth((distance[idx] - 0.048) / 0.062))
         self.patches = []
         for side in [-1, 1]:
             loc = np.array([side * 0.133, 0.083, 1.053])
@@ -290,6 +297,10 @@ class Field:
         if not response:
             return v
         # Local fold correctives run before the unchanged triangle gate.
+        flex = np.degrees(np.arccos(np.clip(world[69, :, 1] @ world[72, :, 1], -1, 1)))
+        if flex > 28:
+            idx, A, pinv, gain = self.boot
+            v[idx] += smooth((flex - 28) / 13) * gain[:, None] * (A @ (pinv @ v[idx]) - v[idx])
         for idx, A, pinv, gain in self.patches:
             v[idx] += gain[:, None] * (A @ (pinv @ v[idx]) - v[idx])
         for j, (idx, op, gain) in zip([14, 46], self.fair):
