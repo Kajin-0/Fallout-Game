@@ -1,3 +1,4 @@
+import {plane} from './shell.mjs'
 import * as W from './world.mjs'
 import {illuminate,activeLight} from './lighting.mjs'
 import {drawPiece,path,surface,tile} from './render.mjs'
@@ -93,8 +94,8 @@ export function viewport(canvas, art) {
     return {x:e.clientX-b.left,y:e.clientY-b.top}
   }
   function outline(e) {
-    const {x,y,w,h}=e.rect
-    const key=art.get(e.p.id)
+    const {x,y,w,h}=e.course?.rect||e.rect
+    const asset=art.get(e.p.id),key=e.source&&asset?.registered||asset
     if(!key)return
     if (!outlines.has(key)) {
       const {mask}=key
@@ -107,7 +108,9 @@ export function viewport(canvas, art) {
     }
     const img=outlines.get(key)
     const d=1.9/cam.zoom
+    g.save();plane(g,e)
     for (const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]]) g.drawImage(img,x+d*a,y+d*b,w,h)
+    g.restore()
     drawPiece(g,e,art)
   }
   function marker(e,z,tune=false) {

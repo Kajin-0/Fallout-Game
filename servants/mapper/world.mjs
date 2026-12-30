@@ -1,5 +1,6 @@
 // Pure map contract shared by the desktop mapper, Servants playtest and Node.
 // Coordinates are native floor pixels, independent of art resolution and camera.
+import {structure,ceiling,raise,draftRise} from './shell.mjs'
 import {physicalFrame,measured} from './physical.mjs'
 import {registered,exception} from './frame-fit.mjs'
 import {A,B,ridge,kitX,kitY,markedPiece,lattice,populate} from './survey/grid.mjs'
@@ -9,8 +10,8 @@ export {blocker,contains,ray,paths,route}
 export const KIT = 'turnout'
 export const VERSION = 1
 export const U = [96, -24], V = [64, 48]
-export const ROOF = 194
-export const heightOfRoof=map=>map.survey?ridge:ROOF
+export const ROOF = draftRise
+export const heightOfRoof=ceiling
 export const axes=map=>map.survey?[A,B]:[U,V]
 export const HEX = {x: 75, dx: 84, dy: 32}
 export const clamp = (n, a, b) => Math.max(a, Math.min(b, n))
@@ -21,12 +22,13 @@ const require = (ok, reason) => { if (!ok) throw new Error(reason) }
 const record = v => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 export function project(map, u, v, elevation = 0) {
+  if(elevation===ROOF)elevation=heightOfRoof(map)
   if(map.survey)return {x:map.origin[0]+A[0]*u+B[0]*v,y:map.origin[1]+A[1]*u+B[1]*v-(elevation===ROOF?ridge:elevation)}
   return {x: map.origin[0] + U[0]*u + V[0]*v, y: map.origin[1] + U[1]*u + V[1]*v - elevation}
 }
 
 export function unproject(map, p, elevation = 0) {
-  const x = p.x - map.origin[0], y = p.y + (map.survey&&elevation===ROOF?ridge:elevation) - map.origin[1]
+  const x = p.x - map.origin[0], y = p.y + (elevation===ROOF?heightOfRoof(map):elevation) - map.origin[1]
   if(map.survey)return [(64*x-84*y)/10752,(32*x+126*y)/10752]
   const det = U[0]*V[1] - U[1]*V[0]
   return [(V[1]*x - V[0]*y)/det, (U[0]*y - U[1]*x)/det]
@@ -320,7 +322,8 @@ export function describePlacement(o,reg,map){
   return describe(o,reg,map?.survey?map:{...map,[inPlay]:true})
 }
 
-export function describe(o, reg, map) {
+export function describe(o, reg, map, parent) {
+  if(!map?.survey)structure(map,reg)
   const p = reg.get(o.proto)
   if(p.survey||map?.survey&&p.layer==='roof')return markedPiece(o,reg,o.nativePrint&&!map?.survey?ROOF:0)
   const {x,y} = o
@@ -368,9 +371,9 @@ export function describe(o, reg, map) {
   if(o.door&&!o.door.open){
     const [a,b]=p.opening
     const id=leafId(o,p),half=(reg.get(id)?.span||1)/2
-    if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-half/p.span),y:y+dy*((a+b)/2-half/p.span)},reg,map)
+    if(reg.has(id))leaf=describe({id:o.id,proto:id,x:x+dx*((a+b)/2-half/p.span),y:y+dy*((a+b)/2-half/p.span)},reg,map,{group:o.group||'bay'})
   }
-  return {o,p,anchor,rect,dx,dy,foot,pivot,slope,registration,loose,source,artX:px,artY:py,rise:z,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'}
+  return raise({o,p,anchor,rect,dx,dy,foot,pivot,slope,registration,loose,source,artX:px,artY:py,rise:z,solid:!o.onRoof&&solid,sight:!o.onRoof&&sight,shapes,leaf,group:o.group || 'bay'},map,reg,parent)
 }
 
 // Only registered views can rotate a painted object. Preserve its floor pin.
@@ -390,6 +393,7 @@ export function turn(o,reg) {
 // No flood, neighbor lists, depth order or render index for inactive sites.
 export function survey(map, reg) {
   validate(map, reg)
+  structure(map,reg,true)
   const entries = map.objects.map(o => describe(o, reg,map))
   if(map.spatial)for(const entry of entries)entry.physical=true
   return geometry(map,entries)

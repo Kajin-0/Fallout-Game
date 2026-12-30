@@ -4,6 +4,7 @@ import {integrityNotes,panels} from './clearance.mjs'
 import {exception} from './frame-fit.mjs'
 import {identity} from './piece-use.mjs'
 import {studies} from './recovered.mjs'
+import {structure} from './shell.mjs'
 import {assemblyParts} from './construction.mjs'
 const fixed=new Set(['study-line','study-riser','study-bath','study-post'])
 const surfaces=new Set(['office-correspondence-desk','board-table','worktop-u','plank-table','tool-bench','writing-desk','clean-steel-desk','office','desk','metal-manager-desk','office-desk-long-side'])
@@ -13,6 +14,7 @@ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 
 export function fittingNotes(map,reg,templates=[]){
   const notes=integrityNotes(map,reg),groups=new Map(),walls=[],tops=[],parts=[]
+  notes.push(...structure(map,reg,true).warnings)
   const reported=new Set(notes.map(f=>f.id))
   // Check recent source assemblies while their definition is available.
   // User groups and old maps without that definition remain unrestricted.

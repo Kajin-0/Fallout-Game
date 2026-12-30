@@ -1,3 +1,4 @@
+import {plane,materialY} from './shell.mjs'
 import {textures} from './textures.mjs'
 import {actorHeight,kitX,kitY} from './survey/grid.mjs'
 import {foreground} from './survey/foreground.mjs'
@@ -405,7 +406,7 @@ function strip(e) {
 }
 
 export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=false,fixtureStep=null) {
-  const {x,y,w,h}=e.rect
+  const {x,y,w,h}=e.course?.rect||e.rect
   const asset=art.get(e.p.id), img=e.source&&asset?.registered?.image||classic&&(asset?.city||asset?.sourceFrame)||asset?.image
   if(!img||e.invisible)return
   if(e.p.survey){
@@ -431,20 +432,24 @@ export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=fals
     if (cut>0 && e.o.cutaway) {
       if (cut < 1) {
         g.globalAlpha=opacity*(1-cut)
-        g.drawImage(img,x-1,y-1,w+2,h+2)
+        g.save();plane(g,e)
+        g.drawImage(img,x-1,y-1,w+2,h+2);g.restore()
       }
       g.globalAlpha=opacity
       path(g,strip(e))
       g.clip()
     }
-    if(nativeLeaf(e,asset)){
+    const moving=nativeLeaf(e,asset)
+    if(!moving&&e.leaf)drawPiece(g,e.leaf,art,0,opacity*(1-cut),0,mask)
+    plane(g,e)
+    if(moving){
       const step=fixtureStep??(e.o.door.open?asset.travel.count-1:0)
       // Seat the closed 32px face just inside both jambs. All keys keep
       // the same hinge, including the narrow return on the open edge.
       const scale=e.rect.w*(e.p.opening[1]-e.p.opening[0]+.026)/32
       const x=e.rect.x+e.rect.w*(e.p.opening[0]+e.p.opening[1])/2
       drawStrip(g,asset.travel,step,x-7*scale,e.anchor.y+scale,scale,scale)
-    }else if(e.leaf)drawPiece(g,e.leaf,art,0,opacity*(1-cut),0,mask)
+    }
     const local=mask&&asset.visibility?.(e,img,(ctx,...bounds)=>ctx.drawImage(img,...bounds),mask)
     g.drawImage(local||img,x-1,y-1,w+2,h+2)
   } else if (e.p.layer==='roof') {
@@ -470,9 +475,9 @@ export function pick(scene,art,point,open,locked) {
   // over floor objects unless the user is looking through the roof.
   const list=scene.pickIndex?.(point.x,point.y) || [...scene.groundObjects,...scene.roofs]
   for (let i=list.length-1;i>=0;i--) {
-    const e=list[i], r=e.rect
+    const e=list[i], r=e.course?.rect||e.rect
     if ((open&&(e.p.layer==='roof'||e.o.onRoof||(!e.dx&&e.o.cutaway)))||locked?.has(e.p.layer)) continue
-    const u=(point.x-r.x)/r.w, v=(point.y-r.y)/r.h
+    const u=(point.x-r.x)/r.w, v=(materialY(e,point.x,point.y)-r.y)/r.h
     if (u<0 || v<0 || u>=1 || v>=1) continue
     if (open && e.o.cutaway && e.dx && !contains(strip(e),point)) continue
     const data=art.get(e.p.id)
@@ -504,7 +509,7 @@ export function roofAt(scene,actor,altitude=0) {
 // covering either boot. This set only softens the small patch over the
 // player. Occupancy, routes and interior visibility still use roofAt(feet).
 export function overhead(scene,actor) {
-  if(!scene.map.spatial)return roofAt(scene,actor,ROOF-26)
+  if(!scene.map.spatial)return roofAt(scene,actor,heightOfRoof(scene.map)-26)
   const result=new Set()
   const side=13*kitX, height=actorHeight
   if(scene.roofCells.size)for(const x of [actor.x,actor.x-side,actor.x+side]){
@@ -524,7 +529,7 @@ export function fascia(scene) {
   if(scene.map.spatial)for(const e of scene.groundObjects){
     if(!e.dx||!e.o.cutaway)continue
     const gap=Math.ceil(heightOfRoof(scene.map)-(e.rect.h-Math.abs(e.dy)))
-    if(gap>2&&gap<=36)bands.set(e.group,Math.max(bands.get(e.group)||0,gap+3))
+    if(gap>2&&gap<=(e.course?44:36))bands.set(e.group,Math.max(bands.get(e.group)||0,gap+3))
   }
   return bands
 }

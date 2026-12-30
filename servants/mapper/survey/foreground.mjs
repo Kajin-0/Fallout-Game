@@ -78,8 +78,8 @@ export function foreground(data={w:129,h:98,x:0,y:25}){
     const x=actor.x+(data.x-Math.floor(data.w/2))*mx
     const y=actor.y+(data.y-data.h+1)*sy
     const placed=data.exceptions?.[source]
-    const r=e.rect
-    if(r.x>=x+w||r.y>=y+h||r.x+r.w<=x||r.y+r.h<=y)return
+    const r=e.course?.rect||e.rect
+    if(e.rect.x>=x+w||e.rect.y>=y+h||e.rect.x+e.rect.w<=x||e.rect.y+e.rect.h<=y)return
     const rule=placed?.[e.o.id]??data.defaults?.[e.p.id]??
       (e.p.layer==='walls'?(e.p.axis==='u'?1:0):e.p.tags?.includes('scenery')?2:-1)
     if(!native&&!actorSide&&!facingPlayer(rule,e.o,actor))return
@@ -88,7 +88,14 @@ export function foreground(data={w:129,h:98,x:0,y:25}){
     const u=img.width/r.w,v=img.height/r.h
     g.globalCompositeOperation='destination-out'
     if(small)g.globalAlpha=.66
-    g.drawImage(mask,(x-r.x)*u,(y-r.y)*v,w*u,h*v)
+    if(e.course){
+      const {b,k,c}=e.course
+      // Invert the wall projection so the reveal stays over the walker.
+      g.save()
+      g.setTransform(u,-b*v/k,0,v/k,-r.x*u,(-c/k-r.y)*v)
+      g.drawImage(mask,x,y,w,h)
+      g.restore()
+    }else g.drawImage(mask,(x-r.x)*u,(y-r.y)*v,w*u,h*v)
     if(small)g.globalAlpha=1
     g.globalCompositeOperation='source-over'
     return g.canvas
