@@ -9,8 +9,6 @@ const shell=[139092,139180,139268,139356,139444,139532,141204,143492,
 const move=(o,u)=>({...o,x:o.x+126*u,y:o.y-32*u})
 export const bunkDoor='bunks-152032'
 const entrances=[door,bunkDoor,'survey-151148','survey-156964']
-export const courtArt=['sv-s19-212','sv-i106-198','sv-i102-187','boxes','camp-coals','hall-bench','oil-light',
-  'twins','can-stack','receipt','lidded','register','slat-case']
 export function courtPlan(map){
   const terrain={...map.terrain},source=new Map(map.objects.map(o=>[o.id,o]))
   const piece=n=>source.get('survey-'+n)
@@ -52,23 +50,18 @@ export function courtPlan(map){
   return {...map,terrain,objects,survey:{...map.survey,pins:map.survey.pins.filter(([x,y])=>x!==112||y!==163)}}
 }
 const furniture=[
-  ['intake','sv-i102-187',115,161,{bundle:'records'}],
-  ['intake-screen','crt',115,161,{bundle:'records',offset:[0,-65],solid:false}],
+  ['intake','comm-box',115,161],
   ['bond','sv-i106-198',113,163],
   ['property','sv-i61-135',116,161],
   ['shaft','square-hatch',112,164,{foot:[32,14]}],
   ['cot-a','sv-s19-212',101,171],['cot-b','sv-s19-212',104,170],
   ['cot-c','sv-s19-212',106,169],
-  ['shared','sv-i58-132',101,174],['notices','yellow-board',104,177],
+  ['shared','sv-i58-132',101,174],['notices','hazard-board',104,177],
   ['scrap','drum',97,182],['rags','boxes',96,181],
   ['coals','camp-coals',104,174,{lamp:{radius:185,color:'soft',strength:.55}}],
-  ['bench','hall-bench',102,177,{scale:.67}],['water','twins',99,175],
-  ['cans','can-stack',99,176,{scale:.68}],['wick','oil-light',105,168,{solid:false}],
-  ['folder','receipt',115,161,{solid:false,offset:[-50,-47],scale:.54,bundle:'records'}],
-  ['till','register',139,141,{solid:false,offset:[0,-72]}],
-  ['empties','lidded',137,136],['lamp','oil-light',141,144,{solid:false,offset:[0,-61]}],
   ['bottles','slat-case',138,137]
 ]
+export const courtArt=[...new Set(furniture.map(row=>row[1]))]
 const homes={
   vcSpittoon:{
     curtisBar:[140,141],cassVisitor:[139,144],redGambler:[146,144],
@@ -95,11 +88,20 @@ const posts={
 // Keep the conversation and stat checks on their examined surfaces.
 // Look markers sit behind the use controls. They never pay out themselves.
 const clues={
-  manifest:'folder',inTray:'bond',file:'bond',belly:'shaft',
-  fire:'coals',stool:'bench',tins:'water',nails:'cans',rags:'rags',lantern:'wick',
-  handPrint:'wash-screen',screw:'wash-line',scorch:'scrap',
+  manifest:'survey-145928',inTray:'bond',file:'bond',belly:'shaft',
+  fire:'coals',rags:'rags',lantern:'coals',
+  handPrint:'wash-screen',screw:'wash-gauge',scorch:'scrap',
   ad:'tap-entry',nail:'survey-147176',glasses:'survey-142876',stoolBar:'survey-140324',
-  purse:'empties',date:'lamp',swill:'survey-142964',money:'till'
+  purse:'bottles',swill:'survey-142964',money:'survey-131692'
+}
+// Retain the stat readings on the physical fixture. No detached
+// miniature props, secondary rewards or changes to the old room texts.
+const captions={
+  manifest:['Shift tally','Neat black tally marks in fives on the desk blotter.'],
+  lantern:['Cookfire','The flame leans to one side.'],
+  handPrint:['Laundry screen','A blue handprint on the canvas.'],
+  money:['Till drawer','An old price key has been filed down to fit a nail.'],
+  scorch:['Gnawed drum','Little strips of rubber where something has been gnawing.']
 }
 const duties={
   washHand:[[126,157],[125,156],[126,155],[126,158]],
@@ -158,9 +160,10 @@ export function bindCourt(z,m,toggle){
   for(const [detail,subject] of Object.entries(clues)){
     const t=DistrictDetails.entries.get(detail)
     const {o,rect:r}=ids.get(subject)
-    const x=detail==='inTray'?r.x+10:r.x+r.w*.5
+    const x=r.x+r.w*({inTray:.14,handPrint:.78,lantern:.8,manifest:.86,screw:.8,money:.25}[detail]??.5)
     const y=r.y+r.h*(detail==='file'?.95:.25)
-    z.zoneProps[t.id]={...t,x,y,subject,goal:{id:subject,x:o.x,y:o.y},
+    const [name,examine]=captions[detail]||[t.name,t.examine]
+    z.zoneProps[t.id]={...t,name,examine,label:'Look at '+name,x,y,subject,goal:{id:subject,x:o.x,y:o.y},
       hit:[Math.min(48,r.w),Math.min(38,r.h)]}
   }
   const {hidden,closeTo,approach}=m

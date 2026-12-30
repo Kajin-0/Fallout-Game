@@ -4,25 +4,22 @@ import {hex,occupancy,paths} from '../../world.mjs'
 
 export const start=[121,155],door='survey-152032'
 const fittings=[
-  ['wash-screen','oilcloth',125,150,.82,[0,-16]],
-  ['wash-shade','lean-to',124,150,1,[28,-12]],
+  ['wash-screen','oilcloth',125,150,.82],
+  ['wash-shade','lean-to',124,150,1],
   ['wash-bed','bedroll',125,151,1],
-  ['wash-post','shirt-pole',123,157,1],
-  ['wash-tub','basin',124,158,.85],
-  ['wash-gauge','gauge-post',125,145,.84],
+  ['wash-gauge','rotary-pump',125,145,1],
   ['wash-grille','round-grate',122,145,1],
-  ['wash-line','hose',123,145,.8],
   ['chain','sv-i61-135',124,173,1],
   ['works-hatch','square-hatch',130,163,1],
   ['works-drum','drum',131,164,.85,[18,0]],
-  ['service-counter','clean-steel-desk',119,162,.8,[57,0]],
-  ['service-screen','crt',119,162,.84,[68,-60]],
-  ['service-sign','yellow-board',119,165,.78]
+  // Same pair, axes, pins and scale as Courtyard 57112 + 61972.
+  ['service-counter','sv-s406-404',119,162,1],
+  ['service-end','sv-s407-405',120,164,1]
 ]
 export const streetArt=[...fittings.map(row=>row[1]),'metal-roof']
 const xy=c=>[c.x,c.y]
 const at=(map,col,row)=>hex(map,col,row)
-const flat=new Set(['wash-line','wash-grille','service-screen'])
+const flat=new Set(['wash-grille'])
 export function streetMap(map){
   if(map.id!=='outer-court'||map.elevation!==0||map.survey?.source!=='vctyctyd')return map
   // Only the corner in front of the locker fades. Its wire and lamp
@@ -31,7 +28,7 @@ export function streetMap(map){
   const objects=map.objects.map(o=>foreground.has(o.id)?{...o,wireFront:true}:o).concat(fittings.map(([id,proto,col,row,scale,offset])=>{
     const {x,y}=at(map,col,row)
     return {id,proto,x,y,scale,...offset&&{offset},solid:!flat.has(id),sight:false,
-      ...id!=='chain'&&{foot:[28,12]}}
+      ...!proto.startsWith('sv-')&&{foot:[28,12]}}
   }))
   return {...map,objects}
 }
@@ -43,7 +40,7 @@ const stops={
   cellarHatch:['works-hatch','Stacks cellar hatch','A ladder below the open trapdoor. A chain hangs under the barrel.',[130,162],[129,163],[130,164]],
   toolBarrel:['works-drum','Tool barrel','A length of chain runs underneath the barrel to the hatch.',[131,163],[130,164],[132,164]],
   console:['service-counter','Processing counter','Public intake terminal. The checkpoint is around the corner.',[120,163],[120,162],[119,163]],
-  laundry:['wash-post','Stacks laundry','Laundry dries beside the rinse tub. Two chalk ticks point down the lane toward the fence.']
+  laundry:['wash-screen','Laundry shelter','A canvas screen keeps road dust off the washing. Two chalk ticks point down the lane toward the fence.']
 }
 function address(map,key){return xy(at(map,...stops[key][3]))}
 
@@ -85,9 +82,9 @@ export function bindStreet(z,m){
     const {o,rect:r}=ids.get(subject)
     const look=id==='laundry'
     const ground=id==='dose'||id==='pump'||id==='cellarHatch'
-    const y=id==='dose'?o.y-22:r.y+r.h*.5
+    const y=id==='dose'?o.y-22:look?r.y+r.h*.44:r.y+r.h*.5
     z.zoneProps[id]={subject,name,examine,look,street:true,reach:ground?'pickup':'use',
-      x:id==='console'?o.x+57:id==='toolBarrel'?o.x+18:o.x,y,hit:id==='dose'?[152,74]:[Math.min(142,r.w*.9),Math.max(50,r.h*.8)],
+      x:look?r.x+r.w*.28:id==='console'?r.x+r.w*.66:id==='toolBarrel'?o.x+18:o.x,y,hit:look?[96,66]:id==='dose'?[152,74]:[Math.min(142,r.w*.9),Math.max(50,r.h*.8)],
       label:(look?'Look at ':id==='dose'?'Help ':'Use ')+name,
       goal:{id:subject,x:o.x,y:o.y},anchor:look?xy(o):address(map,id)}
   }
