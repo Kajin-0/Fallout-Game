@@ -161,7 +161,7 @@ console.log('PASS same topic budget, changed reading, earned repair, late freigh
 
 // Exercise the same work faces as the connected build, including vacancies
 // and a second customer. Valid floor coordinates alone cannot pass.
-const {posts,station,reviewOccupations,reviewHandoff}=await import('./frontier/districts/occupations.mjs')
+const {posts,station,service,reviewOccupations,reviewHandoff}=await import('./frontier/districts/occupations.mjs')
 const whole=compile({...plan,objects:plan.objects.map(o=>o.door?
   {...o,door:{...o.door,open:true}}:o)},reg)
 const desk=Object.keys(posts).map(id=>({id,...station(plan,id)}))
@@ -178,6 +178,34 @@ for(const [id,xy] of [['curtisBar',[140,141]],['courtyardTrader',[104,147]]]){
   assert.deepEqual(test(others,8,new Set([id])),[])
   assert.match(test(desk,8,new Set(),{[id]:{...posts[id],fixture:'cot-c'}}).join(),/support/)
 }
+// C01 is a real shop. Neither the old queue nor a cell on the
+// staff side can serve. Both public cells must cross the desk only.
+const bram=desk.find(t=>t.id==='courtyardTrader')
+const store=scene=>{
+  const m={scene,actors:()=>desk}
+  service(m)
+  return m
+}
+const sales=store(whole),shut=store(closed)
+assert.equal(shut.talk(bram,closed.start),undefined)
+assert.equal(sales.atCounter(bram,{cell:whole.at(point([105,145]))}),false)
+assert.equal(sales.atCounter(bram,{cell:whole.at(bram)}),false)
+for(const xy of [[99,136],[99,137]]){
+  const cell=whole.at(point(xy))
+  assert.equal(sales.talk(bram,cell),cell)
+  assert.ok(sales.atCounter(bram,{cell}))
+  assert.equal(whole.trace(cell,bram,'interact').id,'survey-72492')
+  assert.ok(!whole.trace(cell,bram,'sight'))
+}
+const blocked=whole.at(point([99,136]))
+sales.actors=()=>[...desk,blocked]
+assert.equal(sales.talk(bram,whole.start),whole.at(point([99,137])))
+assert.ok(!sales.atCounter({...bram,dead:true},{cell:blocked}))
+assert.ok(!sales.atCounter({...bram,moved:true},{cell:blocked}))
+assert.equal(whole.ids.get('public-docket').o.proto,'comm-box')
+assert.notEqual(whole.ids.get('public-docket').o,whole.ids.get('intake').o)
+console.log('PASS C01 closed shop, two sides, occupied queue, public and secure terminals')
+
 const id='tomaStacks',body='Jacket'
 const step=(xy,skin=body)=>({actors:[{id,skin,...point(xy)}],drawn:true})
 const bed=step([125,151]),rise=step([124,151]),home=step([103,171])
@@ -247,6 +275,19 @@ const shifts=(time,steps)=>{
   state.clockMin=time
   for(let j=0;j<steps;j++)for(const t of [barkeep,guestDriver,trader,clerk,relief,mira])tick(t)
 }
+// Walk the morning handoff with the player on the wash apron.
+const morning=new Set()
+for(let i=0;i<180;i++){
+  const start=whole.at(mira)
+  tick(mira)
+  const finish=whole.at(mira)
+  assert.ok(start===finish||start.near.includes(finish))
+  if(start!==finish)assert.ok(!whole.trace(start,finish,'move'))
+  if(mira.workOrder.at)morning.add(mira.workOrder.at.join(','))
+}
+assert.deepEqual([...morning],['118,170','109,146','120,157'])
+assert.deepEqual(pos(mira),[mira._homeX,mira._homeY])
+console.log('PASS Mira reaches hitch, awning and open lane on foot')
 shifts(1199,1)
 const oldPos=pos(barkeep)
 shifts(1200,0)
