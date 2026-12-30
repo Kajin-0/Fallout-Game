@@ -39,6 +39,26 @@
     {id:'thumbStone',when:c=>c.q.freight==='shutUp',ask:'“Did the caravan master tell you what was in those sacks?”',simple:'“Boss say what in bags?”',
       line:'No — he just fired me off the wagon and hired some quarry owner’s kid instead.'}
   ]);
+  // Same three sacks, same settlement. Sorting at the hitch is an alternative
+  // to unloading with Mira, borrowing Bram's weights or asking Nadia.
+  add('packRail',[
+    {...cargo,id:'railSeal',skill:['lockpick',32],minutes:10,
+      ask:'Free the stuck catch on the spring scale. Weigh the sacks. (10 min)',
+      simple:'Unstick little lock. Weigh bags. (10 min)',
+      line:'The needle comes back to zero. Ten pounds apiece, three sacks. A broken stitch shows a corner of blue paving stone.'},
+    {...cargo,id:'railSling',skill:['repair',30],minutes:15,
+      ask:'Reeve the slipped sling through both eyes of the scale. (15 min)',
+      simple:'Fix rope. Weigh all three. (15 min)',
+      line:'The load hangs level at thirty pounds. Three cobbles in clean towels. Even the street gets laundry service.'},
+    {...cargo,id:'railSwitch',skill:['steal',34],minutes:20,
+      ask:'Feel for a switch in the seams. Check the inner tags. (20 min)',
+      simple:'Feel inside bags for tricks. (20 min)',
+      line:'The light tags slip off like a second skin. Underneath, three city paving tags at ten pounds each. You leave the goods in place.'},
+    {...cargo,id:'railStone',minutes:60,
+      ask:'Untie the cords and check each freight stamp by hand. (1 hour)',
+      simple:'Undo knots. Count rocks. (1 hour)',
+      line:'Three ten-pound stones wrapped in laundry. Thirty pounds. Your thumbs know each knot by name.'}
+  ]);
   add('barracksServant',[
     {...cargo,id:'wetStones',when:c=>load(c)&&(c.d.glisten||c.d.lath||c.d.washTwo||c.d.corners)&&!c.s.chiefServant,
       minutes:25,ask:'“Help me out — what did those blue-cord sacks weigh before you washed the towels?” Help wring laundry. (25 min)',
@@ -93,7 +113,7 @@
       missed:'The freight dispute closed unpaid.'})[c.q.freight]||(
         c.q.lift==='guiltLoad'?'Mira and I guessed the extra sacks at thirty pounds. Talk to the caravan master in the Courtyard from Day 2.':
         c.q.lift?'The extra sacks are thirty pounds of stolen Vault City paving stones. Settle it with the caravan master in the Courtyard from Day 2.':
-          'Mira has three unexplained heavy sacks on her wagon. Figure out what they weigh with Mira, Bram, or Nadia in the Courtyard.')
+          'Mira has three unexplained heavy sacks on her wagon. Figure out what they weigh at the hitch south of the wash, or ask Bram or Nadia.')
   });
   greetings.push((c,id)=>{
     if(id==='keeper'&&c.d.lostJob)return 'Hear you’ve been snooping into a friend of mine on the night shift.';

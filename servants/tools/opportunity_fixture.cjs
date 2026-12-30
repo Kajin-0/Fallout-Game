@@ -59,7 +59,7 @@ function conditions(t,r){
   if(id==='leftHook')d.teamWrist=1
   if(id==='falseBell')d.oldBreak=1
   if(id==='breadHand')d.catchTray=1
-  if(one('backLoad skid lath glisten pavers buckle proofBoot turnRail ownCut')){s.metBram=true;d.hoist=1}
+  if(who==='packRail'||one('backLoad skid lath glisten pavers buckle proofBoot turnRail ownCut')){s.metBram=true;d.hoist=1}
   if(id==='ownCut')q.lift='backLoad'
   if(id==='carryDry')s.griggsPacified=true
   if(id==='washPay')s.conduitOpened=s.returnGauge=true

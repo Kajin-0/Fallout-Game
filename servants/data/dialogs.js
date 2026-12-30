@@ -2702,6 +2702,90 @@ window.initServantsModule = function initServantsModule() {
   }
 
   // 13b. Multi-Zone Interactive NPC & Prop Dialog Dispatcher (all custom zones — authentic Fallout 2 prose & hidden skill gating!)
+  // The counter, a cash sale and the stock check all read the same till.
+  // Restock takes its baseline before the first sale, including on an old save.
+  function courtStock(id, make) {
+    state.merchants ??= defaultMerchants21();
+    const stock = state.merchants[id] ??= make();
+    tickMerchantRestock2274();
+    return stock;
+  }
+  function clinicStock() {
+    return courtStock('lin', () => ({name:'Followers Clinic', actorKey:'outerCourtyard:followersMedic',
+      barter:30, caps:45, bag:{antidote:2, healingPowder:2}}));
+  }
+  function stallStock(s) {
+    return courtStock('bram', () => ({name:'Bram — Courtyard Trader', barter:40, caps:550,
+      bag:{ammo:s.bramRestockedDay2?4:3, pistol:1, wrench:1, shot:s.bramRestockedDay2?3:2,
+        soda:2, jacket:1, spear:1}}));
+  }
+  function clinicQuestions(s, choices, helpedHer) {
+    const low=isLowInt();
+    const tell=line=>speakAs('Followers Clinic','Dr. Lin','Skirt',line,[['“Thanks, Doc.”',hide]]);
+    if (s.chemDilemma==='exposed') return;
+    if (s.metToma || s.tomaSaved || s.tomaDead) {
+      const gone=s.tomaDead || isNpcDead('tomaStacks','stacksTenements');
+      choices.push([low?'“Toma?”':'“What about Toma?”',()=>tell(
+        gone?'I put his name on the sheet. They asked for a number. I put his name again.'
+        :s.tomaSaved?'Keep him warm. If the wash boss asks, I ordered bed rest. In writing, if he can read.'
+        :hasSkill('doctor',30)?'You know shock. Keep him flat and bind him now, by the wash. You can spare the stim.'
+        :hasSkill('firstAid',35)?'You know enough to bind that cut. Press and hold. Do it there, before the day’s out.'
+        :'Get a Stimpak to him under the shelter today. Don’t drag him all the way here.')]);
+    }
+    if (state.hp===state.maxHP || (!helpedHer && state.caps<25)) {
+      choices.push([low?'“Me hurt?”':'“Do I need stitches?”',()=>tell(
+        state.hp===state.maxHP?'No holes I didn’t expect. Out of the chair, please.'
+        :s.courtyardAutoDocFixed?'Short on caps? The machine works again. Get in. I’ll mind your boots.'
+        :'I need twenty-five for a clean set. Try First Aid. Or help me make antivenom with a scorpion tail.')]);
+    }
+    if ((s.rep?.followers||0)<=-6) return;
+    if (window.isNight2274()) {
+      choices.push(['“Can I buy medicine?”',()=>tell('Emergencies all night. The dispensary opens at six. Citizens ring a bell up there. Down here, just yell.')]);
+      return;
+    }
+    choices.push([low?'“Buy medicine.”':'“Trade for medicine.”',()=>{
+      clinicStock();
+      openBarter21('lin',()=>runZoneAction('outerCourtyard','followersMedic'));
+    },'','barter']);
+    if (state.caps>=35 && clinicStock().bag.antidote) {
+      choices.push(['Buy a vial of Radscorpion Antidote (35 caps).',()=>{
+        const stock=clinicStock();
+        if (!stock.bag.antidote || state.caps<35) return hide();
+        if (!--stock.bag.antidote) delete stock.bag.antidote;
+        stock.caps+=35;
+        state.caps-=35;
+        state.bag.antidote=(state.bag.antidote||0)+1;
+        audio.play('capClink');
+        hide();
+        update('Bought Radscorpion Antidote from Dr. Lin (35 caps).');
+      }]);
+    }
+  }
+  function freightNotice() {
+    const c=life.current();
+    if (c.q.freight) return 'The pay slip is gone. Two little holes where it was pinned.';
+    if (c.s.act1Outcome || ['caravanMira','caravanScout','courtyardTrader'].some(id=>c.dead(id,'outerCourtyard')))
+      return 'No more hands wanted for this load.';
+    if (c.q.lift) return 'Weight recorded. Settle with the caravan master in the Courtyard from day two.';
+    if (c.d.hoist) return 'Check the three extra sacks at the hitch south of the wash. Or ask Bram for help.';
+    return c.low ? 'Bram first. Then Mira. Heavy bags. Pay on day two.' :
+      'Load checker wanted. See Bram at the canvas stall, then Mira. Pay from day two. No road pass comes with the job.';
+  }
+  function stallQuestions(s) {
+    const low=isLowInt(),stock=stallStock(s), n=stock.bag.shot||0;
+    const quote=n?'Stimpaks left: '+n+'. '+merchantBuyPrice21('shot',stock.barter,'bram')+' caps each.':'Last stim’s gone.';
+    const more=[];
+    const tell=line=>speakAs('Canvas stall','Bram','LongHairJacket',line,[['“Thanks.”',hide]]);
+    if (s.courtScraps?.bread) more.push([low?'“Bread for two?”':'“Who’s the second loaf for?”',()=>tell(
+      'My shelf boy. He takes one home. I call it spoilage and they leave it off his bond.')]);
+    if (hasSkill('barter',35)) more.push(['“What’s a used wrench worth?”',()=>tell(
+      'I’ll allow '+playerSellPrice21('wrench',stock.barter,'bram')+' caps. Put it on the table. Ask for the change, I’m forgetful.')]);
+    more.push([low?'“Work?”':'“Anyone hiring at the rail?”',()=>tell(freightNotice())]);
+    more.push(['“Back to the stall.”',()=>runZoneAction('outerCourtyard','courtyardTrader')],['“I’ll pass.”',hide]);
+    speakAs('Canvas stall','Bram','LongHairJacket',quote+
+      (isNpcDead('followersMedic','outerCourtyard')?'':' Short? Lin sells powder in daylight. It’ll fuzz your sight.'),more);
+  }
+
   window.runZoneAction = function runZoneAction(zoneId, id) {
     const prevZA = activeZoneAction2274;
     activeZoneAction2274 = { zoneId, id };
@@ -2769,10 +2853,7 @@ window.initServantsModule = function initServantsModule() {
         const nightLine = window.isNight2274() ? ' Quiet shift tonight — Field Post clerks already locked up.' : '';
         const bramChoices = [
           ['“Let’s see what supplies you’re trading.”', () => {
-            state.merchants ??= defaultMerchants21();
-            state.merchants.bram ??= { name: 'Bram — Courtyard Trader', barter: 40, caps: 550, bag: { ammo: s.bramRestockedDay2 ? 4 : 3, pistol: 1, wrench: 1, shot: s.bramRestockedDay2 ? 3 : 2, soda: 2, jacket: 1, spear: 1 } };
-            // Finite consignments behind real clearances. Never refill on reopening trade.
-            const stall = state.merchants.bram;
+            const stall = stallStock(s);
             const consign = (flag, stock) => {
               if (stall[flag]) return;
               stall[flag] = true;
@@ -2783,6 +2864,7 @@ window.initServantsModule = function initServantsModule() {
             if (s.vault8Access) consign('vaultLot', {combat:1,plasmaPistol:1,smallCell:6,laserRifle:1,fusionCell:5});
             openBarter21('bram', () => runZoneAction('outerCourtyard', 'courtyardTrader'));
           }, '', 'barter'],
+          [isLowInt()?'“How much? Work?”':'“What’s left? I could use work, too.”',()=>stallQuestions(s)],
           ['“Quiet word — got anything off the manifest? Chems or real liquor?”', () => {
             if ((s.rep?.caravan||0)<=-3||s.districtLife?.acts.orderedOff)
               return speakAs('Under the Canvas','Bram','LongHairJacket',
@@ -2967,7 +3049,7 @@ window.initServantsModule = function initServantsModule() {
               renderVitals();
               audio.play('capClink');
               speakAs('Outer Courtyard   /   Followers Tent', 'Dr. Lin', 'Skirt',
-                'Clean bandages and a proper stitch. Twenty-five caps keeps our gauze stocked another week.', [['“Appreciate it.”', hide]]);
+                'Twenty-five pays for the thread. Citizens get a bill. Servants get to watch me count. There, try bending it.', [['“Appreciate it.”', hide]]);
             }]);
           }
         }
@@ -2985,15 +3067,7 @@ window.initServantsModule = function initServantsModule() {
             }]);
           }
         }
-        if (state.caps >= 35 && s.chemDilemma !== 'exposed' && (s.rep?.followers||0)>-6) {
-          fOpts.push(['Buy a vial of Radscorpion Antidote (35 caps).', () => {
-            state.caps -= 35;
-            state.bag.antidote = (state.bag.antidote || 0) + 1;
-            audio.play('capClink');
-            hide();
-            update('Bought Radscorpion Antidote from Dr. Lin (35 caps).');
-          }]);
-        }
+        clinicQuestions(s, fOpts, helpedHer);
         fOpts.push(['“What supplies are you shortest on?”', () => speakAs('Outer Courtyard   /   Followers Tent', 'Dr. Lin', 'Skirt',
           'Two things: Radscorpion venom sacs to synthesize antivenom for the Stacks, and real broad-spectrum antibiotics from Vault 8’s medical depot inside Inner Downtown. One of their supply officers — Dr. Hollis — used to slip us surplus before Security tightened the Inner Gate.',
           [['“I’ll keep my eyes open.”', hide]])]);
@@ -3299,6 +3373,10 @@ window.initServantsModule = function initServantsModule() {
         const rinse=s.gaugeSeen&&!s.returnGauge;
         const manual=rinse&&(s.linDrain||s.rinseFault||isNpcDead('followersMedic',zoneId))
           ? [['Fill the tank and watch it drain. (30 min)',()=>verifyReturn(30)]]:[];
+        if (!s.courtyardAutoDocFixed) manual.push(['Read the test lights.',()=>show('Followers Clinic','Auto-Doc diagnostics',
+          hasSkill('science',30)?'The controller passes its test. The relay sticks under load. Check the housing with a wrench before anyone gets in.'
+            :'Four green lights and a red one. Someone has scratched “ASK LIN” into the glass.',
+          [['Back to the controls.',()=>runZoneAction(zoneId,id)],['Leave it alone.',hide]])]);
         manual.push(...life.at('rinse','Rinse tank'));
         const symptom=rinse?' The rinse controls still have power. A clear tube runs down to the floor.':'';
         if (s.courtyardAutoDocFixed) {
@@ -3387,10 +3465,19 @@ window.initServantsModule = function initServantsModule() {
             : 'Just rolled in off the Redding–New Reno loop at sunrise, traveler. Fresh above-board trade stock, desert news, and eighty-five caps posted on the Bounty Board for a courier pouch dropped up on the northern ridge.'),
           cvOpts);
       }
+      if (id === 'packRail') {
+        return show('Caravan rail','Freight hitch',
+          'A Redding stamp shows through the paint. '+freightNotice(),
+          [...life.at(id,'Freight hitch'),['Leave the load alone.',hide]]);
+      }
       if (id === 'courtyardBountyBoard') {
         const scorpDone = state.foeXP || state.combat.foe.hp <= 0;
         const cisternDone = ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].every(sid => isNpcDead(sid, 'vcOverflowCistern'));
-        const bOpts = [];
+        const bOpts = [
+          ['Read the freight notice.',()=>show('Odd-jobs post','Rail hands',
+            freightNotice()+'\n\nGecko haulers want clean water on the return run. Southbound drivers blame NCR buyers for the price of wire. Cash up front.',
+            [['Back to the contracts.',()=>runZoneAction(zoneId,id)],['Leave it for someone else.',hide]])]
+        ];
         if (scorpDone && !s.bountyScorp) {
           bOpts.push(['Claim Contract #1: Standing Perimeter Radscorpion Bounty (+60 caps, +45 XP).', () => {
             s.bountyScorp = true;
@@ -5121,6 +5208,27 @@ window.initServantsModule = function initServantsModule() {
           ? 'Whoa — yellow thirteen on blue? Hold still a second… thirty-three years ago, when I was just a kid digging my dad’s wrench out behind the Courtyard rocks, a stranger wearing that exact suit found my Mr. Nixon doll and brought it back. Still keep him on the top shelf.'
           : 'Welcome to The Spittoon, friend. John Cassidy left me the keys decades back before he headed east — cheap whiskey, warm beer, and fewer Citizens staring down their noses.';
         const cOpts = [];
+        if (s.courtScraps?.mug) cOpts.push(['“Did Cassidy ever get that cup back?”',()=>speakAs('The Spittoon','Curtis','LongHairJacket',
+          'It’s the scoop in my flour bin. The handle went in ’62. I’ll thank you to keep that out of the books.',[['“My lips are sealed.”',hide]])]);
+        if (s.redSeat) cOpts.push(['“Red says I can sit with the drivers.”',()=>speakAs('The Spittoon','Curtis','LongHairJacket',
+          'You can sit. Keep your elbows off their rate book. They want double to haul wire south. NCR orders, they say. I say they saw what the last fellow got.',
+          [['“I’ll take a chair.”',hide]])]);
+        if (!(s.courtBuildings && window.isNight2274())) {
+          cOpts.push([isLowInt()?'“Drink here.”':'“Pour me one here.”',()=>{
+            if (state.caps<20) return speakAs('The Spittoon','Curtis','LongHairJacket',
+              'Twenty caps. Cassidy let people run a tab. I inherited a lot of names.',[['“Maybe later.”',hide]]);
+            speakAs('The Spittoon','Curtis','LongHairJacket','Twenty. Same price as a bottle. I’ll even wash the glass.',
+              [['Pay 20 caps and drink now.',()=>{
+                if (state.caps<20) return hide();
+                state.caps-=20;
+                state.bag.whiskey=(state.bag.whiskey||0)+1;
+                useItem('whiskey');
+              }],['“On second thought, no.”',hide]]);
+          }]);
+        }
+        cOpts.push(['“Where do the drivers find work?”',()=>speakAs('The Spittoon','Curtis','LongHairJacket',
+          'Same board as the rest of us. Cassidy used to let you pin a job over the bar. Then a fellow nailed one through a pipe. Try the odd-jobs post south of here.',
+          [['“I’ll take a look.”',hide]])]);
         if (state.caps >= 20 && !(s.courtBuildings && window.isNight2274())) {
           cOpts.push(['Buy a bottle of Cassidy’s Brahmin Whiskey (20 caps).', () => {
             state.caps -= 20;
@@ -5256,12 +5364,14 @@ window.initServantsModule = function initServantsModule() {
         if (isNpcDead('redGambler', 'vcSpittoon')) {
           return show('The Spittoon', 'Courtyard Dice Table', 'Empty mugs and Red’s weighted bone dice lie scattered across the scarred timber table.', [['Step back.', hide]]);
         }
+        const remember=won=>{ s.redThrow=won?'won':'lost'; };
         const rollDice = (stake) => {
           if (state.caps < stake) return warn('Need ' + stake + ' caps to wager.');
           const effLk = typeof effectiveStat2274 === 'function' ? effectiveStat2274('luck') : (state.profile?.luck ?? 5);
           const luckBonus = (effLk - 5) * 0.04 + Math.min(0.18, skillVal16('gambling') / 350);
           const winChance = s.redCaught ? 0.56 + luckBonus : 0.36 + luckBonus; // Red's dice are weighted until caught!
           const won = Math.random() < Math.max(0.12, Math.min(0.85, winChance));
+          remember(won);
           if (won) {
             state.caps += stake;
             audio.play('capClink');
@@ -5277,6 +5387,18 @@ window.initServantsModule = function initServantsModule() {
           }
         };
         const rOpts = [];
+        if (s.redThrow && !s.redSeat && !isNpcDead('curtisBar','vcSpittoon')) {
+          const won=s.redThrow==='won';
+          rOpts.push([isLowInt()?'“Me sit there?”':'“Mind if I join the drivers?”',()=>{
+            const inGood=won || hasSkill('speech',35) || hasSkill('gambling',35);
+            if (inGood) s.redSeat=true;
+            speakAs('The Spittoon','Red','LongHairJacket',
+              won?'You took my money. Take my chair too. Tell Curtis I sent you.'
+              :inGood?'Lose with a straight face like that, you’ll fit right in. Tell Curtis you’re with me.'
+              :'That table’s for drivers. Beat me and you can have my chair.',
+              [['“Fair enough.”',hide]]);
+          }]);
+        }
         if (state.caps >= 15) rOpts.push(['Wager 15 caps on High-Low Dice.', () => rollDice(15)]);
         if (state.caps >= 35) rOpts.push(['Wager 35 caps on High-Low Dice.', () => rollDice(35)]);
         if (!s.redHighStakes && state.caps >= 50 && hasSkill('gambling', 50)) {
@@ -5284,7 +5406,9 @@ window.initServantsModule = function initServantsModule() {
             s.redHighStakes = true;
             const effLk = typeof effectiveStat2274 === 'function' ? effectiveStat2274('luck') : (state.profile?.luck ?? 5);
             const odd = Math.min(0.88, 0.55 + (effLk - 5) * 0.04 + Math.min(0.22, (skillVal16('gambling') - 40) / 220));
-            if (Math.random() < odd) {
+            const won=Math.random()<odd;
+            remember(won);
+            if (won) {
               state.caps += 75;
               audio.play('capClink');
               awardXP21(35, 'clearing Red’s high-stakes table in The Spittoon (Gambling)');
@@ -6683,6 +6807,9 @@ window.initServantsModule = function initServantsModule() {
         .map(k => '<div class="pip21-archive"><b>' + goods[k].name + '</b><span style="white-space:pre-line;display:block;margin-top:4px">' + goods[k].transcript + '</span></div>')
         .join('');
       crtHtml = '<h4>Vault City Archives &amp; Documents</h4>' +
+        (s.courtScraps?.bread?'<div class="pip21-archive"><b>Stall shelf · chalk account</b>One loaf sold, one spoiled. Same again tomorrow. Underneath in a smaller hand — If it’s spoiled how come you make me wrap it?</div>':'') +
+        (s.courtScraps?.mug?'<div class="pip21-archive"><b>Spittoon · old clipping, 2241</b>Would the gentleman who borrowed the tin cup kindly bring it back. Only one left with a handle. — Cassidy</div>':'') +
+        (s.courtScraps?.hem?'<div class="pip21-archive"><b>Stacks · letter in a locker</b>Ma, the clinic put down two hours off my bond for washing sheets. Processing took three for missing roll call. Tell the little one I still like the job.</div>':'') +
         readableDocs +
         '<div class="pip21-archive"><b>Vault City Servant Rules (Section 9)</b>Vault-born outsiders without Vault 8 Citizenship get collared as city servants until auction. Damaging your Vault jumpsuit draws guards’ attention.</div>' +
         '<div class="pip21-archive"><b>Connar’s Failed Rebellion (2268)</b>Three Stacks factions — The Ledger (petitions), The Gate (tunnels), and The Bell (sabotage) — fractured when Security raided the perimeter fence. Only Connar’s locker ledger survived.</div>';

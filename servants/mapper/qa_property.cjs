@@ -44,6 +44,8 @@ boot(async ctx=>{
   ]){
     await act(id)
     const picked=await d.ev(([id,npc,item,z])=>{
+      // Use the current physical floor for a connected street interior.
+      z=deskZone2274(z,npc)
       hide()
       if(ACTIVE_ZONE_ID!==z)travelToZone(z,undefined,true)
       const victim=getNpcCombatant(npc)

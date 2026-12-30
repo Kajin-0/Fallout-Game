@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
+**Current state** · [P08A–F](p08.md) awaits manual review. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
 
 ## Ordered work
 
@@ -73,6 +73,10 @@ Matched private videos show the previous descriptions and the new two-panel sear
 ## P07 • Seeded Courtyard optional finds & property custody
 
 30 December 2026 · Implemented in [courtyard.mjs](../../../servants/mapper/frontier/districts/courtyard.mjs) and [bridge.mjs](../../../servants/mapper/frontier/bridge.mjs), verified by [test-courtyard.mjs](../../../servants/mapper/test-courtyard.mjs) and [test_courtyard_p07.mjs](../../../servants/mapper/test_courtyard_p07.mjs). Each campaign rolls a stable per-campaign `courtyardSeed` once (never rerolling on reopen, reload, or district revisit) across the 19 live Courtyard shelves, bookcases, desks, table supplies, lockers, and footlocker: **8 units (42.1%) stay empty** (including authored shortages at `59516`, `62236`, `79552`) and **11 units (57.9%)** hold room-appropriate starting-location items (food, drink, personal odds and ends, flares, rope, shovel, small petty cash, minimal 10mm rounds in official Field Post/Annex spots, and at most 1 uncommon item per campaign). Zero Stimpaks, combat weapons, armor, skill books, or quest papers spawn, keeping legal finds (~`$81` avg retail / ~`$28–$32` resale) well below Toma's Stimpak threshold. Owned containers (`C01a`, `C02b`, `C03b`, `C05`, `C07`) trigger at most one theft witness event per unit only when taking non-deposited stock within clear line-of-sight and perception cone (opaque walls, closed doors, off-shift/dead owners, Sneak, and reclaiming player deposits never trigger penalties). C10's footlocker logs a one-time ambient discovery note.
+
+## P08A–F · Courtyard services
+
+30 December 2026 · Approved gameplay scope from baseline `176270f`. [Actions, alternatives and evidence](p08.md) · Runtime `e7d92e3`. Check the clinic and Bram on both sides of closing, the Spittoon introduction, notice through payment, Archives and property, and a second build. The activities remain optional. Existing story deadlines still apply. Stop for manual review.
 
 ## Acceptance instruments
 
