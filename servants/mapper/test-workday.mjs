@@ -190,3 +190,104 @@ assert.match(check(bed,step([103,171],'Peasant')).join(),/changed body/)
 assert.match(check(bed,{...rise,drawn:false}).join(),/missing/)
 assert.match(check(bed,{actors:rise.actors.concat(home.actors)}).join(),/duplicated/)
 console.log('PASS working sides, public access, shifts, vacancies, support and body continuity')
+
+// Keep the handoff test coupled to the real movement planner. Simulate one
+// finished edge at a time, with a door graph replacement and a saved edge.
+const street={id:'outerCourtyard',zoneActors:[]}
+const post=(id,x,y)=>{
+  const h=point([x,y]),t={id,x:h.x,y:h.y,_homeX:h.x,_homeY:h.y,_homeDir:2,hp:30}
+  street.zoneActors.push(t)
+  state.npcCombat[street.id+':'+id]=t
+  return t
+}
+state.story={day:1,tomaSaved:true,tomaRecovery:{phase:'waiting',age:0}}
+state.clockMin=510
+state.npcCombat={}
+const patient=post('tomaStacks',103,171)
+patient.skin='Jacket'
+const barkeep=post('curtisBar',140,138),guestDriver=post('barCaravan1',137,143)
+const trader=post('courtyardTrader',105,146),clerk=post('fieldClerk',140,172)
+const relief=post('yardGuard2',138,194),mira=post('caravanMira',114,157)
+const room=scene=>({scene,siteAt:rooms(scene),actors:()=>street.zoneActors})
+let planner=workday(street,room(closed))
+globalThis.window={refreshZoneMarkers(){}}
+planner.beginRescue()
+const history=[]
+function sample(){
+  history.push({actors:[{...patient}],drawn:true})
+}
+sample()
+let knock=0
+const cross=room(closed)
+cross.openBunks=()=>knock++
+planner=workday(street,cross)
+const tick=t=>{
+  const next=planner.tick(t,t,1,false,player,()=>false)
+  if(!next)return
+  ;[t.x,t.y]=next
+  delete t.workOrder.next
+  if(t===patient&&state.story.tomaRecovery.phase==='bed')state.story.tomaRecovery.phase='walking'
+}
+for(let i=0;i<100;i++){tick(patient);sample()}
+assert.ok(knock>0)
+assert.equal(cross.siteAt(closed.at(patient)),undefined)
+assert.equal(state.story.tomaRecovery.phase,'walking')
+planner=workday(street,room(whole))
+for(let i=0;i<30&&state.story.tomaRecovery;i++){
+  if(i===4){
+    patient.workOrder=structuredClone(patient.workOrder)
+    planner=workday(street,room(whole))
+  }
+  tick(patient);sample()
+}
+assert.equal(state.story.tomaRecovery,undefined)
+assert.deepEqual(pos(patient),pos(point([103,171])))
+assert.deepEqual(check(...history),[])
+const shifts=(time,steps)=>{
+  state.clockMin=time
+  for(let j=0;j<steps;j++)for(const t of [barkeep,guestDriver,trader,clerk,relief,mira])tick(t)
+}
+shifts(1199,1)
+const oldPos=pos(barkeep)
+shifts(1200,0)
+assert.deepEqual(pos(barkeep),oldPos)
+shifts(1200,80)
+assert.deepEqual(barkeep.workOrder.at,[142,136])
+assert.deepEqual(trader.workOrder.at,[106,145])
+assert.deepEqual(clerk.workOrder.at,[140,171])
+assert.equal(rooms(whole)(whole.at(guestDriver)),undefined)
+assert.equal(relief.workOrder.shift,3)
+Object.assign(state.story,{day:2,bramRestockedDay2:true})
+shifts(1440,10)
+assert.deepEqual(barkeep.workOrder.at,[142,136])
+let delivery=false
+for(let i=0;i<60;i++){
+  shifts(1800,1)
+  if(mira.workOrder.at?.join(',')==='109,146')delivery=true
+}
+assert.ok(delivery)
+shifts(1800,70)
+for(const t of [barkeep,guestDriver,trader,clerk,mira])assert.deepEqual(pos(t),[t._homeX,t._homeY])
+console.log('PASS rescue, blocked leaf, handoff, closing, relief, midnight and next shipment')
+
+// The classic v21 loader runs before travel selects the connected roster.
+// Exercise that pass with the original clinic position still in memory.
+const loader=readFileSync(new URL('../engine/core.js',import.meta.url),'utf8')
+const loadStart=loader.indexOf('  for (const nt of Object.values(state.npcCombat || {}))',loader.indexOf('function loadSlot21('))
+const restore=loader.slice(loadStart,loader.indexOf('  window.travelToZone(zoneId, stranded',loadStart))
+assert.ok(restore.includes('Object.assign(nt'))
+const {runInNewContext}=await import('node:vm')
+function restorePost(story,post,properties={}){
+  const a={id:post,...point([121,126]),skin:'Skirt'}
+  const nt={id:a.id,zoneId:street.id,...station(plan,post),skin:a.skin,...properties}
+  const zoneActors=[a]
+  runInNewContext(restore,{window:{SERVANTS_ZONES:{outerCourtyard:{zoneActors}}},
+    state:{story,npcCombat:{fixture:nt}},cityCast:new Set()})
+  return pos(nt)
+}
+const migrated={courtBuildings:true,courtPosts:true}
+assert.deepEqual(restorePost(migrated,'followersMedic'),pos(point([125,127])))
+assert.deepEqual(restorePost(migrated,'fieldClerk',point([140,171])),pos(point([140,171])))
+assert.deepEqual(restorePost({},'followersMedic'),pos(point([121,126])))
+assert.deepEqual(restorePost({},'followersMedic',{dead:true}),pos(point([125,127])))
+console.log('PASS classic restore before connected roster selection, duty and legacy positions')
