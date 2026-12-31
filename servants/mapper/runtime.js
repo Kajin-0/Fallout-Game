@@ -751,10 +751,21 @@
     const [commitModels,commitRestored]=await Promise.all([models,restored]);
     return {landed,commitModels,commitRestored};
   }
+  // Map records own identity. Preload the weapon on the returning 109
+  // before restoreResidents applies the saved deltas to the field actor.
+  function incomingBodies(zone,crew){
+    const map=zone.mapper.scene.map,visit=window.mapperSession?.visit;
+    return crew.map(actor=>{
+      if(actor.skin!=='SuperMutant')return actor;
+      const saved=visit?.dismissed?.[actor.id]||state.npcCombat?.[npcKey(zone.id,actor.id)]||
+        visit?.regions?.[map.id]?.actors?.[actor.id];
+      return saved&&Object.hasOwn(saved,'weapon')?{...actor,weapon:saved.weapon}:actor;
+    });
+  }
   async function enterRegion(zone,blob,initial=false,escape) {
     const old=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
     const crew=zone.mapper.scene.map.actors||[];
-    const {landed,commitModels,commitRestored}=await prepareBodies(districtStock.concat(crew));
+    const {landed,commitModels,commitRestored}=await prepareBodies(districtStock.concat(incomingBodies(zone,crew)));
     if(!initial)await window.mapperBanks?.ensure(state,crew);
     if(!zone.mapper.ground){
       zone.plate=URL.createObjectURL(blob);
