@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P09](p09.md) awaits manual review. Expansion is frozen. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
+**Current state** · [P10A Downtown](p10a.md) awaits manual review. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
 
 ## Ordered work
 
@@ -81,6 +81,10 @@ Matched private videos show the previous descriptions and the new two-panel sear
 ## P09 · First fifteen minutes
 
 30 December 2026 · Approved opening fixes only, from SMG baseline `583ec65`. [Playthroughs, measurements and outstanding checks](p09.md) · Runtime `e1fe77e`, browser and route tests `45171bd`. Three fresh automated starts reached a voluntary conversation within nine seconds of arrival. Review Bram inside C01, the moving freight hand, Vance and the public auction terminal. The supplied female run matches the approved bank and remains unchanged. Review the three continuous fifteen-minute takes before deciding on expansion.
+
+## P10A · Inhabited Downtown
+
+31 December 2026 · [District register and checks](p10a.md) · Allocation, shop counters, taproom, homes and public garden are on VCTYDWTN floor zero. Retain the outlying residential terrace, lower workshop, medical and Council boundaries. The [storage register](storage.csv) distinguishes 31 ordinary searches from four protected details and six holds. Review the fixed overnight posts, household boundaries and recorded limitations. No later pass authorized here.
 
 ## Acceptance instruments
 

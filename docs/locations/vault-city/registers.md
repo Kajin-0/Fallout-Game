@@ -1,11 +1,15 @@
 # Field registers and migration rules
 [VC03](README.md) • Source snapshot ad8db852e319862ba71fa9d83e304fd3764a7dbc • CAM01 staged kit
 
+## Downtown
+
+[P10A](p10a.md) supersedes the initial Downtown post proposals on M01. See the district register for live transfers, service times and street links. The original cast and crossing tables remain the source snapshot.
+
 ## P05, P04 and P03 overlays
 
 [P05](p05.md) is the active placement delta for new M01 saves. Continue using these source keys for old saves and for the unconverted groups. The short work street does not reclassify a historical container as Connar’s cache.
 
-The [P04 record](p04.md) covers 16 reviewed [source rows](storage.csv) and the extra furniture outside that population. Only the Courtyard review columns have been filled. “Verified” covers in-place binding and a staged mouse open, with separate fixture checks for working sides. It makes no claim about human review or future moves.
+The [P04 record](p04.md) covers 16 reviewed [source rows](storage.csv) and the extra furniture outside that population. Downtown uses separate P10A dispositions for the occupied open graph. “Verified” covers in-place binding and a staged mouse open, with separate fixture checks for working sides. It makes no claim about human review or future moves.
 
 The original CSVs preserve their source observations. Use [P03](p03.md) for physical destinations and [migration](p03-migration.md) for conditions, original storage constraints and migration holds. Join [cast assignments](p03-cast.csv) to host and placement, [crossings](p03-crossings.csv) to host and exit, [fixtures](p03-fixtures.csv) and [other bindings](p03-objects.csv) to the source host and object ID. The 13 district placements use their own IDs. Two Courtyard trace keys have script aliases. Nothing here marks a move as play-tested.
 
