@@ -271,7 +271,7 @@ export function createSession(root,kit,frame,options={}){
       Object.assign(api.player,{dir,row})
     }else {
       region.visits++
-      if(m.scene.map.highland){
+      if(m.scene.map.highland||m.scene.map.ruin){
         const facing=m.landingFacing??m.scene.map.entryRotation
         api.player.dir=facing<3?1:-1
         api.player.row=facing<3?facing-1:4-facing

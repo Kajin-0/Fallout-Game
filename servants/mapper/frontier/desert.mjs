@@ -57,9 +57,12 @@ const key=p=>p.col+','+p.row
 export function desertField(root,id,address,company,reg){
   const source=books.get(root)?.[address.index]
   if(!source)return
+  return perimeterField(source,id,address,company,reg)
+}
+export function perimeterField(source,id,address,company,reg){
   const m={...source,id,title:company.title,range:company.range}
   const scene=compile(m,reg),edges=perimeter(source,scene)
-  if(!scene.start||!edges.size)throw Error('No desert passage '+id)
+  if(!scene.start||!edges.size)throw Error('No surveyed passage '+id)
   const ordered=[...edges.values()].sort((a,b)=>a.x-b.x)
   m.perimeter=ordered.map(cell)
   m.trailEnds=[cell(ordered[0]),cell(ordered.at(-1))]
