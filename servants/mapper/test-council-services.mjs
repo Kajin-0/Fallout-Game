@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {runInNewContext} from 'node:vm'
+runInNewContext(readFileSync(new URL('../data/life.js',import.meta.url),'utf8'),{window:globalThis})
 import {compile,hex,prototypes,paths,occupancy} from './world.mjs'
 import {edition} from './survey/edition.mjs'
 import {matches,households,populate} from './frontier/districts/plaza.mjs'

@@ -81,7 +81,7 @@ export function reply(id){
   if(id==='cnHost'&&(t<390||t>=1410))return 'Bar’s shut. Half past six, if you’re buying.'
   if(id==='cnPartner'&&t>=1160)return 'We knock on the pipes when supper’s ready. He says it saves electricity.'
   if(id==='cnSister'&&(t>=1290||t<402))return 'We’re trying to sleep. You can read the house screen in the morning.'
-  if(id==='cnExam'&&(t>=1031||t<450))return 'Pencils are put away. The screen stays on all night.'
+  if(id==='cnExam'&&(t>=1031||t<450||t>=777&&t<824))return 'Pencils are put away. The screen stays on all night.'
   if(t>=510&&t<805){
     if(id==='cnKeeper')return 'No point giving me water at four if the gate opens at six.'
     if(id==='cnEngineer')return 'I can sign for the pump. Not the gate.'

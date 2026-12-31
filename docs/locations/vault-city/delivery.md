@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [PERF01](perf01.md) covers Council frame pacing and the common conversation interface. [P11B Council services and search](p11b.md) awaits manual review. [P11A R1](p11a-r1.md) covers public court, crossings and continuous play. The last choice at court now starts the journey. [P11A](p11a.md) records the baseline. [P10D](p10d.md) records the integrated Downtown routes. [P10C](p10c.md) covers investigations. [P10B](p10b.md) covers services. [P10A](p10a.md) records the original district pass. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
+**Current state** · [P11C citizenship examination](p11c.md) awaits manual review. [PERF01](perf01.md) covers Council frame pacing and the common conversation interface. [P11B](p11b.md) covers Council services and property. [P11A R1](p11a-r1.md) covers public court, crossings and continuous play. The last choice at court now starts the journey. [P11A](p11a.md) records the baseline. [P10D](p10d.md) records the integrated Downtown routes. [P10C](p10c.md) covers investigations. [P10B](p10b.md) covers services. [P10A](p10a.md) records the original district pass. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
 
 ## Ordered work
 
@@ -22,6 +22,7 @@
 | P08 | Connect clinic, trade, rail, board and Spittoon to visible activity. | Demonstrate a purchase, care, rumor, wager or refusal and return after a clock change. Test approved skill alternatives. |
 | P09 | Freeze expansion. Play from character creation through the first fifteen minutes. | Uncut cold run and two divergent replays. Resolve blockers and obtain a direct playability verdict before touching Downtown. |
 | P10 | Downtown only. Restore permit, Corrections, commerce, maintenance and evidence routes. Account for 41 source units. | Public, refused, imprisoned, released, revoked and covert approaches. Inspect Drawer 09 and legal return. |
+| P11C | [One sitting at Mercer’s desk](p11c.md) | Ask about the test, check a hold or a result, return to the paper and present earned proof. Stop for manual review. |
 | P11B | [Explore the Council District](p11b.md) | Check the computer, counter, homes and custody. Stop for manual review. |
 | P11A R1 | [Public court, same-floor auction and first contact](p11a-r1.md) | Review both sittings, visiting officials and civic gates. |
 | P11A | [Council public floor, residents and workday](p11a.md) | Review the gallery, staff positions, parlor and both homes. The service pass is recorded above. |

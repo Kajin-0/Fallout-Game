@@ -228,5 +228,28 @@ window.DistrictLife = (() => {
     }
     return {current, journal, at, choice, buttons, open, offers, event, speak, contact};
   }
-  return {add,scene,rows,news,cast,greetings,rephrase,bind,eligible,context,choose,grant,journals,listeners};
+  // The reader, assistant, Mercer and the pencil exchange consult the same
+  // record. A scan is current medical information, never a permanent flag.
+  function examination(p, examiner = true) {
+    const s = p.story;
+    const part = [1,2,3].includes(s.citizenshipPaper) ? s.citizenshipPaper : 0;
+    const irradiated = window.radiationStage2274
+      ? window.radiationStage2274(p).tier >= 1 : p.rads >= 66;
+    const dependent = Object.keys(p.chems?.addicted || {}).length > 0;
+    const hold = irradiated || dependent;
+    const closed = !examiner || s.imprisoned || s.vcLockdown;
+    let line;
+    if (s.citizenshipPassed) line = s.act1Outcome
+      ? 'Passed. Certified result on file. Bond hearing concluded.'
+      : 'Passed. Citizenship stayed pending review. Present the exam hash at the west lectern.';
+    else if (s.citizenshipAttempted) line = 'Attempt recorded. No second sitting.' +
+      (s.act1Outcome ? '' : ' You can still bring other evidence to your hearing.');
+    else if (closed) line = 'The examiner is unavailable.' + (part ? ' Part '+part+' remains on file.' : '');
+    else if (hold) line = 'Medical hold for ' + [irradiated && 'radiation sickness', dependent && 'chemical dependency'].filter(Boolean).join(' and ')
+      + '. Return after treatment. ' + (part ? 'Part '+part+' is on file.' : 'Attempt unused.');
+    else line = (part ? 'Resume part '+part+'. No restart.' : 'One attempt only. No booking necessary.') +
+      ' Mercer is at the east end of reception, outside this office.';
+    return {line, part, hold, closed, irradiated, dependent};
+  }
+  return {examination,add,scene,rows,news,cast,greetings,rephrase,bind,eligible,context,choose,grant,journals,listeners};
 })();
