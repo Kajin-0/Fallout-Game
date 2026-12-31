@@ -2,8 +2,18 @@
 // never a reason to discard a trial or change its seed.
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
-import {briefs,load,seed} from './field.mjs'
-const [dir]=process.argv.slice(2)
+import {briefs,load,seed,digest} from './field.mjs'
+const [dir,mode]=process.argv.slice(2)
+const paired=mode==='--paired'
+const trials=paired?load(join(dir,'holdout.json')):[]
+if(paired){
+  const extra=trials
+  assert.equal(extra.length,56)
+  for(const r of extra){
+    assert(r.after.replay)
+    for(const k of ['forbidden','graph','missing','unsupported','collision'])assert.deepEqual(r.after[k],[])
+  }
+}
 const rows=load(join(dir,'measure.json')),logs=load(join(dir,'manifest.json'))
 assert.equal(rows.length,8)
 assert.equal(logs.length,8)
@@ -17,11 +27,23 @@ for(const [i,r] of rows.entries()){
   assert(clip.returned)
   const path=m.path.slice(1).map(([i,j])=>[75+84*i+42*(j&1),32*j])
   assert.deepEqual(clip.legs.flatMap(k=>k.actual),path)
-  assert.equal(live.samples.length,4)
+  assert.deepEqual(live.samples.map(s=>s.arm),i%2?[1,0,0,1]:[0,1,1,0])
+  if(paired){
+    assert.equal(live.loss,100*(1-live.arms[1].fps/live.arms[0].fps))
+    const extra=trials.filter(x=>x.name===r.name)
+    assert.deepEqual(extra.map(x=>x.seed),[24,85,917,329,101,4321,6283])
+    assert(extra.every(x=>x.hashes[0]===m.hashes[0]&&x.core===r.core&&x.paint===r.paint))
+    assert.deepEqual(r.hashes,m.hashes)
+  }
   for(const j of [0,1]){
     const arm=j?r.after:r.before
-    assert(arm.replay)
-    assert.equal(arm.parts,j?m.stats[1].parts+(m.stats[1].field?.parts||0):m.stats[0].kept.length)
+    if(j||!paired)assert(arm.replay)
+    if(paired){
+      const file=r.name+(j?'-after':'-before')+'.json'
+      assert.equal(digest(load(join(dir,'projects',file))),m.hashes[j])
+    }
+    const stats=m.stats[j]
+    assert.equal(arm.parts,j||paired?stats.parts+(stats.field?.parts||0):stats.kept.length)
     for(const k of ['forbidden','graph','missing','unsupported','collision'])assert.deepEqual(arm[k],[])
     const tests=live.samples.filter(s=>s.arm===j)
     assert.equal(tests.length,2)

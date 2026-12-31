@@ -76,6 +76,7 @@ function limit(p,mask,frozen,stats,cluster){
     if(!mask.has(c.addr)||frozen.has(c.addr))c.core=c.legal=false
   }
   for(const [k,t] of p.tiles){
+    t.excluded=!mask.has(k)||frozen.has(k)
     t.legal=t.cells.some(c=>c.legal)
     t.paint=t.paint&&t.zone!=='clear'&&mask.has(k)&&!frozen.has(k)&&t.cells.every(c=>!c.protected&&c.type==='play')
     if(!mask.has(k))continue

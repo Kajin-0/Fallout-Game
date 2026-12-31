@@ -4,7 +4,7 @@
 const fs=require('node:fs'),{join}=require('node:path')
 const {chromium}=require('playwright')
 const read=path=>JSON.parse(fs.readFileSync(path))
-const [folder,url]=process.argv.slice(2)
+const [folder,url]=process.argv.slice(2).filter(arg=>arg!=='--paired')
 async function main(){
   if(new URL(url).hostname!=='127.0.0.1')throw Error('Use loopback')
   const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']})
@@ -30,7 +30,7 @@ async function main(){
       }
     })
     for(const {name,center} of read(join(folder,'manifest.json'))){
-      for(const mode of ['control','before','after']){
+      for(const mode of (process.argv.includes('--paired')?['before','after']:['control','before','after'])){
         const item=read(join(folder,name+(mode==='after'?'':'-'+mode)+'.json'))
         const control=mode==='control',map=control?item:(item.root||item).maps[0]
         const pixels=await page.evaluate(spec=>window.draw(spec),{map,center,control})
