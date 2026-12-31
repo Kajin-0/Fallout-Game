@@ -4,7 +4,7 @@ import {joinedPage,paintJoined,releaseJoined} from './actor_layers.mjs'
 import {weaponClass} from './sheets.mjs'
 const installed = /* private restored clips */ null
 import {channel,exposure} from './walk109.mjs'
-const ids = {SuperMutant:109,Ghoul:105,Deathclaw:100,Brahmin:102}
+const ids = {SuperMutant:109,Ghoul:105,Deathclaw:100,Brahmin:102,RoadLocal:106}
 const key = (skin,group,name) => skin+'/'+group+'/'+name
 const sequences = new Set(['Shot','Shot2','Shot3','Launch','Burst','Flame'])
 
@@ -15,7 +15,20 @@ async function decode(file) {
   return image
 }
 
+// Sheet 106 only. Keep unsupported actions on their own original strips.
+// A partial facing, wrong clock or missing contact invalidates the whole page.
+function passenger(row) {
+  const spec={Idle:[0,10],Walk:[1,12],Hit:[3,5],Punch:[5,12]}[row.name]
+  const times=row.times
+  return row.group==='Body' && spec && spec[0]===row.block && spec[1]===row.keys &&
+    Array.isArray(times) && times[0]===0 && times.at(-1)===row.keys &&
+    times.every((t,i)=>Number.isFinite(t)&&(!i||t>times[i-1])) &&
+    (row.name!=='Punch'||times.includes(5)) &&
+    row.frames.every(line=>line.length===times.length)
+}
+
 function valid(row,image) {
+  if(row.sid===106 && !passenger(row))return false
   return image && row.width===image.naturalWidth && row.height===image.naturalHeight &&
     row.frames.length===6 && row.frames.every(line => line.length &&
       line.every(([u,v,w,h,x,y]) => Number.isFinite(x+y) && u>=0 && v>=0 && w>0 && h>0 &&
