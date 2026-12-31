@@ -4,7 +4,9 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**VC03 · P10D ready for manual review.** [Integrated Downtown play](docs/locations/vault-city/p10d.md) · Enter the signed Maintenance shop for Valerie, tools, orders and the security log. In Cell B compare serving four hours at no charge with the paid and dangerous alternatives. The six independent journeys stop here.
+**VC03 · P11A ready for manual visual review.** [Council District](docs/locations/vault-city/p11a.md) · Follow the public walk from Downtown, visit Mercer, use the original gallery podium and watch the lunch and evening shifts. [Roster](docs/locations/vault-city/p11a-roster.csv) · 44 home IDs, 42 regulars, 37 with timed routes. Further Council work is on hold.
+
+**VC03 · P10D.** [Integrated Downtown play](docs/locations/vault-city/p10d.md) · Enter the signed Maintenance shop for Valerie, tools, orders and the security log. In Cell B compare serving four hours at no charge with the paid and dangerous alternatives. The six independent journeys stop here.
 
 **J11 · Passenger.** [P08 registration and checks](servants/tools/animation/road106/README.md) · The private M01 game uses the approved actor on the existing 106 road ticket. Check the bowed idle, three steps and reciprocal blows in all six directions. Keep the original strips for uncovered actions and missing pages. No story or encounter changes.
 

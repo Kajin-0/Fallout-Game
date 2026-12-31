@@ -1,0 +1,45 @@
+ID,occupation,group,binding,assignment,06:00,09:00,13:00,18:30,00:00,duty
+cnServant1,Servant,service,retained,P01d,P01d,P01d,P01d,P01d,P01d,walk
+cnDuster,Gallery cleaner,service,new,P01b,P01b,P06,P06,P06,P06,walk
+cnLinen,Linen hand,service,new,P02e,P02e,P02e,P02e,P02e,P02e,walk
+cnPorter,Bottle porter,service,new,P06,P06,P06,P06,P06,P06,walk
+cnDomestic,Domestic servant,service,new,P03d,P03d,P03a,P03d,P03a,P03e,walk
+cnCook,House cook,service,new,P04e,P04e,P04e,P04f,P04f,P04d,walk
+cnKeeper,Groundskeeper,service,new,P06,P06,P06,P06,P06,P06,walk
+cnWash,Wash hand,service,new,P06,P04f,P06,P06,P04f,P04f,walk
+cnTray,Table hand,service,new,P02a,P02e,P02a,P02a,P02a,P02e,walk
+cnRunner,Office runner,service,new,P01a,P01d,P01a,P01d,P01d,P01d,walk
+councilGuard,Council Honor Guard,security,retained,P06,P06,P06,P06,P06,P06,fixed
+cnGuard1,Vault City Guard,security,retained,P06,P06,P06,P05,P05,P05,walk
+cnLockdown1,Council Lockdown Guard,security,retained,P06,off,off,off,off,off,reserve
+cnLockdown2,Council Lockdown Guard,security,retained,P06,off,off,off,off,off,reserve
+cnSergeant,Watch sergeant,security,new,P05,P05,P05,P05,P05,P05,walk
+cnRelief,Relief guard,security,new,P05,P06,P05,P06,P06,P06,walk
+cnEast,Garden sentry,security,new,P06,P06,P06,P06,P06,P06,walk
+cnWest,West watch,security,new,P06,P06,P06,P06,P06,P06,walk
+cnInside,Gallery guard,security,new,P01a,P01a,P01a,P01a,P01a,P01a,fixed
+galleryUsher,Council attendant,office,retained,P06,P06,P06,P06,P06,P06,fixed
+cnCitizen1,Vault City Citizen,office,retained,P06,P03b,P01d,P02a,P03b,P03b,walk
+cnCitizen2,Vault City Citizen,office,retained,P06,P04c,P01i,P02a,P04c,P04c,walk
+cnArchive,Archivist,office,new,P01f,P01f,P01f,P01f,P01f,P01f,walk
+cnAccounts,Council accountant,office,new,P01i,P01i,P01i,P01i,P01i,P01i,walk
+cnExam,Exam assistant,office,new,P01e,P01e,P01e,P01e,P01e,P01e,walk
+cnJunior,Junior labor clerk,office,new,P01h,P01h,P01h,P01h,P01h,P01h,walk
+cnLegal,Review clerk,office,new,P01g,P01g,P01g,P01g,P01g,P01g,walk
+cnEngineer,Water engineer,office,new,P04f,P04c,P04f,P04f,P04f,P04c,walk
+cnReader,Newspaper reader,patron,new,P02a,P03a,P02a,P06,P02a,P03a,walk
+cnBuyer,Wine buyer,patron,new,P02a,P04d,P06,P02a,P02a,P04d,walk
+cnSurveyor,Surveyor,patron,new,P02a,P04d,P06,P02a,P02a,P04d,walk
+cnTutor,Private tutor,patron,new,P02a,P03e,P03a,P02a,P02a,P03e,walk
+cnGuest,House guest,patron,new,P02a,P03b,P03a,P02a,P03a,P03b,walk
+cnParent,Citizen householder,family,new,P03a,P03c,P03a,P03a,P03a,P03c,walk
+cnSon,Apprentice,family,new,P03a,P03c,P06,P06,P03a,P03c,walk
+cnAunt,Citizen aunt,family,new,P03c,P03c,P03c,P03b,P03c,P03c,walk
+cnPartner,Engineer’s husband,family,new,P04b,P04b,P04b,P04a,P04b,P04b,walk
+cnSister,Visiting sister,family,new,P04c,P04c,P04c,P04c,P04c,P04c,walk
+councilorMarsh,Councilor Adeline Marsh (Reformist),other,retained,P01c,P01c,P01c,P01c,P01c,P01c,fixed
+proconsulExam,Proconsul Mercer (Citizenship Examiner),other,retained,P01a,P01a,P01a,P01a,P01a,P01a,fixed
+cnHost,Parlor proprietor,other,new,P02a,P02e,P02a,P02a,P02a,P02e,walk
+cnApplicant,Citizenship applicant,other,new,P01a,P06,P01a,P06,P06,P06,walk
+cnRetired,Retired administrator,other,new,P06,P04f,P06,P02a,P04a,P04f,walk
+cnAppraiser,Estate appraiser,other,new,P06,P04d,P06,P06,P06,P04d,walk
