@@ -19,6 +19,9 @@ def extract(dat, ce, study, out):
     bank = n.Bank(dat)
     views.palette(bank, ce)
     out.mkdir(exist_ok=True, parents=True)
+    with (study / 'frames.csv').open() as f:
+        roles = {r['art']: r['role'] for r in csv.DictReader(f) if r['role'] in n.NATURE}
+    (out / 'roles.json').write_text(json.dumps(roles, sort_keys=True))
     with (study / 'coverage.csv').open() as f:
         census = {r['ref']: r for r in csv.DictReader(f)}
     with (study / 'views.csv').open() as f:
