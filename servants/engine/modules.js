@@ -4416,7 +4416,7 @@ function finishAllies(){
   // Active cross-zone Companion Party Turn (Trix, Della, Roxy — authentic Fallout 2 party combat!)
   if(typeof runCompanionCombatTurn2274==='function'&&runCompanionCombatTurn2274())return;
   // The backup and party member share a sidearm and a single turn.
-  if(ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story.bexCisternAlly&&state.companion?.id!=='bex'&&!window.frontierExit?.held?.('bex')&&!isNpcDead('tunnelRunner','maintenanceTunnels')){
+  if(ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story.bexCisternAlly&&!allCompanions2274().some(cp=>cp.id==='bex')&&!window.frontierExit?.held?.('bex')&&!isNpcDead('tunnelRunner','maintenanceTunnels')){
     const bex=getNpcCombatant('bexCistern');
     const scorp=getLivingHostiles().find(h=>h.skin==='Radscorpion'&&bexLane(bex,h));
     if(scorp)return readyBex(bex,scorp);

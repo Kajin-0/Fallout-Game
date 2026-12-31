@@ -464,7 +464,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
       ridgeTrailProp: {
         name: 'Northern Perimeter Ridge Trail (Relay 04)',
         label: 'Follow Northern Ridge Trail toward Relay 04',
-        examine: 'A rutted canyon track winding north-east past the Courtyard fence toward the high red-rock ridge where a faint pre-war military radio signal loops on the wind.',
+        examine: 'Behind the Spittoon, a trail climbs past the sign. A leather heel has left a half-moon in the dust.',
         x: 1028, y: 82,
         anchor: [1041, 146]
       }
@@ -523,10 +523,10 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'tunnelRunner', appearance: 'B',
         name: 'Trix (Gate Tunnel Runner)',
         skin: 'Jacket',
-        hiddenWhen: () => state?.companion?.id === 'bex' || window.frontierExit?.held?.('bex') || isNpcDead('bexCistern','vcOverflowCistern'),
+        hiddenWhen: () => state?.companion?.id === 'bex' || state?.party?.some(a=>a.id==='bex') || window.frontierExit?.held?.('bex') || isNpcDead('bexCistern','vcOverflowCistern'),
         x: 610, y: 295, dir: 2, scale: 0.89,
         label: 'Talk to Trix by the tunnel bulkhead',
-        examine: 'A chalk-dusted runner. A holstered 10mm rides high on his belt. He is uninjured.',
+        examine: 'Chalk on both knees. The only clean spot on the runner’s belt is under the holster.',
         anchor: [665, 345]
       },
       {
@@ -1473,10 +1473,10 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'bexCistern',
         name: 'Trix (Gate Tunnel Backup)',
         skin: 'Jacket', appearance: 'B',
-        showWhen: () => !!state?.story?.bexCisternAlly && state?.companion?.id !== 'bex' && !window.frontierExit?.held?.('bex') && !isNpcDead('tunnelRunner','maintenanceTunnels'),
+        showWhen: () => !!state?.story?.bexCisternAlly && state?.companion?.id !== 'bex' && !state?.party?.some(a=>a.id==='bex') && !window.frontierExit?.held?.('bex') && !isNpcDead('tunnelRunner','maintenanceTunnels'),
         x: 590, y: 520, dir: 1, scale: 0.89,
         label: 'Talk to Trix covering the cistern entrance',
-        examine: 'Old Sneed’s tunnel runner Trix, watching the grates with a hand near his holster. He is uninjured.',
+        examine: 'Trix has a finger through the trigger guard and an eye on the grates.',
         anchor: [535, 555]
       }
     ],
@@ -1545,7 +1545,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
       ridgeExitTrail: {
         name: 'Vault City Perimeter Trail Sign',
         label: 'Return south to Vault City Outer Courtyard',
-        examine: 'A crooked rust-streaked sign stenciled RESTRICTED — RELAY 04 marking the desert track back toward Vault City’s Outer Courtyard.',
+        examine: 'Same sign as the one by the Spittoon. Follow the track downhill to the Courtyard.',
         x: 685, y: 805,
         anchor: [565, 810]
       },
@@ -1560,7 +1560,6 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         name: 'Dropped Redding Courier Satchel',
         label: 'Search Dropped Redding Courier Satchel',
         examine: 'A torn leather courier pouch dropped beside the dusty trail switchback — Redding freight stamps peek out from the flap.',
-        hiddenWhen: () => !!state?.story?.waybillFound,
         x: 765, y: 695,
         anchor: [725, 725]
       }

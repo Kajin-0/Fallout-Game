@@ -144,6 +144,9 @@ window.initServantsModule = function initServantsModule() {
     const chemBonus = typeof chemMod2274 === 'function' ? chemMod2274(code.toLowerCase()) : 0;
     return ((state?.profile?.[key] ?? 5) + perkBonus + chemBonus) >= minVal;
   }
+  // A loaned pistol is a local combatant, never an extra party turn.
+  const broodLeft = () => ['cisternScorp1','cisternScorp2','cisternScorp3']
+    .filter(id => !isNpcDead(id,'vcOverflowCistern'));
   function isLowInt() { return !hasStat('IN', 4); }
   const verdicts = {
     reformist: '“Six hundred to Councilor Marsh. Stamp the travel bond.”',
@@ -3669,7 +3672,7 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'courtyardBountyBoard') {
         const scorpDone = state.foeXP || state.combat.foe.hp <= 0;
-        const cisternDone = ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].every(sid => isNpcDead(sid, 'vcOverflowCistern'));
+        const cisternDone = !broodLeft().length;
         const bOpts = [
           ['Read the freight notice.',()=>show('Odd-jobs post','Rail hands',
             freightNotice()+'\n\nGecko haulers want clean water on the return run. Southbound drivers blame NCR buyers for the price of wire. Cash up front.',
@@ -3719,10 +3722,10 @@ window.initServantsModule = function initServantsModule() {
             'PERIMETER HAZARD (60 caps · Standing Order) • Vault City Security pays a standing bounty for clearing any adult radscorpion encroaching on the outer perimeter fence. ' +
               (s.bountyScorp ? '✓ PAID' : scorpDone ? '★ READY TO CLAIM' : 'OPEN'),
             (s.caravanMet || s.day >= 2 || s.ridgeDiscovered || s.bountyWaybill || state.bag.reddingWaybill) &&
-              'LOST REDDING WAYBILL (85 caps) • Check the ridge track to Relay 04. ' +
+              'LOST REDDING WAYBILL (85 caps) • Take the signed track past the Spittoon. Look for a split heel. ' +
               (s.bountyWaybill ? '✓ PAID' : state.bag.reddingWaybill ? '★ READY TO CLAIM' : 'OPEN'),
             (s.bexCisternAlly || s.cisternDiscovered || s.cisternCleared || s.bountyCistern || cisternDone) &&
-              'OVERFLOW CISTERN (120 caps) • Clear the brood below the Maintenance Tunnels. ' +
+              'OVERFLOW CISTERN (120 caps) • Stacks cellar. Take the door left of the crates. Pay is for the whole nest. ' +
               (s.bountyCistern ? '✓ PAID' : cisternDone ? '★ READY TO CLAIM' : 'OPEN')
           ].filter(Boolean).join('\n\n'),
           bOpts);
@@ -3736,7 +3739,7 @@ window.initServantsModule = function initServantsModule() {
             audio.play('skillOk');
             awardXP21(30, 'reading Northern Perimeter Ridge tracks and flanking routes (Outdoorsman)');
             show('Outer Courtyard   /   Tracker’s Read', 'Two Heavy Power-Armor Prints & a Windward Gully',
-              'Two heavy sets of power-armor boot tracks split across the red rock — one dug in behind a west sandbag overlook, the other pacing a concrete bunker to the east. A narrow gully lets you flank the bunker unseen, and a dropped caravan waybill sits wedged behind the north boulders.',
+              'Two heavy suits. One dug in on the left, one pacing the bunker on the right. The wind cuts a blind gully behind the bunker. A lighter track with a broken heel runs straight between them.',
               [
                 ['Climb the Northern Perimeter Ridge armed with the windward flank.', () => {
                   hide();
@@ -3752,7 +3755,8 @@ window.initServantsModule = function initServantsModule() {
         }]);
         rtOpts.push(...life.at(id,'The north shelf'),['Stay inside the Outer Courtyard.', hide]);
         return show('Outer Courtyard   /   Northern Canyon Track', 'Northern Perimeter Ridge Trail (Relay 04)',
-          'Beyond the rusted Courtyard fence, boot tracks and heavy armored footprints wind north-east up into the red-rock bluffs. Faint, warbling static carries down the canyon: “…from sea to shining sea…”' +
+          'A strip of Redding leather hangs from a nail. Two sets of armored footprints cut across the trail. Another sign like this one marks the way back.' +
+          (s.relaySilenced ? ' No music on the wind this time.' : ' A brass band keeps starting over.') +
           (s.ridgeTracked ? '\n\nYou already mapped the windward gulch around the east bunker.' : ''),
           rtOpts);
       }
@@ -3939,15 +3943,17 @@ window.initServantsModule = function initServantsModule() {
               [['“Let’s move, Trix.”', hide]], { forceExit: true });
           }]);
         }
-        bOpts.push(['“What’s behind that scarred oval bulkhead to the southwest?”', () => speakAs('Maintenance Tunnels   /   Trix', 'Trix', 'LongHairJacket',
-          'Vault 8’s North Overflow Cistern. Back in ’68, Security welded the intake behind Connar and flooded the basin. Now giant radscorpions nest over the grates — nobody’s dared cross the bridge to Connar’s old footlocker.',
+        bOpts.push(['“What’s through the door by the crates?”', () => speakAs('Maintenance Tunnels   /   Trix', 'Trix', 'LongHairJacket',
+          'North Overflow. In ’68 Security welded the intake shut with Connar inside. His locker’s still up against the back wall. Scorpions took over the drains. Come back up the iron ladder if you hear them start clicking.',
           [['“Good to know.”', hide]])]);
         bOpts.push(['“Keep watching the pipe, Trix.”', hide]);
         return localTalk('tunnelRunner', 'Maintenance Tunnels   /   Gate Tunnel Runner', 'Trix', 'LongHairJacket',
           s.cisternCleared
-            ? 'First time in years the crews can cross that bridge. I owe you.'
+            ? 'First time in years I can cross without counting claws. I owe you.'
+            : s.connarLastStandLooted ? 'Got his voice out past those things? Sneed ought to hear it.'
+            : s.bexServed ? 'My ears are still ringing. Need a runner?'
             : s.bexCisternAlly
-              ? 'We cross together. Get us back in one piece and we can talk about the next run.'
+              ? 'I’ll meet you at the foot of the ladder. You get us both out, we can talk about the next run.'
               : proven ? 'Sneed says you know the way out. Need someone to watch your back?'
               : 'See that wire by the north crates? Griggs likes his privacy. I’m on pipe duty until Sneed gets a way out for the crews.',
           bOpts);
@@ -4141,8 +4147,11 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'cisternDoor') {
         return show('Vault 8 Maintenance Tunnels', 'North Overflow Cistern Bulkhead',
-          'Heavy riveted steel stamped OVERFLOW BASIN 08-N. White chalk tally marks from Connar’s 2268 raid frame the latch, and hollow chitinous clicking echoes from the flooded grates beyond.' +
-          (s.bexCisternAlly ? '\n\nTrix is armed and ready to cover your flank inside.' : ''),
+          'OVERFLOW BASIN 08-N. An iron ladder drops to a dry landing.' +
+          (!broodLeft().length ? ' Nothing but dripping water now.' :
+            ' Claws tap against the drains. A line of white chalk follows the back wall.') +
+          (Z.vcOverflowCistern.zoneActors.find(a=>a.id==='bexCistern')?.showWhen?.() &&
+            !isNpcDead('bexCistern','vcOverflowCistern') ? '\n\nTrix has the landing covered.' : ''),
           [
             ['Unlatch the bulkhead and enter the North Overflow Cistern.', () => {
               hide();
@@ -6304,31 +6313,35 @@ window.initServantsModule = function initServantsModule() {
     if (zoneId === 'vcOverflowCistern') {
       if (id === 'cisternExitDoor') {
         hide();
-        return window.travelToZone('maintenanceTunnels', [495, 575]);
+        return window.travelToZone('maintenanceTunnels', Z.maintenanceTunnels.zoneProps.cisternDoor.anchor);
       }
       if (id === 'cisternScorp1' || id === 'cisternScorp2' || id === 'cisternScorp3') {
-        const livingScorps = ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].filter(sid => !isNpcDead(sid, 'vcOverflowCistern'));
+        const livingScorps = broodLeft();
         if (livingScorps.length) {
           return window.startHostileEncounter('vcOverflowCistern', livingScorps, '*Hiss!*');
         }
         return;
       }
       if (id === 'bexCistern') {
-        const livingScorps = ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].filter(sid => !isNpcDead(sid, 'vcOverflowCistern'));
+        const livingScorps = broodLeft();
         const bOpts = [];
         if (livingScorps.length) {
           bOpts.push(['“What’s the plan for crossing that flooded bridge?”', () => speakAs('North Overflow Cistern   /   Trix', 'Trix', 'LongHairJacket',
-            'That big Brood Bull owns the center span while two nest-mates lurk by the grates. Draw ’em back onto the dry lip where we can focus fire — or if you’re light on your boots, skirt the back drainage ledge. Either way, I’ll keep 10mm rounds flying until they stop clicking.',
-            [['“Cover my flank.”', hide]])]);
+            'They hunt by the drains. Want to keep your skin? Hug the back wall up to the box. Want the bounty? Kick that grate and let them come to us.',
+            [[isLowInt() ? 'Kick it. “Shoot the bugs!”' : 'Kick the grate. “Take the first one across.”', () =>
+              window.startHostileEncounter(zoneId,broodLeft(),'*CLANG!*')],
+             ['“Cover my flank.”', hide]])]);
         }
-        bOpts.push(['“What did Connar leave down here in ’68?”', () => speakAs('North Overflow Cistern   /   Trix', 'Trix', 'LongHairJacket',
+        if (!s.connarLastStandLooted) bOpts.push(['“What did Connar leave down here in ’68?”', () => speakAs('North Overflow Cistern   /   Trix', 'Trix', 'LongHairJacket',
           'His field footlocker’s bolted right beside the white chalk marks on the far wall — guns, spare ammo, and whatever final holodisk he cut after Security welded the intake hatch behind him. Sneed says Connar’s last words are the only thing that’ll stop the three cells from tearing each other apart.',
           [['“Let’s get it.”', hide]])]);
         bOpts.push(['“Stay sharp, Trix.”', hide]);
         return localTalk('bexCistern', 'North Overflow Cistern   /   Trix', 'Trix', 'LongHairJacket',
           livingScorps.length
-            ? 'Three giant radscorpions sitting right between us and Connar’s footlocker. Say the word and I’ll keep 10mm flying soon as they rush.'
-            : 'Damn, Thirteen — we actually cleared the Cistern brood in one piece! Grab whatever Connar left inside that footlocker by the chalk marks.',
+            ? s.connarLastStandLooted ? 'That’s the prize. We can still hunt for the bounty, or take the ladder.'
+              : 'Hear that? I count '+['','one','two','three'][livingScorps.length]+'. If you change your mind, the ladder’s behind us.'
+            : s.connarLastStandLooted ? 'Up the ladder. I’ll let you tell them how big it was.'
+              : 'Listen to that. I can hear my own teeth again. Check the box by the chalk marks.',
           bOpts);
       }
       if (id === 'connarFootlocker') {
@@ -6342,7 +6355,7 @@ window.initServantsModule = function initServantsModule() {
             s.tapeOnly?'A bright silver chain goes straight down into the black water. No box in sight.':'Only rusted clips and damp oilcloth remain beside Connar’s chalk tally marks and the damp bones.',
             [...wash(), ['Step back.', hide]]);
         }
-        const livingScorps = ['cisternScorp1', 'cisternScorp2', 'cisternScorp3'].filter(sid => !isNpcDead(sid, 'vcOverflowCistern'));
+        const livingScorps = broodLeft();
         const lootConnarLocker = (how) => {
           s.connarLastStandLooted = true;
           if (!livingScorps.length) s.cisternCleared = true;
@@ -6390,7 +6403,7 @@ window.initServantsModule = function initServantsModule() {
           }]);
           opts.push(['Back away carefully.', hide]);
           return show('North Overflow Cistern', "Connar's 2268 Footlocker (Guarded)",
-            'The Cistern Brood Bull and its nest-mates are still alive across the iron drainage bridge! Clear the brood first — or try slipping past them quietly.', opts);
+            'Claws scrape iron below the lip of the ledge. One slip with the latch and you’ll have company.', opts);
         }
         const recover = () => lootConnarLocker('clearing the Overflow Cistern and recovering Connar’s 2268 last-stand footlocker');
         if(wash().length)return show('North Overflow Cistern', 'Connar’s footlocker','The latch is cold. A lamp hangs beside the wash drum.',
@@ -6458,8 +6471,10 @@ window.initServantsModule = function initServantsModule() {
           (s.haleOutcome === 'talked'
             ? ' Wait… you actually walked up to an Enclave trooper in black power armor and talked him out of his patrol log without firing a shot? That takes guts.'
             : s.haleOutcome === 'bosDuel'
-              ? ' Relay 04’s quiet now that McAllister pulled back north. Bring me that Navarro Patrol Log whenever you’re ready.'
-              : ' Across the gully sits Corporal McAllister — a Navarro straggler still sealed in black Enclave power armor. Don’t rush him head-on; even with a cracked visor, his plasma pistol’ll turn you into green ash.');
+              ? ' McAllister pulled back north. I’m keeping watch in case he misses the view.'
+              : isNpcDead('haleEnclave','vcPerimeterRidge') || s.haleOutcome==='corvusSold'
+                ? ' I’ve lost sight of the man on the other side. That’s when I like to keep my head down.'
+              : ' Across the gully sits Corporal McAllister. Even with that cracked visor he could put a plasma bolt through your belt buckle.');
         return localTalk('haldenBos', 'Northern Perimeter Ridge   /   Western Brotherhood', 'Knight Torrence', 'Vault', hIntro, hOpts);
       }
       if (id === 'haleEnclave') {
@@ -6532,11 +6547,11 @@ window.initServantsModule = function initServantsModule() {
         }
         bOpts.push(...life.at(id,'Relay 04'),['Leave the transmitter looping.', hide]);
         return show('Relay 04 Bunker', 'Relay 04 Pre-War Broadcast Beacon',
-          'A weathered Enclave transmitter pulsing amber beside the propped concrete blast shutter, looping a scratched 2242 tape of “America the Beautiful” to nobody.' +
+          'The same four bars, over and over. The paint on the rewind key has worn through to brass. A patrol log sits on the other spool.' +
           (halePresent && s.haleOutcome !== 'talked' ? '\n\nCorporal McAllister stands two paces away with his plasma pistol leveled at your chest.' : ''), bOpts);
       }
       if (id === 'ridgeWaybill') {
-        if (s.waybillFound || s.bountyWaybill || state.bag.reddingWaybill) return update('An empty satchel in the dust.');
+        if (s.waybillFound || s.bountyWaybill || state.bag.reddingWaybill) return update('The pouch is empty. The sign downhill leads back to the Courtyard.');
         s.waybillFound = true;
         state.bag.reddingWaybill = 1;
         audio.play('pickup');
@@ -6936,7 +6951,7 @@ window.initServantsModule = function initServantsModule() {
       ...(s.metValerie ? [{ title: "Valerie's Maintenance Center", done: Object.values(s.weaponMods || {}).some(Boolean), note: 'Vic’s daughter Valerie tunes 10mm Pistols, Hunting Rifles, and Combat Shotguns.' }] : []),
       ...(s.connarLastStandLooted || s.cisternCleared || s.bexCisternAlly ? [{ title: "Connar's 2268 Last Stand (Overflow Cistern)", done: !!s.connarLastStandLooted, note: s.martaHeardTape || s.pellHeardTape || s.kessHeardTape ?
         'Heard Connar’s recording: ' + [s.martaHeardTape && 'Marta', s.pellHeardTape && 'Sneed', s.kessHeardTape && 'Roxy'].filter(Boolean).join(', ') + '.' :
-        s.tapeOnly ? 'The heavy supplies went under. I can play Connar’s voice for the three cell leaders.' : s.connarLastStandLooted ? 'Recovered Connar’s Final Holodisk & Guns and Bullets from the Cistern.' : 'Clear the 3-Radscorpion brood past the southwest Maintenance Tunnel bulkhead.' }] : []),
+        s.tapeOnly ? 'The heavy supplies went under. I can play Connar’s voice for the three cell leaders.' : s.connarLastStandLooted ? 'Recovered Connar’s Final Holodisk & Guns and Bullets from the Cistern.' : 'Stacks cellar, then the door by the crates. The locker is by the back wall. Return by the iron ladder.' }] : []),
       ...(s.metHalden || s.haleOutcome || s.relaySilenced || state.bag.enclaveHolodisk ? [{ title: 'Relay 04 — Ghosts of Navarro', done: !!(s.relaySilenced || s.bosRecognized || s.rookGotEnclaveDisk || s.haleOutcome === 'corvusSold'), note: s.districtLife?.acts.redact ? 'Torrence has the frequencies. I kept the names.' : s.districtLife?.acts.squelch ? 'The reel is sealed inside the bunker.' : s.relaySilenced ? 'I stopped the call for relief at Relay 04.' : s.bosRecognized ? 'Delivered Relay 04 Patrol Log to Knight Torrence (Brotherhood).' : 'Brotherhood Knight Torrence and Enclave Corporal McAllister hold a tense standoff on the Northern Perimeter Ridge.' }] : []),
       ...(s.joraFreed || s.dornResolved ? [{ title: 'The Bounty on Della (The Spittoon)', done: !!s.dornResolved, failed: s.dornResolved === 'soldJora'||dellaLost, note: dellaLost?'Della died after leaving Cell B. Her cousins will need to know.':s.dornResolved === 'withdrawn' ? 'Butch walked away from the warrant. Della can come out now.' : s.dornResolved === 'duel' ? 'Defeated Den bounty hunter Butch in The Spittoon.' : s.dornResolved === 'tricked' ? 'Talked Den bounty hunter Butch off Della’s trail.' : s.dornResolved === 'joraHidden' ? 'Hid Della underground via Old Sneed’s tunnel.' : s.dornResolved === 'soldJora' ? 'Sold Della back to the Den.' : 'Den bounty hunter Butch is asking after Della inside The Spittoon.' }] : []),
       ...(s.murderStage > 0 ? [{ title: "Murder on Citizen's Walk (Probate Clerk Guthrie)", done: s.murderStage >= 2, note: s.murderOutcome === 'exposed' ? 'Exposed Councilor Halvorsen’s murder of Guthrie to Councilor Marsh!' : s.murderOutcome === 'blackmailed' ? s.districtLife?.acts.wardPardon ? 'I bought Hollis a reprieve with my silence.' : 'Blackmailed Councilor Halvorsen over Guthrie’s death.' : s.murderOutcome==='pouch' ? 'I kept the case out of open session. The Commission has my statement.' : s.murderOutcome === 'framedHollis' ? 'Framed Dr. Hollis for Guthrie’s murder.' : proofCount+'/3 confirmed. '+(proofCount>=2?'Take the case to Marsh or confront Halvorsen. ':'')+leads.join('. ') }] : []),
@@ -6948,7 +6963,9 @@ window.initServantsModule = function initServantsModule() {
           'Return to Mercer in Council reception for part '+s.citizenshipPaper+'. Same paper, no restart.'
       }] : []),
       ...(s.waterChipsFound ? [{ title: 'Vault 8 Storage Crate #409 (Misrouted Water Chips)', done: true, note: 'Uncovered 420 pre-war Vault 13 Water Chips accidentally shipped to Vault 8 in 2077.' }] : []),
-      ...(s.bountyScorp || s.bountyWaybill || s.bountyCistern || s.waybillFound ? [{ title: 'Outer Courtyard Bounty Board', done: !!(s.bountyScorp && s.bountyWaybill && s.bountyCistern), note: 'Contracts claimed: ' + [s.bountyScorp, s.bountyWaybill, s.bountyCistern].filter(Boolean).length + '/3 (Perimeter Scorpion, Redding Waybill, Overflow Cistern).' }] : []),
+      ...(s.bountyScorp || s.bountyWaybill || s.bountyCistern || s.waybillFound || s.cisternCleared ? [{ title: 'Outer Courtyard Bounty Board', done: !!(s.bountyScorp && s.bountyWaybill && s.bountyCistern), note: [state.bag.reddingWaybill&&!s.bountyWaybill && 'Return the waybill to the Courtyard board. Take the downhill sign on the Ridge.',
+        s.cisternCleared&&!s.bountyCistern && 'Brood cleared. Collect at the Courtyard board. Climb back to Maintenance, then up to the Stacks.',
+        'Contracts claimed: ' + [s.bountyScorp, s.bountyWaybill, s.bountyCistern].filter(Boolean).length + '/3 (Perimeter Scorpion, Redding Waybill, Overflow Cistern).'].filter(Boolean).join(' ') }] : []),
       ...(s.pitRank > 0 ? [{ title: 'The Spittoon Night Fighting Pit', done: s.pitRank >= 3, note: s.pitRank >= 3 ? 'Courtyard Pit Champion — defeated “Iron-Jaw” Garrick bare-handed!' : 'Back-alley bare-knuckle rank: Tier ' + s.pitRank + '/3 (20:00–06:00).' }] : []),
       ...(s.heat >= 4 || s.loyaltyTestDone ? [{ title: 'The Loyalty Test', done: !!s.loyaltyTestDone, note: 'Acquisition Inspector Krell is sweeping the Outer Courtyard.' }] : []),
       ...life.journal(),

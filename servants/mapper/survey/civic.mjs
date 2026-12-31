@@ -13,6 +13,8 @@ export function civicPage(page,reg){
   }
   switch(page.district){
     case 'outerCourtyard':{
+      // Same weathered sign on both ends of the track past the Spittoon.
+      fit('ridgeTrailProp',{proto:'way-board'})
       // The old nearest-prop match attached the trash fire to a chair.
       // Keep both occupied hexes. Use the actual burning barrel for Look.
       const seat=counter('fenceDrums')
@@ -152,15 +154,42 @@ export function fitRoom(map,reg){
       mount('see-rack-light',690,328,123)
       mount('see-tube',595,350,15)
       break
-    case 'vcOverflowCistern':
+    case 'vcOverflowCistern':{
+      // Put the working climb on the iron ladder. Leave the arrival and
+      // its dry approach clear, with the old floor detail at the drain.
+      const ladder=objects.find(o=>o.detail==='shale')
+      const exit=objects.find(o=>o.counter==='cisternExitDoor')
+      if(ladder?.proto==='ladder'&&exit?.proto==='old-descent'){
+        // Keep the iron ladder's precise collision and the original IDs.
+        const {id,detail,...climb}=ladder
+        objects[objects.indexOf(exit)]={...climb,id:exit.id,counter:exit.counter}
+        objects[objects.indexOf(ladder)]={id,detail,proto:'iron-grate',x:540,y:690,solid:false,sight:false}
+        mount('see-red-glow',441,622,0)
+      }
+      // The nest feeds at the drains. Two face into the sump. The east
+      // sentry watches the open crossing. Preserve the rear ledge past
+      // the lamp, using ordinary facing, sight and Sneak checks.
+      const nest={
+        cisternScorp1:[999,590,1],cisternScorp2:[1293,558,4],cisternScorp3:[1167,462,1]
+      }
+      const actors=map.actors.map(a=>{
+        if(!Object.hasOwn(nest,a.script))return a
+        const [x,y,dir]=nest[a.script]
+        return {...a,x,y,dir}
+      })
       // Lay the gravel up to the bases of the retaining walls.
       for(const key of Object.keys(terrain)){
         const [u,v]=key.split(',').map(Number)
         const x=map.origin[0]+96*u+64*v,y=map.origin[1]-24*u+48*v
         if(terrain[key]==='road'&&x>223&&x<1470&&y>=110&&y<840)terrain[key]='scree'
       }
-      break
+      return {...map,terrain,objects,actors}
+    }
     case 'vcPerimeterRidge':
+      // The courier crested the saddle between the two posts. Follow
+      // the broken heel from the south sign toward the stones above it.
+      mount('see-ambush',570,584,0)
+      mount('at-ridge-waybill',724,368,0)
       mount('see-door-spring',1283,240,91)
       break
   }

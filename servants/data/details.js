@@ -222,7 +222,7 @@
     ['time','sign',958,202,59,52,'tally marks','You can read the thin strokes by the light off the water. The last one is a gouge.'],
     ['latch','machine',607,272,32,41,'overflow pipe','The joint moves slightly every time a bubble comes through.'],
     ['reflux','machine',1463,483,23,55,'upright drain','Warm to the touch all the way up.'],
-    ['shale','architecture',454,603,37,67,'iron ladder','Every other rung is smooth. Somebody went up two at a time.'],
+    ['shale','architecture',454,603,37,32,'landing grate','A loose grate by the ladder. One kick and the whole basin would hear you.'],
     ['stretch','damage',983,514,34,27,'cracked apron','The edges are white with salt. The middle smells sweet.'],
     ['redGlow','machine',348,600,28,21,'amber lamp','Much warmer than the others. Little wings patter against the inside of the glass.'],
     ['wirewalk','quest',739,317,53,22,'junction grate','It rocks on its frame.',['AG',7,'One trip across this grate will ring all the way down the tunnel. Walk along the rivets.']],
@@ -241,7 +241,7 @@
     ['crate','container',964,374,48,41,'metal crate','Light shines through a row of punctures at exactly belt height.'],
     ['run','humor',939,453,51,24,'leaking barrel','Either they’re feeding the local dirt or somebody’s losing money.'],
     ['metering','humor',1276,382,16,12,'signal bulb','The sign below it says 04. Good to know there might be three more of these.'],
-    ['ambush','remains',308,694,43,33,'scattered stones','A row of little pebbles and the crumbling end of a boot heel. Nobody marked a name.'],
+    ['ambush','remains',308,694,43,33,'scattered stones','A broken heel. Half-moons lead uphill between the two camps. Only the right boot dragged on the way back.'],
     ['bin','container',1243,566,38,41,'shipping crate','The lid is lined with something very much like the padding in a suit of power armor.']
   ])
 

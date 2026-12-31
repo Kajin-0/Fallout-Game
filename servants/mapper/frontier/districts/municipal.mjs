@@ -94,6 +94,10 @@ function counters(z,{m,s,refs,signs},approach){
     if(z.gallery&&key==='auctionPodium')Object.assign(t,{
       x:e.o.x-6,y:e.o.y-42,hit:[52,70],frontFace:true
     })
+    if(key==='cisternExitDoor'&&e.o.proto==='ladder')Object.assign(t,{
+      name:'Iron ladder to Maintenance',label:'Climb back to the Maintenance Tunnels',
+      examine:'The rungs go up to the bulkhead. Two chalk strokes on the last one point to the Stacks ladder.'
+    })
     if(key==='maintExitDoor')Object.assign(t,{name:'Workshop ladder',label:'Climb to Citizen’s Walk',examine:'The last rung leads back to the Maintenance Center.'})
     const c=approach(t.goal)
     ensure(t.look||c,'Move the counter near an open hex · '+key)

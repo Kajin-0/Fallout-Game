@@ -66,7 +66,7 @@ export function workplaces(m){
       inset('second-slots','long-drain',1098,558)
       inset('silt','spill',1288,511)
       inset('screen','round-grate',1195,540)
-      inset('road-end','iron-grate',540,690)
+      if(!objects.some(o=>o.detail==='shale'&&o.proto==='iron-grate'))inset('road-end','iron-grate',540,690)
       set('lamp','alarm',1137,215,{...strut(89),...light(.57,175)})
       break
     case 'vcPerimeterRidge':
