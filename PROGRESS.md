@@ -4,7 +4,7 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**ENV01 · P22–P25** · the User · Shorten the Build workflow for editing one part of a detached landscape. Keep the EDG soil contacts, paired DESERT grass and rock groups, GECKSETL working sides and COAST1 backing. Compare the same drafts at a common zoom. Check whole assemblies, routes, local overrides, undo, saved reopening and F5.
+**ENV01 · P22–P25** · the User · [Build → Environment](servants/mapper/environment/BRUSHES.md) now previews terrain, clusters, polygon fills, worn paths, transitions and local regions on detached drafts. Keep signed EDG supports, the 43 groups, work faces, crossing assemblies and manual edits. Three saved examples passed the browser preview, reopen and F5 checks. Original comparison uses a labelled level-zero crop. No campaign or player update.
 
 **RE02 · P04 regional roads** · [Twelve passing groups](servants/mapper/frontier/README.md#re02--p04-regional-companies) vary ordinary stops on the existing roads. Try the cook near Modoc, the New Reno payroll or the freight ambush on the coast. Review the local mix with the User before further expansion.
 

@@ -4,7 +4,7 @@ import {join} from 'node:path'
 import * as W from './world.mjs'
 import * as X from './project.mjs'
 import {compiler,compose,footprint} from './environment/compose.mjs'
-import {groups} from './environment/library.mjs'
+import {groups,prepare} from './environment/library.mjs'
 import {examples,example} from './environment/layouts.mjs'
 import {palette} from './environment/soil.mjs'
 import {adjustGround} from './environment/edit.mjs'
@@ -42,7 +42,10 @@ if(process.argv[2]){
       const result=preview(input,reg,make,cfg)
       times.push(performance.now()-start)
       const {map,mask,changed,stats,ok}=result
-      if(!ok)refused++
+      if(!ok){
+        refused++
+        assert.deepEqual(map,input)
+      }
       assert.equal(JSON.stringify(input)===prior,true)
       const again=preview(input,reg,make,cfg)
       assert.equal(JSON.stringify(map)===JSON.stringify(again.map),true,'deterministic '+profile)
@@ -119,6 +122,28 @@ if(process.argv[2]){
     console.log('PASS',profile,'round trips, protected channels, manual edits, same-seed repeat')
   }
   assert(crossing>0)
+  assert.equal(refused,15,'five locked clears, five locked clusters, five unchanged repeats')
   times.sort((a,b)=>a-b)
   console.log({crossing,refused,trials:times.length,medianMS:times[Math.floor(times.length*.5)],p95MS:times[Math.floor(times.length*.95)]})
+
+  // Give each group its own correct surface, wall or backing. This is a
+  // positive support control, separate from arbitrary field hit rates.
+  if(process.argv.includes('--beds')){
+    let checks=0,placed=0
+    for(const descriptor of groups){
+      const group=descriptor.id
+      const recipe=prepare(reg,group,sites[descriptor.site])
+      for(const seed of [24,85,917]){
+        const m=recipe.bed(seed),points=[W.tileAt(m,recipe.focus)]
+        const cfg={tool:'cluster',points,group,seed,size:8,density:18}
+        const r=preview(m,reg,make,cfg)
+        assert(r.ok&&r.stats.groups,group+' '+seed)
+        assert(r.map.landscape.groups.every(g=>g.design===group))
+        assert.deepEqual(r.map,preview(m,reg,make,cfg).map)
+        checks++
+        placed+=r.stats.groups
+      }
+    }
+    console.log('PASS practice beds',{checks,placed})
+  }
 }

@@ -111,7 +111,7 @@ export function preview(input,reg,make,recipe){
     if(locks.size)opts.brushLocks=[...locks].sort()
     else delete opts.brushLocks
     stats.locks=changed.size
-    return {map,mask,changed,stats,ok:!!changed.size}
+    return {map:changed.size?map:input,mask,changed,stats,ok:!!changed.size}
   }
   const old=ledger(map,cfg.profile,seed)
   const frozen=trim(map,reg,old,opts,mask,stats,region)
