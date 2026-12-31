@@ -24,13 +24,15 @@ function passenger(row) {
     Array.isArray(times) && times[0]===0 && times.at(-1)===row.keys &&
     times.every((t,i)=>Number.isFinite(t)&&(!i||t>times[i-1])) &&
     (row.name!=='Punch'||times.includes(5)) &&
-    row.frames.every(line=>line.length===times.length)
+    row.frames.every(line=>line.length===times.length) &&
+    (!row.supports || (row.name==='Walk' && row.supports.length===6 &&
+      row.supports.every(line=>line.length && line.length===row.supports[0].length)))
 }
 
 function valid(row,image) {
   if(row.sid===106 && !passenger(row))return false
   return image && row.width===image.naturalWidth && row.height===image.naturalHeight &&
-    row.frames.length===6 && row.frames.every(line => line.length &&
+    row.frames.length===6 && row.frames.concat(row.supports??[]).every(line => line.length &&
       line.every(([u,v,w,h,x,y]) => Number.isFinite(x+y) && u>=0 && v>=0 && w>0 && h>0 &&
         u+w<=row.width && v+h<=row.height))
 }
@@ -103,15 +105,17 @@ export function restoredCast(banks=installed, load=decode, budget=64*1024*1024) 
       }
     }
   }
-  function draw(t,group,name,dir,i,scale,x,y,g,phase) {
+  function draw(t,group,name,dir,i,scale,x,y,g,phase,view) {
     if(t.skin==='SuperMutant'&&group==='Body'&&name==='Walk'&&!t.weapon&&
        walk109.draw(t,dir,scale,x,y,g))return true
     const action=active.get(key(t.skin,group,name))
     if(action?.row.times)i=exposure(action.row,phase,i)
-    const frame=action?.row.frames[dir]?.[i]
+    const contact=view&&action?.row.supports?.[dir]?.[view.id]
+    const frame=contact||action?.row.frames[dir]?.[i]
     if (!frame) return false
     const [u,v,w,h,ox,oy]=frame, k=scale/2
-    paintJoined(g,action.image,u,v,w,h,Math.round(x-ox*k),Math.round(y-oy*k),w*k,h*k)
+    const place=contact?v=>v:Math.round
+    paintJoined(g,action.image,u,v,w,h,place(x-ox*k),place(y-oy*k),w*k,h*k)
     return true
   }
   return {prepare,draw,walk109,active:()=>[...active.keys()]}

@@ -3245,7 +3245,7 @@ function passengerCover(t,a,dt,walk){
     delete t.escape;t.movingPose=0;syncNpcVisual(t);return;
   }
   const dest=activeNearest(a.to.x,a.to.y);
-  const w=a.passenger??=walk.start(toward(a.to.x-t.x,a.to.y-t.y));
+  const w=a.passenger??=walk.start(toward(a.to.x-t.x,a.to.y-t.y),null,!a.path?.length);
   t.dir=w.dir;t.movingPose=w.frame+1;
   if(walk.advance(w,dt)){
     let next;
@@ -3255,7 +3255,7 @@ function passengerCover(t,a,dt,walk){
     }
     if(next&&passengerClear(t,activeNearest(next.x,next.y))){
       a.from={x:t.x,y:t.y};a.to=next;t.dir=toward(next.x-t.x,next.y-t.y);
-      a.passenger=walk.start(t.dir,w);
+      a.passenger=walk.start(t.dir,w,!a.path?.length);
     }else{delete t.escape;t.movingPose=0;}
   }else t.movingPose=w.frame+1;
   syncNpcVisual(t);
@@ -4299,7 +4299,7 @@ function nextAction(kind,span,extra={}){
     const prev=passengerHandoff;
     const resume=prev?.attacker===actor&&prev.to===actor.cell&&prev.to.x===a.from.x&&prev.to.y===a.from.y;
     actor.dir=toward(a.to.x-a.from.x,a.to.y-a.from.y);
-    a.passenger=walk.start(actor.dir,resume?prev.passenger:null);
+    a.passenger=walk.start(actor.dir,resume?prev.passenger:null,state.combat.enemyAP<=(a.stepCost??1));
     a.span=walk.duration(a.passenger);
     actor.movingPose=0;
     if(actor.escape)delete actor.escape.passenger;

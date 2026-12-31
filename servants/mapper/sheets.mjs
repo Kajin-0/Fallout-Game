@@ -257,8 +257,9 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
       }
     }
     const w=!pose&&walking(t)
-    const [dx,dy]=w?passenger.offset(w):[0,0]
-    if(globalThis.restoredCast?.draw(t,f.group,f.name,d,f.key,f.k,x+dx,y+dy,ctx,f.u))return true
+    const view=w&&f.name==='Walk'?passenger.view(w):null
+    const [dx,dy]=view?.offset??(w?passenger.offset(w):[0,0])
+    if(globalThis.restoredCast?.draw(t,f.group,f.name,d,f.key,f.k,x+dx,y+dy,ctx,f.u,view))return true
     if(w){
       const [nx,ny]=passenger.offset(w,f.name==='Walk',f.k)
       x+=nx;y+=ny
