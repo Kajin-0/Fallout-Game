@@ -50,7 +50,8 @@ export function plan(m,reg,opts={}){
   }
   const add=(target,c)=>target.add(String(c))
   for(const c of [m.spawn,...(m.exits||[]).flatMap(e=>[e.cell,...e.cells||[]]),...opts.keep||[],...opts.crossings||[]])if(c)add(reserved,c)
-  for(const a of m.actors||[])if(a.cell)add(works,a.cell)
+  const people=(m.actors||[]).flatMap(a=>[pair(W.hexAt(m,a)),...a.cell?[a.cell]:[]])
+  for(const cell of people)add(works,cell)
   for(const c of opts.work||[])add(works,c)
   for(const o of m.objects){
     const c=W.hexAt(m,o),at=W.address(m,o),p=reg.get(o.proto)
@@ -92,7 +93,7 @@ export function plan(m,reg,opts={}){
     }
     paths.push(track)
   }
-  for(const dest of [...(m.exits||[]).flatMap(e=>[e.cell,...e.cells||[]]),...faces.values(),...(m.actors||[]).map(a=>a.cell)]){
+  for(const dest of [...(m.exits||[]).flatMap(e=>[e.cell,...e.cells||[]]),...faces.values(),...people]){
     const c=sc.byHex.get(String(dest))
     if(!c)continue
     for(const h of W.route(sc.start,c)||[])route.add(key(h))

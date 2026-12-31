@@ -43,7 +43,7 @@ export function connected(before,after,options){
   // Protect reachable service sides, including earlier stamps in the yard.
   for(const o of after.map.objects){
     if(o.door||o.action||o.container){
-      if(before.ids.has(o.id)&&W.approach(before,before.ids.get(o.id)))
+      if(before.ids.has(o.id)&&W.approach(before,before.ids.get(o.id).o))
         ensure(W.approach(after,o),'Leave the existing working side open.')
     }
     if(o.prefab?.source?.startsWith('env-')&&/^(well|crate|brl|barrel|newsp|boxes)/.test(art(after.reg,o.proto)))
