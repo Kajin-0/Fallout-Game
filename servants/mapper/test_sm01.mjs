@@ -65,7 +65,8 @@ for(const [from,to] of [['city','hills'],['hills','city'],['hills','reno'],['ren
     const draw=(t,r,s)=>deal(encounters,t,r,s,26,true)
     const ticket=book(routes,r,s,to,'foot',draw)
     const calls=ticket.calls.filter(c=>c.family)
-    assert(calls.length<=1)
+    assert.equal(new Set(calls.map(c=>c.stamp)).size,calls.length)
+    assert(calls.slice(1).every((c,i)=>c.due>=calls[i].due+840))
     for(const c of calls){
       if(!Object.hasOwn(min,c.company))continue
       const page=roadCard(root,c)

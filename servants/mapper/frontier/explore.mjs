@@ -92,10 +92,11 @@ export function checkSurvey(record,root){
   ensure(typeof sv.fog==='string'&&sv.fog.length===fogCols*fogRows&&!/[^012]/.test(sv.fog)&&
     object(sv.seen)&&Object.entries(sv.seen).every(([id,x])=>x===true&&routes.sites[id]?.map&&r.known[id])&&
     integer(sv.walked,0,s.clockMin-r.filed),'Invalid discovery record')
-  ensure(Array.isArray(sv.hooks)&&sv.hooks.length<=2&&new Set(sv.hooks.map(c=>c.id)).size===sv.hooks.length&&
+  ensure(Array.isArray(sv.hooks)&&sv.hooks.length<=6&&new Set(sv.hooks.map(c=>c.id)).size===sv.hooks.length&&
     sv.hooks.every((c,i)=>roadCard(root,c)&&validNotice(r,c)&&!r.events['passed-'+c.id]&&
       integer(c.due,(i?sv.hooks[i-1].due:sv.walked)+1,sv.walked+20160)&&
       c.state==='ahead'&&['reason','east','bypass'].every(k=>typeof c[k]==='boolean')),'Unknown pending road call')
+  ensure(sv.localMile===undefined||integer(sv.localMile,0,sv.walked),'Invalid watch')
   checkLines(sv,r,s.clockMin)
   ensure((sv.cuts===undefined||integer(sv.cuts,1,3))&&
     (t?.walk?.cuts===undefined||integer(t.walk.cuts,1,3)&&(t.walk.cuts&sv.cuts)===t.walk.cuts),'Unknown mountain trail')
@@ -104,7 +105,12 @@ export function checkSurvey(record,root){
   if(sv.local!==undefined)ensure(away(r)&&!R.currentCall(r)&&record.location==='field'&&
     record.field?.visit.here===sv.local&&sv.local===patch(routes,position(routes,r)),'Wrong camp for these coordinates')
   if(!t)return
-  if(!t.walk){ensure(!sv.camp&&!sv.hooks.length,'A ticket needs a departure post');return}
+  if(!t.walk){
+    const left=t.minutes-(t.mode==='foot'?t.done:0)
+    ensure(!sv.camp&&t.calls.length+sv.hooks.length<=6&&sv.hooks.every(c=>
+      c.due>sv.walked+left&&!t.calls.some(a=>a.id===c.id)),'Invalid departure debt')
+    return
+  }
   if(t.walk.pricedOn!==undefined)ensure((t.walk.pricedOn===beforeMineRoad&&
     editions.indexOf(sv.plate)>0||t.walk.pricedOn===fourTowns&&industrial(sv.plate)),'Invalid departure chart')
   const {goal,origin}=t.walk
@@ -144,6 +150,7 @@ export function halt(routes,r){
   // Minute debt follows a diversion. Short hops, pausing and changing
   // bearings cannot discard, repeat or inspect the next scheduled visit.
   for(const c of t.calls)if(c.state==='ahead')sv.hooks.push({...c,due:sv.walked+c.due-t.done})
+  sv.hooks.sort((a,b)=>a.due-b.due)
   delete r.trip
 }
 export function launchWalk(routes,r,s,goal,stop=''){
@@ -163,7 +170,9 @@ export function ticket(routes,r,s,to,mode,deal,standing){
   ensure(!sv.camp,'Reach a post before joining the line.')
   const t=R.book(routes,r,s,to,mode,(q,ledger,state)=>{
     if(!sv.hooks.length)return deal(q,ledger,state)
-    return sv.hooks.map((c,i)=>({...c,due:Math.min(c.due-sv.walked,q.minutes-sv.hooks.length+i-1)}))
+    // Never squeeze several owed calls into the last minutes of a short diversion.
+    return sv.hooks.filter(c=>c.due<=sv.walked+q.minutes)
+      .map(c=>({...c,due:Math.min(c.due-sv.walked,q.minutes-1)}))
   },standing)
   // A compromised gunner counts the seats. The four-place bench
   // fills earlier when there is a second sleeper or refugees on the road.
@@ -178,7 +187,7 @@ export function ticket(routes,r,s,to,mode,deal,standing){
       s.story.fullTruck=true
     }
   }
-  sv.hooks=[]
+  sv.hooks.splice(0,t.calls.length)
   delete sv.beacon
   return t
 }
@@ -196,17 +205,19 @@ export function watchCall(root,r,s,p,skills,standing={}){
   let card=first&&deck.find(c=>c.id===first)
   if(sv.hooks.some(c=>c.id===first))card=null
   const certain=!!card
-  // An interrupted ticket still owns its promised local slot. Neither
-  // changing bearings nor another watch buys a second ordinary scene.
-  if(enabled(root)&&!card&&(r.trip.localSeen||sv.hooks.length||
-    sv.walked-(r.events.rangeMile??-420)<420))return
+  // The cooldown belongs to the walk, not the click. Old mid-walk saves
+  // without mileage keep their original ceiling until the next departure.
+  const later=enabled(root)&&(r.trip.localSeen||sv.localMile!==undefined)
+  if(enabled(root)&&!card&&(sv.hooks.length||
+    later&&(sv.localMile===undefined||sv.walked-sv.localMile<2*watch)||
+    sv.walked-(r.events.rangeMile??-watch)<watch))return
   if(!card&&roll<chance){
     let weight=0
     const pool=[]
     const kind=cell.road?.edge.kind||cell.area?.kind||cell.kind
     const local=sv.lines?.[jurisdiction(cell)]&&localHazard(cell)
     const bands=traffic(root.routes,r,s.clockMin,p)
-    for(const c of deck){
+    if(!later)for(const c of deck){
       if(r.events['passed-'+c.id]||sv.hooks.some(v=>v.id===c.id)||c.id!==local&&!c.kinds.includes(kind))continue
       if(c.cross&&(!c.cross.includes(cell.id)||c.period&&c.period!==(darkness(s.clockMin)?'night':'sun')))continue
       if(c.near&&distance(p,xy(root.routes.sites[c.near]))>c.radius)continue
@@ -290,7 +301,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
       if(sv.hooks[0]?.due===sv.walked)call={...sv.hooks.shift(),state:'warned',due:t.done}
       else if(sv.walked%watch===0)call=watchCall(root,r,s,position(routes,r),skill,standing)
       if(call){
-        if(!call.reason&&enabled(root))t.localSeen=true
+        if(!call.reason&&enabled(root)){t.localSeen=true;sv.localMile=sv.walked}
         t.calls=[call]
       }
     }
@@ -309,6 +320,8 @@ export function arrive(routes,r,now){
   ensure(t&&t.done===t.minutes&&!R.currentCall(r),'Finish the approach first.')
   delete r.survey.local
   if(t.to){
+    if(t.mode==='freight')for(const c of r.survey.hooks)c.due-=t.minutes
+    delete r.survey.localMile
     delete r.survey.camp
     r.survey.seen[t.to]=true
     delete r.survey.beacon

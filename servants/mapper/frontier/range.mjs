@@ -1,4 +1,4 @@
-// Ordinary traffic occupies a single local slot. Its card and resident IDs
+// Ordinary traffic uses mileage and ticket reservations. Its card and resident IDs
 // identify a layout. The stamp identifies this particular passing party.
 import {reserve,bestTracker} from './detection.mjs'
 import {hash,mix} from './author.mjs'
@@ -19,7 +19,7 @@ export const registerTraffic=routes=>charts.add(routes)
 export function durationRisk(routes,kind,minutes){
   if(!charts.has(routes))return Math.min(20,Math.floor(minutes/240)*2)
   const hourly={pipeline:.15,flats:.16,ruts:.11,range:.19,ridge:.27,alkali:.21,highway:.24,coast:.30}
-  // A whole journey can offer just one local stop. Diminishing returns
+  // This prices entry into traffic. Diminishing returns
   // leave a quiet tail even on multi-day passages.
   const weight=kind==='pipeline'?30:kind==='ruts'?42:46
   return Math.round(weight*(1-(1-hourly[kind])**(minutes/120)))
@@ -54,7 +54,7 @@ export function roadCard(root,c){
   const card=enabled(root)&&cards.get(c.id)
   if(!card)return c.coast===undefined&&c.ruin===undefined&&c.highland===undefined&&c.desert===undefined&&c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
   if(c.reason!==false||c.family!==card.family||c.variant!==card.variant||
-    !/^\d+\/(leg|mile)\/\d+$/.test(c.stamp))return
+    !/^\d+\/(mile\/\d+|leg\/\d+(\/[1-4])?)$/.test(c.stamp))return
   const resolve=party=>c.coast!==undefined?coastDestination(root,c,party):ruinDestination(root,c,highlandDestination(root,c,destination(root,c,party)))
   if(c.company===undefined)return resolve(card)
   // The field has its own map and actor namespace. The road book and
@@ -62,8 +62,8 @@ export function roadCard(root,c){
   const field=options.get(c.id).find(o=>o.company===c.company)
   return field&&resolve({...field,id:card.id})
 }
-export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root){
-  const stamp=r.seed+'/'+(leg?'leg':'mile')+'/'+(leg||r.survey.walked)
+export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root,watch=0){
+  const stamp=r.seed+'/'+(leg?'leg':'mile')+'/'+(leg||r.survey.walked)+(watch?'/'+watch:'')
   const dice=mix(hash('traffic/'+stamp+'/'+bearing))
   // The existing exposure roll has already succeeded. Partition it instead
   // of rolling a second time. Freight favors quiet and authored meetings.

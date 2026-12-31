@@ -43,7 +43,8 @@ export function validNotice(r,c){
   const d=c.detection
   if(!d||typeof d.stamp!=='string'||c.read!==undefined)return false
   const [seed,mode,n,...extra]=d.stamp.split('/')
-  if(seed!==String(r.seed)||extra.length||!['leg','mile'].includes(mode)||
+  const follow=c.family&&mode==='leg'&&extra.length===1&&/^[1-4]$/.test(extra[0])
+  if(seed!==String(r.seed)||(extra.length&&!follow)||!['leg','mile'].includes(mode)||
     !/^[1-9]\d*$/.test(n)||!(+n<=(mode==='leg'?r.serial:r.survey?.walked))||
     (c.family&&c.stamp!==d.stamp))return false
   if(d.kind==='dispatch'||d.kind==='escort'){
