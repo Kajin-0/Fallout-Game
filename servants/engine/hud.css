@@ -1201,14 +1201,15 @@ body #deck.hud16{position:relative;display:flex;flex:none;align-items:center;jus
 .bag16 :is(.inv-done,.bag-arrow:enabled):active{background:#0b070157;box-shadow:inset .24cqw .23cqw .35cqw #000c;translate:0 .14cqw}
 #modal.sixteen .inv-display{position:absolute;z-index:1;left:58.38%;top:10.43%;height:52.92%;width:31.64%;margin:0;box-sizing:border-box;padding:1.0cqw 2.0cqw 1.35cqw 1.65cqw;background:radial-gradient(ellipse at 58% 39%,#302f2e,#20201e 71%,#10100f 100%);border:none;border-radius:6%;color:var(--glow16);box-shadow:inset .38cqw .36cqw 1.4cqw #0c0b0aab;text-shadow:0 0 .21cqw #79ff4b56;font:normal 2.16cqw/.96 var(--readout);text-align:left;letter-spacing:.012cqw;display:flex;flex-direction:column;overflow:hidden}
 .bag16 .inv-display h3{margin:0;padding:0;border:none;color:inherit;font:inherit;text-transform:none;letter-spacing:inherit;white-space:nowrap}
-.bag16 .inv-display hr{border:none;border-top:.19cqw solid #78da46;flex:none;margin:.8cqw 0 .52cqw}
+.bag16 .inv-display hr{border:none;border-top:.17cqw solid #78da46;flex:none;margin:.52cqw 0 .38cqw}
 .read16{display:grid;grid-template-columns:3.5cqw 3.3cqw 1fr auto;align-items:center}
 .read16 .rating{padding-left:1.55cqw}
 .read16 .num{text-align:right}
-.equip16{height:6.1cqw}
-.equip16 div{font-size:2.02cqw;line-height:1.04}
+.equip16{min-height:5.3cqw;line-height:1.05}
+.equip16 div{font-size:1.88cqw;line-height:1.05}
 .weight16{margin-top:auto;text-align:center}
-.bag16 .inv-display .description{margin:.65cqw 0 .95cqw;font-size:2.04cqw;line-height:1.04}
+.bag16 .inv-display .weight16.over21{color:#ff6048;text-shadow:0 0 .25cqw #ff301877}
+.bag16 .inv-display .description{margin:.5cqw 0 .7cqw;font-size:1.92cqw;line-height:1.05}
 .bag16 .inv-display .inv-stat{display:flex;justify-content:space-between}
 .inv-display .commands16{margin-top:auto;display:grid;gap:.33cqw}
 .bag16 .commands16 button,.bag16 .popup16 button,.bag16 input{color:#a4f672;border:.12cqw solid #92d86875;padding:.35cqw .5cqw;border-radius:.2cqw;cursor:pointer;font-size:1.84cqw}

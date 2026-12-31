@@ -5086,11 +5086,23 @@ function dropItem21(id, qty = 1, fromSlot = -1) {
     if (id === 'bondReceipt') update('Your Vault City bond plate is riveted to your collar — you cannot drop it.');
     return false;
   }
+  const avail = state.bag[id] || 0;
+  qty = Math.min(avail, Math.max(1, Math.floor(qty)));
+  if (qty < 1) return false;
   if (fromSlot >= 0 && state.hands[fromSlot] === id) {
     state.reserved[fromSlot] = Math.max(0, (state.reserved[fromSlot] || 1) - qty);
     if (state.reserved[fromSlot] <= 0) { state.hands[fromSlot] = null; state.reserved[fromSlot] = 0; }
   }
-  state.bag[id] = Math.max(0, (state.bag[id] || 0) - qty);
+  state.bag[id] = Math.max(0, avail - qty);
+  if (state.bag[id] <= 0) delete state.bag[id];
+  if (state.armor === id && !(state.bag[id] > 0)) wear(state, null);
+  for (let h = 0; h < 2; h++) {
+    if (state.hands[h] === id) {
+      const rem = state.bag[id] || 0;
+      if (rem <= 0) { state.hands[h] = null; if (state.reserved) state.reserved[h] = 0; }
+      else if (state.reserved) state.reserved[h] = Math.min(state.reserved[h] || 1, rem);
+    }
+  }
   if (!state.drops) state.drops = [];
   const off = (state.drops.length % 4) * 14 - 18;
   state.drops.push({ id, qty, zoneId: window.ACTIVE_ZONE_ID, x: Math.round(player.x + off), y: Math.round(player.y + 8), cellIdx: activeGrid().indexOf(player.cell) });
@@ -6184,7 +6196,7 @@ function useChem2274(id) {
     audio.play('stimpak');
     spawnFloat16(player, hadPoison ? 'ANTIDOTE' : '+5 HP', 'heal');
     renderVitals(); renderSlot(); renderStatus16();
-    hide();
+    if (!fromPack) hide();
     update('Used Radscorpion Antidote' + (hadPoison ? ' — all venom purged (+5 HP)!' : ' (+5 HP).'));
     return true;
   }
@@ -6199,7 +6211,7 @@ function useChem2274(id) {
     audio.play('stimpak');
     spawnFloat16(player, hadJet ? 'JET CURED!' : 'ANTIDOTE', 'heal');
     renderVitals(); renderSlot(); renderStatus16();
-    hide();
+    if (!fromPack) hide();
     update(hadJet ? 'Used Dr. Troy’s Jet Antidote — your Jet addiction is permanently cured!' : 'Used Jet Antidote. Your system was already clean of Jet.');
     return true;
   }
@@ -6229,7 +6241,7 @@ function useChem2274(id) {
     audio.play('stimpak');
     spawnFloat16(player, prevRads > 0 ? 'RADAWAY IV' : 'RADAWAY', 'heal');
     renderVitals(); renderSlot(); renderStatus16();
-    hide();
+    if (!fromPack) hide();
     update(prevRads > 0
       ? 'Used RadAway IV — flushed ' + imm + ' rem immediately; another 65 rem will clear over the next 4 hours (' + state.rads + ' rem currently).' + (radAddict ? ' You feel dependent on RadAway!' : '')
       : 'Used RadAway IV pack. Radiation level nominal (0 rem).');
@@ -6269,7 +6281,7 @@ function useChem2274(id) {
   const tag = spec.tag || (id === 'jet' ? 'JET +2 AP!' : id === 'buffout' ? 'BUFFOUT!' : id === 'mentats' ? 'MENTATS!' : (spec.label || goods[id].name).toUpperCase() + '!');
   spawnFloat16(player, tag, 'heal');
   renderVitals(); renderSlot(); renderStatus16();
-  hide();
+  if (!fromPack) hide();
   const hrsTxt = effDur >= 60 ? (Math.round(effDur / 60 * 10) / 10) + 'h' : effDur + 'm';
   update((goods[id]?.verb === 'DRINK' ? 'Drank ' : 'Used ') + goods[id].name + ' (' + hrsTxt + ' effect).' + (gotHooked ? ' You feel a sharp craving — addicted to ' + goods[id].name + '!' : ''));
   return true;
