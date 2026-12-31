@@ -22,3 +22,16 @@ python "$tool/install.py" "$STAGE" "$A/runtime"
 STAGE must be an independent private SFX M01 with the existing registered environments and cast. The installer accepts the campaign loader and packed cast at e3192be or the J11 versions, verifies the existing inventory, preserves all other banks and verifies the staged output. Only use a disposable stage. Keep the prior installation for rollback. For a newer module layout reconcile it before building. Keep the packed files, plates and production assets outside Git.
 
 Run the mapper tests for road106, original strips, restored cast and actor layers. Verify in the installed game on the existing ford with the standard camera. Test cold landing, the unavailable-page branch and real movement and impact. Never add a showcase encounter.
+
+## Qualification on M01
+
+The reviewed actor is the Passenger in A06’s dressings company, sheet 106 in original_roster.mjs. The prior shipping selection was his supplied strip. Use this strip for damage from behind, falls, recovery, evasion and any failed clip. The protected P08 model replaces only unarmed Idle, Walk, Punch and front Hit. Keep both the old J08 recovery set and the complete P08 source. The head study and archival actions are excluded.
+
+Build the combined private SFX installation first. When staging over an older packed restored.mjs, keep the packed data line intact until install.py imports the existing banks. Do not copy the public placeholder over that line. For the browser check set GATE_M01 to the disposable installation, GATE_PROOF to an external folder and NODE_PATH to the Playwright installation. With the local M01 server running on port 8175 use the following commands from the repository root.
+
+```sh
+node servants/mapper/test_originals.mjs "$GATE_M01/servants/art/originals"
+node servants/mapper/qa_road106.cjs http://127.0.0.1:8175/mapper/
+```
+
+The installed qualification covered 648 model and 648 native draws. Bounds, contact selection, six distinct directions, split shadows and the inherited targeting box passed. Test-only orders on the existing ford exercised walking, direct transitions, striking and being hit. The Passenger remains a civilian. No encounter condition or action cost changed. Normal depth order can place the player in front of part of a strike. The short shuffling stride has modest residual shoe motion under load. Keep the native fallback for rollback and beyond the four reviewed actions.

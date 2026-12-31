@@ -4,6 +4,8 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**J11 · Passenger.** [P08 registration and checks](servants/tools/animation/road106/README.md) · The private M01 game uses the approved actor on the existing 106 road ticket. Check the bowed idle, three steps and reciprocal blows in all six directions. Keep the original strips for uncovered actions and missing pages. No story or encounter changes.
+
 **VC03 · P10C ready for manual review.** [Downtown investigations](docs/locations/vault-city/p10c.md) · Check Stark’s two-way crossing, custody across reload, Della and the Commission, Drawer 09, the walk to Maintenance and the medical delivery. Stop here for User review.
 
 **VC03 · P10B.** [Downtown services](docs/locations/vault-city/p10b.md) · Check the hatch to Valerie, Cell B, the shops, household letters, gardens and Lyle’s last orders. Six property holds and overnight occupancy remain open. See [P10A geography](docs/locations/vault-city/p10a.md) and [P09 opening](docs/locations/vault-city/p09.md).
