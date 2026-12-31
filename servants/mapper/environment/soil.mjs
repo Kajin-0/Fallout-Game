@@ -60,14 +60,20 @@ export function soil(map,reg,plan,profile,seed){
     if(!t.paint)continue
     const mask=+rough(u,v)+2*rough(u+1,v)+4*rough(u+1,v+1)+8*rough(u,v+1)
     hist[mask]++
-    const pool=sides[mask],a=map.terrain[[u-1,v]],b=map.terrain[[u,v-1]]
-    let choices=pool
-    if(noise(seed,u,v,18)>.17){
-      const other=pool.filter(n=>{const id=pick('edg'+n);return a!==id&&b!==id})
-      if(other.length)choices=other
-    }
-    map.terrain[k]=pick('edg'+choices[Math.floor(noise(seed,u,v,19)*choices.length)])
     t.mask=mask
+    map.terrain[k]=print(map,pick,u,v,mask,seed)
   }
   return hist
+}
+
+
+// Share the exact same directed prints and anti-repeat rule with local brushes.
+export function print(map,pick,u,v,mask,seed){
+  const pool=sides[mask],a=map.terrain[[u-1,v]],b=map.terrain[[u,v-1]]
+  let choices=pool
+  if(noise(seed,u,v,18)>.17){
+    const other=pool.filter(n=>{const id=pick('edg'+n);return a!==id&&b!==id})
+    if(other.length)choices=other
+  }
+  return pick('edg'+choices[Math.floor(noise(seed,u,v,19)*choices.length)])
 }

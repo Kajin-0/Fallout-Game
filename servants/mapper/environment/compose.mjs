@@ -102,7 +102,7 @@ function adapt(stamp,type,roll){
     if(!stamp.objects.some(t=>t.x===x&&t.y===y)){o.x=x;o.y=y}
   }
 }
-function populate(map,reg,p,make,profile,seed,stats){
+export function populate(map,reg,p,make,profile,seed,stats,brush){
   const guards=[...p.cells.values()].filter(c=>c.route===0||c.works===0||c.rays===0||c.reserved===0)
   const used=new Set(),origins=[],stamps=[],footprints=new Set()
   const refuse=k=>stats.veto[k]=(stats.veto[k]||0)+1
@@ -112,11 +112,11 @@ function populate(map,reg,p,make,profile,seed,stats){
     const keys=choices.split(' '),candidates=[],seen=new Map()
     const id=salt(type)
     for(const t of p.tiles.values()){
-      const w=weight(type,t)
+      const w=brush?t.legal?brush.weight(t):0:weight(type,t)
       if(w)candidates.push({t,rank:-Math.log(1-noise(seed,t.u,t.v,id))/w})
     }
     candidates.sort((a,b)=>a.rank-b.rank||a.t.u-b.t.u||a.t.v-b.t.v)
-    const budget=Math.round(area*rate/100*(.91+.18*noise(seed,id,13)))
+    const budget=brush?.budget??Math.round(area*rate/100*(.91+.18*noise(seed,id,13)))
     const row={type,budget,candidates:candidates.length,planned:0}
     stats.passes.push(row)
     for(const {t} of candidates){
@@ -147,7 +147,7 @@ function populate(map,reg,p,make,profile,seed,stats){
   }
   return stamps
 }
-function checkGraph(p,scene,opts){
+export function checkGraph(p,scene,opts){
   connected(p.sc,scene,opts)
   for(const k of p.route)ensure(scene.byHex.has(k),'Route obstructed.')
   for(const path of p.paths){
@@ -164,7 +164,7 @@ function checkGraph(p,scene,opts){
     ensure(face&&W.approach(scene,o)&&!W.blocker(scene.layers.interact,face,o,id),'Lost a working side.')
   }
 }
-function bake(map,reg,p,items,opts,stats){
+export function bake(map,reg,p,items,opts,stats){
   const kept=[]
   // Compile whole batches. If a narrow gap closed, bisect to isolate
   // only the bad composition. Never leave a partial group.
@@ -202,30 +202,42 @@ function bake(map,reg,p,items,opts,stats){
 
 // Retire only unchanged members of a previous bake. Retain the entire
 // edited group, its footprint and erased contacts as author decisions.
+export function owned(map,old,opts){
+  const index=new Map(map.objects.map(o=>[o.id,o]))
+  const lock=new Set([...old.lock,...opts.lock||[]])
+  for(const [k,id] of Object.entries(old.prints))if(map.terrain[k]!==id)lock.add(k)
+  const clean=group=>group.objects.every(o=>o.id.startsWith('ls-')&&o.bundle===group.id&&
+    o.prefab?.source==='env-'+group.design&&JSON.stringify(o)===JSON.stringify(index.get(o.id))&&
+    opts.zones?.[W.address(map,o)]!=='keep'&&!lock.has(W.address(map,o)))
+  return {lock,clean}
+}
 function release(map,opts){
   const old=map.landscape
   if(!old)return
   ensure(old.version===1,'Unknown landscape draft.')
-  const index=new Map(map.objects.map(o=>[o.id,o])),drop=new Set()
-  const lock=new Set([...old.lock,...opts.lock||[]])
-  for(const [k,id] of Object.entries(old.prints))if(map.terrain[k]!==id)lock.add(k)
+  const {lock,clean}=owned(map,old,opts),drop=new Set()
+  const frozen=new Set(opts.brushLocks),kept=[]
   for(const group of old.groups){
     const parts=group.objects
-    const own=o=>o.id.startsWith('ls-')&&o.bundle===group.id&&o.prefab?.source==='env-'+group.design
-    const clean=parts.every(o=>own(o)&&JSON.stringify(o)===JSON.stringify(index.get(o.id))&&
-      opts.zones?.[W.address(map,o)]!=='keep'&&!lock.has(W.address(map,o)))
-    for(const o of parts){
-      if(clean)drop.add(o.id)
-      else lock.add(W.address(map,o))
-    }
+    if(!clean(group)){
+      for(const o of parts)lock.add(W.address(map,o))
+    }else if(parts.some(o=>footprint(map,o).some(k=>frozen.has(k)))){
+      kept.push(group)
+      for(const o of parts)frozen.add(W.address(map,o))
+    }else for(const o of parts)drop.add(o.id)
   }
   map.objects=map.objects.filter(o=>!drop.has(o.id))
   // A newly authored object or a dragged member may now stand on a
   // previously painted tile. Preserve the actual surface under it.
   const occupied=new Set(map.objects.map(o=>W.address(map,o)))
-  for(const [k,id] of Object.entries(old.under))if(!occupied.has(k)&&!lock.has(k)&&opts.zones?.[k]!=='keep'&&Object.hasOwn(map.terrain,k))map.terrain[k]=id
+  for(const [k,id] of Object.entries(old.under))if(!occupied.has(k)&&!frozen.has(k)&&!lock.has(k)&&opts.zones?.[k]!=='keep'&&Object.hasOwn(map.terrain,k))map.terrain[k]=id
   opts.lock=[...lock]
   delete map.landscape
+  return {kept,under:Object.fromEntries(Object.entries(old.under).filter(([k])=>frozen.has(k)&&!lock.has(k)))}
+}
+export function footprint(map,o){
+  const at=W.hexAt(map,o)
+  return [W.address(map,o),...o.multiHex?W.neighbors(map,at).map(c=>W.address(map,c)):[]]
 }
 export function compose(input,reg,make,recipe){
   ensure(detached(input),'Use a detached outdoor survey draft.')
@@ -234,7 +246,7 @@ export function compose(input,reg,make,recipe){
   ensure(Object.hasOwn(profiles,profile),'Unknown landscape.')
   const map=structuredClone(input),opts=structuredClone({...input.landscapeInput,...recipe.constraints})
   opts.lock??=[]
-  release(map,opts)
+  const saved=release(map,opts)
   const p=plan(map,reg,opts),before={...map.terrain}
   const stats={passes:[],veto:{}}
   stats.masks=soil(map,reg,p,profiles[profile],seed)
@@ -245,7 +257,7 @@ export function compose(input,reg,make,recipe){
   stats.groups=placed.length
   stats.parts=placed.reduce((n,g)=>n+g.objects.length,0)
   map.landscapeInput=opts
-  map.landscape={version:1,profile,seed,lock:opts.lock||[],prints:{...map.terrain},under,groups:structuredClone(placed)}
+  map.landscape={version:1,profile,seed,lock:opts.lock||[],prints:{...map.terrain},under:{...saved?.under,...under},groups:[...saved?.kept||[],...structuredClone(placed)]}
   W.validate(map,reg)
   return {map,plan:p,stats}
 }
