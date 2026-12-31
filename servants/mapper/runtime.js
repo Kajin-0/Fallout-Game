@@ -729,7 +729,7 @@
   };
   async function prepareBodies(crew){
     let landed, models, restored;
-    if(window.restoredCast||crew.some(t=>['SuperMutant','Ghoul','Deathclaw','Brahmin'].includes(t.skin))){
+    if(window.restoredCast||crew.some(t=>['SuperMutant','Ghoul','Deathclaw','Brahmin','RoadLocal'].includes(t.skin))){
       if(!window.restoredCast)window.restoredCast=(await import('./restored.mjs')).restoredCast();
       restored=window.restoredCast.prepare(crew);
     }
