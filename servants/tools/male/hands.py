@@ -192,6 +192,10 @@ def geometry(skin,side,kind):
  tube(path,radii,radii,A([0.,0,1]),5,10)
  return A(v,'f'),A(tri,'i'),A(cols,'uint8'),A(groups)
 def posed(q,j):
+ review=getattr(q,"review_hand",None)
+ if review is not None:
+  held=review(j)
+  if held is not None:return held
  s=1 if j==5 else -1
  v,t,c,groups=geometry(q.name,s,q.shapes[j])
  return v@q.frames[j].T+q.p[j+2],t,c,groups
