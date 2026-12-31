@@ -211,6 +211,7 @@ window.initServantsModule = function initServantsModule() {
   function jailPlayerInCorrections(reason) {
     const s = st();
     s.imprisoned = true;
+    s.cellBReleased = false;
     s.passRevoked = true;
     s.downtownCleared = false;
     delete state.bag.annexCard;
@@ -2513,6 +2514,10 @@ window.initServantsModule = function initServantsModule() {
           }];
       if(station==='annexLocker')return arms[1]();
       const release=!station||station==='annexConsole'&&settlement?[arms]:[];
+      if (state.correctionsStock?.raidLedger) {
+        return show('Acquisition Intake Terminal','Print held by Corrections',
+          'A copy has already been issued against this bond. Claim it at the Corrections property locker.',[...release,['Step back.',hide]]);
+      }
       if (s.raidLedgerCopied) {
         return show('Acquisition Intake Terminal', 'Raid Ledger Copied',
           'You already extracted the Acquisition Office raid schedules.',
@@ -2755,8 +2760,12 @@ window.initServantsModule = function initServantsModule() {
       ]);
   };
 
+  // Only independently collected findings count. A recovered badge opens
+  // the case but supplies none of the three corroborations.
+  const findings = s => ['doorLog','knife','autopsy'].filter(k=>s.murderClues?.[k]).length;
+
   function willingWitness(s) {
-    return s.joraFreed && s.dornResolved!=='soldJora' && !isNpcDead('prisonerJora','vcDowntown');
+    return s.joraFreed && !s.dellaLeft && s.dornResolved!=='soldJora' && !isNpcDead('prisonerJora','vcDowntown');
   }
   function stillInCell() {
     const s=st();
@@ -4183,6 +4192,7 @@ window.initServantsModule = function initServantsModule() {
               ...(state.caps >= 100 ? [['“A hundred caps says you drop Cell B’s barrier and look the other way.”', () => {
                 state.caps -= 100;
                 s.imprisoned = false;
+                s.cellBReleased = true;
                 if (stillInCell()) s.joraFreed = true;
                 s.correctionsArmoryOpen = true;
                 s.barkusDistracted = true;
@@ -4293,6 +4303,7 @@ window.initServantsModule = function initServantsModule() {
             else audio.play('skillOk');
             const two = stillInCell();
             s.imprisoned = false;
+            s.cellBReleased = true;
             if (two) s.joraFreed = true;
             s.correctionsArmoryOpen = true;
             if (two) {
@@ -4498,7 +4509,7 @@ window.initServantsModule = function initServantsModule() {
       // Murder on Citizen's Walk — 3-Clue Noir Detective Mystery!
       if (id === 'probateCrimeScene') {
         s.murderClues ||= {};
-        const clueCount = Object.values(s.murderClues).filter(Boolean).length;
+        const clueCount = findings(s);
         if (!s.murderStage && (clueCount || state.bag.probateBadge)) s.murderStage = s.murderOutcome ? 2 : 1;
         if (!window.SERVANTS_ZONES.vcDowntown.zoneProps.probateCrimeScene.showWhen())
           return update('A gardener trims the hedge beside the walk.');
@@ -5025,7 +5036,7 @@ window.initServantsModule = function initServantsModule() {
         const charterNote = s.patronCharterFound
           ? ' Wait — you actually recovered Citizen Calloway’s signed Estate Charter from Drawer 09? Bring that straight inside the Chamber! With Calloway’s brief in your hands, you can challenge Section 9 directly on the floor.'
           : ' If you haven’t checked the Vault 8 Estate Registry Kiosk back in Inner Downtown yet, Calloway left a probate brief in Drawer 09 that could turn this whole hearing upside down.';
-        const mClues = Object.values(s.murderClues || {}).filter(Boolean).length;
+        const mClues = findings(s);
         const mPlazaOpts = [
           ['Enter Central Council Chamber now for the Second Auction.', () => { hide(); window.travelToZone('vcCouncilChamber', [940, 530]); }]
         ];
@@ -5193,7 +5204,7 @@ window.initServantsModule = function initServantsModule() {
             (s.metMarsh ? 'I told you on the steps, Lot #09 — ' : 'Lot #09 — ') + 'the Reformist Caucus has withdrawn its bid. Unless you brought Citizen Calloway’s Charter or another play of your own, Halvorsen takes this floor.',
             [['“We’ll see.”', hide]]);
         }
-        const mCluesCh = Object.values(s.murderClues || {}).filter(Boolean).length;
+        const mCluesCh = findings(s);
         const marshOrigin = s.origin === 'voluntary'
           ? 'Leaving New Arroyo voluntarily makes Halvorsen’s “unclassified Vault 13 salvage” claim even thinner. '
           : s.origin === 'raided'
@@ -5226,7 +5237,7 @@ window.initServantsModule = function initServantsModule() {
           chMarshBtns);
       }
       if (id === 'chamberCorvus') {
-        const corvusClues = Object.values(s.murderClues || {}).filter(Boolean).length;
+        const corvusClues = findings(s);
         const corvusOpts = [];
         if (s.murderStage === 1 && corvusClues >= 2 && !s.murderOutcome) {
           corvusOpts.push(['“I know your aide opened Citizen’s Walk with Pass #04 at 02:15 to silence Guthrie. Two hundred caps and a clean Security file keep my mouth shut.”', () => {
@@ -6628,7 +6639,14 @@ window.initServantsModule = function initServantsModule() {
   ];
   // A live turn cannot run a dialogue, arrest or search as a side
   // effect of refusing an escape. Use the same gate predicates as travel.
+  // The cooler originates INSIDE the gate. Only the existing high-Heat
+  // contraband check applies on its outward trip, never the inbound curfew.
+  const outboundSweep = to => to==='outerCourtyard' && window.ACTIVE_ZONE_ID==='vcDowntown' &&
+    state.story.heat>=6 && !!state.bag.autoDocMeds && !isBurned('starkSearchCleared') &&
+    !isNpcDead('innerGateGuard','outerCourtyard');
+  const atTable = Symbol('Stark inspection');
   window.combatGateBlock2274 = to => {
+    if (outboundSweep(to)) return 'Settle the checkpoint challenge after combat.';
     const denied=barrier(to);
     if (denied || !crossingGate(to)) return denied;
     const s=st();
@@ -6685,16 +6703,20 @@ window.initServantsModule = function initServantsModule() {
       showRoadPreview();
       return false;
     }
-    if (crossingGate(ex.to)) {
+    const returning = ex.via!==atTable && outboundSweep(ex.to);
+    if (returning || crossingGate(ex.to)) {
       const contraband = state.bag.raidLedger || state.bag.notarySeal || state.bag.autoDocMeds;
       const search = s.heat >= 6 && contraband && !isBurned('starkSearchCleared');
       const curfew = window.isNight2274() && !citizen(s) && !state.bag.vault8Pass && !s.chiefServant && !s.curfewWarned;
       // A remote map challenge takes place at Stark's actual checkpoint.
       // This keeps resisting arrest in the correct combat zone.
-      if ((s.heat >= 8 || search || curfew) && window.ACTIVE_ZONE_ID !== 'outerCourtyard')
+      if (returning) {
+        const landing=Z.outerCourtyard.landingFrom?.('vcDowntown') || ex.spawn;
+        if (!window.travelToZone('outerCourtyard',landing,false,atTable)) return false;
+      } else if ((s.heat >= 8 || search || curfew) && window.ACTIVE_ZONE_ID !== 'outerCourtyard')
         window.travelToZone('outerCourtyard', [535,195]);
       // Heat >= 8: Detention Warrant at the Inner City gate!
-      if (s.heat >= 8 && !s.imprisoned) {
+      if (!returning && s.heat >= 8 && !s.imprisoned) {
         audio.play('denied');
         const wOpts = [
           ['Submit to arrest — let Stark march you to Corrections Cell B.', () =>
@@ -6727,7 +6749,7 @@ window.initServantsModule = function initServantsModule() {
               audio.play('skillOk');
               hide();
               update('You slip your contraband past Sergeant Stark’s high-Heat checkpoint sweep!');
-              window.travelToZone(ex.to, ex.spawn);
+              if (!returning) window.travelToZone(ex.to, ex.spawn);
             } else {
               window.startHostileEncounter('outerCourtyard', 'innerGateGuard', 'Vault City contraband! Drop it or die!');
             }
@@ -6746,7 +6768,7 @@ window.initServantsModule = function initServantsModule() {
           }
           addHeat(-1, 'Sergeant Stark confiscated: ' + lost.join(', ') + '!');
           hide();
-          window.travelToZone(ex.to, ex.spawn);
+          if (!returning) window.travelToZone(ex.to, ex.spawn);
         }]);
         sOpts.push(['“Nobody touches my pack, Stark.”', () => {
           window.startHostileEncounter('outerCourtyard', 'innerGateGuard', 'Contraband runner! Weapons free!');
@@ -6912,7 +6934,7 @@ window.initServantsModule = function initServantsModule() {
     const leads = [!evidence.doorLog && 'Pass #04 · diagnostic console below Maintenance',
       !evidence.knife && 'Knife · Curtis at the Spittoon',
       !evidence.autopsy && 'Wound · Troy, Vault 8 Medical'].filter(Boolean);
-    const proofCount = 3-leads.length;
+    const proofCount = findings(s);
     const floor = [];
     if (s.patronCharterFound) floor.push('Challenge the resale under Article IV.');
     if (!s.chiefServant && !isNpcDead('deputyRook','vcDowntown') &&
@@ -7198,6 +7220,7 @@ window.initServantsModule = function initServantsModule() {
     }
     nextBark16 -= dt;
     if (nextBark16 > 0) return;
+    const s = state.story;
     nextBark16 = (['outerCourtyard', 'vcDowntown', 'vcCouncil', 'stacksTenements', 'vcSpittoon'].includes(window.ACTIVE_ZONE_ID) ? 5.5 : 10) + Math.random() * 4.5;
     const zId = window.ACTIVE_ZONE_ID || 'processingGate';
     let pool = [];

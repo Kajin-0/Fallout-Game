@@ -40,7 +40,7 @@ export function options(ctx){
       list.push([low?'My number?':'Where do I look up a bond?',()=>{
         s.story.registryKnown=true
         say(s.story.patronCharterFound?'Keep the original flat. Clerks here can make a whole week out of a missing corner.':
-          'Here in the Commission building. Brass kiosk by the front wall. Your collar says nine. Try Drawer 09. The deputy takes statements, I take carbon copies.')
+          'Here in the Commission building. Brass kiosk by the front wall. Your collar says nine. Try Drawer 09. The deputy takes statements, I take carbon copies.',[done])
       }])
       break
     case 'dutyWatch':

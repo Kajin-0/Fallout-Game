@@ -109,7 +109,7 @@ export function migrate(z){
 // Reuse the three existing one-shot operations, including their saved flag.
 export const cellGate='survey-94372'
 export function powered(story){
-  return !!story.imprisoned||!story.joraFreed&&story.dornResolved!=='soldJora'
+  return !!story.imprisoned||!story.cellBReleased&&!story.joraFreed&&story.dornResolved!=='soldJora'
 }
 export function furnish(map,drafts,reg){
   // VCTYDWTN has three opaque FORCFD03 placeholders in Corrections.
