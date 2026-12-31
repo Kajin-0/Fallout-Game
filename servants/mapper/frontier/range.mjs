@@ -5,7 +5,7 @@ import {hash,mix} from './author.mjs'
 import {lay} from './wilds.mjs'
 import {paths,compile,hex,HEX} from '../world.mjs'
 
-import {companies,bookCompany} from './companies.mjs'
+import {companies,bookCompany,oreCompany} from './companies.mjs'
 const fields=new Map(),options=new Map()
 export const families=[]
 const cards=new Map()
@@ -18,7 +18,8 @@ export function durationRisk(routes,kind,minutes){
   const hourly={pipeline:.15,flats:.16,ruts:.11,range:.19,ridge:.27,alkali:.21,highway:.24,coast:.30}
   // A whole journey can offer just one local stop. Diminishing returns
   // leave a quiet tail even on multi-day passages.
-  return Math.round(30*(1-(1-hourly[kind])**(minutes/120)))
+  const weight=kind==='pipeline'?30:kind==='ruts'?42:46
+  return Math.round(weight*(1-(1-hourly[kind])**(minutes/120)))
 }
 const place=(skin,name,hp,reach,xp,scale)=>({skin,name,hp,reach,xp,scale,ai:'hostile',faction:'creature',side:skin})
 const rat={...place('Rat','Grain rat',7,4,6,.74),stats:{agility:1,perception:4}}
@@ -73,12 +74,24 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={}){
   pool=pool.filter(f=>!f.wild)
   const pick=dice()
   const wild=mix(hash('fauna/'+stamp+'/'+bearing))()*(extra.length+pool.length)
-  const f=wild<extra.length?extra[Math.floor(wild)]:pool[Math.floor(pick*pool.length)]
+  let f=wild<extra.length?extra[Math.floor(wild)]:pool[Math.floor(pick*pool.length)]
   if(!f)return
+  // Only partition a successful ordinary stop. Keep a quiet freight
+  // ride, the wildlife draw and the previous-family exclusion.
+  const open=leg&&mode==='foot'&&pool.some(v=>v.id==='pincer')
+  const ore=open&&oreCompany(bearing,stamp,s.profile?.level||1)
+  if(ore)f=pool.find(v=>v.id==='pincer')
+  else if(mode==='foot'&&!f.wild){
+    const opposed=v=>v.variants[0].cast.some(([a])=>a.opposed)
+    const clashes=pool.filter(opposed)
+    const part=mix(hash('skirmish/'+stamp+'/'+bearing))
+    if(clashes.length&&!opposed(f)&&part()<(['pipeline','ruts','flats'].includes(kind)?.075:.15))
+      f=clashes[Math.floor(part()*clashes.length)]
+  }
   const card=f.variants[Math.floor(dice()*f.variants.length)]
   if(mode!=='freight'&&!r.events.scout&&skill<40&&!sneak)dice() // preserve approach
   const ticket={id:card.id,family:f.id,variant:card.variant,stamp,east:dice()<.5,reason:false}
-  const company=bookCompany(options.get(card.id),bearing,stamp)
+  const company=ore||bookCompany(options.get(card.id),bearing,stamp)
   if(company)ticket.company=company
   return reserve(ticket,stamp,bestTracker(s,skill))
 }
@@ -89,7 +102,7 @@ export function terrainFor(id,reg){
   if(!card)return
   // Generate the same ground and cover from the original card.
   const b=lay({maps:[]},reg,cards.get(card.original)||card,()=>{}),m=b.m
-  m.id=card.map
+  m.id=card.map;m.title=card.title
   for(const [i,[proto,x,y]] of card.props.entries())
     b.put('bank-'+i,proto,x,y,{sight:true,channels:{light:.7,shot:true,cover:.95},foot:[50,26]})
   m.spawn=b.xy(285,769)

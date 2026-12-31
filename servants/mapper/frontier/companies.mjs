@@ -37,7 +37,7 @@ export function companies(card){
   return rows.filter(row=>row.families.includes(card.family)).map(row=>{
     const id=card.id+'-'+row.id
     return {...card,id,map:'trail-'+id,original:card.id,company:row.id,routes:row.routes,
-      chance:row.chance,hint:row.hint||card.hint,cast:row.cast(card.cast,card.variant)}
+      title:titles[row.id]||card.title,chance:row.chance,hint:row.hint||card.hint,cast:row.cast(card.cast,card.variant)}
   })
 }
 export function bookCompany(options,bearing,stamp){
@@ -126,3 +126,55 @@ allow('bends','wreckers',[],.42,looks(a=>a.weapon==='combatShotgun'?'FieldLeathe
 allow('relayguard','convoy',citySteam,.52,looks(a=>a.side==='wagons'&&a.weapon?'VaultWorker':null))
 allow('reliefguard','roadblock',[],.54,looks(a=>a.weapon==='huntingRifle'?'FieldJacket':
   a.side==='wagons'&&a.weapon==='pistol'?(a.skin==='Metal'?'FieldMetal':'FieldLeather'):null))
+
+// Mixed freight on the ore roads. The ticket owns the company, so gaining
+// a level or crossing the same road again cannot change a booked party.
+const ore=[...hills,...both('den','redding'),...both('redding','reno')]
+const titles={carriers:'A loose shoe',claimers:'The toll rope',escort:'The last wagon',
+  outrider:'Riding point',salvo:'The powder cart'}
+export function oreCompany(bearing,stamp,level){
+  if(!ore.includes(bearing))return
+  const p=mix(hash('ore/'+stamp+'/'+bearing))()*(hills.includes(bearing)?1:3)
+  if(level>=12&&p<.024)return 'salvo'
+  if(level>=10&&p<.057)return 'outrider'
+  if(level>=8&&p<.115)return 'escort'
+  if(level>=6&&p<.19)return 'claimers'
+  if(p<.32)return 'carriers'
+}
+function crew(name,skin,hp,side,weapon,load){
+  const big=skin==='SuperMutant'&&weapon
+  return {name,skin,hp,side,ai:'idle',faction:'neutral',reach:5,
+    profile:big?'veteran':weapon?'skirmisher':'brawler',weapon:weapon||null,load:load||0,
+    opposed:side==='cutters'?'wagons':side==='wagons'?'cutters':'',
+    stats:{agility:big?7:5,perception:big?9:6},skills:{[big?'bigGuns':weapon?'smallGuns':'unarmed']:big?77:58},
+    xp:side==='cutters'?23:0,caps:2,scale:.96}
+}
+const hauler=crew('Ore hauler','SuperMutant',55,'team')
+const driver=crew('Cart driver','Ghoul',32,'team')
+const smith=crew('Farrier','Peasant',22,'team')
+const robber=crew('Road robber','Jacket',28,'cutters','pistol',3)
+const scout=crew('Lookout','Leather',29,'cutters')
+// Zero weight in the general substitution table. Only the regional roll
+// can select these fields. No spare belt or high-value gun in the cargo.
+allow('carriers','pincer',ore,0,()=>[
+  [{...hauler,examine:'He holds the hoof up while the farrier sets the nails.'},984,712],
+  [smith,1105,744],[driver,891,638],[cattle,1061,668]],
+  'A mutant and a ghoul have stopped to help a farrier shoe a pack brahmin.')
+allow('claimers','pincer',ore,0,()=>[
+  [{...crew('Toll collector','SuperMutant',48,'cutters'),ai:'hostile',opposed:''},964,645],
+  [{...robber,ai:'hostile',opposed:''},1154,487]],
+  'A pistol covers a rope across the track. The mutant holding it wants your whole pack.')
+for(const [id,name,gun,rounds,hint] of [
+  ['escort','Caravan escort','m60',3,'A machine gun opens up from the last cart. Two robbers have the driver pinned down.'],
+  ['outrider','Road patrol','vindicatorMinigun',4,'A patrolman with a minigun waves the driver back. Robbers are coming up the bank.'],
+  ['salvo','Powder raider','rocketLauncher',1,'A mutant has a rocket trained on a powder cart. The driver and guard are still beside it.']
+]){
+  allow(id,'pincer',ore,0,(_,i)=>{
+    const raid=id==='salvo',y=[750,445,737][i],dy=i===1?100:-100
+    const gunner=crew(name,'SuperMutant',62,raid?'cutters':'wagons',gun,rounds)
+    const guard=crew('Freight guard','Leather',63,'wagons','pistol',3)
+    const teamster={...driver,hp:45,side:'wagons',opposed:'cutters',bag:{meatJerky:1}}
+    return [[gunner,689,y],[raid?guard:robber,1210,y],[raid?teamster:scout,1302,y+dy*.62],
+      [raid?scout:teamster,605,y+dy*1.6]]
+  },hint)
+}

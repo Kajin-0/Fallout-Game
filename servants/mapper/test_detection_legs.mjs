@@ -94,6 +94,7 @@ for(let i=0;i<500;i++){
   tripCount++
 }
 assert.equal(tripCount,120000)
-assert.equal(groups.all.stops,81268)
+// Matched C02 corpus. SM01 adds exposure on longer trips (81,268 previously).
+assert.equal(groups.all.stops,95312)
 assert.equal(layout.size,81)
 console.log(JSON.stringify({groups,layout:layout.size,companies:companies.size,seeds}))
