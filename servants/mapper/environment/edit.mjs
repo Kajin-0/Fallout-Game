@@ -19,7 +19,11 @@ export function guards(map,reg,entries,options){
     ensure(c.x===o.x&&c.y===o.y&&open.has(k)&&!occupied.has(k)&&!roofs.has(W.roomAddress(map,o)),'Occupied or off the playable lattice.')
     occupied.add(k)
     const wide=o.multiHex?1:0
-    if(wide)ensure(W.neighbors(map,c).every(n=>open.has(key(n))&&!occupied.has(key(n))),'Leave room for the entire footprint.')
+    if(wide)for(const n of W.neighbors(map,c)){
+      ensure(open.has(key(n))&&!occupied.has(key(n))&&!roofs.has(W.roomAddress(map,n)),
+        'Leave room for the entire footprint.')
+      occupied.add(key(n))
+    }
     ensure(points.every(p=>distance(o,p)>1.01+wide)&&doors.every(p=>distance(o,p)>2.01+wide),
       'Protect entries, working faces and door swings.')
     ensure(route.every(p=>distance(o,p)>wide+.01),'Keep the path clear.')
@@ -36,10 +40,19 @@ export function connected(before,after,options){
   ensure(after.start,'Blocked start.')
   const reached=new Set(before.cells.map(key))
   ensure(!after.islands.some(c=>reached.has(key(c))),'That would isolate walkable ground.')
+  // Protect reachable service sides, including earlier stamps in the yard.
+  for(const o of after.map.objects){
+    if(o.door||o.action||o.container){
+      if(before.ids.has(o.id)&&W.approach(before,before.ids.get(o.id)))
+        ensure(W.approach(after,o),'Leave the existing working side open.')
+    }
+    if(o.prefab?.source?.startsWith('env-')&&/^(well|crate|brl|barrel|newsp|boxes)/.test(art(after.reg,o.proto)))
+      ensure(W.approach(after,o),'Keep an approach to each working face.')
+  }
   for(const [a,b] of options.sight||[]){
     const ends=[a,b].map(c=>W.hex(after.map,...c))
     for(const k of ['sight','shot'])
-      ensure(W.ray(before,k,...ends).id===W.ray(after,k,...ends).id,'Keep the '+k+' lane clear.')
+      ensure(W.ray(before,k,...ends)?.id===W.ray(after,k,...ends)?.id,'Keep the '+k+' lane clear.')
   }
 }
 

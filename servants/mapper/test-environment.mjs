@@ -33,6 +33,27 @@ if(process.argv[2]){
     assert.throws(()=>place(map,reg,plan,center,{[field]:[[cell.col,cell.row]]}))
     assert.deepEqual(map,copy)
   }
+  // A shut and an open leaf need the same working space. A blocker on
+  // an otherwise unobstructed ray must be refused even without a route.
+  const gate=structuredClone(map)
+  gate.objects.push({id:'gate',proto:'sv-s858-848',door:{open:false},x:cell.x,y:cell.y+64})
+  for(const open of [false,true]){
+    gate.objects[0].door.open=open
+    assert.throws(()=>place(gate,reg,plan,center),/door swings/)
+  }
+  const soil=structuredClone(map)
+  delete soil.terrain[W.address(map,cell)]
+  assert.throws(()=>place(soil,reg,plan,center))
+  for(const id of ['drum-stack','green-break']){
+    const block=groups.find(x=>x.id===id)
+    const depot=prepare(reg,block.id,level(block)),stack=depot.generate(24),bed=depot.bed(24)
+    const origin=W.project(bed,...W.tileAt(bed,depot.focus))
+    const h=W.hexAt(bed,{x:origin.x+stack.objects[0].x,y:origin.y+stack.objects[0].y})
+    const sight=[[[h.col-5,h.row],[h.col+6,h.row]]]
+    const stamp=()=>place(bed,reg,stack,origin,{sight})
+    if(id==='green-break')assert.throws(stamp,/lane clear/)
+    else assert(stamp().objects.length)
+  }
   const first=place(map,reg,plan,center)
   assert.throws(()=>place(map,reg,plan,center))
   const moved=structuredClone(map)
