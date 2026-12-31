@@ -7,7 +7,7 @@ import {actorHeight,nearestSurvey} from './survey/grid.mjs'
 import {cameraFence} from './survey/camera.mjs'
 import {curtains} from './steam.mjs'
 import * as W from './world.mjs'
-import {activeLight,illuminate,nightCover} from './lighting.mjs'
+import {activeLight,illuminate,nightCover,targetLight} from './lighting.mjs'
 import {diagnostic} from './viewport.mjs'
 import {channels} from './spatial.mjs'
 import {artwork,orderDrawables,roofAt,depth} from './render.mjs'
@@ -158,6 +158,7 @@ export function zoneFor(scene,visual,art) {
       return (e?.source&&data?.registered||data)?.image
     }
     m.lighting=activeLight(scene)
+    if(m.lighting)m.targetLight=t=>m.ambient?targetLight(scene,t,m.ambient()):undefined
     if(map.watch)m.nightCover=target=>nightCover(scene,target,m.ambient?.())
     if(visual.base?.underlay)m.underlay=visual.base.underlay
     m.enqueue=(list,ctx,hero,dt,frame)=>{

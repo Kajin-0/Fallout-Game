@@ -1475,7 +1475,7 @@ function weaponApproachPath2274(mode,target){
 window.weaponApproachPath2274=weaponApproachPath2274;
 function commitWeaponStrike2274(id,part,f,owner=state){
  const c=state.combat,mag=weaponState(id),mode=mode18(id,f);
- if(mode.reload||owner!==state||armLocked(id)||!canManage()||modal.open||!c.active||handAction(state)!==id||mag.rounds<mode.shots||!f||f.hp<=0||f.dead)return false;
+ if(mode.reload||magazineCapacity18(goods[id].weapon)&&!mode.shots||owner!==state||armLocked(id)||!canManage()||modal.open||!c.active||handAction(state)!==id||mag.rounds<mode.shots||!f||f.hp<=0||f.dead)return false;
  if(mode.thrust&&window.traceChannel(player,f,'interact'))return warn('No clear reach.');
  if(mode.range>mode.maxRange)return warn('Out of range. Move closer.');
  if(!spend(mode.ap))return false;
@@ -1496,7 +1496,11 @@ function commitWeaponStrike2274(id,part,f,owner=state){
  const energyHold=!meleeOrThrow&&!motion?energyShotLife2274(id):0;
  const baseHold=energyHold?((clip.ms[clip.contact+2]??clip.end)-clip.ms[clip.contact])/1000:0;
  const energyExtra=energyHold?Math.max(0,energyHold-baseHold):0;
- c.action={kind:meleeOrThrow?'punch':'pistol',part,mode,target:f,wall,high,t:0,
+ // Freeze the selected magazine, target, and rolls on the paid order.
+ // Animation may still stop a round against new solid geometry.
+ const pending=wall?null:weaponStrike(mode,part,state.profile,Math.random,f);
+ c.action={kind:meleeOrThrow?'punch':'pistol',part,mode,target:f,wall,high,t:0,pending,mag,
+   committed:true,sourceCell:player.cell,aimCell:f.cell,
    motion,thrustClip:mode.thrust?maleMotion.thrustClip(high,f):null,
    energyHold,energyExtra,
    wind:(throwOnly&&!hasSpearFlight)?.32:(motion?.wind??clip.ms[clip.contact]/1000),
@@ -2029,7 +2033,7 @@ function rocketRelease(a){
     a.pending=hit;
     return makeImpact(a);
   }
-  if(mine)weaponState('rocketLauncher').rounds-=a.mode.shots;
+  if(mine)(a.mag||weaponState('rocketLauncher')).rounds-=a.mode.shots;
   rocketFire(a,source,target,hit,a.mode?.ammoType||a.rocketAmmo,wall);
   if(mine)renderSlot();
 }
@@ -2524,16 +2528,11 @@ const Rules = (() => {
     if (!['punch', 'kick'].includes(mode?.id) || !Object.hasOwn(penalty, part)) return 0;
     const armsCrip = typeof crippledArmCount2274 === 'function' ? crippledArmCount2274() : (state?.crippled === 'arm' ? 1 : 0);
     if (mode.id === 'punch' && armsCrip >= 2) return 0;
-    const armMod = (armsCrip > 0 ? -20 : 0) + (typeof isLimbCrippled2274 === 'function' && isLimbCrippled2274('eye') ? -25 : (state?.crippled === 'eye' ? -25 : 0));
-    const ac = (tgt?.isNpc ? (tgt.ac ?? 8) : foe.ac) + (tgt?.guard || 0);
-    const sizeBonus = tgt?.isNpc ? (tgt.sizeBonus ?? (tgt.skin === 'Radscorpion' ? 15 : 0)) : foe.sizeBonus;
-    const proneBonus = (tgt?.prone || tgt?.ko) ? 40 : 0;
-    const sneakBonus = (state?.sneak && tgt && !tgt.hostile && !tgt.engaged) ? 15 : 0;
-    const unarmedSkill = (profile.unarmed != null || profile.skills?.unarmed != null)
-      ? Math.max(profile.unarmed ?? 0, profile.skills?.unarmed ?? 0)
-      : 74;
-    // The full location adjustment matters for criticals, only half for melee/unarmed contact.
-    return clamp(unarmedSkill + sizeBonus + proneBonus + sneakBonus - ac + armMod - penalty[part] / 2);
+    const skill=profile.unarmed??profile.skills?.unarmed??74;
+    return attackOdds2274({mine:true,skill,ranged:false,
+      ac:(tgt?.ac??foe.ac)+(tgt?.guard||0),size:tgt?.sizeBonus??(tgt?.multiHex||tgt?.skin==='Radscorpion'||tgt?.isFoe?15:0),
+      aim:penalty[part],blind:isLimbCrippled2274('eye'),prone:tgt?.prone||tgt?.ko,light:targetLight2274(tgt)});
+
   }
 
   function severity(rng, better) {
@@ -2663,11 +2662,11 @@ const Rules = (() => {
 
   // CE combat.cc 4529–4619. Penetration affects DT alone. A bypass replaces
   // both base defenses before ammunition modifies DR, skipping Finesse.
-  function normalDamage(raw,{dt=0,dr=0}={},{ammo,penetrating,bypass,finesse,multiplier=1}={}){
+  function normalDamage(raw,{dt=0,dr=0}={},{ammo,penetrating,bypass,finesse,multiplier=1,difficulty=100}={}){
     const threshold=penetrating||bypass?Math.floor(dt/5):dt;
     const resistance=bypass?Math.floor(dr/5):dr+(finesse?30:0);
     const percent=Math.max(0,Math.min(100,resistance+(ammo?.drMod??0)));
-    const remaining=Math.max(0,Math.floor(raw*multiplier*(ammo?.dmgMult??1))-threshold);
+    const remaining=Math.max(0,Math.floor(Math.floor(raw*multiplier*(ammo?.dmgMult??1))*difficulty/100)-threshold);
     return remaining-Math.floor(remaining*percent/100);
   }
 
@@ -2675,14 +2674,15 @@ const Rules = (() => {
     if (!Object.hasOwn(counters, id)) return miss();
     // Caller includes the player's unused AP in AC for this turn only.
     const attack = counters[id];
-    const odds = clamp(attack.accuracy - armorClass - (crippled ? 25 : 0) - (blind ? 25 : 0));
+    const difficulty=combatSettings2274(state.combat.foe);
+    const odds = clamp(attack.accuracy + difficulty.hit - armorClass - (crippled ? 25 : 0) - (blind ? 25 : 0));
     if (!odds || die(rng) > odds) {
       if (hasTrait21('jinxed') && die(rng) <= 50) return { hit: false, damage: 0, critical: false, fumble: 'slip' };
       return miss();
     }
     const critical = !crippled && die(rng) <= 5;
     const raw = attack.low - 1 + die(rng, attack.high - attack.low + 1);
-    const damage = normalDamage(Math.round(raw * (crippled ? 0.6 : critical ? 1.5 : 1)),defense);
+    const damage = normalDamage(Math.round(raw * (crippled ? 0.6 : critical ? 1.5 : 1)),defense,{difficulty:difficulty.damage});
     return { hit: true, damage, critical };
   }
 
@@ -2690,27 +2690,17 @@ const Rules = (() => {
     const wId = armLocked(attacker?.weapon,attacker) ? null : attacker?.weapon;
     const w = wId && goods[wId]?.weapon;
     const skill = w ? (attacker.skill ?? 72) : (attacker.skill ?? 58);
-    const blindPen = attacker?.blind ? 25 : 0;
-    const armPen = attacker?.arms ? 25 : 0;
-    const proneBonus = (defense?.prone || defense?.ko || (defense === state && state.playerProne)) ? 40 : 0;
     const ammoInfo = opts?.ammoType && typeof AMMO21 === 'object' ? AMMO21[opts.ammoType] : null;
-    const effAC = Math.max(0, armorClass + (ammoInfo?.acMod || 0));
     const targetObj = defense === state ? player : defense;
-    // Authentic Fallout 2 NPC ranged distance & Perception formula (fallout2-ce combat.cc:4334-4393)
-    let distMod = 0;
-    if (w?.capacity && attacker && targetObj && Number.isFinite(attacker.x) && Number.isFinite(targetObj.x)) {
-      const hexDist = Math.max(1, Math.round(localRange(attacker, targetObj)));
-      const pe = Math.max(1, attacker.perception ?? 5);
-      const peMult = w.perk === 'Scope Range' ? 5 : w.perk === 'Long Range' ? 4 : 2;
-      // Only the player pays the two-point Perception offset. Scoped weapons
-      // also have a minimum effective range when fired by a non-player actor.
-      let dm = w.perk === 'Scope Range' && hexDist < 8 ? hexDist + 8 : hexDist - peMult * pe;
-      if (dm < -2 * pe) dm = -2 * pe;
-      distMod = dm >= 0 ? dm * (attacker?.blind ? -12 : -4) : dm * -4;
-    }
-    const perkAcc = w?.perk === 'Accurate' ? 20 : 0;
-    const cover=w?.capacity&&window.coverAC2274?window.coverAC2274(attacker,targetObj):0;
-    const odds = clamp(skill + distMod + perkAcc + proneBonus - effAC - blindPen - armPen - cover);
+    const ranged=!!w?.capacity, difficulty=combatSettings2274(attacker);
+    const dist=ranged&&Number.isFinite(attacker.x)&&Number.isFinite(targetObj?.x)?Math.max(1,localRange(attacker,targetObj)):null;
+    const odds=attackOdds2274({skill,ranged:ranged&&dist!=null,range:dist,maxRange:w?.range,pe:attacker.perception??5,
+      perk:attacker.attachment&&wId==='huntingRifle'?'Scope Range':w?.perk,
+      strength:attacker.strength??5,minST:goods[wId]?.minST,
+      blind:attacker.blind,prone:defense?.prone||defense?.ko||defense===state&&state.playerProne,
+      ac:armorClass,ammoAC:ammoInfo?.acMod,size:defense?.sizeBonus??(defense?.multiHex?15:0),
+      cover:ranged?window.coverAC2274?.(attacker,targetObj):0,
+      bodies:ranged&&dist!=null?crittersInLineOfFire21(targetObj,attacker):0,difficulty:difficulty.hit},opts?.trace);
     const roll = die(rng);
     if (!odds || roll > odds) {
       const isCritter = !!(attacker?.isRat || attacker?.isWild || attacker?.skin === 'Radscorpion');
@@ -2748,7 +2738,7 @@ const Rules = (() => {
       if (i > 0 && die(rng) > Math.max(15, odds - 10)) continue;
       hits++;
       const raw = low - 1 + die(rng, Math.max(1, high - low + 1));
-      total += normalDamage(raw, typedDef, { ammo: ammoInfo, penetrating, multiplier: critical && i === 0 ? 1.5 : 1 });
+      total += normalDamage(raw, typedDef, { ammo: ammoInfo, penetrating, difficulty:difficulty.damage, multiplier: critical && i === 0 ? 1.5 : 1 });
     }
     return { hit: true, damage: total, critical, hits };
   }
@@ -3522,9 +3512,7 @@ function rallyFactionAllies(origin,reason='ally'){
     const bark=w.faction==='vcSecurity'?(reason==='steal'?'Halt, thief!':'Security! Backup!'):
       side==='stacks'?'Back ’em up!':side==='caravan'?'Watch their flank!':'Hostile spotted!';
     spawnFloat16(w,bark,'bark');
-    if(inBattle()&&state.combat?.enemyQueue&&!state.combat.enemyQueue.includes(w)){
-      state.combat.enemyQueue.push(w);
-    }
+
     joined++;
   }
   return joined;
@@ -3612,9 +3600,7 @@ function witnessImpact(targets,source,loud,shielded=null){
       w.dir=toward(source.x-w.x,source.y-w.y);
       syncSharedPersona2274(w);
       syncNpcVisual(w);
-      if(inBattle()&&state.combat?.enemyQueue&&!state.combat.enemyQueue.includes(w)){
-        state.combat.enemyQueue.push(w);
-      }
+
       const order=w.id==='innerGateGuard'?'Seal the gate!':'Security! Stand down!';
       spawnFloat16(w,guard?(murder?'Murder! Drop it!':order):'Get behind me!','bark');
     }else if(!w.weapon&&!w.brawler){
@@ -3641,7 +3627,7 @@ function witnessImpact(targets,source,loud,shielded=null){
         g.hostile=true;g.watch=false;
         g.dir=toward(source.x-g.x,source.y-g.y);
         syncNpcVisual(g);
-        if(inBattle()&&state.combat?.enemyQueue&&!state.combat.enemyQueue.includes(g))state.combat.enemyQueue.push(g);
+
         spawnFloat16(g,'Security! Stand down!','bark');
       }
     }
@@ -3657,7 +3643,7 @@ function witnessImpact(targets,source,loud,shielded=null){
           u.dir=toward(source.x-u.x,source.y-u.y);
           syncSharedPersona2274(u);
           syncNpcVisual(u);
-          if(inBattle()&&state.combat?.enemyQueue&&!state.combat.enemyQueue.includes(u))state.combat.enemyQueue.push(u);
+
           spawnFloat16(u,cSide==='stacks'?'Hands off the Stacks!':'Watch their flank!','bark');
         }
       }
@@ -3696,7 +3682,7 @@ function witnessImpact(targets,source,loud,shielded=null){
           u.dir=toward(source.x-u.x,source.y-u.y);
           syncSharedPersona2274(u);
           syncNpcVisual(u);
-          if(inBattle()&&state.combat?.enemyQueue&&!state.combat.enemyQueue.includes(u))state.combat.enemyQueue.push(u);
+
           spawnFloat16(u,isDistrictSec?'Security! Lockdown!':'Murder! Take them down!','bark');
         }
       }else if(isKin){
@@ -4223,13 +4209,66 @@ function duelSnapshot(){
     bag:{...state.bag},hands:state.hands.slice(),reserved:state.reserved.slice(),active:state.active,
     here:player.cell,dir:player.dir,row:player.row,foe:{...c.foe,loot:{...c.foe.loot}},npcCombat:npcSnap,modes:c.modes.slice(),history:state.history.length};
 }
+// CE combat.cc 2933–3066. The first exchange is special. The next
+// rounds sort the whole participating roster by Sequence, then Luck.
+// Equal keys retain their previous relative order, including after load.
+function sequenceOrder2274(rows,opening=null){
+  const seen=new Set();
+  const present=rows.filter(r=>r.id&&r.alive!==false&&!seen.has(r.id)&&seen.add(r.id));
+  if(opening){
+    const ids=new Set(present.map(r=>r.id));
+    return [...new Set([...opening,'@player'])].filter(id=>ids.has(id));
+  }
+  return present.sort((a,b)=>b.sequence-a.sequence||b.luck-a.luck).map(r=>r.id);
+}
 function enemySequence(t){
-  return 2*(t.perception??(t.isFoe?2:5));
+  return t===player?playerSequence16():t.sequence??2*(t.perception??(t.isFoe?2:5));
 }
 function orderedHostiles(){
-  return getLivingHostiles().sort((a,b)=>enemySequence(b)-enemySequence(a));
+  return getLivingHostiles().sort((a,b)=>enemySequence(b)-enemySequence(a)||(b.luck??5)-(a.luck??5));
 }
-function startCombat(detected=false,initialTarget=null,observing=false){
+function combatRows2274(extras=[]){
+  const sides=window.mapperSession?.sides,c=state.combat;
+  const fleeing=getZoneHumanCombatants().filter(t=>!t.hostile&&t.escape);
+  const actors=new Set([player,...(sides?.queue()||orderedHostiles()),...companionsPresentHere2274(),...fleeing,...extras]);
+  const eligible=t=>t===player||t?.hp>0&&!t.dead&&!t.withdrawn;
+  const old=(c.actorOrder||[]).map(combatActor2274).filter(t=>actors.has(t));
+  return [...new Set([...old,...actors])].filter(eligible).map(t=>({
+    id:combatId2274(t),sequence:enemySequence(t),luck:t===player?effectiveStat2274('luck'):t.luck??5
+  }));
+}
+function nextRound2274(){
+  const c=state.combat;
+  c.round++;c.ratsActed=false;
+  advanceClock21(5/60,{combat:true});
+  if(state.hp<=0||!c.active)return;
+  c.actorOrder=sequenceOrder2274(combatRows2274());
+  c.remaining=c.actorOrder.slice();c.acted=[];
+  dispatchActor2274();
+}
+function dispatchActor2274(){
+  const c=state.combat;
+  c.activeEnemy=null;c.enemyQueue=[];c.enemyAP=0;c.attacks=0;
+  while(c.remaining.length){
+    const id=c.remaining.shift(),t=combatActor2274(id);
+    if(!t||c.acted.includes(id))continue;
+    c.acted.push(id);
+    if(t===player){
+      nextAction('handoff',.24);
+      return;
+    }
+    const ally=allCompanions2274().includes(t);
+    if(!t.hp||t.dead||t.withdrawn||t.downed||ally&&t.waitingZone&&t.waitingZone!==window.ACTIVE_ZONE_ID)continue;
+    if(!ally&&!t.isFoe&&!t.hostile&&!t.escape&&!window.mapperSession?.sides?.active(t))continue;
+    c.enemyQueue=[t];c.activeEnemy=t;t.guard=0;
+    c.enemyAP=t.apMax??8;
+    nextAction('wait',.46);
+    return;
+  }
+  if(rats.localNest()&&rats.support())return;
+  finishAllies();
+}
+function startCombat(detected=false,initialTarget=null,observing=false,initiator=null){
   if(state?.story?.imprisoned)return warn('Cell B is sealed. Speak to Barkus or inspect the force-field relay.');
   if(!canManage()||modal.open)return false;
   const c=state.combat;
@@ -4239,37 +4278,46 @@ function startCombat(detected=false,initialTarget=null,observing=false){
     if(initialTarget.watch&&seesIncident(initialTarget,player,10))initialTarget.watch=false;
   }
   if(detected&&(!initialTarget||initialTarget.isFoe)&&foeAlive()){c.foe.engaged=true;c.target=c.foe;}
-  if(c.active)return true;
+  if(c.active){
+    // Combat may be opened with A, before any opponent has been chosen.
+    if(c.round===1&&c.actorOrder?.length===1&&initialTarget&&c.turn==='player'){
+      const id=combatId2274(initialTarget);
+      if(id&&!c.actorOrder.includes(id)){c.openingPair.push(id);c.actorOrder.push(id);c.remaining.push(id);}
+    }
+    return true;
+  }
   startAudio();hint('');closeYardMenu16();
   state.sneak=false;
   c.checkpoint=duelSnapshot();
   clearFieldSkill();
-  // A deliberate attack always opens the fight. In an ambush only
-  // opponents strictly ahead of the player take the opening initiative.
-  const pSeq=playerSequence16(),opening=observing?window.mapperSession.sides.queue()
-    .filter(t=>enemySequence(t)>pSeq).sort((a,b)=>enemySequence(b)-enemySequence(a)):
-    detected?orderedHostiles().filter(t=>enemySequence(t)>pSeq):[];
-  const first=opening[0],fSeq=enemySequence(first||initialTarget||c.foe);
-  c.initiative=detected||observing?pSeq:null;
-  if(first){
-    Object.assign(c,{active:true,round:1,turn:'enemy',guard:0,ap:0,enemyAP:first.apMax||8,
-      enemyQueue:opening,activeEnemy:first,opening:true,blasts:[],attacks:0,attackMode:false});
+  const sides=window.mapperSession?.sides,plot=observing?sides.queue():[];
+  const attacker=initiator||(observing?plot[0]:detected?initialTarget:player)||player;
+  const defender=observing?plot.find(t=>t!==attacker&&sides.spec(t)?.side===sides.spec(attacker)?.opposed):
+    detected?player:initialTarget;
+  c.actorOrder=[];
+  const openingPair=[attacker,defender].filter(Boolean).map(combatId2274).filter(Boolean);
+  const order=sequenceOrder2274(combatRows2274([attacker,defender]),openingPair);
+  const pSeq=playerSequence16();
+  Object.assign(c,{active:true,round:1,turn:'enemy',guard:0,ap:0,freeMoveAP:0,enemyAP:0,
+    actorOrder:order,remaining:order.slice(),acted:[],initiative:pSeq,openingPair,damageBy:{},victims:[],
+    enemyQueue:[],activeEnemy:null,opening:false,blasts:[],attacks:0,attackMode:false});
+  if(order[0]!=='@player'){
     setYardMode16('move',true);
     frameDuel();positionFoe();audio.play('engage');syncMusicZone16();
-    nextAction('wait',.34);
-    if(observing){update('Crossfire! You have not taken a side.');return true;}
-    update(first.name+' gets the jump on you! (Sequence '+fSeq+' vs '+pSeq+').');
+    dispatchActor2274();
+    update(observing?'Crossfire! You have not taken a side.':attacker.name+' gets the first move.');
     return true;
   }
+  c.acted.push(c.remaining.shift());
   const maxAPNow = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : Rules.maxAP;
   Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:maxAPNow,freeMoveAP:(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0),enemyQueue:[],activeEnemy:null,blasts:[],attackMode:hasWeaponOrFist20()});
   setYardMode16(c.attackMode?'attack':'move',true);
   frameDuel();positionFoe();audio.play('engage');syncMusicZone16();
   if(observing)update('Crossfire. Space to watch a round or Enter to break off.');
   else if(detected===true){
-    update('You beat '+(initialTarget||c.foe).name+' to the draw (Sequence '+pSeq+' vs '+fSeq+'). Your turn.');
+    update('Your turn. Sequence '+pSeq+'.');
   }else if(hasEngagedHostile()){
-    update('Combat started (Sequence '+pSeq+' vs '+fSeq+'). Your turn.');
+    update('Combat started (Sequence '+pSeq+' vs '+enemySequence(initialTarget||orderedHostiles()[0]||c.foe)+'). Your turn.');
   }else{
     update('Combat started. Select a target to attack, or press Enter to end combat.');
   }
@@ -4304,6 +4352,8 @@ function leaveBattle(line){
   window.impactMotion.clear();
   const wasActive=c.active;
   c.ratsActed=false;c.opening=false;c.initiative=null;
+  c.actorOrder=[];c.acted=[];c.remaining=[];c.openingPair=[];
+  for(const t of allCompanions2274())t.guard=0;
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
     if(t)t.guard=0;
     if(t?.isRat&&!window.mapperSession?.sides){
@@ -4497,7 +4547,7 @@ function beginStrike(){
   player.dir=d<3?1:-1;player.row=d<3?d-1:4-d;frameDuel();
   const kick=mode.id==='kick';
   // Contact is in the center of the selected exposure.
-  c.action={kind:mode.id,mode,part,target:f,t:0,wind:kick?(kickContacts[playerSkin()][strikeView(f)][0]+.5)/16:4.5/15,span:kick?1:10/15,contact:false}; if(kick)previous=performance.now();
+  c.action={kind:mode.id,mode,part,target:f,pending:Rules.strike(mode,part,state.profile,Math.random,f),t:0,wind:kick?(kickContacts[playerSkin()][strikeView(f)][0]+.5)/16:4.5/15,span:kick?1:10/15,contact:false}; if(kick)previous=performance.now();
   renderSlot();
 }
 // This handoff exists only during the synchronous next AI decision.
@@ -4545,24 +4595,11 @@ function endTurn(){
       seekCover(t,player,4);
     }
   }
-  const fleeing=getZoneHumanCombatants().filter(t=>!t.dead&&t.hp>0&&!t.hostile&&!t.ko&&!t.stun&&t.escape);
-  const queue=(window.mapperSession?.sides?.queue()||[...hostiles,...fleeing]).sort((a,b)=>enemySequence(b)-enemySequence(a));
-  // Continue below the player in the sequence, then wrap to faster actors.
-  if(c.initiative!=null)queue.sort((a,b)=>Number(enemySequence(a)>c.initiative)-Number(enemySequence(b)>c.initiative));
-  c.enemyQueue=queue;
-  c.activeEnemy=c.enemyQueue[0]||null;
-  if(c.activeEnemy)c.activeEnemy.guard=0;
-  c.enemyAP=c.activeEnemy?.apMax||8;c.attacks=0;
-  renderVitals();
-  audio.play('turn');
-  if(!queue.length){
-    nextAction('handoff',.22);
-    update('No hostiles engaged.'+(c.guard?' +'+c.guard+' AC.':''));
-    return;
-  }
-  const whoName=hostiles.length===1?(hostiles[0].name||'Radscorpion'):hostiles.length>1?'Enemies':(queue[0].name||'Bystanders');
-  nextAction('wait',.56);
-  update(whoName+'’s turn.'+(c.guard?' +'+c.guard+' AC.':''));
+  renderVitals();audio.play('turn');
+  const spare=c.guard;
+  dispatchActor2274();
+  if(c.active)update((c.activeEnemy?.name?c.activeEnemy.name+'’s turn.':'Turn ended.')+(spare?' +'+spare+' AC.':''));
+
 }
 // Six facings. Only the three sectors behind the courier use the rear hit.
 function counterReaction(hit,look,incoming){
@@ -4601,23 +4638,10 @@ function advanceEnemyQueue(){
       prev.guard=0;
     }
   }
-  while(c.enemyQueue?.length&&(c.enemyQueue[0].hp<=0||c.enemyQueue[0].dead||(!c.enemyQueue[0].hostile&&!c.enemyQueue[0].escape&&!window.mapperSession?.sides?.active(c.enemyQueue[0]))))c.enemyQueue.shift();
-  if(c.enemyQueue?.length){
-    c.activeEnemy=c.enemyQueue[0];
-    c.activeEnemy.guard=0;
-    c.enemyAP=c.activeEnemy.apMax||8;
-    c.attacks=0;
-    nextAction('wait',.46);
-    return;
-  }
-  if(c.opening){c.activeEnemy=null;nextAction('handoff',.22);return}
-  if(rats.localNest()&&rats.support())return;
-  finishAllies();
+  dispatchActor2274();
 }
 function finishAllies(){
   const c=state.combat;
-  // Active cross-zone Companion Party Turn (Trix, Della, Roxy — authentic Fallout 2 party combat!)
-  if(typeof runCompanionCombatTurn2274==='function'&&runCompanionCombatTurn2274())return;
   // The backup and party member share a sidearm and a single turn.
   if(ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story.bexCisternAlly&&!allCompanions2274().some(cp=>cp.id==='bex')&&!window.frontierExit?.held?.('bex')&&!isNpcDead('tunnelRunner','maintenanceTunnels')){
     const bex=getNpcCombatant('bexCistern');
@@ -4625,7 +4649,7 @@ function finishAllies(){
     if(scorp)return readyBex(bex,scorp);
   }
   c.activeEnemy=null;
-  nextAction('handoff',.24);
+  nextRound2274();
 }
 
 function bexLane(actor,mark){
@@ -4698,7 +4722,7 @@ function tickBex(a,dt){
   t.attackPose=null;
   state.combat.activeEnemy=null;
   if(!hasEngagedHostile())return leaveBattle('Hostiles cleared with Trix!');
-  nextAction('handoff',.24);
+  if(state.combat.enemyQueue?.[0]===t)advanceEnemyQueue();else nextRound2274();
 }
 
 // === Authentic Fallout 2 Cross-Zone Companion Party Engine (Trix, Della, Roxy) ===
@@ -6114,36 +6138,19 @@ function npcEnemyAction(e){
 }
 function enemyAction(){
   const c=state.combat;
-  if(!c.enemyQueue?.length){
-    const maxAPNow = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : Rules.maxAP;
-    c.action=null;c.guard=0;c.ap=maxAPNow;c.freeMoveAP=(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0);c.turn='player';c.round++;
-    advanceClock21(5/60,{combat:true});
-    if(state.hp<=0)return;
-    if(state.playerStun>0){
-      state.playerStun--;
-      c.ap=0;
-      renderVitals();
-      spawnFloat16(player,'UNCONSCIOUS!','fumble');
-      update('You are knocked unconscious and cannot act this round!');
-      nextAction('wait',.72);
-      return;
-    }
-    if(state.playerProne){
-      const standCost=standCost2274(c.ap,hasPerk2274('quickRecovery'));
-      c.ap=Math.max(0,c.ap-standCost);
-      state.playerProne=false;
-      audio.play('humanStand');
-      spawnFloat16(player,'STANDS UP (−'+standCost+' AP)','bark');
-      update('You scramble back to your feet (−'+standCost+' AP). Round '+c.round+'.');
-      renderVitals();
-      return;
-    }
-    renderVitals();audio.play('ready');update('Your turn. Round '+c.round+'.');
-    return;
-  }
+  if(!c.enemyQueue?.length)return dispatchActor2274();
   const active=c.enemyQueue[0];
   c.activeEnemy=active;
   if(!active||active.hp<=0||active.dead)return advanceEnemyQueue();
+  if(allCompanions2274().includes(active)){
+    if(active.ko||active.stun){c.enemyAP=0;return advanceEnemyQueue();}
+    if(active.prone){
+      c.enemyAP-=standCost2274(c.enemyAP,active.perks?.includes('quickRecovery'));
+      nextAction('npcStand',.52,{attacker:active});return;
+    }
+    if(runSingleCompanionTurn2274(active)||!c.active)return;
+    c.enemyAP=0;return advanceEnemyQueue();
+  }
   if(active.isNpc)return npcEnemyAction(active);
 
   const f=c.foe;
@@ -6294,6 +6301,11 @@ function makeImpact(a){
   // Keep a committed wall shot blocked even if the target steps out.
   // Recheck at contact as well, before crits, aggro, splash or status rolls.
   const source=mine?player:a.attacker||f;
+  if(mine&&a.committed&&(f.dead||f.hp<=0||a.aimCell&&f.cell!==a.aimCell)){
+    if(a.kind==='pistol')a.mag.rounds=Math.max(0,a.mag.rounds-a.mode.shots);
+    else if(a.mode.thrust)dischargeMelee18(goods[a.mode.weapon].weapon,a.mag);
+    a.contact=true;a.result={hit:false,damage:0};renderSlot();return;
+  }
   if(!mine&&a.attacker?.isWild&&window.mapperSession?.sides&&
      !mapperSession.sides.legal(source,player,null)){
     a.contact=true;a.result={hit:false,damage:0,blocked:true};return;
@@ -6305,7 +6317,7 @@ function makeImpact(a){
     a.result={hit:false,critical:false,blocked:true,hits:0,damage:0};
     const id=a.mode?.weapon||a.weapon;
     if(a.kind==='pistol'||a.kind==='npcShoot'){
-      if(mine)weaponState(id).rounds-=a.mode.shots;
+      if(mine)(a.mag||weaponState(id)).rounds-=a.mode.shots;
       const sfx=weaponSfx2274(id);
       audio.play(a.mode?.burst&&sfx.burst&&audio.bank?.clips.has(sfx.burst)?sfx.burst:sfx.fire);
       a.burstClipPlayed=true;a.fired=1;
@@ -6328,7 +6340,7 @@ function makeImpact(a){
   if(mine&&a.mode?.thrust&&goods[a.mode.weapon]?.weapon?.chargeCapacity){
     // Debit exactly once at contact, including a miss. Blocked reach was
     // rejected above and a cancelled animation never reaches this point.
-    if(!dischargeMelee18(goods[a.mode.weapon].weapon,weaponState(a.mode.weapon))){
+    if(!dischargeMelee18(goods[a.mode.weapon].weapon,a.mag||weaponState(a.mode.weapon))){
       a.contact=true;a.result={hit:false,damage:0};return;
     }
   }
@@ -6377,9 +6389,9 @@ function makeImpact(a){
 
   const failedRocket=hit.fumble&&(a.mode?.weapon||a.weapon)==='rocketLauncher';
   if(failedRocket){
-    if(mine)weaponState(a.mode.weapon).rounds-=a.mode.shots;
+    if(mine)(a.mag||weaponState(a.mode.weapon)).rounds-=a.mode.shots;
   }else if(a.kind==='pistol'){
-    weaponState(a.mode.weapon).rounds-=a.mode.shots;
+    (a.mag||weaponState(a.mode.weapon)).rounds-=a.mode.shots;
     const sfx=weaponSfx2274(a.mode.weapon);
     const useBurstWav=!!(a.mode.burst&&sfx.burst&&audio.bank?.clips.has(sfx.burst));
     audio.play(useBurstWav?sfx.burst:sfx.fire);
@@ -6525,7 +6537,7 @@ function makeImpact(a){
   else if(mine&&effect==='slow'){spawnFloat16(f,'LEG CRIPPLED!','crit');if(!window.mapperSession?.sides)extra+=' Their leg is crippled!';}
   if(a.mode?.burst&&hit.hits)extra+=' '+hit.hits+'/'+a.mode.shots+' hit.';
   // Authentic Fallout 2 Burst-Fire Spray Cone (stray bullets can clip nearby actors in the firing lane!)
-  if(mine&&a.mode?.burst&&!hit.fumble&&!a.pending){
+  if(mine&&a.mode?.burst&&!hit.fumble&&(!a.pending||a.committed)){
     const strayCount=Math.max(0,(a.mode.shots||0)-(hit.hits||0));
     if(strayCount>0){
       const dx=f.x-player.x,dy=f.y-player.y,len=Math.hypot(dx,dy)||1;
@@ -6903,7 +6915,7 @@ function battleTick(dt,walkDt=dt){
     a.dodgeSfx=true;audio.play('dodge',a.kind);
   }
   if(unarmed(a.kind)&&!a.mode?.weapon&&!a.foley&&(a.kind==='kick'||a.t>=a.wind-.145)){
-    a.pending=Rules.strike(a.mode,a.part,state.profile,Math.random,a.target||activeTarget());
+    a.pending??=Rules.strike(a.mode,a.part,state.profile,Math.random,a.target||activeTarget());
     a.foley=true;audio.play(a.kind);
   }
   if(isSpearWeapon2274(a.mode?.weapon)&&!a.foley&&a.t>=Math.max(0,(a.motion?.release??a.wind)-.14)){
@@ -6980,7 +6992,7 @@ function battleTick(dt,walkDt=dt){
   if(a.arrived&&a.ally){
     c.activeEnemy=null;
     if(!hasEngagedHostile())return leaveBattle('Hostiles cleared.');
-    nextAction('handoff',.24);return;
+    advanceEnemyQueue();return;
   }
   if(a.arrived&&a.rocketFall){
     const remaining=a.rocketFall-(a.t-a.rocketAt)-(a.extraRecovery||0);
@@ -6989,18 +7001,17 @@ function battleTick(dt,walkDt=dt){
       return leaveBattle((a.target?.name||'Target')+' defeated.');
   }
   if(a.kind==='handoff'){
-    const opening=c.opening;c.opening=false;
+    c.opening=false;
     const maxAPNow = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : Rules.maxAP;
-    c.action=null;c.guard=0;c.ap=maxAPNow;c.freeMoveAP=(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0);c.turn='player';if(!opening)c.round++;
-    if(!opening)advanceClock21(5/60,{combat:true});
+    c.action=null;c.guard=0;c.ap=maxAPNow;c.freeMoveAP=(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0);c.turn='player';
     if(state.hp<=0)return;
-    if(!opening&&state.playerStun>0){
+    if(state.playerStun>0){
       state.playerStun--;c.ap=0;renderVitals();
       spawnFloat16(player,'UNCONSCIOUS!','fumble');
       update('You are knocked unconscious and cannot act this round!');
       nextAction('wait',.72);return;
     }
-    if(!opening&&state.playerProne){
+    if(state.playerProne){
       const standCost=standCost2274(c.ap,hasPerk2274('quickRecovery'));c.ap=Math.max(0,c.ap-standCost);state.playerProne=false;
       audio.play('humanStand');spawnFloat16(player,'STANDS UP (−'+standCost+' AP)','bark');
       update('You scramble back to your feet (−'+standCost+' AP). Round '+c.round+'.');
@@ -7870,7 +7881,7 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
     ctx.restore();
     ctx.save();ctx.scale(1,.37);window.actorGround2274(ctx,()=>glow(0,0,castHeight(skin,h)*.34,'#100902',.77));ctx.restore();
   }
-  
+
   // Keep the exact animation cell used for the person, including unscripted
   // walks and the keeper facing the player, for the foreground silhouette.
   if(!hero&&actorId)gatePoses.set(actorId,{skin,row,pose,x:Math.round(x),y:Math.round(y),h,identity});

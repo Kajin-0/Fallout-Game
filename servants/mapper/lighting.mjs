@@ -56,6 +56,24 @@ export function nightCover(scene,target,ambient){
   }
   return 12
 }
+// Sample the authored ground pool and clipped beams, independently of
+// camera cutaways and render timing. Light at the shooter's feet does not
+// change the target's exposure. Survey pins share the visual mask's data.
+export function targetLight(scene,target,{minute,flags={}}){
+  const sky=grade(Math.floor(minute/4)*4,scene.map.indoor)
+  let darkness=sky.dark
+  if(!darkness)return 65536
+  for(const {o,l,x,ground,skirt,room} of mask(scene).lights){
+    if(!visiblePiece(o,flags)||!live(scene.map,l,flags))continue
+    if(room&&scene.roofCells.get(roomAddress(scene.map,target))!==room)continue
+    const reach=Math.hypot(x-target.x,(ground-target.y)/.64)/l.radius
+    if(reach>1||!contains(skirt,target))continue
+    const falloff=reach<=.38?1-.48*reach/.38:.52*(1-reach)/.62
+    darkness*=1-Math.min(1,l.strength*sky.lamps*falloff)
+    if(l.beam)darkness*=.62
+  }
+  return Math.round(65536*(1-darkness))
+}
 function glow(g,x,y,w,h,color,power){
   if(power<.002)return
   g.save()

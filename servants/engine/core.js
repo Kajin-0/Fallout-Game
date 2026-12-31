@@ -722,6 +722,15 @@ function syncTrack(){
   const line=$('#track');
   if(line)line.textContent=!wantSound?'Sound off':(musicBank16.activeLabel(audio)||audio.trackReady)?(musicBank16.activeLabel(audio)||'Playing · Gold Slouch (Redding)'):audio.music?'Tuning receiver…':'Station ambience';
 }
+function difficultyMenu2274() {
+  const labels=['Easy','Normal','Hard'];
+  const cycle=key=>{state[key]=((state[key]??1)+1)%3;difficultyMenu2274()};
+  show('Servants of the Gate','Difficulty','',[
+    ['Game · '+labels[state.gameDifficulty??1],()=>cycle('gameDifficulty')],
+    ['Combat · '+labels[state.combatDifficulty??1],()=>cycle('combatDifficulty')],
+    ['Back.',menu,'gold']
+  ],'','system',menu);
+}
 function menu(){
   show('Servants of the Gate   /   Vault City (2274)','Field menu','',[
     ['Resume.',hide,'gold'],
@@ -735,6 +744,7 @@ function menu(){
     [wantSound?'Mute audio.':'Enable audio.',()=>{toggleSound();menu()}],
     ['Music tracks.',()=>musicBank16.openMusic(audio,menu)],
     ['Sound effects.',()=>audio.openEffects(menu)],
+    ['Difficulty.',difficultyMenu2274],
     ['Controls help (F1).',()=>{hide();toggleHelp21(true)}],
     ['Restart Act I.',()=>show('Servants of the Gate','Restart Act I?','Keep your character, level, skills and perks. Start at full health with the original gear. Quests and the world reset. Saved games stay intact.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','system',menu)]],
   '<p>Right-click to cycle Move / Command / Attack cursors. Hold on targets for the Fallout 2 Action Menu. Double-click or Shift to run (blocked if Overloaded). Drag in INV to equip or load. Hold a loaded weapon and select Unload to switch ammunition. Trade with Bram in the Outer Courtyard.</p>'+
@@ -1707,10 +1717,14 @@ function tickSuperStimpak2274(minutes = 0, combatTurn = false, s = state) {
 window.queueSuperStimpak2274 = queueSuperStimpak2274;
 window.tickSuperStimpak2274 = tickSuperStimpak2274;
 
+function generalSkillMod2274(id,s=state) {
+  return ['firstAid','doctor','sneak','lockpick','steal','traps','science','repair','speech','barter','gambling','outdoorsman'].includes(id)?
+    [20,0,-10][s.gameDifficulty??1]||0:0;
+}
 function skillVal16(id) {
   try {
     const row = CharacterStats.open(state).skills.find(s => s.id === id);
-    let val = row ? row.value : 0;
+    let val = Math.max(0,Math.min(300,(row?.value??0)+generalSkillMod2274(id)));
     if (id === 'sneak' && typeof window.isNight2274 === 'function' && window.isNight2274()) {
       const indoor = !!(state?.room || window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor);
       if (!indoor) val = Math.min(300, val + 15);
@@ -3609,18 +3623,19 @@ function examineCondition21(hp, maxHP) {
   return 'It is almost dead.';
 }
 
-function crittersInLineOfFire21(target = null) {
+function crittersInLineOfFire21(target = null, shooter = player) {
   const tgt = target || (typeof activeTarget === 'function' ? activeTarget() : state?.combat?.foe);
   if (!player || !tgt || state.room) return 0;
-  const ax = player.x, ay = player.y, bx = tgt.x, by = tgt.y;
+  const ax = shooter.x, ay = shooter.y, bx = tgt.x, by = tgt.y;
   const abx = bx - ax, aby = by - ay, len2 = abx * abx + aby * aby;
   if (len2 < 1) return 0;
   let blockers = 0;
   const actors = getZoneHumanCombatants();
   if (yardDog.here()) actors.push(state.dog);
-  if (companionPresentHere()) actors.push(state.companion);
-  for (const a of actors) {
-    if (a===tgt || a.dead || window.unseenActor(a)) continue;
+  actors.push(...companionsPresentHere2274());
+  if (shooter !== player) actors.push(player);
+  for (const a of new Set(actors)) {
+    if (a===shooter || a===tgt || a.dead || a.prone || a.ko || a===state) continue;
     const px = a.x, py = a.y;
     const t = ((px - ax) * abx + (py - ay) * aby) / len2;
     if (t <= .08 || t >= .92) continue;
@@ -3630,59 +3645,73 @@ function crittersInLineOfFire21(target = null) {
   return blockers;
 }
 
-function rangedChance21(mode, part, profile, penaltyMap, target = null) {
+function rangedChance21(mode, part, profile, penaltyMap, target = null, trace = null) {
   const tgt = target || (typeof activeTarget === 'function' ? activeTarget() : null);
-  if(tgt&&window.traceChannel(player,tgt,mode.thrust?'interact':'shot'))return 0;
-  const item = goods[mode.weapon], spec = item.weapon;
-  const skill = profile.skills?.[mode.skill] ?? skillVal16(mode.skill);
-  const sharpRanks = !mode.thrust && typeof perkRank2274 === 'function' ? perkRank2274('sharpshooter') : 0;
-  const pe = effectiveStat2274('perception') + 2 * sharpRanks;
-  const st = effectiveStat2274('strength');
-  const range = Number.isFinite(mode.range) ? mode.range : 6;
-  // Authentic fallout2-ce combat.cc attackDetermineToHit (lines 4330-4498)
-  const isScoped = !!(mode.weapon === 'huntingRifle' && weaponState(mode.weapon).attachment) || spec.perk === 'Scope Range';
-  const peMult = isScoped ? 5 : spec.perk === 'Long Range' ? 4 : 2;
-  const minEffDist = isScoped ? 8 : 0;
-  let distMod = range;
-  if (distMod >= minEffDist) {
-    distMod -= peMult * (pe - 2);
-  } else {
-    distMod += minEffDist;
+  if (tgt && window.traceChannel(player,tgt,mode.thrust?'interact':'shot')) return 0;
+  const item = goods[mode.weapon], w = item.weapon;
+  const scoped = w.perk === 'Scope Range' || mode.weapon === 'huntingRifle' && weaponState(mode.weapon).attachment;
+  const stats = {
+    skill: profile.skills?.[mode.skill] ?? skillVal16(mode.skill),
+    range: mode.range, maxRange: mode.maxRange, ranged: !mode.thrust,
+    pe: effectiveStat2274('perception') + 2 * (typeof perkRank2274 === 'function' ? perkRank2274('sharpshooter') : 0),
+    strength: effectiveStat2274('strength'), minST: item.minST,
+    handling: typeof hasPerk2274 === 'function' && hasPerk2274('weaponHandling'),
+    perk: scoped ? 'Scope Range' : w.perk,
+    handed: hasTrait21('oneHander', profile) ? (w.twoHanded ? -40 : 20) : 0,
+    ac: (tgt?.ac ?? 8) + (tgt?.guard || 0), ammoAC: AMMO21[mode.ammoType]?.acMod,
+    size: tgt?.sizeBonus ?? (tgt?.multiHex || tgt?.skin === 'Radscorpion' || tgt?.isFoe ? 15 : 0),
+    aim: penaltyMap[part] || 0, prone: tgt?.prone || tgt?.ko,
+    light: targetLight2274(tgt,w), blind: isLimbCrippled2274('eye'),
+    cover: mode.thrust ? 0 : window.coverAC2274(player,tgt),
+    bodies: mode.thrust ? 0 : crittersInLineOfFire21(tgt), mine: true
+  };
+  return attackOdds2274(stats,trace);
+}
+// combat.cc 4330–4498. Retain the signed total for diagnostics. Only
+// the displayed percentage has a zero floor.
+function attackOdds2274(o, trace) {
+  let raw = 0;
+  const add = (key,delta) => {
+    raw += delta;
+    if (trace) trace.push({key,delta,total:raw});
+  };
+  add('skill',o.skill);
+  if (o.ranged) {
+    const factor = o.perk === 'Scope Range' ? 5 : o.perk === 'Long Range' ? 4 : 2;
+    const gap = o.range ?? 1, pe = o.pe ?? 5;
+    const units = factor === 5 && gap < 8 ? gap + 8 : gap - factor * (pe - (o.mine ? 2 : 0));
+    add('range',Math.max(-2*pe,units)*(o.blind && units>0 ? -12 : -4));
+    add('bodies',-10*(o.bodies||0));
+    add('cover',-(o.cover||0));
   }
-  if (distMod < -2 * pe) distMod = -2 * pe;
-  if (distMod >= 0) {
-    distMod *= (isLimbCrippled2274('eye') ? -12 : -4);
-  } else {
-    distMod *= -4;
-  }
-  let toHit = skill + (mode.thrust ? 0 : distMod);
-  if (!mode.thrust) toHit -= 10 * crittersInLineOfFire21(tgt) + window.coverAC2274(player,tgt);
-  if (spec.perk === 'Accurate') toHit += 20;
-  if (hasTrait21('oneHander', profile)) toHit += spec.twoHanded ? -40 : 20;
-  const handlingBonus = typeof hasPerk2274 === 'function' && hasPerk2274('weaponHandling') ? 3 : 0;
-  toHit -= 20 * Math.max(0, (item.minST || 0) - st - handlingBonus);
-  if (crippledArmCount2274() > 0) toHit -= 20;
-  if (isLimbCrippled2274('eye')) toHit -= 25;
-  if (tgt?.prone || tgt?.ko) toHit += 40;
-  if (state?.sneak && tgt && !tgt.hostile && !tgt.engaged) toHit += 15;
-  // Authentic Fallout 2 outdoor darkness ranged penalty at night (negated if illuminated by active Flare; halved by Night Vision or PE >= 8)
-  const flareLit = typeof window.isLitByFlare2274 === 'function' && (window.isLitByFlare2274(player) || (tgt && window.isLitByFlare2274(tgt)));
-  if (!mode.thrust && !flareLit && !state.room && !window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor &&
-      typeof window.isNight2274 === 'function' && window.isNight2274() && range > 4) {
-    let rawDark = range > 8 ? 25 : 10;
-    if (pe >= 8) rawDark = Math.floor(rawDark / 2);
-    if (typeof hasPerk2274 === 'function' && hasPerk2274('nightVision')) rawDark = Math.floor(rawDark / 2);
-    toHit -= rawDark;
-  }
-  const ammoInfo = AMMO21[mode.ammoType] || {acMod:0};
-  const baseAC = (tgt?.isNpc ? (tgt.ac ?? 8) : 8) + (tgt?.guard || 0);
-  const foeAC = Math.max(0, baseAC + ammoInfo.acMod);
-  toHit -= foeAC;
-  // Full location penalty for ranged weapons, halved for melee (combat.cc:4437-4441)
-  toHit -= (penaltyMap[part] || 0) * (mode.thrust ? 0.5 : 1);
-  // Multi-hex critter size bonus (+15 for Radscorpion, 0 for human NPC — combat.cc:4443-4445)
-  toHit += tgt?.isNpc ? (tgt.sizeBonus ?? (tgt.skin === 'Radscorpion' ? 15 : 0)) : 15;
-  return Math.max(0, Math.min(95, Math.floor(toHit)));
+  add('handed',o.handed||0);
+  add('strength',-20*Math.max(0,(o.minST||0)-(o.strength??5)-(o.handling?3:0)));
+  add('accurate',o.perk==='Accurate'?20:0);
+  add('armor',-Math.max(0,(o.ac||0)+(o.ammoAC||0)));
+  add('location',-Math.trunc((o.aim||0)/(o.ranged?1:2)));
+  add('size',o.size||0);
+  add('light',o.mine?-darkPenalty2274(o.light):0);
+  add('blind',o.blind?-25:0);
+  add('prone',o.prone?40:0);
+  add('difficulty',o.difficulty||0);
+  const allowed = !(o.range > o.maxRange);
+  return allowed ? Math.max(0,Math.min(95,Math.floor(raw))) : 0;
+}
+function darkPenalty2274(light=65536) {
+  return light<=26214 ? 40 : light<=39321 ? 25 : light<=52428 ? 10 : 0;
+}
+function targetLight2274(t,w={}) {
+  if (w.perk==='Night Sight' || t && window.isLitByFlare2274?.(t)) return 65536;
+  const z=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
+  const ambient=t?.lightIntensity ?? (t && z?.mapper?.targetLight?.(t)) ??
+    (state.room || z?.indoor ? 65536 : window.isNight2274?.() ? 16384 : 65536);
+  const vision=typeof perkRank2274==='function' ? perkRank2274('nightVision') : 0;
+  return Math.min(65536,ambient+vision*13107);
+}
+function combatSettings2274(attacker,s=state) {
+  const party=attacker===s||attacker===player||attacker===s.companion||s.party?.includes(attacker);
+  const d=party ? 1 : s.combatDifficulty??1;
+  return {hit:[-20,0,20][d]??0,damage:[75,100,125][d]??100};
 }
 
 // Authentic Fallout 2 per-damage-type armor DT/DR resolution (Normal, Laser, Plasma, Fire, Electrical, Explosive, EMP).

@@ -16,7 +16,7 @@ function block(first,last,src=core){
 const rules=new vm.Script([
   block('const CharacterStats =','// === Build 37 Module 16',read('modules.js')),
   block('const TRAITS21 =','const ITEM_VALUES21'),
-  block('function skillVal16','function playerSequence16'),
+  block('function generalSkillMod2274','function playerSequence16'),
   block('function hasTrait21','function examineCondition21'),
   block('const PERKS2274 =','function formatPerksList2274'),
   block('const SPECIAL_META_2274 =','function savedSlotCount21'),
