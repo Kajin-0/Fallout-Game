@@ -4,6 +4,8 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**ENV01 · P11–P16 complete** · the User · [Environment groups](servants/mapper/environment/README.md). Use the private reference editor on a detached floor. The 43 groups from 17 unbound sites passed 1,032 seeded bake and reopen trials plus 1,032 deliberate refusals. Check the original paint, the editable drum stack and the nine F5 routes in the private ENV01-P11-P16 handoff. No campaign map changes. Stopped for manual review.
+
 **W03 · R06 movement** · Keep forward armed walk stops and unarmed run recovery for dialogue. Resume at the route's walk phase without playing an ending backwards. Each run uses that body's free bank, including NPC escapes. Verify both motion preferences with `qa_run_profiles.cjs`, `qa_dialogue_contacts.cjs` and `qa_opening.cjs`. Historical equipped previews remain reproducible at the pre-cleanup revision. The four HS01 sleeve studies remain on their separate review branch pending visual approval.
 
 **VC03 · P11D awaits manual review.** [Lot 09](docs/locations/vault-city/p11d.md) · Try the west bell without papers, ask Marsh about the money and step back after hearing the bids. If you kept the Council waiting, Swanson remembers. Marta and Sneed will still listen to Connar after you help them.
