@@ -69,7 +69,7 @@ def rotation_gap(a, b):
     return float(np.degrees((r[0].inv() * r[1]).magnitude()))
 
 
-def audit_masks(folder, subjects, reference, samples_per_pixel):
+def audit_masks(folder, subjects, reference, samples_per_pixel, paired=False):
     """Independently replay measurements from a review's two-bit PNGs."""
     import csv
     from pathlib import Path
@@ -87,14 +87,25 @@ def audit_masks(folder, subjects, reference, samples_per_pixel):
                 for subject in subjects for heading in HEADINGS}
     if expected != set(masks.rglob('*.png')):
         raise ValueError('Mask directory differs from requested grid')
+    if paired:
+        earlier = root / 'BeforeMasks'
+        if {earlier / file.relative_to(masks) for file in expected} != set(earlier.rglob('*.png')):
+            raise ValueError('Unexpected baseline mask grid')
+
+    def load(directory, subject, heading):
+        with Image.open(directory / subject / (heading + '.png')) as im:
+            if im.mode not in ('L', 'P'):
+                raise ValueError('Expected indices, not RGB')
+            raw = np.array(im)
+        if raw.max() > 3:
+            raise ValueError('Invalid mask indices')
+        return raw
+
     references = {}
     shape = None
     for row in rows:
         subject, direction = row['model'], row['view']
-        with Image.open(masks / subject / (direction + '.png')) as im:
-            if im.mode not in ('L', 'P'):
-                raise ValueError('Expected indices, not RGB')
-            raw = np.array(im)
+        raw = load(masks, subject, direction)
         if shape is None:
             shape = raw.shape
         if shape != raw.shape or raw.max() > 3:
@@ -104,7 +115,19 @@ def audit_masks(folder, subjects, reference, samples_per_pixel):
             raise ValueError(f'Reference changed in {direction}')
         if subject == reference and not np.array_equal(a, b):
             raise ValueError(f'Failed identity in {direction}')
-        for name, result in compare(a, b, samples_per_pixel).items():
+        stats = compare(a, b, samples_per_pixel)
+        if paired:
+            before = load(earlier, subject, direction)
+            if not np.array_equal(a, before & 1 > 0):
+                raise ValueError(f'Baseline reference changed in {direction}')
+            old = before & 2 > 0
+            if subject == reference and not np.array_equal(a, old):
+                raise ValueError(f'Failed baseline identity in {direction}')
+            original = compare(a, old, samples_per_pixel)
+            stats.update({'before_' + key: value for key, value in original.items()})
+            stats['changed_px2'] = np.count_nonzero(b ^ old) / samples_per_pixel**2
+            stats['delta_iou'] = stats['iou'] - original['iou']
+        for name, result in stats.items():
             if not np.isclose(result, float(row[name]), atol=5.1e-7, rtol=0):
                 raise ValueError(f'Invalid {name} for {subject} {direction}')
     return len(rows)
@@ -118,5 +141,7 @@ if __name__ == '__main__':
     parser.add_argument('reference')
     parser.add_argument('subjects', nargs='+', help='Include the reference once')
     parser.add_argument('--samples-per-pixel', type=float, required=True)
+    parser.add_argument('--paired', action='store_true',
+                        help='Also verify baseline references, metrics and area of change.')
     count = audit_masks(**vars(parser.parse_args()))
     print(f'Validated {count} pairs including {len(HEADINGS)} identity cells.')

@@ -72,3 +72,40 @@ class StandingTests(unittest.TestCase):
             Image.fromarray(self.a.astype('B')).save(masks / 'W.png')
             with self.assertRaises(ValueError):
                 audit_masks(root, ['sample'], 'sample', 2)
+
+    def test_paired_masks(self):
+        import csv
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from PIL import Image
+        from standing_metrics import audit_masks
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'Data').mkdir()
+            subjects = ['base', 'outfit']
+            rows = []
+            for subject in subjects:
+                old = self.a if subject == 'base' else np.roll(self.a, 2, axis=0)
+                for name, mask in [('Masks', self.a), ('BeforeMasks', old)]:
+                    directory = root / name / subject
+                    directory.mkdir(parents=True)
+                    raw = self.a.astype('B') + 2 * mask.astype('B')
+                    for direction in HEADINGS:
+                        Image.fromarray(raw).save(directory / (direction + '.png'))
+                before = compare(self.a, old, 2)
+                for direction in HEADINGS:
+                    rows.append(dict(model=subject, view=direction, **compare(self.a, self.a, 2),
+                                     **{'before_' + k: v for k, v in before.items()},
+                                     changed_px2=6 if subject == 'outfit' else 0,
+                                     delta_iou=1-before['iou']))
+            with (root / 'Data' / 'Silhouettes.csv').open('w', newline='') as output:
+                writer = csv.DictWriter(output, fieldnames=rows[0])
+                writer.writeheader()
+                writer.writerows(rows)
+            self.assertEqual(audit_masks(root, subjects, 'base', 2, paired=True), 12)
+            target = root / 'BeforeMasks' / 'outfit' / 'NW.png'
+            for raw in [self.a.astype('B') * 3, np.ones_like(self.a, 'B')]:
+                Image.fromarray(raw).save(target)
+                with self.assertRaises(ValueError):
+                    audit_masks(root, subjects, 'base', 2, paired=True)
