@@ -109,10 +109,7 @@ export function workplaces(m){
       inset('intake-tread','iron-grate',10239,4608)
       break
     case 'vcCouncil':
-      inset('folio','book',8895,4800,86)
-      beacon('report',8990,4750,134)
-      inset('case-list','dusty-corkboard',9581,4493,98,.94)
-      inset('petition-light','blue-light',9797,4498,151)
+      // The gallery uses its own benches. Keep the office walls and entrance clear.
       seat('clerks-row',12423,6592)
       seat('public-row',9693,4992)
       stock('public-stand','clean-desk',12633,6496)

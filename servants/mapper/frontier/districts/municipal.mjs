@@ -7,6 +7,7 @@ import {herd,graze,seatStock} from './livestock.mjs'
 import {installTurnout} from './turnout.mjs'
 import * as city from './citizens.mjs'
 import {options,stall} from './everyday.mjs'
+import * as plaza from './plaza.mjs'
 import {workday} from './workday.mjs'
 import {staffPosts,workStep} from './duty.mjs'
 import {openStreets} from './arrivals.mjs'
@@ -288,6 +289,12 @@ function configure(table,z,reg,art,regional){
         }
         live.enqueue=(...args)=>{live.syncCell();enqueue(...args)}
         live.workday=workday(z,live,city.work)
+      }
+      if(plaza.matches(m)){
+        plaza.service(live)
+        live.workday=workday(z,live,plaza.work)
+      }
+      if(city.downtown(m)||plaza.matches(m)){
         live.openPublic=id=>{
           const leaf=live.scene.ids.get(id)?.o.door
           if(!leaf||leaf.locked||leaf.open)return
@@ -389,6 +396,7 @@ function configure(table,z,reg,art,regional){
     }
     if(window.ACTIVE_ZONE_ID===z.id)z.turnout?.advance(z.id,0,true)
     if(city.downtown(m)){city.migrate(z);live.syncCell()}
+    if(plaza.matches(m))plaza.migrate(z)
     migrateLot(state,z.id,live.scene,live.cells,z.zoneActors)
     for(const a of z.herd||[]){
       const saved=state.npcCombat?.[z.id+':'+a.id]
@@ -452,6 +460,7 @@ function configure(table,z,reg,art,regional){
   const near=point=>W.approach(s,point,s.start,busy,tree??=W.paths(s.start,{occupied:busy}))
   cast(z,table,near)
   staffPosts(z,table)
+  if(plaza.matches(m))plaza.populate(z,m)
   if(court){staffStreet(z,m);z.workStart=pair(W.hex(m,...start));z.workReturn=pair(W.hex(m,117,167));z.workLadder=pair(W.hex(m,130,162))}
   counters(z,table,near)
   if(m.district==='processingGate')clearance(s,z,0,SERVANTS_NPCS)

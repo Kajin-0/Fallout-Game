@@ -35,7 +35,7 @@ export function civicPage(page,reg){
       break
     case 'vcCouncil':
       // The lectern was walkable. Keep the two flanking approaches open.
-      fit('auctionPodium',{solid:true,foot:[33,16],scale:.96})
+      fit('auctionPodium',{x:8055,y:4608,solid:true,foot:[33,16],scale:.96})
       break
     case 'vcVault8':{
       // The central aisle held an extra non-solid operating bench across

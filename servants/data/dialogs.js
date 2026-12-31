@@ -2936,7 +2936,7 @@ window.initServantsModule = function initServantsModule() {
       }, '', 'barter']);
       // A shift can offer a task even when the worker has no barter till.
       const prepared=dailyOptions(id,zoneId,zActor.role,zActor.name,zActor.skin);
-      if (!choices.length && !prepared.length) {
+      if (!work.conversation && !choices.length && !prepared.length) {
         if (life.contact(id, { title: zActor.role, name: zActor.name, skin: zActor.skin, line: work.reply })) return;
         return barkNpc(zoneId, id, work.reply);
       }

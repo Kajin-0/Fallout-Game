@@ -81,7 +81,8 @@ const active=t=>t&&t.hp>0&&!t.dead&&!t.hostile&&!t.downed&&!t.ko&&!t.prone&&!t.m
 // ordinary NPC save. Cached routes, reservations and the reply queue are local.
 export function workday(z,live,ward){
   const orderAt=ward?.order||appointment
-  const s=live.scene,byId=new Map(z.zoneActors.map(a=>[a.id,a]))
+  let s=live.scene
+  const byId=new Map(z.zoneActors.map(a=>[a.id,a]))
   const cell=([x,y])=>s.at(hex(s.map,x,y))
   const orchard=!!z.visitors
   const taken=new Set(orchard||ward?[]:reserved.map(cell).filter(Boolean))
@@ -256,6 +257,7 @@ export function workday(z,live,ward){
     return leg(t,next)
   }
   function tick(a,t,dt,held,player,edge){
+    if(ward?.nightOrders&&s!==live.scene)s=live.scene
     const j=t.workOrder??={left:delay(a.id)}
     if(!active(t)||state.story.imprisoned||state.ending||held){
       delete j.reach
@@ -273,7 +275,7 @@ export function workday(z,live,ward){
     if(j.shift!=null&&(j.shift!==shift()||j.day!==state.story.day||j.order!==orderAt(a.id,state.clockMin)?.[0])){
       // A new watch redirects the next errand. Midnight by itself
       // must not restart the last round or send a customer out twice.
-      if(j.shift===3&&shift()===3)j.day=state.story.day
+      if(j.shift===3&&shift()===3&&(!ward?.nightOrders||j.order===orderAt(a.id,state.clockMin)?.[0]))j.day=state.story.day
       else if(!j.next){
         // Time skips may release several shifts at once. Preserve a stagger
         // in their actual departure seconds, including after a reload.
