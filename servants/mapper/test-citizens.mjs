@@ -15,14 +15,19 @@ const read=id=>JSON.parse(readFileSync(join(process.argv[2],id+'.json')))
 const kit=read('catalog'),reg=W.prototypes({...kit,pieces:kit.pieces.concat(read('survey/pieces'))})
 const {maps}=edition(read('charter-'+kit.charterHash),reg,read('survey/bound'))
 const map=maps.find(downtown)
-const wards=Object.fromEntries(maps.map(m=>[m.district,{zoneActors:m.actors}]))
+// Scripted residents keep their campaign ID when their workplace moves.
+const roster=m=>m.actors.map(a=>({...a,id:a.script||a.id}))
+const wards=Object.fromEntries(maps.filter(m=>m.district).map(m=>[m.district,{zoneActors:roster(m)}]))
 const former='vcAmenities:shops-bar',current='vcDowntown:shops-bar'
 globalThis.state={story:{},clockMin:510,npcCombat:{[former]:{hp:0,dead:true}},merchants:{
   'booth-shops-bar':{actorKey:former,bag:{soda:1}}}}
-furnish(map,maps)
-const z={id:'vcDowntown',zoneProps:{},zoneActors:map.actors.map(a=>({...a,id:a.script}))}
+furnish(map,maps,reg)
+const z={id:'vcDowntown',zoneProps:{},zoneActors:roster(map)}
 z.zoneActors.push({id:'civicCourier',x:11793,y:6752})
 population(z,map,wards)
+const previous='vcMaintenance:valerieMech',movedKey='vcDowntown:valerieMech'
+state.npcCombat[previous]={hp:0,dead:true,workOrder:{at:'old'}}
+state.merchants['booth-valerieMech']={actorKey:previous,bag:{wrench:1}}
 migrate(z)
 assert.equal(state.npcCombat[former],undefined)
 assert(state.npcCombat[current].dead)
@@ -31,7 +36,11 @@ state.npcCombat[current].x=321
 migrate(z)
 assert.equal(state.npcCombat[current].x,321)
 delete state.npcCombat[current]
-assert.equal(new Set(z.zoneActors.map(t=>t.id)).size,52)
+assert(!state.npcCombat[previous])
+assert(state.npcCombat[movedKey].dead&&!state.npcCombat[movedKey].workOrder)
+assert.deepEqual(state.merchants['booth-valerieMech'],{actorKey:movedKey,bag:{wrench:1}})
+delete state.npcCombat[movedKey]
+assert.equal(new Set(z.zoneActors.map(t=>t.id)).size,53)
 assert(wards.vcGarden.zoneActors.every(t=>t.hiddenWhen()))
 assert.equal(map.objects.filter(o=>o.door).length,25)
 for(const [host,id] of [['shops','serve-cold'],['assignments','box'],['gardens','watering']]){
@@ -43,12 +52,45 @@ const closed=W.compile(map,reg)
 const s=W.compile({...map,objects:map.objects.map(o=>o.door?{...o,door:{...o.door,open:true}}:o)},reg)
 const at=(sc,x,y)=>sc.at(W.hex(map,x,y))
 const staff=W.occupancy(s,z.zoneActors)
-assert.equal(staff.size,52)
+assert.equal(staff.size,53)
 const {cost}=W.paths(s.start,{occupied:staff})
 const m={scene:s,actors:()=>z.zoneActors,trace:s.trace,talk:(t,p)=>W.approach(s,t,p,staff)}
 service(m)
 fitCourtyard(z,m)
-assert.deepEqual(s.at(s.ids.get('at-maintenance-door').o),at(s,136,171))
+// D07 is a street workshop. The old plate is now a clear floor cell,
+// and the only remaining service-floor trip is out of a legacy save.
+assert(!s.ids.has('at-maintenance-door'))
+assert(!map.exits.some(e=>e.host==='maintenanceDoor'||e.to==='service'))
+assert(maps.find(a=>a.id==='service').exits.some(e=>e.host==='maintExitDoor'&&e.to===map.id))
+assert.equal(z.zoneActors.length,53)
+const mechanic=z.zoneActors.find(a=>a.id==='valerieMech')
+assert.equal(mechanic.former,'vcMaintenance')
+assert(wards.vcMaintenance.zoneActors.find(a=>a.id==='valerieMech').hiddenWhen())
+assert.equal(s.at(mechanic),at(s,134,166))
+const entry='survey-226576'
+assert(!closed.ids.get(entry).o.door.locked)
+const outside=at(closed,136,180)
+assert(!roofAt(closed,outside).size)
+assert(!W.route(outside,at(closed,136,171)))
+const shop=W.changeDoor(closed,entry,true,z.zoneActors)
+const street=at(shop,136,180),aisle=at(shop,136,171)
+const occupied=W.occupancy(shop,z.zoneActors)
+assert(aisle&&!occupied.has(aisle)&&roofAt(shop,aisle).has('eave-50-47'))
+assert(W.route(street,aisle,{occupied})&&W.route(aisle,street,{occupied}))
+for(const [id,key,x,y] of [['d07-at-maint-terminal','maintTerminal',132,166],['d07-at-weapon-bench','weaponBench',134,168]]){
+  const item=shop.ids.get(id).o
+  assert.equal(item.counter,key)
+  assert.deepEqual(W.hexAt(map,item),W.hex(map,x,y))
+  const reach=W.approach(shop,item,street,occupied)
+  assert(reach&&W.route(reach,street,{occupied}),key)
+}
+const desk={scene:shop,actors:m.actors}
+service(desk)
+const customer=desk.talk(mechanic,street)
+assert.equal(customer,at(shop,134,170))
+assert(desk.atCounter(mechanic,{cell:customer}))
+assert(!desk.atCounter(mechanic,{cell:street}))
+assert(W.route(customer,street,{occupied}))
 assert.equal(downtownStorage.size,31)
 assert.equal(new Set([...downtownStorage.values()].map(o=>o.key)).size,31)
 for(const [id,u] of downtownStorage){
