@@ -31,6 +31,7 @@ const plain=['I left home quiet. Left my key on the table.','Bad men jumped us w
   'Slavers sold me three times before here.','Born outside. Ma stitched my big sleeves short.',
   'My town kicked me out and slammed the door.','Just blue clothes spinning in water. Can’t remember past that.']
 const dead=(s,id,z='processingGate')=>!!s.npcCombat?.[z+':'+id]?.dead
+const destination=s=>s.act1Outcome==='indentured'?'chain':'scales'
 const knownOrigin=s=>s.origin&&s.origin!=='unverified'
 export function ruling(s){
   const [who,paper,tail]=rulings[s.act1Outcome]
@@ -45,20 +46,20 @@ export function createAppeal(app){
   // record must never dispatch the previous character or run an old reply.
   let pending
   function eligible(owner){
-    return owner===live()&&!app.field&&book().filed==null&&!!story()?.act1Outcome
+    return owner===live()&&app.active&&!app.field&&book().filed==null&&!!story()?.act1Outcome
   }
   async function leave(line){
-    const id=story().act1Outcome==='indentured'?'chain':'scales'
+    const id=destination(story())
     // A cold restart during loading resumes the decision, not the bid.
     app.checkpoint()
     app.auto()
     try{
       await app.enter(id,'city')
       if(line)app.flash(line)
-    }catch{
+    }catch(error){
       // enter restores the pre-crossing snapshot in a fresh engine on failure.
       const owner=live()
-      if(!eligible(owner))return
+      if(!eligible(owner))return app.flash(error.message)
       owner.show('South road','Crossing interrupted','Your ruling stands. The crossing could not be loaded.',
         [['Try again.',()=>{if(eligible(owner)){back();offer(line)}}],['Stay here for now.',back]])
     }
@@ -76,15 +77,16 @@ export function createAppeal(app){
     const s=story()
     if(s.imprisoned||app.slotsOpen()||!app.free())return
     pending=null
-    if(knownOrigin(s))return leave(line)
-    app.prepareRoad(s.act1Outcome==='indentured'?'chain':'scales')
+    if(knownOrigin(s)||s.declinedLaundryQuestion)return leave(line)
+    app.prepareRoad(destination(s))
     let answered=false
     const reply=key=>()=>{
       if(answered||!eligible(owner))return
       answered=true
       if(key)s.origin=key
+      else s.declinedLaundryQuestion=true
       back()
-      leave(line)
+      offer(line)
     }
     const opts=Object.keys(lines).map((key,i)=>[
       owner.stat('intelligence')<4?plain[i]:lines[key],reply(key)])

@@ -4771,7 +4771,13 @@ window.initServantsModule = function initServantsModule() {
         isNpcDead('fieldClerk', 'outerCourtyard') || isNpcDead('permitClerk', 'vcDowntown') || isNpcDead('courtyardTrader', 'outerCourtyard'));
     }
 
+    function resumeVerdict() {
+      hide();
+      if (!window.frontierExit?.offer?.()) update('The auction book is closed.');
+    }
+
     function runLiveSecondAuction() {
+      if (s.act1Outcome) return resumeVerdict();
       window.frontierExit?.prepareRoad?.('scales');
       const marshDead = isNpcDead('councilorMarsh', 'vcCouncil') || isNpcDead('chamberMarsh', 'vcCouncilChamber');
       const corvusDead = isNpcDead('chamberCorvus', 'vcCouncilChamber');
@@ -5077,11 +5083,8 @@ window.initServantsModule = function initServantsModule() {
     if (zoneId === 'vcCouncilChamber' || gallery) {
       if (gallery && !s.plazaCalled && !s.act1Outcome && ['chamberHatch','chamberRelay'].includes(id))
         return update('Secured between sittings. The auction docket is on the podium.');
-      if (s.act1Outcome && ['auctionClerk','auctionLectern','chamberHatch','chamberRelay'].includes(id)) {
-        hide();
-        if (!window.frontierExit?.offer?.()) update('The auction book is closed.');
-        return;
-      }
+      if (s.act1Outcome && ['auctionClerk','auctionLectern','chamberHatch','chamberRelay'].includes(id))
+        return resumeVerdict();
       if (id === 'chamberExitDoor') {
         hide();
         return window.travelToZone('vcCouncil', [945, 535]);

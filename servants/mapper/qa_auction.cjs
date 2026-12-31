@@ -52,18 +52,32 @@ boot(async({engine,p,snap,assert,pass,file})=>{
       const body=await d.f.locator('.choices').innerText()
       assert(!/Bell Blackout|Reformist Bid|NCR Bid/.test(body))
     }
+    const minute=await d.ev(()=>state.clockMin)
     await d.pick(answer)
     if(choose)await d.pick(replies[i])
     // No travel command, summary page or confirmation between the verdict
     // (or the player's one origin reply) and a controllable field.
     await p.waitForFunction(()=>frontierTrial.field&&frontierTrial.free())
-    const io=await controls(p,engine,snap)
+    let io=await controls(p,engine,snap)
     await io.idle()
     assert(!await d.ev(()=>modal.open||state.story.plazaCalled))
+    assert.equal((await io.read()).minute,minute)
     if(id==='indentured'){
       const pen=await current()
       assert.equal(pen.field.visit.here,'chain')
       assert.equal(pen.road.filed,undefined)
+      assert.equal(pen.field.visit.tokens.chain,1)
+      assert(!pen.field.visit.tokens.cylinder)
+      await p.evaluate(async()=>{
+        frontierTrial.write('one')
+        await frontierTrial.resume(frontierTrial.repo.read('one').record)
+      })
+      io=await controls(p,engine,snap)
+      await io.idle()
+      const cart=await current()
+      assert.equal(cart.road.filed,undefined)
+      assert.equal(cart.field.visit.tokens.chain,1)
+      assert.equal(cart.state.clockMin,minute)
       await snap('cart')
       await io.click('way-east');await io.idle()
       assert.equal((await io.read()).id,'chain')
@@ -126,6 +140,12 @@ boot(async({engine,p,snap,assert,pass,file})=>{
       assert.equal(returned.road.filed,r.road.filed)
       assert.equal(returned.field.visit.tokens.cylinder,1)
       await snap('return')
+      await p.evaluate(r=>frontierTrial.resume(r),returned)
+      assert.equal(await p.evaluate(()=>frontierTrial.offer()),false)
+      const again=await current()
+      assert.equal(again.location,'city')
+      assert.equal(again.road.filed,r.road.filed)
+      assert.equal(again.field.visit.tokens.cylinder,1)
     }
     if(!['bell','charter','mainframe'].includes(id)){
       const at=(await io.read()).at
