@@ -184,7 +184,7 @@ export const edges=[
   ['crop-step','Crops · staggered stalks','gecksetl',26893,'field',[0],
     ({put,line,roll})=>{
       line(-2,0,0,1,4,'corn5 corn6 corn7',1+roll(2))
-      line(0,-1,0,1,4,'corn4 corn5');put(-4,2,'corn9')
+      line(0,-1,0,1,3+roll(3),'corn4 corn5');put(-4,1+roll(3),'corn9')
     }],
   ['road-elbow','Shoulder · broken tarmac','city1',20092,'verge',[0],
     ({put,roll})=>{

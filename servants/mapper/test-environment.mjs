@@ -13,6 +13,14 @@ for(const d of groups){
     assert.deepEqual(plan,layout(d,seed))
     assert(plan.length>=2&&plan.every(p=>p.art&&Number.isInteger(p.r)&&Number.isInteger(p.q)))
   }
+  // The outer axial coordinates must change too, even on fixed furrows.
+  const edges=new Set()
+  for(let seed=0;seed<64;seed++){
+    const pins=layout(d,seed)
+    const outer=pins.filter(p=>['q','r'].some(k=>pins.every(t=>t[k]<=p[k])||pins.every(t=>t[k]>=p[k])))
+    edges.add(outer.map(p=>p.q+','+p.r).sort().join('|'))
+  }
+  assert(edges.size>1,d.id+' has a fixed perimeter')
   assert.throws(()=>layout(d,-1))
 }
 console.log('PASS deterministic axial plans',groups.length)
