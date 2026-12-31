@@ -6,7 +6,7 @@ Edition 1 · 2026-12-25 · Long-term design and campaign instructions for Fallou
 
 ## First five minutes for any agent
 
-**Continuity gate.** Before constructing a returning place, route, character or technology, Codex and Gemini must check the [2274 evidence shelf](docs/frontier/README.md), the [ranked findings](docs/frontier/audit.md) and the [Rev15 continuity choices](docs/story/07_CANON_AUDIT_2274.md). Cite the relevant ID and selected branch in the design or change description. Escalate a conflicting name, date or save identity for review before changing it.
+**Continuity gate.** Before constructing a returning place, route, character or technology, Codex and Gemini must check the [2274 evidence shelf](docs/frontier/README.md), the [ranked findings](docs/frontier/audit.md) and the [Revision 16 continuity choices](docs/story/07_CANON_AUDIT_2274.md). Cite the relevant ID and selected branch in the design or change description. Escalate a conflicting name, date or save identity for review before changing it.
 
 1. Read [PROGRESS.md](PROGRESS.md) first for current ownership, evidence, next action and outstanding problems. This plan describes intended work. Reading either file does not start a campaign.
 2. Work from the VPS checkout at `~/Fallout-Game` or its assigned worktree. Inspect applicable AGENTS.md files, `git status -sb`, `git worktree list`, `git log -5 --oneline` and local versus remote history. Follow [shared builds](servants/README.md). Fetch before branching and integrating. Preserve other agents' changes, including untracked files and local commits ahead of origin. Never reset to a stale remote tip.
@@ -18,9 +18,9 @@ Edition 1 · 2026-12-25 · Long-term design and campaign instructions for Fallou
 
 An original, adult, darkly humorous isometric RPG in northwestern Nevada and northern California in 2274. Classic turn-based controls, dense exploration, institutional hypocrisy, strange science, psychological horror, local politics and real consequences. Favor clean readable interfaces, restrained green text and visual storytelling. Preserve the player's freedom to be compassionate, criminal, obtuse, clever or violent. Communities should have independent lives.
 
-Lot #09, “Thirteen,” starts collared in Vault City. Calloway's estate, Guthrie's murder and Connar's failed resistance lead to the Second Auction. A false death filing threatens the wider district. Fitch, the Title Guild, NCR annexation, Lindqvist's winter calculation and automated reclamation connect a personal fight for freedom to the future of entire communities. Preserve the soup line and Rehearsal, Lupe's oath, the exemption list, the return to the auction floor, a playable late arrival and alternative final resolutions. Never conflate Guthrie's murder with Calloway's unresolved cause of death.
+Lot #09, “Thirteen,” faces resale in Vault City. A letter in the laundry persuades Nadia to stop looking for her son. At the scales the next passenger writes home before leaving. In Reno the buyer pays the driver, who crosses the road and releases the next load of flour. Find the people, exploit the route, take them home or change who can refuse the next ride. Preserve Calloway’s local challenge, Guthrie’s separate murder, the hearing and the same west gallery on return.
 
-**Story authority** in [docs/story](docs/story/) is 00 bible and travel rules, 01 Act I flag bridge, 02 northern frontier, 03 Reno and Vault 26, 04 Charter and endings, 05 independent quests and companions, 06 encounters, 07 continuity and route audit. Check those files before authoring. Resolve conflicts explicitly. Preserve six origins, eleven exit outcomes and indenture fallback. Verify clock exceptions, sabotage cap, costs and witness rules against the current revision. No implied completion of planned content.
+**Story authority** · [Revision 16](docs/story/README.md), [full manuscript](docs/story/r16/story.md) and [agent assignments](docs/story/r16/PLAN.md). Keep the six origins plus silence, twelve dispositions including indenture, local time and witnessed consequences. Retire automatic legal death, regional lease, relative winter, mandatory survey chain and district deadlines together. Revision 15 remains the legacy save and regression reference. Future tasks and older roadmaps yield to these books for story dependencies. Planning is separate from playable completion.
 
 ### Scale and quality targets
 
@@ -139,7 +139,7 @@ Implement progression, derived stats, tagged skills, levels, perks, modifiers, i
 
 ### 9 · First full campaign
 
-Build one playable route from character creation through slides. I covers intake, ordinary servitude, Stacks cells, politics, Vault 8, the investigations, Second Auction and breakout. II covers Fitch, Gecko engineering, Modoc survival, Redding soup and Rehearsal, shortages and NCR pressure. III covers Reno families, Sierra Escrow, Vault 26, Maren, exemption list and Calloway. IV covers arrival conditions, identity, witnesses, Council, Core, winter logistics, Chief Bailiff, political settlement and epilogues. Expand into reformist, revolutionary, technical, diplomatic, broker, low-INT, outlaw, late, companion-heavy and solo fixtures. Check Open Ledger, Shadow Charter, Broken Bell, Quiet Annex and New Director/Counter-Auction against current story rules. Exit with end-to-end evidence and explicit branch gaps.
+Build one playable route from the existing city to a personal ending through the common scales, direct highway, Second Street and a voluntary return. Then prove alternate rulings, the optional Redding route, bank and vault jobs, hostile access and the public crossing. Test Open Ledger, Shadow Charter, Broken Bell, Quiet Annex and New Director against actual control. Keep a peaceful visit, a failed rescue and a walk away playable. Use [the implementation sequence](docs/story/r16/PLAN.md) for dependencies, test cases and handoff evidence.
 
 ### 10 · Secondary content
 
