@@ -1,9 +1,10 @@
 import os
-from pathlib import Path
 import struct
 import unittest
+from pathlib import Path
 
 import numpy as np
+
 import native as n
 
 
@@ -89,3 +90,77 @@ class Geometry(unittest.TestCase):
             second, right = raw(y)
             self.assertEqual(first, second)
             self.assertTrue(left and left < right)
+
+
+class Statistics(unittest.TestCase):
+    def test_mask_normalisation(self):
+        import study as s
+
+        # All sites occupied in a notched window. Each displacement must
+        # return exactly one after overlap correction, including large lags.
+        full = n.grow(n.vector([20100]), 12)
+        window = full & ~((n.PX > n.PX[20100]) & (n.PY > n.PY[20100]))
+        proc = s.Pairs(window)
+        np.testing.assert_allclose(proc.values(proc.sites)[1], 1, atol=1e-10)
+        left = proc.sites[::3]
+        right = proc.sites[1::3]
+        np.testing.assert_allclose(
+            proc.values(left, right)[1], proc.values(right, left)[1]
+        )
+        self.assertEqual(
+            list(proc.envelope("x", "x", left, right, 9)),
+            list(proc.envelope("x", "x", left, right, 9)),
+        )
+
+    def test_cluster_and_lattice(self):
+        import study as s
+
+        window = n.grow(n.vector([20100]), 12)
+        proc = s.Pairs(window)
+        h = n.H[n.grow(n.vector([20100]), 4)]
+        self.assertGreater(proc.values(h)[1][0], 4)
+        regular = n.H[window & (n.Q % 2 == 0) & (n.R % 2 == 0)]
+        self.assertEqual(proc.values(regular)[0][0], 0)
+        rng = np.random.default_rng(19)
+        null = [
+            proc.values(rng.choice(proc.sites, 80, replace=False))[1] for _ in range(99)
+        ]
+        np.testing.assert_allclose(np.mean(null, axis=0), 1, atol=0.09)
+        d, _ = s.neighbours(np.array([20100, 20100, 20101]))
+        np.testing.assert_allclose(d, [0, 0, 1])
+
+    def test_islands(self):
+        import study as s
+
+        field = {(0, 0): "a", (1, 0): "a", (0, 1): "b", (2, 1): "a"}
+        self.assertCountEqual(s.patches(field), [("a", 2), ("a", 1), ("b", 1)])
+        self.assertEqual(len(list(s.adj(field))), 2)
+        self.assertEqual(len(list(s.cluster(np.array([20100, 20101, 15781])))), 2)
+
+    @unittest.skipUnless(os.getenv("ENV01_OUT"), "private results")
+    def test_private(self):
+        import study as s
+
+        data = Path(os.environ["ENV01_OUT"])
+        rows = s.read(data / "coverage.csv")
+        self.assertEqual(sum(int(x["survey"]) for x in rows), len(rows) - 2)
+        for x in rows:
+            self.assertEqual(int(x["floorMismatch"]) + int(x["extraFloor"]), 0)
+            self.assertEqual(x["linked"], x["samePin"])
+            self.assertEqual(x["linked"], x["sameIDs"])
+            masks = s.zones(data, x["ref"])
+            for k in ("edge", "void", "water", "interior", "roof"):
+                self.assertFalse(np.any(masks["core"] & masks[k]))
+            self.assertFalse(np.any(masks["blocked"] & masks["walk"]))
+        panel = [
+            x["family"]
+            for x in s.read(data / "panel.csv")
+            if x["split"] in ("baseline", "holdout")
+        ]
+        self.assertEqual(len(panel), len(set(panel)))
+        self.assertEqual(len(panel), len(s.BASE + s.HOLD))
+        for x in s.read(data / "generated.csv"):
+            self.assertEqual(
+                int(x["connected"]) + int(x["islands"]) + int(x["denied"]),
+                int(x["area"]),
+            )

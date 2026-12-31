@@ -17,9 +17,9 @@ from scipy import ndimage as nd
 from scipy.spatial import ConvexHull, Delaunay
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "mapper/survey"))
-from archive import Archive, Reader, KINDS
+from archive import Archive, Reader
+from convert import pin, safe_id, square
 from frames import image_at
-from convert import pin, cell, safe_id, square
 
 
 def write(path, rows):
@@ -399,14 +399,16 @@ def stamp(o):
     )
 
 
-def foundation(level):
+def foundation(level, bank):
     obs = level["objects"]
     return (
         np.array(level["tiles"]),
         Counter(
             stamp(o)
             for o in obs
-            if o["pid"] >> 24 in (2, 3) and not o["flags"] & 1 and o["fid"] != 0x2000015
+            if o["pid"] >> 24 in (2, 3)
+            and not o["flags"] & 1
+            and bank.sprite(o["fid"], o["dir"], o["frame"])[1]["ink"]
         ),
         {o["hex"] for o in obs if o["pid"] == 0x500000C},
     )
@@ -471,7 +473,7 @@ def census(dat, sites, out):
         site = safe_id(path)
         for z, l in record["floors"].items():
             ref = f"{key}.{z}"
-            signatures[ref] = foundation(l)
+            signatures[ref] = foundation(l, bank)
             survey = ids.get(site, {}).get(z, {})
             ob = l["objects"]
             objects = {x["id"]: x for x in survey.get("objects", [])}
@@ -649,6 +651,8 @@ def census(dat, sites, out):
                 or row["sharedPins"] >= 0.75
                 and row["retained"] >= 20
             )
+            or row["retained"] >= 8
+            and row["sharedPins"] >= 0.30
             or row["floorDelta"] == 0
             and row["active"] >= 1000
         ):
