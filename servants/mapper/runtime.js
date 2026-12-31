@@ -234,17 +234,17 @@
   }
   function join(t,spec,reserve=false){
     if(!t||state.companion&&!reserve||t.dead||t.hp<=0||t.hostile)return;
-    const bag={...t.loot},weapons={};
+    const bag={...t.loot},weapons=structuredClone(t.weapons||{});
     if(t.weapon){
       bag[t.weapon]??=1;
       const w=goods[t.weapon].weapon;
-      if(magazineCapacity18(w))weapons[t.weapon]={rounds:t.rounds||0,ammoType:w.ammo.includes(t.fieldAmmo)?t.fieldAmmo:w.ammo[0]};
+      if(magazineCapacity18(w))weapons[t.weapon]={...(t.attachment?{attachment:true}:{}),rounds:t.rounds||0,ammoType:w.ammo.includes(t.fieldAmmo)?t.fieldAmmo:w.ammo[0]};
     }
     const recruit={
       id:t.id,name:t.name,skin:t.skin,appearance:t.appearance,portrait:t.skin,scale:t.scale,
       defaultSkin:t.skin,weapon:t.weapon,defaultWeapon:t.weapon,customWeapon:null,customArmor:null,armor:null,
       maxHP:t.maxHP,hp:t.hp,ac:t.ac,dt:t.dt,dr:t.dr,skill:t.skill,faction:t.faction,
-      bag,weapons,playerGiven:{},carryMax:110,caps:t.caps||0,preferredSkills:['smallGuns','unarmed'],
+      bag,weapons,extraLoads:structuredClone(t.extraLoads||{}),playerGiven:{},carryMax:110,caps:t.caps||0,preferredSkills:['smallGuns','unarmed'],
       distance:'medium',tactic:'defensive',waitingZone:null,dead:false,downed:false,x:t.x,y:t.y,dir:t.dir,
       zoneId:ACTIVE_ZONE_ID,movingPose:0,hitT:0,bark:'I’ve got your back!'
     };
@@ -705,6 +705,9 @@
       fight:t=>{t.hostile=true;t.watch=false;session.sides?.alert(t);return startCombat(true,t)},
       enter:enterRegion, note:update, warn, get state(){return state}, get player(){return player},
       live:()=>!!(ready&&player&&state.hp>0&&!state.ending&&!modal.open),
+      canSave:()=>stableTurn2274(),
+      saveTurn:()=>turnRecord2274(),
+      resumeTurn:(c,party)=>resumeTurn2274(c,party),
       free:()=>!!(player&&!player.moving&&!inBattle()&&!motion20&&!modal.open&&!gate18&&!state.ending&&state.hp>0),
       residents:z=>z.zoneActors.map(a=>state.npcCombat?.[npcKey(z.id,a.id)]||a),
       actor:(id,z)=>getNpcCombatant(id,z),
@@ -821,7 +824,7 @@
         const key=JSON.stringify([zone.id,e.o.id]);
         const boxes=state.workshopStock??={};
         const stock=boxes[key]??={caps:0,bag:{}};
-        const pack={items:goods,loose:loose16,weight:totalWeight21,limit:carryWeight21};
+        const pack={exchange:globalThis.planGoods2274,items:goods,loose:loose16,weight:totalWeight21,limit:carryWeight21};
         const move=(selection,deposit)=>{
           storage.error=valid()&&boxes[key]===stock
             ?m.transfer(state,stock,selection,deposit,pack):'You cannot reach that now.';
@@ -864,6 +867,8 @@
     }
     if(initial&&!window.mapperSession?.options.restore&&!campaign)state.history=[];
     window.mapperSession?.arrive(zone);
+    const savedHero=initial&&window.mapperSession?.options.restore?.hero;
+    if(savedHero?.fight)resumeTurn2274(savedHero.fight,[savedHero.companion,...(savedHero.party||[])].filter(Boolean));
     landed?.();
     commitModels?.();
     commitRestored?.();

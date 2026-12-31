@@ -4197,13 +4197,15 @@ function checkHostileRange(){
   player.moving=false;player.step=-1;player.phase=0;
   return startCombat(true,foe);
 }
+const retryFields2274=['clockTick','eventSerial','events2274','flares','loadVersion','handLoad','extraLoads','attachment',
+  'loadQuarantine','containerLoads','sneak','sneakCheck','playerKO','playerBlind','lastDamage','exposure','effects'];
 function duelSnapshot(){
   const c=state.combat;
   const npcSnap={};
   for(const [k,v] of Object.entries(state.npcCombat||{})){
     npcSnap[k]=structuredClone({...v,cell:undefined,attackPose:null});
   }
-  return {dog:structuredClone(state.dog),story:structuredClone(state.story),profile:structuredClone(state.profile),
+  return {timed:structuredClone(Object.fromEntries(retryFields2274.map(k=>[k,state[k]]))),dog:structuredClone(state.dog),story:structuredClone(state.story),profile:structuredClone(state.profile),
     xpEarned:state.xpEarned,levelUps:state.levelUps,maxHP:state.maxHP,foeXP:state.foeXP,zoneId:window.ACTIVE_ZONE_ID,ammoType:state.ammoType,weapons:structuredClone(state.weapons||{}),drops:structuredClone(state.drops||[]),
     rounds:state.rounds,gunMode:state.gunMode,armor:state.armor,hp:state.hp,poison:state.poison||0,rads:state.rads||0,
     poisonSeconds:state.poisonSeconds||0,antidoteSeconds:[...(state.antidoteSeconds||[])],
@@ -4336,7 +4338,7 @@ function restoreDuel(){
   if(k.chems)state.chems=structuredClone(k.chems);
   if(k.traps)state.traps=structuredClone(k.traps);
   if(k.merchants)state.merchants=structuredClone(k.merchants);
-  state.firstAidUses=k.firstAidUses??3;state.doctorUses=k.doctorUses??2;state.sneak=false;state.bag={...k.bag};state.hands=k.hands.slice();state.reserved=k.reserved.slice();state.active=k.active;state.history.length=k.history;
+  state.firstAidUses=k.firstAidUses??3;state.doctorUses=k.doctorUses??2;Object.assign(state,structuredClone(k.timed||{}));state.bag={...k.bag};state.hands=k.hands.slice();state.reserved=k.reserved.slice();state.active=k.active;state.history.length=k.history;
   maleMotion.cancelRoute();
   Object.assign(player,{cell:k.here,x:k.here.x,y:k.here.y,row:k.row,dir:k.dir,step:-1,moving:false});
   route=[];plan=null;hide();state.combat.active=false;wear(state,k.armor);initCombat();
@@ -4352,8 +4354,7 @@ function restoreDuel(){
   window.refreshZoneMarkers?.();
   positionFoe();startCombat();
   if(k.savedTurn){
-    Object.assign(state.combat,k.savedTurn);
-    state.combat.checkpoint.savedTurn=k.savedTurn;
+    resumeTurn2274(k.savedTurn);
   }
   renderVitals();renderSlot();if(typeof renderStatus16==='function')renderStatus16();
 }
@@ -4989,7 +4990,7 @@ function allCompanions2274(s=state){
   const out=[];
   if(s?.companion)out.push(s.companion);
   if(Array.isArray(s?.party)){
-    for(const cp of s.party)if(cp&&!out.includes(cp))out.push(cp);
+    for(const cp of s.party)if(cp&&!out.some(t=>t===cp||cp.id&&t.id===cp.id))out.push(cp);
   }
   return out;
 }

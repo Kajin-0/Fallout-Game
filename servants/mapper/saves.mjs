@@ -11,8 +11,8 @@ export const format='servants.journey',version=2,limit=2000000
 export const journals=['one','two','three']
 export const slots=['auto','quick',...journals]
 const fields=s=>s.split(' ')
-const playerKeys=fields('loadVersion handLoad attachment extraLoads loadQuarantine containerLoads clockTick events2274 eventSerial flares bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison poisonSeconds antidoteSeconds rads radiationMinutes radFlush superBacklash firstAidUses doctorUses chems traps drops companion')
-const actorKeys=fields('weapons extraLoads attachment x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm aided withdrawn breaking')
+const playerKeys=fields('party playerProne playerStun playerKO playerBlind lastDamage sneakCheck effects exposure loadVersion handLoad attachment extraLoads loadQuarantine containerLoads clockTick events2274 eventSerial flares bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison poisonSeconds antidoteSeconds rads radiationMinutes radFlush superBacklash firstAidUses doctorUses chems traps drops companion')
+const actorKeys=fields('guard flee escape shaken investigate proneSince band side team lastAttacker lastDamage lastTarget damageBy effects koUntil armedDynamite armedExplosiveId weapons extraLoads attachment x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm aided withdrawn breaking')
 // Old visits and stalls that haven't ticked yet have no restock cycle.
 const restockKeys=['_baseCaps','_baseBag','_lastRestockMin']
 const copy=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
@@ -58,13 +58,14 @@ function actorDelta(t,map){
 export function snapshot(s,now=Date.now()){
   const {api,root,visit:v,map}=s
   const {state:p,player}=api
-  check(!s.busy&&api.free(),'Finish moving, trading or fighting before saving.')
-  check(!p.traps?.some(t=>t.armed&&t.id==='dynamite'),'Wait until the fuse burns out.')
+  check(!s.busy&&(api.canSave?.()??api.free()),'Wait for an idle player turn before saving.')
   s.seenDeaths()
   const visit=structuredClone(v),area=visit.regions[map.id]
   visit.minute=p.clockMin
   for(const o of map.objects)if(o.door)area.doors[o.id]={open:o.door.open,locked:!!o.door.locked}
   const hero=copy(p,playerKeys),shops={}
+  if(p.combat?.active&&!s.options?.shared)hero.fight=api.saveTurn()
+  if(p.party)hero.party=p.party.filter(Boolean).map(t=>({...t,cell:undefined,attackPose:null,movingPose:0,hitT:0}))
   if(p.companion)hero.companion={...p.companion,cell:undefined,attackPose:null,movingPose:0,hitT:0}
   for(const m of residentMaps(root,v)){
     const saved=visit.regions[m.id]
@@ -86,7 +87,7 @@ export function hydrate(s,save){
   const hero=structuredClone(save.hero)
   // A save from before timed effects cannot inherit a queue from the
   // playthrough it replaces.
-  Object.assign(api.state,{weapons:{},extraLoads:{},handLoad:[0,0],attachment:false,loadVersion:0,loadQuarantine:[],containerLoads:{},clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
+  if(hero)Object.assign(api.state,{party:[],playerProne:false,playerStun:0,weapons:{},extraLoads:{},handLoad:[0,0],attachment:false,loadVersion:0,loadQuarantine:[],containerLoads:{},clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
   for(const a of s.root.maps.flatMap(m=>m.actors||[])){
     const shop=save.shops[a.id]
     if(a.shop&&shop)api.state.merchants['stall-'+a.id]={...structuredClone(shop),barter:a.shop.barter??30,name:a.name}
@@ -137,6 +138,24 @@ export function validTreatmentTimers(s){
       (d.seconds===undefined?deadline(d.atMin):integer(d.seconds,1,120)))&&
     list(s.chems?.radXDoses,d=>object(d)&&deadline(d.half)&&deadline(d.end)&&d.end>d.half)
 }
+// Only stable actor identities cross the save boundary. A caller cannot
+// turn a combat record into a free move by omitting the target or order.
+export function validTurn(c,s,field,zone){
+  if(!c?.active||c.turnVersion!==1||c.turn!=='player'||c.action||c.queue||c.reaction||c.pendingLoot||
+    c.activeEnemy||c.opening||c.bursts?.length||c.blasts?.length||!integer(c.ap,1,999)||!integer(c.round,1,1000000)||
+    !integer(c.guard,0,10000)||!integer(c.freeMoveAP,0,999)||!object(c.foe)||!array(c.modes,2)||
+    c.modes.length!==2||!c.modes.every(x=>integer(x,0,100)))return false
+  const map=field?.visit?.here,local=field?.visit?.regions?.[map]?.actors||{}
+  const ids=new Set(['@player','@foe',...[s.companion,...(s.party||[])].filter(Boolean).map(t=>'@party/'+t.id)])
+  if(map)for(const id of Object.keys(local))ids.add(key(map,id))
+  else for(const [id,a] of Object.entries(s.npcCombat||{}))if(!zone||a.zoneId===zone)ids.add(id)
+  if(c.targetId!=null&&!ids.has(c.targetId))return false
+  for(const k of ['actorOrder','remaining','acted','openingPair','victims']){
+    if(!array(c[k],1024)||!c[k].every(id=>ids.has(id))||new Set(c[k]).size!==c[k].length)return false
+  }
+  return c.remaining.every(id=>c.actorOrder.includes(id)&&!c.acted.includes(id))&&
+    Object.entries(c.damageBy||{}).every(([target,source])=>ids.has(target)&&ids.has(source))
+}
 export function validCopies(s,items){
   const ok=(k,m)=>{
     const w=items?.[k]?.weapon
@@ -158,7 +177,7 @@ export function validCopies(s,items){
 function validateGear(hero,root){
   check(validCopies(hero),'Invalid item copy')
   check(validTreatmentTimers(hero),'Invalid treatment timers')
-  check(matchKeys(hero,playerKeys)&&integer(hero.hp,1,hero.maxHP)&&integer(hero.maxHP,1,999)&&
+  check(matchKeys(hero,[...playerKeys,'fight'])&&integer(hero.hp,1,hero.maxHP)&&integer(hero.maxHP,1,999)&&
     integer(hero.caps,0,1000000)&&counts(hero.bag,supplies),'Invalid health or inventory')
   check(integer(hero.active,0,1)&&array(hero.hands,2)&&hero.hands.length===2&&hero.hands.every(id=>id===null||hero.bag[id]>0)&&
     array(hero.reserved,2)&&hero.reserved.length===2&&hero.reserved.every(n=>integer(n))&&
@@ -234,7 +253,15 @@ export function validateSave(save,root,reg,{campaign=false,stock=supplies}={}){
   // The campaign carries one fully validated Servants inventory across
   // both map families. Its regional delta must never contain another one.
   if(campaign)check(!Object.hasOwn(save,'hero'),'Unexpected regional inventory')
-  else validateGear(hero,root)
+  else {
+    validateGear(hero,root)
+    if(hero.fight)check(validTurn(hero.fight,hero,save),'Invalid or orphaned combat turn')
+  }
+  if(!campaign&&hero.party){
+    const party=[hero.companion,...hero.party].filter(Boolean)
+    check(array(hero.party,24)&&new Set(party.map(t=>t.id)).size===party.length&&party.every(c=>
+      v.away[c.id]&&keys.includes(c.id)&&integer(c.hp,0,999)&&counts(c.bag,stock)&&validCopies(c)),'Invalid party')
+  }
   if(!campaign&&hero.companion){
     const c=hero.companion
     check(v.away[c.id]&&keys.includes(c.id)&&integer(c.hp,0,999)&&counts(c.bag,stock)&&

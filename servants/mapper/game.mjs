@@ -78,7 +78,7 @@ function menu(){
   if(trial)return flash('Disposable trial · reload without benchmark for normal play.')
   if(!session||panel.open||starting)return
   $('where').textContent=root.title+'   /   '+session.map.title
-  const free=session.api.free()&&!session.busy
+  const free=session.api.canSave()&&!session.busy
   $('detail').textContent=free?'F6 saves here. F7 opens this list. Automatic saves follow travel and quiet play.':
     'Return to the field and finish your action before saving. Loading will replace the current session.'
   label.textContent=''

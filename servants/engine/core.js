@@ -5343,6 +5343,80 @@ function captureThumb21() {
   } catch { return ''; }
 }
 
+// A record is legal only between actions. Travel and foreign imports
+// keep their own stricter, settled-world boundary.
+function stableTurn2274(allowPanel = false) {
+  if (!ready || !state || state.hp <= 0 || state.ending || gate18 || motion20 || !player || player.moving ||
+      window.mapperSession?.busy || modal.open && !(allowPanel && modal.classList.contains('save21'))) return false;
+  const c = state.combat;
+  if (!c?.active) return true;
+  if (c.turn !== 'player' || c.ap <= 0 || c.action || c.queue || c.pendingLoot || c.opening || c.activeEnemy ||
+      c.blasts?.length || c.bursts?.length || c.reaction || state.playerStun > 0) return false;
+  return ![c.foe, ...Object.values(state.npcCombat || {}), ...allCompanions2274()].some(t =>
+    t && (t.kb || t.nextCell || t.attackPose || followSteps.get(t)?.combat));
+}
+function combatId2274(actor) {
+  if (!actor) return null;
+  if (actor === player || actor === state) return '@player';
+  if (actor === state.combat.foe || actor.isFoe) return '@foe';
+  if (allCompanions2274().includes(actor)) return '@party/' + actor.id;
+  return actor.key || Object.keys(state.npcCombat || {}).find(k => state.npcCombat[k] === actor) || null;
+}
+function combatActor2274(id) {
+  if (!id) return null;
+  if (id === '@player') return player;
+  if (id === '@foe') return state.combat.foe;
+  if (id.startsWith('@party/')) return allCompanions2274().find(cp => cp.id === id.slice(7));
+  return state.npcCombat?.[id] || null;
+}
+function turnRecord2274(c = state.combat) {
+  const foe = {...c.foe, cellIdx: cells.indexOf(c.foe.cell), cell: undefined, kb: undefined};
+  const saved = {active: !!c.active, round: c.round || 0, turn: c.turn || 'free',
+    ap: c.ap || 0, freeMoveAP: c.freeMoveAP || 0, guard: c.guard || 0, enemyAP: c.enemyAP || 0,
+    attacks: c.attacks || 0, attackMode: !!c.attackMode, modes: (c.modes || [0, 0]).slice(), foe};
+  if (c.active) Object.assign(saved, {turnVersion: 1, targetId: combatId2274(c.target), initiative: c.initiative ?? null,
+    actorOrder: [...(c.actorOrder || [])], remaining: [...(c.remaining || [])], acted: [...(c.acted || [])],
+    openingPair: [...(c.openingPair || [])], damageBy: {...c.damageBy}, victims: [...(c.victims || [])]});
+  return saved;
+}
+function resumeTurn2274(saved, roster) {
+  if (roster) {
+    for (const cp of allCompanions2274()) {
+      const original = roster.find(r => r.id === cp.id);
+      if (original) Object.assign(cp, structuredClone(original), {cell: null, movingPose: 0});
+      if (cp.zoneId === window.ACTIVE_ZONE_ID) cp.cell = activeNearest(cp.x, cp.y);
+    }
+  }
+  if (!saved?.active) return;
+  const c = state.combat, cell = c.foe.cell;
+  Object.assign(c, saved, {action: null, queue: null, target: null, enemyQueue: [], activeEnemy: null,
+    opening: false, bursts: [], blasts: [], notice: null, checkpoint: null, foe: {...saved.foe, cell, kb: null}});
+  c.target = combatActor2274(saved.targetId);
+  if (saved.targetId && !c.target) throw Error('Missing combat target.');
+  if (c.target?.dead) c.target = null;
+  c.checkpoint = duelSnapshot();
+  c.checkpoint.savedTurn = {...turnRecord2274(c), foe: c.foe, target: c.target};
+  setYardMode16(c.attackMode ? 'attack' : 'move', true);
+  syncMusicZone16();renderSlot();renderVitals();
+}
+function validDistrictSlot2274(data) {
+  const s = data?.state, c = s?.combat, p = data?.player;
+  const zone = window.SERVANTS_ZONES[data?.zoneId || (s?.room ? 'processingAnnex' : 'processingGate')];
+  if (data?.v !== 21 || !s || !c?.foe || !p || !zone || !(s.hp > 0 && s.hp <= s.maxHP) ||
+      !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x < 0 || p.y < 0 || p.x > zone.width || p.y > zone.height ||
+      !s.bag || !Object.entries(s.bag).every(([k,n]) => Object.hasOwn(goods,k) && Number.isInteger(n) && n >= 0 && n <= 1000000) ||
+      !Array.isArray(s.hands) || s.hands.length !== 2 || !s.hands.every(h => !h || s.bag[h] > 0) ||
+      s.party && !Array.isArray(s.party) || s.events2274 && !Array.isArray(s.events2274)) return false;
+  const party = [s.companion, ...(s.party || [])].filter(Boolean);
+  if (new Set(party.map(t => t.id)).size !== party.length) return false;
+  if (!c.active) return true;
+  const ref = id => typeof id === 'string' && (id === '@player' || id === '@foe' ||
+    party.some(t => '@party/' + t.id === id) || Object.hasOwn(s.npcCombat || {}, id));
+  return (!c.turnVersion || c.turnVersion === 1) && c.turn === 'player' && !c.action && !c.queue &&
+    [c.ap,c.round,c.guard || 0,c.freeMoveAP || 0].every(v => Number.isInteger(v) && v >= 0 && v < 1000000) &&
+    (!c.targetId || ref(c.targetId)) && ['actorOrder','remaining','acted','openingPair','victims'].every(k =>
+      c[k] == null || Array.isArray(c[k]) && c[k].every(ref));
+}
 function serializeGame21(label = '', thumbnail = true) {
   const clk = formatClock21();
   return {
@@ -5370,23 +5444,7 @@ function serializeGame21(label = '', thumbnail = true) {
         weapons: Object.fromEntries(Object.entries(cp.weapons || {}).map(([wk, wv]) => [wk, { ...wv }]))
       })),
       npcCombat: Object.fromEntries(Object.entries(state.npcCombat || {}).map(([k, v]) => [k, { ...v, cell: undefined, attackPose: null, movingPose: 0, hitT: 0, loot: { ...(v.loot || {}) } }])),
-      combat: {
-        active: !!state.combat?.active,
-        round: state.combat?.round || 0,
-        turn: state.combat?.turn || 'free',
-        ap: state.combat?.ap || 0,
-        freeMoveAP: state.combat?.freeMoveAP || 0,
-        guard: state.combat?.guard || 0,
-        enemyAP: state.combat?.enemyAP || 0,
-        attacks: state.combat?.attacks || 0,
-        attackMode: !!state.combat?.attackMode,
-        modes: (state.combat?.modes || [0, 0]).slice(),
-        foe: {
-          ...state.combat.foe,
-          cellIdx: cells.indexOf(state.combat.foe.cell),
-          cell: undefined
-        }
-      }
+      combat: turnRecord2274()
     },
     player: {
       x: player.x, y: player.y, dir: player.dir, row: player.row,
@@ -5396,13 +5454,21 @@ function serializeGame21(label = '', thumbnail = true) {
 }
 
 function saveSlot21(slotIdx = 0, label = '') {
-  if (!ready || !state || gate18 || motion20) return false;
-  if (inBattle() && (state.combat.action || state.combat.queue || player.moving || state.combat.turn!=='player')) {
+  if (!stableTurn2274(true)) {
     warn('Finish the exchange before saving.'); return false;
   }
   try {
     const data = serializeGame21(label || (slotIdx === 0 ? 'Quick Save' : 'Slot ' + slotIdx));
-    localStorage.setItem(SAVE_PREFIX21 + slotIdx, JSON.stringify(data));
+    const key = SAVE_PREFIX21 + slotIdx, text = JSON.stringify(data);
+    if (text.length > 2400000 || !validDistrictSlot2274(data)) throw Error('Invalid record.');
+    const previous = localStorage.getItem(key);
+    if (previous) {
+      let good = false;
+      try { good = validDistrictSlot2274(JSON.parse(previous)); } catch {}
+      localStorage.setItem(key + (good ? '.previous' : '.damaged'), previous);
+    }
+    localStorage.setItem(key, text);
+    if (localStorage.getItem(key) !== text) throw Error('Incomplete write.');
     audio.play('skillOk');
     update('Game saved (' + data.label + ').');
     return true;
@@ -5414,10 +5480,16 @@ function saveSlot21(slotIdx = 0, label = '') {
 }
 
 function readSlot21(slotIdx) {
-  try {
-    const raw = localStorage.getItem(SAVE_PREFIX21 + slotIdx);
-    return raw ? JSON.parse(raw) : null;
-  } catch { return null; }
+  for (const suffix of slotIdx < 0 ? [''] : ['', '.previous']) {
+    try {
+      const raw = localStorage.getItem(SAVE_PREFIX21 + slotIdx + suffix);
+      if (!raw) return null;
+      if (raw.length > 2400000) continue;
+      const data = JSON.parse(raw);
+      if (validDistrictSlot2274(data)) return {...data, recovered: !!suffix};
+    } catch {}
+  }
+  return null;
 }
 
 function loadSlot21(slotIdx = 0) {
@@ -5507,17 +5579,12 @@ function loadSlot21(slotIdx = 0) {
   player.dir = data.player.dir; player.row = data.player.row;
   floats16 = [];
   const c = state.combat;
-  if (c.active) {
-    // Older saves could land in the middle of a discarded enemy action.
-    if (c.turn !== 'player') Object.assign(c,{turn:'player',ap:effectiveMaxAP2274(),guard:0});
-    c.checkpoint = duelSnapshot();
-    c.checkpoint.savedTurn = {ap:c.ap,round:c.round,guard:c.guard,freeMoveAP:c.freeMoveAP||0};
-  }
+  if (c.active) resumeTurn2274(s.combat, [s.companion, ...(s.party || [])].filter(Boolean));
   stopPan26();cameraY22=player.y-armorSize*.49;pan=(window.WORLD_W/2-player.x)*sceneScale;fit();
   positionFoe(); syncDose20(); renderDrops21(); syncSky21(); syncMusicZone16();
   renderSlot(); renderVitals(); renderScene16(0);
   audio.play('skillOk');
-  update('Game loaded (' + data.label + ').');
+  update((data.recovered ? 'Recovered previous save (' : 'Game loaded (') + data.label + ').');
   return true;
 }
 
@@ -5543,7 +5610,7 @@ function openSaveLoad21(mode = 'save', backFn = menu) {
   ], '<div class="save21-list">' + rows.join('') + '</div>', 'save21');
   pane.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => { saveSlot21(Number(b.dataset.sv)); openSaveLoad21('save', backFn); });
   pane.querySelectorAll('[data-ld]').forEach(b => b.onclick = () => loadSlot21(Number(b.dataset.ld)));
-  pane.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { localStorage.removeItem(SAVE_PREFIX21 + b.dataset.del); audio.play('tick'); openSaveLoad21(mode, backFn); });
+  pane.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { localStorage.removeItem(SAVE_PREFIX21 + b.dataset.del); localStorage.removeItem(SAVE_PREFIX21 + b.dataset.del + '.previous'); audio.play('tick'); openSaveLoad21(mode, backFn); });
 }
 
 // === 10. Character Sheet Traits Inspection (Authentic Fallout 2: traits are locked after Character Creation) ===

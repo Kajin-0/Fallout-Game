@@ -34,7 +34,7 @@ const host=$('host')
 let timing,alertTimer,root,dry,kit,repo,frame,live,field,active,baseCity,busy=false,queued=false,conflict=false
 const app={get repo(){return repo},get autoPaused(){return conflict},get busy(){return busy},get field(){return field},
   get live(){return live},get active(){return active},get root(){return root},
-  get kit(){return kit},current,title,focus,flash,record,free,write,convert,resume,road,enter,home,checkpoint,auto}
+  get kit(){return kit},current,title,focus,flash,record,free,canSave,write,convert,resume,road,enter,home,checkpoint,auto}
 const panel=loadPanel(app)
 Object.assign(app,{quick,menu:panel.menu,slotsOpen:()=>panel.open,locked,land,camp,advance,orders,bindOrders,prepareRoad})
 Object.assign(app,tripController(app,crossOver),createAppeal(app))
@@ -59,8 +59,11 @@ function title(r){
 function free(){
   return !!(active&&live&&!busy&&live.free()&&!live.state.traps?.some(t=>t.armed&&t.id==='dynamite'))
 }
+function canSave(){
+  return !!(active&&live&&!busy&&live.canSave()&&!field?.busy)
+}
 function record(){
-  X.ensure(free(),'Finish moving, talking or fighting before saving.')
+  X.ensure(canSave(),'Wait for an idle player turn before saving.')
   return Records.capture(live,active,field)
 }
 function convert(raw){
@@ -380,6 +383,7 @@ async function resume(save,continueRuling=true){
       if(active.location==='field'){
         $('message').textContent='Returning to '+X.page(root,active.field.visit.here).title+'…'
         await mountMap(active.field.visit.here,active.field)
+        live.resumeTurn(active.state)
       }else C.disposition(app)
     }else active=null
     if(chart.open)chart.dismiss()
@@ -415,7 +419,7 @@ async function resume(save,continueRuling=true){
     await resume(null)
     panel.menu()
     $('result').textContent='Could not reopen the last visit. Try Previous or another slot. '+problem
-  }else if(continueRuling&&save&&!field&&['vcCouncil','vcCouncilChamber','processingGate','outerCourtyard'].includes(live.location)){
+  }else if(continueRuling&&save&&!field&&!live.battle()&&['vcCouncil','vcCouncilChamber','processingGate','outerCourtyard'].includes(live.location)){
     // Older district saves can already hold a verdict without a road record.
     app.offer()
   }

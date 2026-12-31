@@ -2,6 +2,7 @@ import {integer} from './content.mjs'
 
 // Shared two-way storage. Validate the complete transaction before writing.
 export function transfer(s,stock,selection,deposit,pack){
+  const exchange=pack.exchange||globalThis.planGoods2274
   const from=deposit?s:stock,to=deposit?stock:s
   const rows=selection?[selection]:Object.entries(from.bag).map(([key,n])=>({kind:'bag',key,n}))
   if(!selection&&from.caps)rows.push({kind:'caps',key:'caps',n:from.caps})
@@ -18,15 +19,15 @@ export function transfer(s,stock,selection,deposit,pack){
         const item=pack.items[key]
         if(['Access','Papers'].includes(item.kind)||key==='key'||key==='tag'||key==='wrench'&&!s.story.toolIssued)
           return 'Keep that with you.'
-        if(!globalThis.planGoods2274&&(s.weapons?.[key]?.rounds||key==='pistol'&&s.rounds))return 'Unload the weapon first.'
+        if(!exchange&&(s.weapons?.[key]?.rounds||key==='pistol'&&s.rounds))return 'Unload the weapon first.'
       }
       bag[key]=(bag[key]||0)+n
     }
   }
-  if(globalThis.planGoods2274){
+  if(exchange){
     const items=Object.fromEntries(rows.filter(r=>r.kind==='bag').map(r=>[r.key,r.n]))
     const cash=rows.find(r=>r.kind==='caps')?.n||0
-    const commit=globalThis.planGoods2274(s,stock,deposit?items:{},deposit?{}:items,deposit?cash:0,deposit?0:cash)
+    const commit=exchange(s,stock,deposit?items:{},deposit?{}:items,deposit?cash:0,deposit?0:cash)
     if(!commit)return 'Check the quantity and carry weight.'
     return commit()
   }
