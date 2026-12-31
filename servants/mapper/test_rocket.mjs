@@ -29,7 +29,7 @@ function bench(){
       k:2,w:103,h:105,left:16,top:-184})},restoredCast:{active:()=>['SuperMutant/Rocket/Launch']}})
   const sounds=[],labels=[],noop=()=>{},mag={rounds:1}
   Object.assign(world,{Appearance:{clean:()=>""},HEX_DX:84,HEX_DY:32,goods:{rocketLauncher:{weapon:{aoe:3,min:35,max:100,range:40}}},
-    activeNearest:(x,y)=>({x,y,near:[]}),getZoneHumanCombatants:()=>[],companionPresentHere:()=>null,
+    activeNearest:(x,y)=>({x,y,near:[]}),getZoneHumanCombatants:()=>[],companionPresentHere:()=>null,allCompanions2274:()=>[world.state.companion].filter(Boolean),
     yardDog:{here:()=>null},foeAlive:()=>false,weaponState:()=>mag,weaponSfx2274:()=>({fire:'launch'}),
     audio:{play:k=>sounds.push(k)},traceChannel:()=>null,mapperSession:{sides:{legal:()=>true}},
     renderSlot:noop,renderVitals:noop,update:noop,engageTarget:noop,witnessImpact:noop,

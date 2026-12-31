@@ -178,17 +178,24 @@ test('post-armor bonuses apply once per burst; Sniper does not upgrade thrown at
 })
 test('companions honor single-only orders and expend a full or partial automatic-only burst when clear',()=>{
   const w=bench(),mag={rounds:30},cp={x:0,y:0,hp:45,weapon:'bozar',bag:{bozar:1,pistol:1},burstPref:'safe'}
+  const contacts=[],c=w.state.combat
   Object.assign(w,{ensureCompanionInventory2274:()=>{},getLivingHostiles:()=>[w.target],
     activeNearest:()=>null,dist:Math.hypot,districtLaneUnsafe2274:()=>false,toward:()=>0,
     companionWeaponState2274:()=>mag,companionBestWeapon2274:()=>'pistol',
-    resolveCompanionFire:(actor,target,recover,shots)=>shots})
-  assert.equal(w.runSingleCompanionTurn2274(cp),15)
-  assert.equal(mag.rounds,15)
-  mag.rounds=2
-  assert.equal(w.runSingleCompanionTurn2274(cp),2)
-  assert.equal(mag.rounds,0)
-  mag.rounds=10;cp.burstPref='never'
-  assert.equal(w.runSingleCompanionTurn2274(cp),1)
+    update:()=>{},nextAction:()=>{},resolveCompanionFire:(actor,target,recover,shots)=>{contacts.push(shots)}})
+  for(const n of [30,2]){
+    c.enemyAP=w.goods.bozar.weapon.ap
+    mag.rounds=n
+    assert(w.runSingleCompanionTurn2274(cp))
+    assert.equal(mag.rounds,n-Math.min(n,15))
+    assert.equal(c.enemyAP,0)
+  }
+  mag.rounds=10;cp.burstPref='never';c.enemyAP=7
+  assert(w.runSingleCompanionTurn2274(cp))
+  assert.equal(c.enemyAP,5)
+  assert(w.runSingleCompanionTurn2274(cp))
+  assert.deepEqual(contacts,[15,2,1])
+  assert.equal(c.enemyAP,0)
   assert.equal(cp.weapon,'pistol')
 })
 test('P08.04 standard and sharpened spears retain thrust and throw, weighted spear throws only',()=>{

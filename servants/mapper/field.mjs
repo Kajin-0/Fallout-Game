@@ -25,7 +25,7 @@ export function field(session){
   function activeChoices(line,source,actor,shut){
     return (line?.choices||[]).filter(c=>{
       if(!matches(session,c.when))return false
-      if(c.trade&&(!source?.shop||shut)||c.follow&&(!actor||api.state.companion))return false
+      if(c.trade&&(!source?.shop||shut)||c.follow&&(!actor||(api.canJoin?!api.canJoin(actor):api.state.companion)))return false
       return true
     })
   }
@@ -53,6 +53,7 @@ export function field(session){
       options.push([c.label,()=>{
         if(!matches(session,c.when))return talk(id,source,undefined,{...nextConv,returning:true})
         if(!matches(session,c.test))return talk(id,source,c.fail,{...nextConv,forcedExit:!!(c.failForceExit||nextConv.forcedExit)})
+        if(c.follow&&api.canJoin&&!api.canJoin(actor))return api.warn('No room in your party.')
         if(c.follow&&session.room&&!session.room(actor.id)){
           api.hide();api.warn('No berth. Check the wagon at a safe stop.');return
         }
@@ -215,7 +216,7 @@ export function field(session){
       if(session.sides?.talk(api.actor(id)))return true
       if(a.dialogue)talk(a.dialogue,a)
       else if(a.shop)trade(a)
-      else if(a.ai==='companion'&&!api.state.companion)api.show(session.map.title,a.name,a.examine||'Room for one more?',[
+      else if(a.ai==='companion'&&(api.canJoin?api.canJoin(api.actor(id)):!api.state.companion))api.show(session.map.title,a.name,a.examine||'Room for one more?',[
         ['Come along.',()=>{back();api.join(api.actor(a.id),a)}],['Stay here.',back]],'dialogue',undefined,api.actor(a.id))
       else{
         const shift=currentShift(a,api.state.clockMin,session),t=api.actor(a.id)

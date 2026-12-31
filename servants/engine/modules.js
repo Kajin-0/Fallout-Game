@@ -2072,7 +2072,7 @@ function rocketDeath(t,hit,before,shot,explode){
     audio.play(explode?'deathExplode':humanDeathSfx2274(state.combat.death,incoming,hit));
     return;
   }
-  if(t===state.companion){
+  if(allCompanions2274().includes(t)){
     t.downed=true;t.hitT=.28;
     spawnFloat16(t,'DOWNED!','fumble');
     update(t.name+' is down. Use a Stimpak or Doctor.');return;
@@ -4498,7 +4498,7 @@ function dispatchActor2274(){
       return;
     }
     const ally=allCompanions2274().includes(t);
-    if(!t.hp||t.dead||t.withdrawn||t.downed||ally&&t.waitingZone&&t.waitingZone!==window.ACTIVE_ZONE_ID)continue;
+    if(!t.hp||t.dead||t.withdrawn||t.downed||ally&&!companionsPresentHere2274().includes(t))continue;
     if(!ally&&!t.isFoe&&!t.hostile&&!t.escape&&!window.mapperSession?.sides?.active(t))continue;
     c.enemyQueue=[t];c.activeEnemy=t;t.guard=0;
     c.enemyAP=t.apMax??8;
@@ -4594,7 +4594,7 @@ function leaveBattle(line){
   c.ratsActed=false;c.opening=false;c.initiative=null;
   for(const t of getZoneHumanCombatants()){delete t.investigate;delete t.lostSince;}
   c.actorOrder=[];c.acted=[];c.remaining=[];c.openingPair=[];
-  for(const t of allCompanions2274())t.guard=0;
+  for(const t of allCompanions2274()){t.guard=0;if(!t.hostile)delete t.holdFire;}
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
     if(t)t.guard=0;
     if(t?.isRat&&!window.mapperSession?.sides){
@@ -4887,7 +4887,7 @@ function finishAllies(){
   if(ACTIVE_ZONE_ID==='vcOverflowCistern'&&state.story.bexCisternAlly&&!allCompanions2274().some(cp=>cp.id==='bex')&&!window.frontierExit?.held?.('bex')&&!isNpcDead('tunnelRunner','maintenanceTunnels')){
     const bex=getNpcCombatant('bexCistern');
     const scorp=getLivingHostiles().find(h=>h.skin==='Radscorpion'&&bexLane(bex,h));
-    if(scorp)return readyBex(bex,scorp);
+    if(scorp&&readyBex(bex,scorp))return;
   }
   c.activeEnemy=null;
   nextRound2274();
@@ -4897,6 +4897,11 @@ function bexLane(actor,mark){
   return actor&&!actor.dead&&!actor.downed&&!actor.hostile&&!actor.stun&&!actor.ko&&actor.hp>0&&
     (mark.hostile||mark.isFoe&&mark.engaged)&&!mark.dead&&mark.hp>0&&!window.traceWall(actor,mark)&&
     localRange(actor,mark)<=goods.pistol.weapon.range;
+}
+function actorStock2274(t){
+  const count=Math.min(t.loot?.ammo||0,goods.pistol.weapon.capacity);
+  if(count&&!(t.loot.ammo-=count))delete t.loot.ammo;
+  return count;
 }
 function readyBex(actor,mark){
   const isPartyComp=actor===state?.companion;
@@ -4908,8 +4913,9 @@ function readyBex(actor,mark){
     needReload=mag.rounds<=0;
     s.bexRounds=mag.rounds;
   }else{
-    s.bexRounds??=goods.pistol.weapon.capacity;
+    s.bexRounds??=actor.rounds??0;
     needReload=s.bexRounds<=0;
+    if(needReload&&!actor.loot?.ammo)return false;
   }
   actor.dir=toward(mark.x-actor.x,mark.y-actor.y);
   if(actor.isNpc)syncNpcVisual(actor);
@@ -4938,7 +4944,8 @@ function tickBex(a,dt){
         if(loaded>0){audio.play('reload18');spawnFloat16(t,'Reloading!','bark');update(t.name+' reloads '+goods.pistol.name+' ('+state.story.bexRounds+' rds).');}
         else{audio.play(weaponSfx2274('pistol').dry);spawnFloat16(t,'Out of ammo!','fumble');}
       }else{
-        state.story.bexRounds=goods.pistol.weapon.capacity;
+        state.story.bexRounds=actorStock2274(t);
+        t.rounds=state.story.bexRounds;
         audio.play('reload18');spawnFloat16(t,'Reloading!','bark');
       }
     }else if(bexLane(t,mark)){
@@ -4953,7 +4960,7 @@ function tickBex(a,dt){
           resolveCompanionFire(t,mark,true,1,ammoType);
         }
       }else{
-        state.story.bexRounds--;
+        t.rounds=--state.story.bexRounds;
         if(t.id==='bexCistern')state.story.bexServed=true;
         resolveCompanionFire(t,mark,true,1,'ammo');
       }
@@ -4963,7 +4970,10 @@ function tickBex(a,dt){
   t.attackPose=null;
   state.combat.activeEnemy=null;
   if(!hasEngagedHostile())return leaveBattle('Hostiles cleared with Trix!');
-  if(state.combat.enemyQueue?.[0]===t)advanceEnemyQueue();else nextRound2274();
+  if(state.combat.enemyQueue?.[0]===t){
+    if(state.combat.enemyAP>0)nextAction('wait',.26);
+    else advanceEnemyQueue();
+  }else nextRound2274();
 }
 
 // === Authentic Fallout 2 Cross-Zone Companion Party Engine (Trix, Della, Roxy) ===
@@ -4974,6 +4984,120 @@ const COMPANION_ROSTER_2274={
 };
 window.COMPANION_ROSTER_2274=COMPANION_ROSTER_2274;
 
+// Original roles use the cadence and relative gains of party.txt rows
+// 13, 5, 4 and 3. Keep their authored starting builds and gear. Each
+// entry is a delta from the preceding rank, never from equipped stats.
+// [HP, weapon skill, AP, natural ST, natural AC, specialist skill]
+const partyTraining2274={
+  bex:{minimum:5,every:4,specialty:'repair',base:49,
+    steps:[[8,15,0,0,0,5],[0,10,1,0,0,12],[24,15,0,0,0,5],[9,21,1,1,1,10],[6,15,0,1,0,7],[15,1,2,0,1,18]]},
+  jora:{minimum:10,every:5,specialty:'doctor',base:68,
+    steps:[[25,5,0,0,0,6],[27,10,0,0,0,13],[25,10,0,0,0,19]]},
+  kess:{minimum:6,every:3,specialty:'meleeWeapons',base:47,
+    steps:[[8,5,1,0,0,10],[10,5,0,0,0,10],[10,5,1,0,0,15],[10,5,0,0,0,10],[11,15,1,1,0,8],[12,5,1,0,0,10]]},
+  'dw-lark':{minimum:10,every:4,specialty:'outdoorsman',base:4,
+    steps:[[12,10,0,0,0,20],[12,20,1,0,0,5],[12,11,0,0,1,5],[12,20,1,0,0,5]]}
+};
+function companionBase2274(cp){
+  if(cp.natural)return cp.natural;
+  const spec=COMPANION_ROSTER_2274[cp.id],track=partyTraining2274[cp.id];
+  const unarmored=cp.armor||cp.customArmor?spec||{}:cp;
+  const st=cp.stats?.strength??cp.strength??5,ag=cp.stats?.agility??cp.agility??6;
+  const skill=cp.skills?.smallGuns??cp.skill??spec?.skill??60;
+  const skills={smallGuns:skill,...cp.skills};
+  if(track)skills[track.specialty]??=track.base;
+  return cp.natural={strength:st,agility:ag,intelligence:cp.stats?.intelligence??cp.intelligence??5,
+    carry:cp.carryMax??spec?.carryMax??110,ac:unarmored.ac??10,dt:unarmored.dt??0,dr:unarmored.dr??10,
+    maxHP:cp.maxHP,skill,skills,ap:cp.apMax??(5+Math.floor(ag/2))};
+}
+function companionStats2274(cp){
+  const b=companionBase2274(cp),armor=goods[cp.armor||cp.customArmor],effect={};
+  for(const dose of Object.values(cp.partyDoses||{})){
+    for(const [k,v] of Object.entries(dose.mods||{}))effect[k]=(effect[k]||0)+v;
+  }
+  const clamp=n=>Math.max(1,Math.min(10,n));
+  cp.strength=clamp(b.strength+(armor?.st||0)+(effect.st||0));
+  cp.agility=clamp(b.agility+(effect.ag||0));
+  cp.intelligence=clamp(b.intelligence+(effect.in||0));
+  cp.carryMax=Math.max(0,b.carry+25*(cp.strength-b.strength));
+  cp.maxHP=b.maxHP;
+  cp.hp=Math.min(cp.hp,b.maxHP);
+  cp.apMax=Math.max(1,b.ap+Math.floor(cp.agility/2)-Math.floor(b.agility/2)+(effect.ap||0));
+  cp.skill=b.skill;cp.skills={...b.skills};
+  cp.ac=b.ac+cp.agility-b.agility+(armor?.ac||0);
+  cp.dt=armor?.dt??b.dt;
+  cp.dr=Math.min(90,Math.max(0,(armor?.dr??b.dr)+(effect.dr||0)));
+  return cp;
+}
+function advanceCompanions2274(level,rng=Math.random,s=state){
+  const trained=[];
+  for(const cp of allCompanions2274(s)){
+    const spec=partyTraining2274[cp.id];
+    if(!spec||cp.dead||cp.downed||cp.hp<=0||cp.waitingZone||cp.hostile||cp.separated||level<spec.minimum)continue;
+    const t=cp.training??={seen:0,rank:0,early:false};
+    if(t.rank>=spec.steps.length||level<=(t.last||0))continue;
+    t.last=level;
+    const mod=++t.seen%spec.every;
+    if(t.early){if(!mod)t.early=false;continue;}
+    if(mod&&Math.floor(rng()*101)>Math.floor(100*mod/spec.every))continue;
+    t.early=!!mod;
+    const [hp,skill,ap,st,ac,special]=spec.steps[t.rank++],b=companionBase2274(cp);
+    b.maxHP+=hp;b.ap+=ap;b.ac+=ac;b.strength+=st;b.carry+=25*st;b.skill+=skill;
+    b.skills.smallGuns+=skill;b.skills[spec.specialty]+=special;
+    cp.hp+=hp;companionStats2274(cp);trained.push(cp.id);
+    spawnFloat16(cp,'LEVEL UP!','heal');
+    update(cp.name+' improves to rank '+t.rank+' ('+cp.maxHP+' HP, '+cp.skill+'% with small guns).');
+  }
+  return trained;
+}
+function partyOwner2274(id,s=state){
+  return allCompanions2274(s).find(m=>m.id===id)||s.story?.train?.reserve?.[id]||s.story?.homePost?.[id]||
+    Object.values(s.npcCombat||{}).find(t=>t.id===id&&t.formerMember)||
+    window.mapperSession?.visit?.dismissed?.[id]||null;
+}
+function companionDose2274(cp,id){
+  const spec=goods[id]?.chem;
+  if(!spec||!cp.bag[id]||cp.partyDoses?.[id])return false;
+  const mods={};
+  for(const k of ['st','ag','in','dr','ap'])if(spec[k])mods[k]=spec[k];
+  const serial=schedule2274('chem','@party/'+cp.id,spec.duration*600,{partyDose:id});
+  (cp.partyDoses??={})[id]={serial,mods};
+  if(!--cp.bag[id])delete cp.bag[id];
+  companionStats2274(cp);
+  return true;
+}
+function expirePartyDose2274(event,s){
+  const cp=partyOwner2274(event.owner.slice(7),s),id=event.data.partyDose;
+  if(!cp||cp.partyDoses?.[id]?.serial!==event.id)return;
+  delete cp.partyDoses[id];companionStats2274(cp);
+}
+function specialist2274(id,own,target){
+  if(!['doctor','firstAid','lockpick','traps','science','repair'].includes(id)||!target||target.personal||
+     target.zoneId&&target.zoneId!==window.ACTIVE_ZONE_ID||state.combat?.active)return null;
+  const here=companionsPresentHere2274().filter(cp=>cp!==target&&!cp.waitingZone&&!cp.hostile&&!cp.downed&&cp.hp>0&&
+    !cp.stun&&!cp.ko&&!cp.prone&&!cp.movingPose&&cp.skills?.[id]>own);
+  const best=here.sort((a,b)=>b.skills[id]-a.skills[id])[0];
+  if(!best||Object.values(best.skills).some(n=>n>best.skills[id]))return null;
+  const start=best.cell||activeNearest(best.x,best.y),end=target.cell||activeNearest(target.x,target.y);
+  if(!start||!end)return null;
+  if(localRange(best,target)<=1&&!window.traceChannel(best,target,'interact'))return best;
+  const path=closePath(start,end);
+  if(!path?.length)return null;
+  let prior=start;
+  for(const step of path){
+    if(!prior.near.includes(step)||window.traceChannel(prior,step,'move')||step!==end&&!freeGround(step,best))return null;
+    if(step===end)break;
+    prior=step;
+  }
+  return localRange(prior,target)<=1&&!window.traceChannel(prior,target,'interact')?best:null;
+}
+function partyIncident2274(cp,source,direct){
+  if(source!==player||!allCompanions2274().includes(cp))return;
+  if(!direct){cp.accidents=(cp.accidents||0)+1;return;}
+  cp.grudge=(cp.grudge||0)+1;
+  cp.holdFire=true;
+  spawnFloat16(cp,'WATCH IT!','bark');
+}
 const COMPANION_HEAL_ORDER_2274=['super','shot','fieldMedicKit','doctorsBag','firstAidKit','healingPowder','mutatedFruit'];
 
 function ensureCompanionInventory2274(cp=state?.companion){
@@ -4998,6 +5122,7 @@ function ensureCompanionInventory2274(cp=state?.companion){
   // Ensure equipped armor alias stays aligned with customArmor
   if(cp.customArmor&&!cp.armor)cp.armor=cp.customArmor;
   else if(cp.armor&&!cp.customArmor)cp.customArmor=cp.armor;
+  if(!cp.natural)companionStats2274(cp);
   return cp;
 }
 window.ensureCompanionInventory2274=ensureCompanionInventory2274;
@@ -5112,14 +5237,14 @@ function companionApplyArmor2274(cp,aId){
   const base=COMPANION_ROSTER_2274[cp.id]||{ac:10,dt:0,dr:10,skin:'Jacket'};
   if(!aId){
     cp.armor=null;cp.customArmor=null;
-    cp.skin=cp.defaultSkin||base.skin;cp.ac=base.ac;cp.dt=base.dt;cp.dr=base.dr;
+    cp.skin=cp.defaultSkin||base.skin;companionStats2274(cp);
     return true;
   }
   const check=companionCanWearArmor2274(cp,aId);
   if(!check.ok||!(cp.bag[aId]>0))return false;
   const g=goods[aId];
   cp.armor=aId;cp.customArmor=aId;
-  cp.skin=g.skin;cp.ac=8+(g.ac||0);cp.dt=g.dt||0;cp.dr=g.dr||0;
+  cp.skin=g.skin;companionStats2274(cp);
   return true;
 }
 
@@ -5260,7 +5385,8 @@ function allCompanions2274(s=state){
   return out;
 }
 function companionsPresentHere2274(s=state){
-  return allCompanions2274(s).filter(cp=>cp&&!cp.dead&&(!cp.waitingZone||cp.waitingZone===window.ACTIVE_ZONE_ID));
+  return allCompanions2274(s).filter(cp=>cp&&!cp.dead&&!cp.separated&&
+    (!cp.waitingZone||cp.waitingZone===window.ACTIVE_ZONE_ID)&&(!cp.zoneId||cp.zoneId===window.ACTIVE_ZONE_ID));
 }
 window.partyLimit2274=partyLimit2274;
 window.allCompanions2274=allCompanions2274;
@@ -5268,7 +5394,7 @@ window.companionsPresentHere2274=companionsPresentHere2274;
 
 function companionPresentHere(){
   const cp=state?.companion;
-  if(cp&&!cp.dead&&(!cp.waitingZone||cp.waitingZone===window.ACTIVE_ZONE_ID))return cp;
+  if(companionsPresentHere2274().includes(cp))return cp;
   return companionsPresentHere2274()[0]||null;
 }
 window.companionPresentHere=companionPresentHere;
@@ -5281,8 +5407,9 @@ function placeCompanionNearPlayer(cp=null,force=false){
   const usedCells=new Set();
   for(const member of list){
     if(!member||member.dead)continue;
-    if(member.waitingZone&&member.waitingZone!==window.ACTIVE_ZONE_ID)continue;
-    if(!force&&member.zoneId===window.ACTIVE_ZONE_ID&&member.x>0){
+    const stays=member.waitingZone||member.downed||member.ko||member.hp<=0;
+    if(stays&&member.zoneId&&member.zoneId!==window.ACTIVE_ZONE_ID)continue;
+    if((stays||!force)&&member.zoneId===window.ACTIVE_ZONE_ID&&Number.isFinite(member.x)&&!member.separated){
       member.cell=activeNearest(member.x,member.y);
       if(member.cell)usedCells.add(member.cell);
       continue;
@@ -5292,7 +5419,11 @@ function placeCompanionNearPlayer(cp=null,force=false){
     const cands=g.filter(c=>!occupied(c)&&!window.traceChannel(player,c,'move')&&freeGround(c,member)&&dist(c.x-player.x,c.y-player.y)>=72&&dist(c.x-player.x,c.y-player.y)<=240)
       .sort((a,b)=>Math.abs(dist(a.x-player.x,a.y-player.y)-115)-Math.abs(dist(b.x-player.x,b.y-player.y)-115));
     const m=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
-    const pick=cands[0]||(m?.path?g.find(c=>!occupied(c)&&freeGround(c,member)&&m.path(player.cell,c).length):g.find(c=>!occupied(c)))||player.cell;
+    const connected=c=>m?.path?m.path(player.cell,c)?.length:
+      player.cell?.near?.includes(c)||closePath(player.cell,c)?.length;
+    const pick=cands.find(connected)||g.find(c=>!occupied(c)&&freeGround(c,member)&&connected(c));
+    if(!pick){member.separated=true;member.cell=null;continue;}
+    delete member.separated;
     member.cell=pick;member.x=pick.x;member.y=pick.y;member.zoneId=window.ACTIVE_ZONE_ID;
     member.dir=toward(player.x-member.x,player.y-member.y);
     member.movingPose=0;
@@ -5304,7 +5435,7 @@ window.placeCompanionNearPlayer=placeCompanionNearPlayer;
 function syncCompanionMarker2274(){
   const host=$('#markers');
   if(!host)return;
-  const shownList=allCompanions2274().filter(cp=>cp&&((!cp.dead&&(!cp.waitingZone||cp.waitingZone===window.ACTIVE_ZONE_ID))||(cp.dead&&cp.zoneId===window.ACTIVE_ZONE_ID)));
+  const shownList=[...companionsPresentHere2274(),...allCompanions2274().filter(cp=>cp.dead&&cp.zoneId===window.ACTIVE_ZONE_ID)];
   const wantedKeys=new Set(shownList.map(cp=>cp===state.companion?'1':cp.id));
   for(const old of host.querySelectorAll('[data-companion-mark]')){
     if(!wantedKeys.has(old.dataset.companionMark))old.remove();
@@ -5381,8 +5512,8 @@ function tickCompanionFollow2274(dt){
   const mapper=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
   for(let idx=0;idx<party.length;idx++){
     const cp=party[idx];
-    if(!cp||cp.downed||cp.waitingZone)continue;
-    const baseGap=cp.distance==='close'?1.1:cp.distance==='far'?2.8:1.9;
+    if(!cp||cp.downed||cp.waitingZone||cp.ko||cp.stun||cp.prone)continue;
+    const baseGap=cp.distance==='close'?1:cp.distance==='far'?4:2;
     const gap=baseGap+idx*0.65;
     let step=followSteps.get(cp);
     if(inBattle()&&!step?.combat){
@@ -5435,16 +5566,12 @@ function recruitCompanion2274(id){
     return false;
   }
   state.party||=[];
-  if(existing.length>=limit){
-    if(limit===1&&state.companion){
-      dismissCompanion2274(state.companion);
-      if(state.companion)return false;
-    }else{
-      audio.play('denied');
-      warn('Your party is full ('+existing.length+'/'+limit+' at Charisma '+effCh+'). Dismiss a companion first.');
-      return false;
-    }
+  if(existing.filter(t=>!t.dead&&!t.partyException).length>=limit){
+    audio.play('denied');
+    warn('Your party is full ('+existing.length+'/'+limit+' at Charisma '+effCh+'). Dismiss a companion first.');
+    return false;
   }
+  if(state.story?.homePost?.[id]?.dead)return false;
   const starterBag={...(spec.starterBag||{})};
   const starterWeapons={};
   for(const [wId,mag] of Object.entries(spec.starterWeapons||{})){
@@ -5464,9 +5591,13 @@ function recruitCompanion2274(id){
   if(state.companion){
     state.party.unshift(state.companion);
   }
-  state.companion=fresh;
-  if(id==='bex'&&state.story)state.story.bexRounds=starterWeapons.pistol?.rounds??goods.pistol.weapon.capacity;
-  placeCompanionNearPlayer(fresh,true);
+  const returning=state.story?.homePost?.[id];
+  state.companion=returning||fresh;
+  if(returning)delete state.story.homePost[id];
+  else if(id==='bex'&&state.story?.bexRounds!=null)fresh.weapons.pistol.rounds=state.story.bexRounds;
+  companionStats2274(state.companion);
+  if(id==='bex'&&state.story)state.story.bexRounds=state.companion.weapons.pistol?.rounds??0;
+  placeCompanionNearPlayer(state.companion,true);
   window.refreshZoneMarkers?.();
   syncCompanionMarker2274();
   if(typeof renderScene16==='function')renderScene16();
@@ -5480,6 +5611,7 @@ window.recruitCompanion2274=recruitCompanion2274;
 function dismissCompanion2274(targetCp=null){
   const cp=targetCp||state?.companion;
   if(!cp)return;
+  if(cp.dead||cp.downed||cp.hp<=0||!companionsPresentHere2274().includes(cp))return warn('Meet your companion on their feet before parting.');
   const nm=cp.name;
   ensureCompanionInventory2274(cp);
   if(cp.id==='bex')state.story.bexServed=true;
@@ -5493,6 +5625,13 @@ function dismissCompanion2274(targetCp=null){
   for(const [id,n] of Object.entries(returned)){
     const loads=takeCopies2274(cp,id,n);
     if(loads)receiveCopies2274(state,id,n,loads);
+  }
+  cp.playerGiven={};cp.customWeapon=null;cp.customArmor=null;cp.waitingZone=null;
+  if(!cp.bag[cp.weapon])cp.weapon=cp.bag[cp.defaultWeapon]?cp.defaultWeapon:null;
+  if(!cp.bag[cp.armor])companionApplyArmor2274(cp,null);
+  if(COMPANION_ROSTER_2274[cp.id]&&state.story){
+    const {cell,attackPose,nextCell,kb,...kept}=cp;
+    (state.story.homePost??={})[cp.id]=structuredClone({...kept,hitT:0,movingPose:0});
   }
   if(cp===state.companion){
     state.companion=Array.isArray(state.party)&&state.party.length?state.party.shift():null;
@@ -5737,6 +5876,8 @@ function openCompanionControl2274(backFn=hide,targetCp=null){
   opts.push(['“Stay ready.”',backFn]);
   const partyNow=allCompanions2274().length,partyCap=partyLimit2274();
   const copyHtml=
+    'Rank '+(cp.training?.rank||0)+' &nbsp;·&nbsp; ST '+cp.strength+' &nbsp;·&nbsp; Skill '+cp.skill+'% &nbsp;·&nbsp; '+cp.apMax+' AP'+
+    Object.keys(cp.partyDoses||{}).map(id=>' &nbsp;·&nbsp; '+goods[id].name).join('')+'<br>'+
     'HP: '+cp.hp+'/'+cp.maxHP+(cp.downed?' (DOWNED — NEEDS REVIVE)':'')+' &nbsp;·&nbsp; AC: '+(cp.ac??10)+' ('+(cp.dt??0)+'/'+(cp.dr??0)+'%) &nbsp;·&nbsp; Party: '+partyNow+'/'+partyCap+'<br>'+
     'Weapon: '+wName+ammoTxt+' &nbsp;·&nbsp; Pref: '+wepPrefLabels[cp.weaponPref]+'<br>'+
     'Armor: '+aName+' &nbsp;·&nbsp; Carry: '+info.weight+'/'+info.carryMax+' lb<br>'+
@@ -5842,6 +5983,8 @@ function selectCompanionTarget2274(cp,hostiles,team){
   if(pref==='strongest')return hostiles.slice().sort((a,b)=>(b.hp||0)-(a.hp||0))[0];
   if(pref==='weakest')return hostiles.slice().sort((a,b)=>(a.hp||0)-(b.hp||0))[0];
   if(pref==='attackingMe'){
+    const prior=hostiles.find(t=>combatId2274(t)===cp.lastDamage?.source);
+    if(prior)return prior;
     const nearMe=hostiles.slice().sort((a,b)=>localRange(player,a)-localRange(player,b));
     return nearMe[0];
   }
@@ -5852,118 +5995,106 @@ function selectCompanionTarget2274(cp,hostiles,team){
 function npcBurstRounds2274(w,rounds){
   return Math.min(rounds??0,w.burst);
 }
+// Issue one paid action. The normal completion path re-evaluates this
+// same actor until it cannot (or elects not to) act again.
 function runSingleCompanionTurn2274(cp){
-  if(!cp||cp.dead||cp.downed||cp.tactic==='passive')return false;
+  const c=state.combat;
+  if(!cp||cp.dead||cp.downed||cp.ko||cp.stun||cp.holdFire||cp.hostile||!(c.enemyAP>0))return false;
   ensureCompanionInventory2274(cp);
-  const hostiles=getLivingHostiles();
+  const hostiles=getLivingHostiles().filter(t=>!t.withdrawn&&!t.downed&&!window.traceChannel(cp,t,'sight'));
   if(!hostiles.length)return false;
-  // 1. Morale / Run Away check
-  const runThresh=cp.runAway==='coward'?0.50:cp.runAway==='hurt'?0.25:0;
-  if(runThresh>0&&cp.hp<=Math.floor(cp.maxHP*runThresh)&&!cp.waitingZone){
-    const closest=hostiles.slice().sort((a,b)=>localRange(cp,a)-localRange(cp,b))[0];
-    if(closest){
-      const away=pushCell16(closest.cell||activeNearest(closest.x,closest.y),cp.cell||activeNearest(cp.x,cp.y),1);
-      if(away.moved&&away.cell&&freeGround(away.cell,cp)&&!window.traceChannel(cp,away.cell,'move')){
-        cp.dir=toward(away.cell.x-cp.x,away.cell.y-cp.y);
-        followSteps.set(cp,{to:away.cell,combat:true});
-        spawnFloat16(cp,'FALLING BACK!','bark');
-        return false;
-      }
-    }
-  }
-  // 2. Self-heal / Combat Chem usage from companion's own inventory
-  if(cp.chemPref!=='never'){
-    const healThresh=cp.tactic==='defensive'?0.60:0.48;
-    if(cp.hp<=Math.floor(cp.maxHP*healThresh)&&companionUseHealingItem2274(cp)){
-      return false;
-    }
-    if(cp.chemPref==='combatChems'&&!cp._chemUsedInFight){
-      const chemId=['psycho','buffout','jet'].find(k=>(cp.bag[k]||0)>0);
-      if(chemId){
-        cp.bag[chemId]--;if(cp.bag[chemId]<=0)delete cp.bag[chemId];
-        cp._chemUsedInFight=true;
-        if(chemId==='psycho')cp.dr=Math.min(90,(cp.dr||0)+25);
-        else if(chemId==='buffout'){cp.maxHP+=10;cp.hp=Math.min(cp.maxHP,cp.hp+10);}
-        else if(chemId==='jet')cp.skill=Math.min(95,(cp.skill||70)+10);
-        audio.play('stimpak');spawnFloat16(cp,chemId.toUpperCase()+'!','heal');
-        update(cp.name+' uses '+goods[chemId].name+'!');
-      }
-    }
-  }
   const team=window.mapperSession?.tactics;
   const target=selectCompanionTarget2274(cp,hostiles,team);
   if(!target)return false;
   cp.cell=activeNearest(cp.x,cp.y);
-  const hexDist=cellRangeToTarget2274(cp,target);
-  const losBlocked=window.traceWall(cp,target);
-
-  // 3. Verify equipped weapon & per-companion ammo; reload, switch to loaded weapon, or fall back to melee/unarmed
-  if(cp.weaponPref==='unarmed')cp.weapon=null;
-  else if(cp.weapon&&(!(cp.bag[cp.weapon]>0)||(cp.burstPref==='never'&&goods[cp.weapon]?.weapon?.burstOnly))){
-    cp.weapon=companionBestWeapon2274(cp,{hexDist});
-  }
-  let w=cp.weapon?goods[cp.weapon]?.weapon:null;
-  if(magazineCapacity18(w)){
-    const mag=companionWeaponState2274(cp,cp.weapon);
-    if(mag.rounds<=0){
-      const reloaded=companionReloadWeapon2274(cp,cp.weapon);
-      if(reloaded>0){
-        if(cp.id==='bex'&&cp.weapon==='pistol'&&bexLane(cp,target)){
-          state.story.bexRounds=mag.rounds;
-        }else{
-          audio.play(weaponSfx2274(cp.weapon).reload);
-          spawnFloat16(cp,'Reloading!','bark');
-          update(cp.name+' reloads '+goods[cp.weapon].name+' ('+mag.rounds+'/'+magazineCapacity18(w)+').');
-          return false;
-        }
-      }else{
-        const oldName=goods[cp.weapon]?.name||cp.weapon;
-        const alt=companionBestWeapon2274(cp,{exclude:cp.weapon,hexDist});
-        cp.weapon=alt;
-        w=alt?goods[alt]?.weapon:null;
-        if(alt&&magazineCapacity18(w)&&companionWeaponState2274(cp,alt).rounds<=0){
-          companionReloadWeapon2274(cp,alt);
-        }
-        spawnFloat16(cp,alt?'Switching!':'Out of ammo!','bark');
-        update(cp.name+' is out of ammo for '+oldName+(alt?(' — switches to '+goods[alt].name+'!'):' — closes in unarmed!'));
+  const hexDist=cellRangeToTarget2274(cp,target),stepCost=moveStepCost2274(cp);
+  const paid=(amount,what)=>{
+    c.enemyAP-=amount;
+    window.mechanicsTrace2274?.('partyAction',{id:cp.id,action:what,cost:amount,left:c.enemyAP});
+  };
+  const pause=(amount,what,span=.42)=>{
+    paid(amount,what);nextAction('wait',span,{attacker:cp});return true;
+  };
+  const step=score=>{
+    if(cp.waitingZone||c.enemyAP<stepCost||!cp.cell)return false;
+    const [dest]=groundPaths(cp,Math.min(5,Math.floor(c.enemyAP/stepCost)),score);
+    if(!dest)return false;
+    const to=activeNearest(dest.x,dest.y);
+    if(!to||!passengerClear(cp,to))return false;
+    cp.dir=toward(to.x-cp.x,to.y-cp.y);
+    queueNpcStep(cp,to,.46,stepCost);audio.play('bootStep');return true;
+  };
+  if(cp.chemPref!=='never'&&c.enemyAP>=2){
+    const healThresh=cp.tactic==='defensive'?.60:.48;
+    if(cp.hp<=Math.floor(cp.maxHP*healThresh)&&companionUseHealingItem2274(cp))
+      return pause(2,'heal',.55);
+    if(cp.chemPref==='combatChems'&&!Object.keys(cp.partyDoses||{}).length){
+      const id=['psycho','buffout','jet'].find(k=>cp.bag[k]>0);
+      if(id&&companionDose2274(cp,id)){
+        audio.play('stimpak');spawnFloat16(cp,goods[id].name,'heal');
+        update(cp.name+' uses '+goods[id].name+'.');
+        return pause(2,'chem',.55);
       }
     }
   }
-
-  // 4. Execute ranged attack (respecting burstPref + lane safety in both Mapper AND base districts!), melee, or unarmed
-  if(w&&w.capacity>0){
-    const mag=companionWeaponState2274(cp,cp.weapon);
-    const wantBurst=!!w.burst&&cp.burstPref!=='never'&&hexDist<=(w.burstRange??w.range);
-    const laneUnsafe=cp.burstPref==='always'?false:(team?team.unsafe(cp,target,wantBurst):districtLaneUnsafe2274(cp,target,wantBurst));
-    if(mag.rounds>0&&!armLocked(cp.weapon,cp)&&!losBlocked&&hexDist<=w.range&&!laneUnsafe){
-      cp.dir=toward(target.x-cp.x,target.y-cp.y);
-      if(cp.id==='bex'&&cp.weapon==='pistol'&&cp===state.companion)return bexLane(cp,target)&&readyBex(cp,target);
-      const shotsUsed=wantBurst?npcBurstRounds2274(w,mag.rounds):1;
-      const ammoType=mag.ammoType||w.ammo?.[0]||'ammo';
-      mag.rounds=Math.max(0,mag.rounds-shotsUsed);
-      return resolveCompanionFire(cp,target,false,shotsUsed,ammoType,wantBurst);
-    }
-  }else{
-    const reach=w?Math.max(1,w.range):1;
-    if(!window.traceChannel(cp,target,'interact')&&hexDist<=reach){
-      cp.dir=toward(target.x-cp.x,target.y-cp.y);
-      if(w?.chargeCapacity&&!dischargeMelee18(w,companionWeaponState2274(cp,cp.weapon)))return false;
-      return resolveCompanionFire(cp,target,false,0,null);
-    }
+  const runThresh=cp.runAway==='coward'?.50:cp.runAway==='hurt'?.25:0;
+  if(cp.hp<cp.maxHP*runThresh){
+    return step((p,n)=>Math.min(...hostiles.map(t=>localRange(p,t)))-n*.15);
   }
-
-  // 5. Advance toward hostile when out of range or LOS blocked
-  if(!cp.waitingZone){
-    const unsafe=team&&w?.capacity&&team.laneCheck(cp,target,!!w.burst&&cp.burstPref!=='never');
-    const [to]=groundPaths(cp,5,(p,n)=>-localRange(p,target)-(window.traceWall(p,target)?4:0)-
-      (unsafe&&unsafe(p)?5:0)-n*.04);
-    if(to){
-      cp.dir=toward(to.x-cp.x,to.y-cp.y);
-      followSteps.set(cp,{to,combat:true});
-      audio.play('bootStep');
-    }
+  const gap=cp.distance==='close'?1:cp.distance==='far'?4:2;
+  if(cp.tactic==='passive'||cp.distance==='close'&&localRange(cp,player)>gap&&cp.tactic!=='aggressive')
+    return step((p,n)=>-Math.abs(localRange(p,player)-gap)-n*.1);
+  const switchTo=id=>{
+    if(c.enemyAP<2||cp.weapon===id)return false;
+    cp.weapon=id;
+    update(cp.name+' switches to '+(goods[id]?.name||'bare hands')+'.');
+    return pause(2,'switch');
+  };
+  const w=goods[cp.weapon]?.weapon;
+  if(cp.weaponPref==='unarmed'&&cp.weapon)return switchTo(null);
+  if(cp.weapon&&(!cp.bag[cp.weapon]||!w||w.throwOnly||armLocked(cp.weapon,cp)||w.burstOnly&&cp.burstPref==='never'))
+    return switchTo(companionBestWeapon2274(cp,{hexDist,exclude:cp.weapon}));
+  if(!cp.weapon&&cp.weaponPref!=='unarmed'||cp.weaponPref==='ranged'&&!w?.capacity||cp.weaponPref==='melee'&&w?.capacity){
+    const best=companionBestWeapon2274(cp,{hexDist});
+    if(best&&best!==cp.weapon)return switchTo(best);
   }
-  return false;
+  const mag=magazineCapacity18(w)?companionWeaponState2274(cp,cp.weapon):null;
+  if(mag&&mag.rounds<=0){
+    if(c.enemyAP<2)return false;
+    if(companionReloadWeapon2274(cp,cp.weapon)>0){
+      audio.play(weaponSfx2274(cp.weapon).reload);
+      spawnFloat16(cp,'RELOAD','bark');
+      update(cp.name+' reloads '+goods[cp.weapon].name+' ('+mag.rounds+'/'+magazineCapacity18(w)+').');
+      return pause(2,'reload',.58);
+    }
+    return switchTo(companionBestWeapon2274(cp,{exclude:cp.weapon,hexDist}));
+  }
+  const ranged=!!w?.capacity;
+  const burstCost=w?.burstOnly?w.ap:w?.burstAp??6;
+  const burst=!!w?.burst&&cp.burstPref!=='never'&&hexDist<=(w.burstRange??w.range)&&c.enemyAP>=burstCost;
+  const cost=burst?burstCost:w?.ap??(ranged?5:w?4:3);
+  const reach=burst?w.burstRange??w.range:w?.range??1;
+  const unsafe=ranged&&(w.aoe||cp.burstPref!=='always')&&
+    (team?team.unsafe(cp,target,burst):districtLaneUnsafe2274(cp,target,burst)||!!w.aoe&&riskyLane2274(cp,target,w,burst,team));
+  const blocked=window.traceChannel(cp,target,ranged?'shot':'interact');
+  if((!w?.burstOnly||burst)&&!blocked&&!unsafe&&hexDist<=reach){
+    if(c.enemyAP<cost)return false;
+    cp.dir=toward(target.x-cp.x,target.y-cp.y);
+    if(w?.chargeCapacity&&!dischargeMelee18(w,mag))return false;
+    if(cp.id==='bex'&&cp.weapon==='pistol'&&cp===state.companion){
+      if(!bexLane(cp,target))return false;
+      paid(cost,'attack');c.attacks++;return readyBex(cp,target);
+    }
+    const shots=ranged?(burst?npcBurstRounds2274(w,mag.rounds):1):0;
+    if(ranged)mag.rounds-=shots;
+    paid(cost,'attack');c.attacks++;
+    const queued=resolveCompanionFire(cp,target,false,shots,mag?.ammoType||null,burst);
+    if(queued||!c.active)return true;
+    nextAction('wait',.62,{attacker:cp});return true;
+  }
+  const lane=unsafe&&team?.laneCheck(cp,target,burst);
+  return step((p,n)=>-Math.max(0,localRange(p,target)-reach)-(window.traceWall(p,target)?5:0)-
+    (lane?.(p)?8:0)-(cp.tactic==='aggressive'?0:Math.max(0,localRange(p,player)-gap)*.5)-n*.08);
 }
 function runCompanionCombatTurn2274(){
   const party=companionsPresentHere2274();
@@ -6496,13 +6627,13 @@ function enemyAction(){
   if(!active||active.hp<=0||active.dead)return advanceEnemyQueue();
   if(active.loseTurn||active.koUntil){active.loseTurn=false;c.enemyAP=0;return advanceEnemyQueue();}
   if(allCompanions2274().includes(active)){
-    if(active.ko||active.stun){c.enemyAP=0;return advanceEnemyQueue();}
+    if(active.ko||active.stun||active.downed){active.stun=false;c.enemyAP=0;return advanceEnemyQueue();}
     if(active.prone){
       c.enemyAP-=standCost2274(c.enemyAP,active.perks?.includes('quickRecovery'));
       nextAction('npcStand',.52,{attacker:active});return;
     }
-    if(runSingleCompanionTurn2274(active)||!c.active)return;
-    c.enemyAP=0;return advanceEnemyQueue();
+    if(c.enemyAP>0&&runSingleCompanionTurn2274(active)||!c.active)return;
+    return advanceEnemyQueue();
   }
   if(active.isNpc)return npcEnemyAction(active);
 
@@ -6568,7 +6699,7 @@ window.isLitByFlare2274=isLitByFlare2274;
 window.tickFlares2274=tickFlares2274;
 // Only the weapon in hand moves. A corpse must not grant it again.
 function recoverActor2274(event,s){
-  const actor=combatActor2274(event.owner),own=actor===player;
+  const actor=event.owner.startsWith('@party/')?partyOwner2274(event.owner.slice(7),s):combatActor2274(event.owner),own=actor===player;
   const body=own?s:actor;
   if(!body||body.dead||body.hp<=0||body.koUntil!==event.due)return;
   delete body.koUntil;
@@ -6654,6 +6785,7 @@ function recordKill2274(t,source){
 function applyWound2274(a,source,target,hit,id){
   const body=target===player?state:target;
   const text=noteWound2274(source,target,hit);
+  if(source===player&&a.target===target&&allCompanions2274().includes(target))partyIncident2274(target,source,true);
   if(!hit.hit)return '';
   if(body.hp<=0){recordKill2274(target,source);return text;}
   const w=goods[id]?.weapon;
@@ -6681,6 +6813,7 @@ function secondaryImpact2274(a,source,t,damage,label){
   const body=t===player?state:t;
   if(body.hp<=0||body.dead||body.invulnerable)return;
   const ally=allCompanions2274().includes(t),mine=source===player||allCompanions2274().includes(source);
+  if(ally)partyIncident2274(t,source,false);
   if(mine&&t!==player&&!ally)engageTarget(t);
   const before=body.hp;
   body.hp=Math.max(0,body.hp-damage);
@@ -7010,7 +7143,9 @@ function makeImpact(a){
     setTimeout(()=>{if(state===owner&&audio.enabled)audio.play((f.isNpc&&f.skin!=='Radscorpion')?'recoil':'foeHit',hit.critical?'heavy':'normal')},hurtDelay);
   }
   if(mine&&hit.hit&&f.hp===0){
-    if(f.isFoe){
+    if(allCompanions2274().includes(f)){
+      f.downed=true;spawnFloat16(f,'DOWNED!','fumble');
+    }else if(f.isFoe){
       f.downAtDeath31=!!f.prone;f.deathRow=f.downRow31??toward(player.x-f.x,player.y-f.y);
       f.fallT=0;f.engaged=false;
       audio.play('death');
@@ -7216,7 +7351,8 @@ function battleTick(dt,walkDt=dt){
   if(a.arrived&&a.ally){
     c.activeEnemy=null;
     if(!hasEngagedHostile())return leaveBattle('Hostiles cleared.');
-    advanceEnemyQueue();return;
+    if(c.enemyAP>0)nextAction('wait',.26);else advanceEnemyQueue();
+    return;
   }
   if(a.arrived&&a.rocketFall){
     const remaining=a.rocketFall-(a.t-a.rocketAt)-(a.extraRecovery||0);

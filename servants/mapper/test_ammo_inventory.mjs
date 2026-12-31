@@ -211,17 +211,27 @@ for(const [id,capacity,cost,ap,skill] of [['ripper',30,1,4,'meleeWeapons'],['meg
   test(id+' companion and regional attacks spend a charge without adding projectiles',()=>{
     const g=game(),w=g.goods[id].weapon,foe={x:84,y:0,hp:200}
     const cp={id:'guard',hp:25,x:0,y:0,weapon:id,bag:{[id]:1,smallCell:cost+1}}
+    const contacts=[],c=g.state.combat
     Object.assign(g,{getLivingHostiles:()=>[foe],activeNearest:()=>null,HEX_DX:84,dist:Math.hypot,
-      toward:()=>0,companionBestWeapon2274:()=>null,spawnFloat16:()=>{},
-      resolveCompanionFire:(actor,target,recover,shots)=>[actor.weapon,shots]})
+      toward:()=>0,companionBestWeapon2274:()=>null,spawnFloat16:()=>{},moveStepCost2274:()=>1,
+      resolveCompanionFire:(actor,target,recover,shots)=>{contacts.push([actor.weapon,shots])}})
     g.window.traceWall=g.window.traceChannel=()=>false
-    assert.equal(g.runSingleCompanionTurn2274(cp),false)
+    c.enemyAP=2
+    assert.equal(g.runSingleCompanionTurn2274(cp),true)
+    assert.equal(c.enemyAP,0)
     assert.equal(cp.weapons[id].rounds,cost+1)
-    assert.deepEqual(g.runSingleCompanionTurn2274(cp),[id,0])
+    c.enemyAP=(id==='ripper'?4:3)*2
+    assert(g.runSingleCompanionTurn2274(cp))
     assert.equal(cp.weapons[id].rounds,1)
-    assert.deepEqual(g.runSingleCompanionTurn2274(cp),[id,0])
+    assert(g.runSingleCompanionTurn2274(cp))
     assert.equal(cp.weapons[id].rounds,0)
-    assert.deepEqual(g.runSingleCompanionTurn2274(cp),[null,0])
+    assert.equal(c.enemyAP,0)
+    c.enemyAP=5
+    assert(g.runSingleCompanionTurn2274(cp))
+    assert.equal(c.enemyAP,3)
+    assert(g.runSingleCompanionTurn2274(cp))
+    assert.deepEqual(contacts,[[id,0],[id,0],[null,0]])
+    assert.equal(c.enemyAP,0)
     const actor={rounds:0,weapon:id,loot:{smallCell:40}}
     assert.equal(refill(actor,w),capacity)
     assert.equal(expend(actor,w).shots,1)

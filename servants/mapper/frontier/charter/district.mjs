@@ -36,25 +36,16 @@ export function installWagon(tell){
   gate.wagon=show
   const original=recruitCompanion2274
   const dismiss=dismissCompanion2274
-  window.dismissCompanion2274=()=>{
-    const cp=state.companion
-    if(!cp||!oldHands.has(cp.id))return dismiss()
+  window.dismissCompanion2274=member=>{
+    const cp=member||state.companion
+    if(!cp||!oldHands.has(cp.id))return dismiss(cp)
     if(cp.dead||cp.downed||cp.hp<=0||cp.waitingZone&&cp.waitingZone!==window.ACTIVE_ZONE_ID){
       warn('Meet your companion at their post before dismissing them.')
       return
     }
     settleLoans(cp)
-    dismiss()
-    if(!state.companion){
-      const {cell,attackPose,nextCell,...back}=cp
-      for(const k of ['customWeapon','customArmor','armor','waitingZone'])back[k]=null
-      back.weapon=back.bag[cp.defaultWeapon]?cp.defaultWeapon:null
-      back.skin=cp.defaultSkin
-      back.playerGiven={}
-      const {ac,dt,dr}=COMPANION_ROSTER_2274[cp.id]
-      Object.assign(back,{ac,dt,dr,hitT:0,movingPose:0})
-      ;(state.story.homePost??={})[cp.id]=JSON.parse(JSON.stringify(back))
-    }
+    // The shared dismissal stores one fully settled home record.
+    dismiss(cp)
   }
   window.recruitCompanion2274=id=>{
     if(held(id)||!roomFor(state,id)||barred(state,id)){
@@ -67,12 +58,6 @@ export function installWagon(tell){
     }
     if(!original(id))return false
     const t=state.story
-    if(t.homePost?.[id]){
-      state.companion=t.homePost[id]
-      delete t.homePost[id]
-      placeCompanionNearPlayer(state.companion,true)
-      syncCompanionMarker2274()
-    }
     record(t,id)
     return true
   }

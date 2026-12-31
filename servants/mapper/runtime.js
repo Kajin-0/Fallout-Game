@@ -232,8 +232,16 @@
     window.refreshZoneMarkers();renderScene16();
     audio.play('door');
   }
+  function canJoin(t,reserve=false){
+    if(!t||t.dead||t.hp<=0||t.hostile||t.ko||t.downed||mapperSession.visit.away[t.id])return false;
+    if(allCompanions2274().some(cp=>cp.id===t.id)||state.story?.train?.reserve?.[t.id])return false;
+    // Only the two authored brokers are contracted straight into reserve.
+    if(reserve)return t.id==='almonds'||t.id==='souvenir';
+    return (!state.companion||!window.frontierExit?.charter)&&
+      allCompanions2274().filter(cp=>!cp.dead&&!cp.partyException).length<partyLimit2274();
+  }
   function join(t,spec,reserve=false){
-    if(!t||state.companion&&!reserve||t.dead||t.hp<=0||t.hostile)return;
+    if(!canJoin(t,reserve))return warn('No room for another companion. Check your party first.');
     const bag={...t.loot},weapons=structuredClone(t.weapons||{});
     if(t.weapon){
       bag[t.weapon]??=1;
@@ -248,7 +256,16 @@
       distance:'medium',tactic:'defensive',waitingZone:null,dead:false,downed:false,x:t.x,y:t.y,dir:t.dir,
       zoneId:ACTIVE_ZONE_ID,movingPose:0,hitT:0,bark:'I’ve got your back!'
     };
-    if(!reserve)state.companion=recruit;
+    recruit.stats={...spec?.stats,...t.stats};recruit.skills={...spec?.skills,...t.skills};
+    for(const key of ['natural','training','partyDoses','effects','crippled','lastDamage','prone','koUntil','stun',
+      'grudge','accidents','armor','customArmor','defaultSkin','powerArmorTrained','attackWho','weaponPref','burstPref',
+      'runAway','chemPref','distance','tactic'])if(t[key]!=null)recruit[key]=structuredClone(t[key]);
+    if(reserve)recruit.partyException=true;
+    companionStats2274(recruit);
+    if(!reserve){
+      if(state.companion)(state.party??=[]).unshift(state.companion);
+      state.companion=recruit;
+    }
     mapperSession.visit.away[t.id]=true;
     delete state.npcCombat[t.key];
     window.refreshZoneMarkers();syncCompanionMarker2274();
@@ -384,21 +401,22 @@
     const originalSnapshot=duelSnapshot;
     duelSnapshot=()=>{s.settle();s.remember();return originalSnapshot()};
     const dismiss=dismissCompanion2274;
-    dismissCompanion2274=()=>{
-      const cp=state.companion;
-      if(!cp||!s.visit.away[cp.id])return dismiss();
+    dismissCompanion2274=member=>{
+      const cp=member||state.companion;
+      if(!cp||!s.visit.away[cp.id])return dismiss(cp);
+      if(!companionsPresentHere2274().includes(cp))return warn('Meet your companion here first.');
       if(cp.hp<=0||cp.downed)return warn('Get your companion back on their feet first.');
       s.settleLoans(cp);
       const home=s.root.maps.find(m=>m.actors?.some(a=>a.id===cp.id));
       const actor=home?.actors.find(a=>a.id===cp.id);
-      dismiss();
-      if(!actor||cp.dead)return;
+      dismiss(cp);
+      if(!actor||cp.dead||allCompanions2274().includes(cp))return;
       delete s.visit.away[cp.id];
       const zone='mapper-'+home.id;
       const z=SERVANTS_ZONES[zone];
       if(z){
         const t=getNpcCombatant(cp.id,zone);
-        t.x=cp.x;t.y=cp.y;t.dir=cp.dir;t.moved=true;
+        if(cp.zoneId===zone){t.x=cp.x;t.y=cp.y;t.dir=cp.dir;t.moved=true;}
         syncNpcVisual(t);
       }
       s.visit.dismissed[actor.id]=s.formerCompanion(cp);
@@ -629,7 +647,7 @@
         audio.play(weaponSfx2274(id).fire);
         update('A round through the lens. The lane goes black.');
       },
-      warmCast,warmMotion,road,clock,door:changeDoor,join,map:survey,hide,storage,show:tell,facing:toward,distance:localRange,
+      warmCast,warmMotion,road,clock,door:changeDoor,join,canJoin,map:survey,hide,storage,show:tell,facing:toward,distance:localRange,
       party:()=>openCompanionControl2274(session.journal),battle:inBattle,canRest:()=>!inBattle()&&!hasEngagedHostile(),
       xp:n=>awardXP21(n,'field work'),sound:id=>audio.play(id),item:id=>goods[id]?.name||id,
       hurt:(n,trap=false)=>{
@@ -788,7 +806,7 @@
     if(m.scene.map.spatial)m.actors=()=>[
       ...Object.values(state.npcCombat||{}).filter(a=>a.zoneId===zone.id&&!appearances.get(a.id)?.()),
       ...(m.reserved?.()||[]),
-      companionPresentHere() && {...state.companion,nextCell:followSteps.get(state.companion)?.to}
+      ...companionsPresentHere2274().map(cp=>({...cp,nextCell:followSteps.get(cp)?.to}))
     ].filter(Boolean);
     m.use=(id,itemRef)=>{
       if(m.interact?.(id,itemRef))return;

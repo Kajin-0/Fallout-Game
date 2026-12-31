@@ -1689,7 +1689,9 @@ function tickSuperStimpak2274(minutes = 0, combatTurn = false, s = state) {
         }
       }
     } else if (ev.targetKey === 'companion' || ev.targetKey.startsWith('party:')) {
-      const cp = ev.targetKey === 'companion' ? s.companion : allCompanions2274(s).find(m => 'party:' + m.id === ev.targetKey);
+      const cp = ev.targetKey === 'companion' ? s.companion :
+        (typeof partyOwner2274 === 'function' ? partyOwner2274(ev.targetKey.slice(6), s) :
+          allCompanions2274(s).find(m => 'party:' + m.id === ev.targetKey));
       if (cp && !cp.dead && cp.hp > 0) {
         cp.hp = Math.max(0, cp.hp - ev.dmg);
         if (typeof spawnFloat16 === 'function') spawnFloat16(cp, '−' + ev.dmg + ' STIM', 'fumble');
@@ -1837,14 +1839,17 @@ function skillRoll16(id, mod = 0, rng = Math.random) {
 }
 // Authentic Fallout 2 roll_vs_skill: subtracts penalty from UN-CAPPED skill BEFORE applying the 95% cap
 // (so 130% Speech vs a -35 penalty still reaches 95% max chance).
-function attemptSkill2274(id, penalty = 0, rng = Math.random) {
-  const raw = skillVal16(id);
+function attemptSkill2274(id, penalty = 0, rng = Math.random, target = null) {
+  const own = skillVal16(id);
+  const helper = target && typeof specialist2274 === 'function' ? specialist2274(id, own, target) : null;
+  const raw = helper ? helper.skills[id] : own;
+  if (helper) update(helper.name + ' lends a hand (' + id + ' ' + raw + '%).');
   const toolMod = (id === 'lockpick' || id === 'repair') ? toolSkillBonus2274(id) : 0;
   const chance = Math.max(5, Math.min(95, raw + toolMod + penalty));
   const roll = die16(100, rng);
   const margin = chance - roll;
   const critical = margin >= 0 ? (roll <= Math.max(5, Math.floor(chance / 10))) : (roll >= 96);
-  return { ok: margin >= 0, chance, val: chance, roll, margin, critical, skill: raw };
+  return { ok: margin >= 0, chance, val: chance, roll, margin, critical, skill: raw, ...(helper ? { performer: helper.id } : {}) };
 }
 window.attemptSkill2274 = attemptSkill2274;
 
@@ -3596,15 +3601,7 @@ function awardXP21(amount, reason = '') {
     const hpBonus = Math.floor((state.profile?.endurance ?? 5) / 2) + 2 + lifeBonus;
     state.maxHP += hpBonus;
     state.hp = Math.min(state.maxHP, state.hp + hpBonus);
-    const partyAll = typeof allCompanions2274 === 'function' ? allCompanions2274(state) : (state.companion ? [state.companion] : []);
-    for (const cp of partyAll) {
-      if (cp && !cp.dead) {
-        cp.maxHP += 6;
-        cp.hp = Math.min(cp.maxHP, cp.hp + 6);
-        cp.skill = Math.min(95, (cp.skill || 70) + 4);
-        spawnFloat16(cp, 'LEVEL UP!', 'heal');
-      }
-    }
+    if (typeof advanceCompanions2274 === 'function') advanceCompanions2274(newLevel);
     audio.play('levelUp');
     spawnFloat16(player, 'LEVEL ' + newLevel + '!', 'crit');
     const perkNote = (typeof availablePerks2274 === 'function' && availablePerks2274() > 0) ? ' New Perk ready!' : '';
@@ -4241,6 +4238,8 @@ function applyTimedEvent2274(event,s) {
   // Missing or retired owners never fall back to the player.
   if (event.kind === 'fuse' && typeof fireFuse2274 === 'function') fireFuse2274(event,s);
   if (event.kind === 'recover' && typeof recoverActor2274 === 'function') recoverActor2274(event,s);
+  if (event.kind === 'chem' && event.data?.partyDose && typeof expirePartyDose2274 === 'function')
+    return expirePartyDose2274(event,s);
   if (['chem','withdrawal','radiation'].includes(event.kind) && typeof doseStage2274 === 'function') doseStage2274(event,s);
 }
 function timedDefeat2274(s) {
