@@ -10,7 +10,9 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 **W03 · R06 movement** · Keep forward armed walk stops and unarmed run recovery for dialogue. Resume at the route's walk phase without playing an ending backwards. Each run uses that body's free bank, including NPC escapes. Verify both motion preferences with `qa_run_profiles.cjs`, `qa_dialogue_contacts.cjs` and `qa_opening.cjs`. Historical equipped previews remain reproducible at the pre-cleanup revision. The four HS01 sleeve studies remain on their separate review branch pending visual approval.
 
-**VC03 · P11D awaits manual review.** [Lot 09](docs/locations/vault-city/p11d.md) · Try the west bell without papers, ask Marsh about the money and step back after hearing the bids. If you kept the Council waiting, Swanson remembers. Marta and Sneed will still listen to Connar after you help them.
+**VC03 · [P12 Vault 8](docs/locations/vault-city/p12.md) awaits manual review.** Try a Day Pass at D15, return with medical clearance and check the shift locker on the way in. Ask Phyllis about the index. The live register still carries a risk.
+
+**VC03 · P11D.** [Lot 09](docs/locations/vault-city/p11d.md) · Try the west bell without papers, ask Marsh about the money and step back after hearing the bids. If you kept the Council waiting, Swanson remembers. Marta and Sneed will still listen to Connar after you help them.
 
 **VC03 · P11C.** [Citizenship examination](docs/locations/vault-city/p11c.md) · Ask the assistant in the north office, check the wall reader and return to Mercer in reception. A medical hold leaves the attempt available. An interrupted sitting resumes at the unfinished part. Try a failed applicant’s alternatives or take the certified score to Swanson.
 

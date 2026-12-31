@@ -29,7 +29,9 @@ for(const e of routes.links)for(const reverse of [false,true])for(const night of
   const mode=i%5?'foot':'freight'
   const q=book(routes,r,s,to,mode,(t,r,s)=>deal(deck,t,r,s,scout?70:15,live))
   ledger.update(JSON.stringify(q,(k,v)=>['bypass','detection'].includes(k)?undefined:v)+'\n')
-  assert(q.calls.length<=1)
+  assert(q.calls.filter(c=>!c.family).length<=1)
+  assert(q.calls.slice(1).every((c,i)=>c.family&&c.due>=q.calls[i].due+840))
+  // Report first-contact incidence per leg. The ledger includes later watches.
   const c=q.calls[0],card=c&&roadCard(root,c),actors=mobs.get(c?.id)||card?.cast.map(([a])=>a).filter(a=>a.ai==='hostile'||a.opposed)||[]
   if(c){
     if(c.family==="talons")assert(["reno/depot","depot/reno","reno/vault","vault/reno"].includes(from+"/"+to))

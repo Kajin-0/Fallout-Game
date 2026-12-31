@@ -1,5 +1,6 @@
-// Ordinary traffic occupies a single local slot. Its card and resident IDs
+// Ordinary traffic uses mileage and ticket reservations. Its card and resident IDs
 // identify a layout. The stamp identifies this particular passing party.
+import {reserveApproach,approach,deploy,suffix} from './formations.mjs'
 import {reserve,bestTracker} from './detection.mjs'
 import {hash,mix} from './author.mjs'
 import {lay} from './wilds.mjs'
@@ -19,7 +20,7 @@ export const registerTraffic=routes=>charts.add(routes)
 export function durationRisk(routes,kind,minutes){
   if(!charts.has(routes))return Math.min(20,Math.floor(minutes/240)*2)
   const hourly={pipeline:.15,flats:.16,ruts:.11,range:.19,ridge:.27,alkali:.21,highway:.24,coast:.30}
-  // A whole journey can offer just one local stop. Diminishing returns
+  // This prices entry into traffic. Diminishing returns
   // leave a quiet tail even on multi-day passages.
   const weight=kind==='pipeline'?30:kind==='ruts'?42:46
   return Math.round(weight*(1-(1-hourly[kind])**(minutes/120)))
@@ -52,18 +53,18 @@ family('ford','One dry stone','pipeline ruts flats range alkali ridge highway co
 export const enabled=root=>root.charter===1&&!!root.encounters
 export function roadCard(root,c){
   const card=enabled(root)&&cards.get(c.id)
-  if(!card)return c.coast===undefined&&c.ruin===undefined&&c.highland===undefined&&c.desert===undefined&&c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
+  if(!card)return c.approach===undefined&&c.coast===undefined&&c.ruin===undefined&&c.highland===undefined&&c.desert===undefined&&c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
   if(c.reason!==false||c.family!==card.family||c.variant!==card.variant||
-    !/^\d+\/(leg|mile)\/\d+$/.test(c.stamp))return
-  const resolve=party=>c.coast!==undefined?coastDestination(root,c,party):ruinDestination(root,c,highlandDestination(root,c,destination(root,c,party)))
+    !/^\d+\/(mile\/\d+|leg\/\d+(\/[1-4])?)$/.test(c.stamp))return
+  const resolve=party=>approach(c.coast!==undefined?coastDestination(root,c,party):ruinDestination(root,c,highlandDestination(root,c,destination(root,c,party))),c)
   if(c.company===undefined)return resolve(card)
   // The field has its own map and actor namespace. The road book and
   // mileage ledger must still see the original booked encounter ID.
   const field=options.get(c.id).find(o=>o.company===c.company)
   return field&&resolve({...field,id:card.id})
 }
-export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root){
-  const stamp=r.seed+'/'+(leg?'leg':'mile')+'/'+(leg||r.survey.walked)
+export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root,watch=0){
+  const stamp=r.seed+'/'+(leg?'leg':'mile')+'/'+(leg||r.survey.walked)+(watch?'/'+watch:'')
   const dice=mix(hash('traffic/'+stamp+'/'+bearing))
   // The existing exposure roll has already succeeded. Partition it instead
   // of rolling a second time. Freight favors quiet and authored meetings.
@@ -97,6 +98,7 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root)
   const ticket={id:card.id,family:f.id,variant:card.variant,stamp,east:dice()<.5,reason:false}
   const company=ore||bookCompany(options.get(card.id),bearing,stamp)
   if(company)ticket.company=company
+  reserveApproach(ticket,s)
   reserve(ticket,stamp,bestTracker(s,skill))
   if(stampCoast(root,ticket,card,kind))return ticket
   stampDesert(root,ticket,card)
@@ -106,6 +108,8 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root)
 
 export function terrainFor(id,reg,root){
   if(!id?.startsWith('trail-range-'))return
+  const tag=suffix.exec(id)
+  if(tag)return deploy(terrainFor(id.slice(0,tag.index),reg,root),reg,id,tag)
   const city=ruinAddress(id)
   if(city){
     if(!pavement(fields.get(city.original.slice(6))))return
@@ -157,7 +161,7 @@ export function retireRange(visit,state,keep){
   for(const id of Object.keys(visit.regions)){
     if(sameStop(id,highlandAddress(keep)?.entry||keep)||!id.startsWith('trail-range-'))continue
     const original=ruinAddress(id)?.original||highlandAddress(id)?.original||desertAddress(id)?.original||id
-    if(!fields.has(original.slice(6)))continue
+    if(!fields.has(original.slice(6).replace(suffix,'')))continue
     delete visit.regions[id]
     const zone='mapper-'+id
     for(const k of Object.keys(state.npcCombat||{}))if(k.startsWith(zone+':'))delete state.npcCombat[k]

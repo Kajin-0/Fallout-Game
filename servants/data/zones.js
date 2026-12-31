@@ -1378,8 +1378,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
       }
     ],
     zoneProps: {
-      serviceLift: sceneDetail('staff lift control',644,475,54,95,'The red call light stays on. LEVEL 1 • CLINIC AND RECORDS. Lower stops need a staff key.'),
-      intake: sceneDetail('intake console',718,549,46,78,'The patient list is face down. A bell is wired to the desk in Medical.'),
+      serviceLift: {...sceneDetail('staff lift control',644,475,54,95,'The red call light stays on. LEVEL 1 • CLINIC AND RECORDS. Lower stops need a staff key.'),look:false,label:'Check staff lift clearance'},
+      intake: {...sceneDetail('intake console',718,549,46,78,'The patient list is face down. A bell is wired to the desk in Medical.'),look:false,label:'Read your intake chart'},
       bed: sceneDetail('examination table',630,260,91,63,'A paper sheet pulled tight over cracked vinyl.'),
       files: sceneDetail('archive desk',1138,473,128,77,'Filed by household. The newest stack is hardly a finger thick.'),
       vault8ExitDoor: {

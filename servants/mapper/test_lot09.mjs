@@ -72,6 +72,8 @@ test('Paper, hash, computer, charge and stamp are independent',()=>{
     assert.doesNotMatch(empty,re)
     assert.match(game({[key]:key==='murderOutcome'?'exposed':true}).bids(),re)
   }
+  assert.doesNotMatch(game({vault8Access:true,phyllisCode:true,ardenVaultLogRead:true},
+    {vault8Pass:1}).bids(),/query the Vault/)
   assert.match(game({},{patronCharter:1}).bids(),/Estate Charter/)
   assert.match(game({},{notarySeal:1}).bids(),/Forged Manumission/)
   assert.doesNotMatch(empty,/NCR Bid/)

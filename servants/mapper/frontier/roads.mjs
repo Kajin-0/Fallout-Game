@@ -144,7 +144,7 @@ export function inspect(r,record,routes){
   ensure(t.from===r.at&&r.known[t.to]&&routes.sites[t.to]?.map&&edge&&['foot','freight'].includes(t.mode)&&
     integer(t.risk,9,91)&&(t.credit==null||integer(t.credit,-12,12))&&
     integer(t.minutes,1,edge.minutes)&&integer(t.done,0,t.minutes)&&integer(t.began,r.filed,record.state.clockMin-t.done)&&
-    t.id===r.serial&&t.kind===edge.kind&&Array.isArray(t.calls)&&t.calls.length<=2&&
+    t.id===r.serial&&t.kind===edge.kind&&Array.isArray(t.calls)&&t.calls.length<=6&&
     t.calls.every(c=>integer(c.due,1,t.minutes-1)&&validId(c.id)&&
       ['ahead','warned','at','past'].includes(c.state)),'Invalid trip')
 }
