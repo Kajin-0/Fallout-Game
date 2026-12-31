@@ -6,7 +6,7 @@ side. Y is anterior, Z superior. The hinge brush frames follow the bend.
 
 import numpy as np
 from pose_shapes import drivers, Library
-from skin76 import smooth, norm
+from skin76 import smooth
 from motion import Motion
 
 
@@ -61,7 +61,9 @@ class Sculpt:
         return d
 
     def strip(self, j, channel, start, settings, brush):
-        knots = [start]
+        _, f0, s0 = drivers(self.rig, self.rig.A, j)
+        neutral = {"forward": f0, "reverse": -f0, "side": s0}[channel]
+        knots = [max(start, neutral + 1.0)]
         keys = []
         for value, goal in settings:
             front, side = self.pose(j, goal)
@@ -91,6 +93,8 @@ class Sculpt:
         self.dab((86, 28, -27), (110, 140, 157), (-22, 13, -10 * s))
         self.dab((34, 87, 20), (135, 165, 96), (0, 3, 20 * s))
         self.dab((37, 149, 75), (95, 102, 95), (7, 0, 10 * s))
+        self.dab((74, 30, -53), (121, 156, 146), (-17, 9, -7 * s))
+        self.dab((40, 92, -50), (103, 99, 101), (3, 3, -6 * s))
         self.delta[:, 0:2] *= s
 
     def lateral(self, s):
@@ -109,7 +113,7 @@ class Sculpt:
         distal = smooth((42 - z) / 120)
         # Re-establish the straight extensor line and low point of the
         # olecranon. Flatten the inflated inside and re-form the fold.
-        self.dab((10, 116, 18), (136, 167, 145), (3, -12, 25), distal)
+        self.dab((10, 116, 18), (136, 167, 145), (3, -9, 21), distal)
         self.dab((0, 21, -29), (109, 103, 93), (1, -6, -3))
         self.dab((6, 85, -20), (126, 70, 73), (0, 0, 5))
         self.dab((0, 60, 56), (96, 74, 42), (0, 3, -5))
@@ -118,10 +122,10 @@ class Sculpt:
         self.dab((42, 9, -12), (53, 93, 87), (-4, 1, 0))
         self.dab((-34, 152, 236), (106, 123, 125), (23, 6, -5), distal)
         self.dab((-27, 46, 80), (73, 90, 77), (2, 9, -4), distal)
-        self.dab((27, 46, -36), (83, 101, 79), (4, 2, -6))
+        self.dab((27, 46, -36), (83, 101, 79), (5, 2, -7))
         self.delta *= s
         self.dab(
-            (12, -8, 3), (108, 116, 105), (0, -13, -6), max(0, 1 - abs(s - 0.22) * 2)
+            (12, -8, 3), (108, 116, 105), (0, -17, -8), max(0, 1 - abs(s - 0.22) * 2)
         )
 
     def hip(self, s):
@@ -238,3 +242,32 @@ class Sculpt:
                 self.collar,
             )
         return Library(self.rig, self.keys)
+
+
+if __name__ == "__main__":
+    import argparse
+    from pathlib import Path
+    from replay import load_fit
+    from pose_shapes import RestField
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    folder = args.directory
+    if args.output.exists() or args.output.suffix != ".npz":
+        parser.error("select a new private .npz file")
+    rig = load_fit(folder / "neutral.npz")
+    with np.load(folder / "surface.npz") as f, np.load(
+        folder / "binding.npz"
+    ) as weights:
+        mesh = RestField(
+            rig,
+            f["rest"],
+            f["triangles"],
+            f["shells"],
+            np.load(folder / "local.npy"),
+            weights["weights"],
+        )
+    result = Sculpt(mesh).build()
+    result.save(args.output)

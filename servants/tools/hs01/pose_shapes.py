@@ -130,11 +130,15 @@ class Corrected:
         self.field = field
         self.library = library
         self.face = field.face
+        from selective import Cushions
+
+        self.cushions = Cushions(field)
 
     def deform(self, xyz, world, response=True):
         v = self.field.deform(xyz, world)
         if response:
             self.library.apply(v, world)
+            self.cushions.apply(v, xyz, world)
         return v
 
 
