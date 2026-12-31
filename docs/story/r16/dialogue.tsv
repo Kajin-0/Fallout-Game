@@ -10,8 +10,8 @@ P04-L07	Edie	Ione and Edie	local	I’d like to come through the front.	Edie free
 P05-L01	Mira	Mira	local	You know how to fold a fitted sheet?	At hitch, low IN wager available	Bram’s freight or Nadia’s laundry, never respawn painter	text-first
 P05-L02	You	Mira	choice	Yes.	At hitch, player chooses yes to wager	Bram’s freight or Nadia’s laundry, never respawn painter	player
 P05-L03	Mira	Mira	local	Then get the hell over here. We got a bet on.	At hitch, low IN wager available and answered yes	Bram’s freight or Nadia’s laundry, never respawn painter	text-first
-P05-L04	Caleb	Nadia and Caleb’s original	card	Made it to New Reno. Found work. Tell Ma I get Sundays.	Nadia shows original, read by player or Nadia	Skip to scales or direct dock search	text-first
-P05-L05	Nadia	Nadia and Caleb’s original	local	Just that last bit again, would you?	Nadia shows original, read by player or Nadia	Skip to scales or direct dock search	text-first
+P05-L04	Caleb	Nadia and Caleb’s original	card	Made it to New Reno. Found work. Tell Ma I get Sundays.	Nadia shows original, three sentences on separate lines, read by player or Nadia	Skip to scales or direct dock search	text-first
+P05-L05	Nadia	Nadia and Caleb’s original	local	Just that last bit again, would you?	Nadia shows original, three sentences on separate lines, read by player or Nadia	Skip to scales or direct dock search	text-first
 P05-L06	Nadia	Nadia	local	Some of us are going down after him. Want me to save you a place?	Still considers ride, no proven warning	Ask what the tracker found	text-first
 P05-W01	Wash crew	Wash crew	object	SKIN WARD	Laundry sack in use	Omit if object absent	text-only
 P05-W02	Truck 4	Truck 4	object	ARRIVED SAFELY     /     NEW RENO     /     TRUCK 4	Inspect returned original	Omit if object absent	text-only
@@ -74,7 +74,7 @@ P26-L04	You	Beatrice	choice	How often did you go back to the club?	Question a kn
 P26-L05	Beatrice	Beatrice	local	I didn’t go down to the dock again.	Question a known trip to the club	Transactions stand independently	text-first
 P28-L01	Beatrice	Beatrice	local	That’s my plan. You just want me out of the chair.	Player offers to take over with all keys retained	Allow kitchen veto and consider new terms	text-first
 P30-L01	Traveler	Traveler in lane	local	How do I know about yours?	Asked to trust player’s truck, still able to refuse	Allow inspection, a rider or another route	text-first
-P31-L01	Haskell	Haskell	wire-private	Do you still have the boy’s card? Just read them the first line.	Live private call, real leverage and knows card exists	Ask for player’s word without card	text-first
+P31-L01	Haskell	Haskell	wire-private	Do you still have the boy’s card? Just read them the first line.	Live private call, real leverage, recognized speaker and specific card shown or credibly reported to Haskell	Ask for player’s word without card	text-first
 P31-L02	You	Player at mic	floor	“Made it to New Reno.”	Original present, player chooses to read, channel open	Refuse or use other evidence	player
 P31-L03	Haskell	Haskell	wire-private	There. You didn’t even have to lie.	Hears the partial reading on private line	No return voice if disconnected	text-first
 P31-L04	Passenger	Passenger on loading lane	floor	Did he get the job?	Heard public claim, able to ask	Skip crowd response if not broadcast	text-first

@@ -1,5 +1,7 @@
 # Implementing Arrived Safely
 
+**[Revision 16.2 · Player challenges](questions.md)** · Use the question rows under each scene. Each has an answer, a way to show it and an attempt to break it. Keep the 96 protected lines and 11 written details. The Q rows supply conditional directions, object descriptions and optional text. Verify the actual scene against [the test plan](validation.md) before accepting any row.
+
 **[Revision 16.1 · continuity pass](continuity.md)** · Read the chronological limits and [legacy script register](legacy.tsv) alongside your row. Current code can still speak legacy lines. Keep those on the legacy route. Reconcile their R16 equivalents before booking a voice or changing a trigger.
 
 **First assignment · R00** · Pin the checkout, reproduce the legacy build, record the existing city and allocate the files. Stop before code changes if the assignment is inventory only. The publication of this plan does not start a build or change a save.
@@ -115,6 +117,7 @@ From repository root with Python 3.10+ and the project’s Node runtime, use a n
 ```sh
 python3 -B docs/story/r16/check.py
 python3 -B docs/story/r16/check.py --anchors
+python3 -B docs/story/r16/challenge.py
 python3 -B docs/story/r16/check.py --export ../r16-review-001
 ```
 

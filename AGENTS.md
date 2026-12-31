@@ -21,7 +21,7 @@ This applies to every contributor, campaign, prototype destined for play, backlo
 
 ## Preserve the scripted campaign
 
-Use [Revision 16.1](docs/story/README.md) for new story work. Read the [agent plan](docs/story/r16/PLAN.md) and the assigned scenes before editing. The older runtime and [archived books](docs/story-r15/README.md) remain regression references. Do not turn planning copy into a new encounter, relocate an actor or overwrite a legacy save merely to expose a new line.
+Use [Revision 16.2](docs/story/README.md) for new story work. Read the [agent plan](docs/story/r16/PLAN.md) and the assigned scenes before editing. The older runtime and [archived books](docs/story-r15/README.md) remain regression references. Do not turn planning copy into a new encounter, relocate an actor or overwrite a legacy save merely to expose a new line.
 
 The story bible governs the campaign. Before writing or implementing a scene, read the relevant act, quest and character entries. Check what must happen first, what the player can know at that point and which later scenes depend on the outcome.
 

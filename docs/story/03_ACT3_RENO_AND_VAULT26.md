@@ -1,4 +1,4 @@
-# New Reno, the transfer and the optional Sierra spur · Revision 16.1
+# New Reno, the transfer and the optional Sierra spur · Revision 16.2
 
 [Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/03_ACT3_RENO_AND_VAULT26.md)
 
@@ -12,13 +12,13 @@ Reno can be the first road destination. Each of the four movers has an actual pl
 
 **Arrival.** Keep the physical road and ordinary travel cost. A player can discover Second Street without a survey. Separate the crew’s steady work from the bank job. Taking or interfering with the haul starts that transfer. A private showing moves the same people to the club beforehand. Visiting a bank, taking dinner or entering town cannot dispose of them.
 
-**Record each person once.** Warehouse, truck, pen, escaped, recaptured, sold and dead are mutually exclusive current locations or outcomes. An escape may follow a sale through an actual recovery. It never undoes a prior transaction. Record the rescuer, location and any witness independently.
+**Record each person once.** Warehouse, truck, pen, waiting, escaped, recaptured, sold and dead are mutually exclusive current locations or outcomes. An escape may follow a sale through an actual recovery. It never undoes a prior transaction. Record the rescuer, location and any witness independently.
 
 |Order of actions|Required result in this revision|
 | --- | --- |
 |Gate first, Caleb there or absent|Present survivors can use the open route. Keep the street bolt and pen as distinct actions.|
 |Release first, Caleb available|He holds the gate only if physically able, willing and there. He can be inside coming out or already outside with a pry bar. Later opening is redundant.|
-|Release first, no helper, gate barred|Survivors are caught. Later bolt work changes access only. No service stair, rescue XP or empty cuffs until an actual second rescue. Following the cart is that opportunity.|
+|Release first, no helper, gate barred|A real guard can catch them. Without one they can wait, take tools or try another exit. Opening later frees nobody already retaken. Extract them where they are, on foot or at the cart. Count rescue XP and helpers only after extraction.|
 |Nothing opened|Living captives remain in custody until a real transfer. A sale of one group never consumes a second lot. Returning the steel key does not complete a sale.|
 |Ramp first|Those who ran are outside. Those caught can be in the pen. No duplicate bank helper or reissued captive. With Caleb dead, at most three of the four can run.|
 

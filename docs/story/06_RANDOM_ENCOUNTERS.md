@@ -1,4 +1,4 @@
-# Travel and road encounters · Revision 16.1
+# Travel and road encounters · Revision 16.2
 
 [Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/06_RANDOM_ENCOUNTERS.md)
 

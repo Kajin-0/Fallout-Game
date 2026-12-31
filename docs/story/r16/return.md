@@ -43,11 +43,13 @@ Give each truck its own chain, spindle, brake, occupants, load and line of sight
 
 ## P31 Read them the first line
 
+A recognized arrival reported by a guard, or an initiated call, is needed for Haskell to know who is there. Require real prior knowledge of the specific card or a voluntary disclosure to ask about it. Do not read inventory to an NPC. A hidden traveler can pass unnoticed. Honor a hang-up, the entire front, an actual reverse warning, the separate sack and a refusal. The public hears only what reaches the live microphone. No lot number unless witnessed or learned. A shed rescue has no cage testimony.
+
 Bind a lane receiver to the existing telephone circuit at `salver-phone` in `homecoming.mjs`. Make the lane end reachable before any gallery key. Keep distinct states for listening in private, speaking to the lane and opening the gallery relay. A cut connection silences the caller. Local speech remains possible.
 
 On use require a reachable, willing Haskell, an interested buyer, a working connection and someone whose safety she can still trade. Show her escort physically holding the barrier. If friends are already safe she cannot threaten them. If the passengers walked, the guard lost control or Haskell died, skip the offer. A paid return with Caleb eligible goes to P32. Otherwise the first-line prompt needs **Caleb’s actual card**. A missing card takes the word-only branch. Never substitute the player’s blank. Give the player a chance to finish the sentence after the job question.
 
-A willing, present Caleb can name the lot only if he reached it. Use the cage account for a ramp rescue. A living witness can expose a sale or the fee they witnessed. Vouching moves only those still willing to leave with a willing driver. Preserve the southbound trail. Allow taking the escort then turning on her. Hold the next **unpaid** mill load. Honor the receipt for a paid one once. Never rewind an earlier delivery.
+A willing, present Caleb can name the lot only if he reached it. Use the cage account for a ramp rescue only if he saw the cage. A living witness can expose a sale or the fee they witnessed. Vouching moves only those still willing to leave with a willing driver. Preserve the southbound trail. Allow taking the escort then turning on her. Hold the next **unpaid** mill load. Honor the receipt for a paid one once. Never rewind an earlier delivery.
 
 **Draft P31.1 · At the receiver**
 
@@ -61,6 +63,8 @@ A willing, present Caleb can name the lot only if he reached it. Use the cage ac
 
 
 ## P32 The names you know
+
+Seven fingers means a chalk debt reduction the worker actually earned. The warehouse never gave him those caps. If he never earned the reduction, omit the gesture. Use only the applicable paid ride or buyout line in P32-Q01. Never convert canceled debt into wages. Offer the question from the step without inventing work, a mother in the room or a new witness.
 
 Show the insignia of whoever actually takes custody. The local watch can return held workers to Allocation, never free bystanders or previously extracted people. A Republic patrol that reaches a transfer can break restraints and take a statement. Do not let a friendly arrest teleport captives between the two forces. A patrol cannot remember an event that was never reported.
 
@@ -102,6 +106,8 @@ Also allow projection of the intact delivery film showing what the sale permitte
 
 ## P34 Anybody going to Modoc?
 
+For the full three offers show the second cab occupied and the first driver inviting the dog. If circumstances differ let her prefer a seat she can actually use. Never erase a passenger to land a joke.
+
 Reuse `heels-at-auction-lectern`, `seat-tally`, the relay and service door. Stage the worker only if present, free to refuse and able to speak safely. Collect offers from actual drivers in earshot with capacity and a reachable destination. With three qualified offers play the descending fares and dog reversal. With fewer, shorten the exchange. When she chooses, release her old reservation and debit her new ride once. Getting down at the gate ends that ride. Keep promised seats distinct from deliveries.
 
 **Draft P34.1 · Only the player’s ride is safe**
@@ -114,6 +120,8 @@ Reuse `heels-at-auction-lectern`, `seat-tally`, the relay and service door. Stag
 If the register stayed closed, keep the next public lot available. If sales continue under the player, offer the hammer. If the disputed floor draws guards, let an earned `chairAsked` and the actual heavy chair jam the service door. The loader’s chair is a different prop. Give an unarmed character time to move people while guards reroute. **Prove it.** Lowest fare refuses the dog. The worker chooses a dearer ride, frees the player’s seat and survives reload on exactly one manifest. No worker or no audience means no staged auction reversal.
 
 ## P35 Please remain where you are
+
+The lock header stays pressurized independently of the engine. Rehearse with the jack before commitment. It holds one setting but the inlet and outlet alternate as the sluices open. Show the needle crossing both marks. A fixed brace can buy evacuation time. It cannot follow the swing. The manual drop destroys the wet station at the last adjustment. Require the willing person there and a separate confirmed pull. The non-demolition cutoff and walking away remain available. No automatic sacrifice for saving the ward, stopping the blade or dismantling a cold drive.
 
 At `paygate` and `spans` reuse `control.mjs`’s `gatekeeper`, `span` and `slot`. Telegraph the fixed clearance blade from the yard. A contested lane, live power and a hostile operator with access to the key are all necessary to start it. Show the captain marking the obstruction, then allow intervention before the operator turns the key. Save the actual turn. Killing the operator afterward leaves a running machine. No replacement from an off-map district. A secured lane bypasses activation. A cold machine can still be dismantled. Remove the post’s survey, tenant and watch gates. Preserve the 48-cap bribe, Science 50 or Repair 53 seal, Lockpick 36 or Sneak 40 chain swap, one shared Broker favor and forced entry where the guards allow each.
 
@@ -136,6 +144,8 @@ Require a real willing volunteer. Use Sneed or an established, present Gilbert f
 
 ## P36 Who signs for the loss?
 
+Track separately whether this route can still recruit, hold and sell, who controls the bank, and what dinner actually arrived. Empty the pens and disable both recruitment and buyer handoff to end these sales even without a replacement load. Show the food loss. A later restart would need an actual new deal and captives. Never restore people through a slide.
+
 Keep the recorded `wire` and `chair` takes in `servants/mapper/test_lenora.mjs:85–86`. Route the account call from `deeds.mjs`’s `overseer-wire` to a working return phone independently of the vault. Share the call result. Preserve `spans-slot` at `control.mjs:47` for the second key. Bind both to Haskell’s actual availability, including the legacy `voss` identity. An absent Beatrice cannot sign from the works. Remove the automatic substitute partner and dispatch deadline. A new line needs its own recording decision.
 
 A live account gives Haskell leverage only over copies she holds. Taking the freight desk is a real change of control. A driver who was present can place her at delivery. An uncut negative establishes the bank’s involvement. Give Niles fuel and actionable evidence to stage a real interception on Republic soil. Trade for actual passengers in reach, assist an arrest, or pursue her at the mill. Killing Haskell ends offers and advances. Preserve paid loads, independent buyers and captives. Check separately for empty pens, recruitment dismantled and alternative kitchen terms before showing the business closed.
@@ -152,6 +162,8 @@ In Redding offer surrender of the duplicate, confrontation with survivors, escap
 **Prove it.** Expose Haskell, kill both principals and present a paid receipt. No call, co-signature or revived killer. The paid truck can run. Conversely dismantle the business with both women alive. A bank arrest by itself wins no town.
 
 ## P37 Five ways to keep the keys
+
+Show the pre-negotiated local right of way and the Council’s demand to seal the alternative survey before consenting. Annex commits a permanent rail route. The grant takes effect on acceptance of that deal only. It needs a valid local grant, regardless of fuel source. An escort, emergency fuel or paid shipment is independently possible and transfers no land. If Vern went public, the official copy can be sealed but proof already out stays out. For the clinic let the player mask the names first and inspect whether the remaining evidence still connects that buyer to a person. A separate witness who actually saw the handoff can also support the case.
 
 Rewrite `settle.mjs` at `standing`, `seal` and `consent` together with `proof.mjs:118` at `checkBench`. Remove all four-watch, vault, fictitious death, automatic full publication and future sweep checks from the R16 path. Compute **all eligible actions** from present control, then confirm at the relevant object. Do not pick the first true result. Check again before signing and freeze the terms once. Return borrowed powers before signing via `gate.mjs`’s `reliefWatch`. Retain the personal choice to leave. Walking out of a room simply changes rooms.
 
@@ -178,7 +190,7 @@ Retain `auction` for a full Broker controlling the market. Freight to Sylvia, ce
 
 Trigger the private exchange once at the first safe stop both choose, including an early return from Reno. Show the bread and both approved lines only with both present and free. If temporarily apart, defer. At final departure with only one rescued, use the pocketed half. With neither, let a family ask for news. Distinguish death, custody and unknown whereabouts. Preserve the option to sit quietly.
 
-Let a returning player serve the actual remaining food in Redding. Debit portions once. Show seconds, an empty scrape or the repurposed pot if closed. In the Stacks require Marta present and the seventh-spoon story known. Gate the seed bin, two-knock stop and dental job on actual local results.
+On a personal finish elsewhere use the existing deliveries plate to show a known kitchen’s last real service. Never deduct a meal to show a slide. Let a returning player serve the actual remaining food in Redding. Debit portions once. Show seconds, an empty scrape or the repurposed pot if closed. In the Stacks require Marta present and the seventh-spoon story known. Gate the seed bin, two-knock stop and dental job on actual local results.
 
 **Draft P38.1 · After the driver offers**
 

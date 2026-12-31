@@ -1,4 +1,4 @@
-# Vault City and the common scales · Revision 16.1
+# Vault City and the common scales · Revision 16.2
 
 [Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/01_ACT1_VAULT_CITY_BRIDGE.md)
 
@@ -66,7 +66,7 @@ Drawing alone costs four Heat and starts combat. Murder overrides at the lectern
 |Citizen exam|A badge, a salute and an escort job. Captives can fear the uniform. Keep the exam requirements. A character who fails can still notice a leak over Mercer’s desk.|
 |Vault 8|The local exemption works. A technician may identify the alteration. The bank has its own locks.|
 |Public scandal|Escort and an arrest, no five-day penalty. A frightened creditor may try to recover a copy of the evidence.|
-|Republic bid|The Republic pays for discharge, then offers paid work and protection. Travel openly under escort. Request a search. The militia can object. A sealed deposition has its own cost.|
+|Republic bid|The Republic pays for discharge, then offers paid work and protection. The job can be refused after discharge. Accept for wages, escort and the search request. The militia can object. A sealed deposition has its own cost.|
 |Forged release|Works until checked against the source. Endanger the maker only if a trace leads to them.|
 |Sneed’s gate|Pipes, map, Vault City’s Acquisition Rangers and the specific 500-cap pursuit. Keep this distinct from the ordinary live-plate highway bounty of 200. A bypassed plate can work again later.|
 |Bell blackout|Roxy can cover you. Stark can pursue. Remember the outage. A dark lamp alone cannot annul a collar.|
@@ -83,7 +83,7 @@ Drawing alone costs four Heat and starts combat. Murder overrides at the lectern
 |Sequence|What the player can establish|
 | --- | --- |
 |Earlier traffic|Ordinary couriers use returning linen. Lovers, free workers and fugitives still send real mail. A successful hire paid by Haskell sent wages that convinced Caleb. Some families already suspect fraud. A retained tracker reaches the service door.|
-|Previous run|The master takes a fee to sign Caleb out as a loader. The receiving warehouse can hire him out and is expected to account for him. Reselling him privately is theft even under the city’s rules. A copied receipt conceals it. That gives Halvorsen a reason to intervene without opposing bondage.|
+|Previous run|The master takes a fee to sign Caleb out as a loader. The receiving warehouse can hire him out and is expected to account for him. Reselling him privately is theft even under the city’s rules. Continued hire and a copied thumbprint conceal it. That gives Halvorsen a reason to intervene without opposing bondage.|
 |Truck 4 comes back|Fitch has already placed Caleb’s own handwriting in a pouch. The returning tally releases the mail. The runner receives loose letters in the ordinary sack. A bad delay can postpone delivery. Fitch promises the message travels with the driver. The hidden hook proves it did not.|
 |Next departure|A distinct traveler risks the ride. It is possible to catch the handoff, substitute a test message or prevent her leaving. The strongest proof requires an intact pouch and that truck returning without her. If the truck never comes back, no magic mail. A blank card alone establishes only the sales pitch.|
 |Two populations|The posted gang passes by monitored checkout, false transfer or reader bypass. A free traveler crosses normally. Runaways need a bypass first. Kitchen seals cover return containers. A complicit escort and a low chance of inspection make concealment possible. A determined patrol with evidence can break a seal.|
