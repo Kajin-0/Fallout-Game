@@ -409,7 +409,38 @@ function strip(e) {
     {x:x+e.dx+1,y:y+e.dy+6},{x:x-1,y:y+6}]
 }
 
-export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=false,fixtureStep=null) {
+// Survey slices are immutable. A single office view can resample the
+// same slice hundreds of times per frame. Keep the original fractional
+// placement inside a transparent stamp. Only integer camera translations
+// can reuse it. Never capture cutaways, people, door travel or a mask.
+const surveyStamps=workingSet(32*1024*1024)
+const sources=new WeakMap()
+let serial=0
+function canStamp(g){
+  if(g.canvas?.id!=='scene'||!g.imageSmoothingEnabled)return false
+  const m=g.getTransform()
+  return m.a===1&&m.d===1&&!m.b&&!m.c&&Number.isInteger(m.e)&&Number.isInteger(m.f)
+}
+function stamp(g,img,x,y,w,h){
+  const left=Math.floor(x),upper=Math.floor(y),dx=x-left,dy=y-upper
+  const width=Math.ceil(w+dx),height=Math.ceil(h+dy)
+  if(!(width>0&&height>0)||width*height>512*1024)return g.drawImage(img,x,y,w,h)
+  if(!sources.has(img))sources.set(img,++serial)
+  const key=[sources.get(img),dx,dy,w,h,g.imageSmoothingQuality].join('/')
+  let tile=surveyStamps.read(key)
+  if(!tile){
+    tile=surface(width,height)
+    const local=tile.getContext('2d')
+    if(!local)return g.drawImage(img,x,y,w,h)
+    local.imageSmoothingQuality=g.imageSmoothingQuality
+    local.drawImage(img,dx,dy,w,h)
+    // Bound both pixel storage and the number of small backing surfaces.
+    surveyStamps.write(key,tile,Math.max(65536,width*height*4))
+  }
+  g.drawImage(tile,left,upper)
+}
+
+export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=false,fixtureStep=null,cache=false) {
   const {x,y,w,h}=e.course?.rect||e.rect
   const asset=art.get(e.p.id), img=e.source&&asset?.registered?.image||classic&&(asset?.city||asset?.sourceFrame)||asset?.image
   if(!img||e.invisible)return
@@ -426,6 +457,7 @@ export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=fals
     }
     const local=mask&&asset.visibility?.(e,img,paint,mask)
     if(local)g.drawImage(local,x,y,w,h)
+    else if(cache&&!e.p.loop&&!e.o.door)stamp(g,img,x,y,w,h)
     else paint(g,x,y,w,h)
     g.restore()
     return
@@ -741,6 +773,7 @@ export function artwork(scene,art,previous) {
       const value=reveal.get(id) ?? goal
       reveal.set(id,actor ? value + clamp(goal-value,-dt*4.5,dt*4.5) : goal)
     }
+    const cache=actor&&scene.map.survey&&canStamp(g)
     const pending=visible(scene,g,frame)
     const local=actor?{actor,source:scene.map.survey?.source,native:!scene.map.survey,compact:!ward&&!scene.map.survey}:null
     const fitting=civic&&local?{...local,actorSide:true}:null
@@ -790,7 +823,7 @@ export function artwork(scene,art,previous) {
       if(e.p.survey&&fixtureStep!=null){
         const leaf=art.get(e.p.id).travel
         list.push({y,entry:e,draw:()=>drawLeaf(g,e,leaf,fixtureStep)})
-      }else list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity,phase,mask,prints,fixtureStep)})
+      }else list.push({y,entry:e,draw:()=>drawPiece(g,e,art,cut,opacity,phase,mask,prints,fixtureStep,cache)})
     }
     for (const [id,roof] of roofs) {
       if(frame&&(roof.x+(roof.w??roof.top.width)<frame.x||roof.y+(roof.h??roof.top.height)<frame.y||roof.x>frame.r||roof.y>frame.b))continue
