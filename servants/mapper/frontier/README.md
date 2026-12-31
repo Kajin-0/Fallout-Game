@@ -109,7 +109,7 @@ For an optional different intake on the original district scripts open the [apro
 
 The original ore trade carried mixed companies, including heavily armed guards. On the depleted branch in 2274, the surviving [surface crews](../../../docs/locations/broken-hills/README.md) salvage equipment. Roadside occupations belong to passing companies. Race does not establish hostility or membership in a town faction.
 
-* A booked leg still has a single ordinary slot. The service trench retains its duration curve. Longer exposure counts more on freight ruts and more again on the other roads. The existing cap, ticket clock and dispatch priority remain in force. A cross-country watch gives terrain more weight before applying the existing modifiers. The watch clock and cooldown are unchanged.
+* A booked leg can have more than one ordinary call. The initial exposure and later travel watches are separate from [spotting and refusal](../C02.md). The ticket keeps each call and its due time. A quiet road can stay quiet.
 * On foot a share of ordinary encounters can become an existing local skirmish. Exposure, detection and voluntary intervention are separate decisions. Seeing rivals trade blows starts initiative. It does not make the observer an enemy. The two markers still allow withdrawal.
 * Broken Hills to Vault City or New Reno in either direction can draw an ore party. The Den–Redding and Redding–New Reno links get one third the weight. The roll requires an ordinary stop on a booked walk. It excludes the last pincer family and uses a saved company key. Unlocked weight replaces part of the quiet company pool as the character advances.
 
@@ -124,3 +124,25 @@ The original ore trade carried mixed companies, including heavily armed guards. 
 The three big guns cost six AP to fire. These crews carry no reloads and no high-value weapons in their loot bags. The launcher checks backwash, bystanders, allies and the firing lane again at attack time. A miss or fumble remains dangerous. Players can help a side, attack or keep moving. Nearby witnesses use the existing field rules. No armed role gets a permanent home or a quest flag.
 
 Run `node test_sm01.mjs /path/to/kit` from the mapper directory with the installed M01 catalog. Use `test_companies.mjs` for both approaches, `test_detection_legs.mjs` for the fixed 120,000-leg detection census and `test_mileage.mjs` for paid travel, reload and free movement.
+
+
+### RE02 · P04 regional companies
+
+The classic world map uses local encounter tables to give roads their own mix of travelers and wildlife. Here, twelve groups can take the place of ordinary travelers on eligible new calls. Each uses the three existing variants of its encounter family. These are passing groups in 2274. They give no campaign clues or permanent recruits.
+
+| Road in either direction | What can turn up |
+| --- | --- |
+| Vault City – Gecko | Water workers waiting for geckos |
+| Dry Wells toward Vault City or Modoc | A grower with a pack brahmin and dogs |
+| Approaches to Modoc | A cook defending camp against mantises |
+| Klamath – Den | Golden geckos |
+| Den toward Klamath or Redding | Diggers fighting mole rats |
+| Redding toward Modoc or the Den | A mixed pack in the store pit |
+| Broken Hills toward Vault City or New Reno | A driver stranded by mutant plants |
+| New Reno toward Vault City or Redding | Freight crew fighting wreckers or a quiet payroll stop |
+| New Reno toward Sierra or Vault 26 | Fire geckos attacking a camp |
+| Redding – Navarro | A traveling doctor or a freight crew under attack |
+
+Earlier company selections, including ore parties, take precedence. A free walk can draw a local company only on a cell crossed by the corresponding road. The cell still seeds the draw. Loading a ticket uses its saved company key. A missing key retains the base party. No additional exposure, travel time or detection roll is incurred.
+
+Run `node test_regional_companies.mjs /path/to/kit` from the mapper directory to check eligibility, original and saved selections, statements, field access and opening hostilities.
