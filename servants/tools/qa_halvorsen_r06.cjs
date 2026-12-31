@@ -337,7 +337,7 @@ async function runR06Suite(file, initScript, isPackedRelease) {
     await key('1');
     await assertVoicedLine(HALVORSEN_R06_LINES[3].text, '2a answer_blackmail');
     assert.deepEqual(await ev(() => ({ caps: state.caps, capsLabel: modal.querySelector('.th-caps').textContent })),
-      { caps: 612, capsLabel: '$612' }, '2a blackmail updates caps live to $612');
+      { caps: 612, capsLabel: '612c' }, '2a blackmail updates caps live to 612c');
 
     // 2b. Frame Dr. Hollis (+100 caps)
     await enterFreshChamber(() => {
@@ -350,7 +350,7 @@ async function runR06Suite(file, initScript, isPackedRelease) {
     });
     await p.locator('.th-stage .choices button').filter({ hasText: 'Dr. Hollis' }).click();
     await assertVoicedLine(HALVORSEN_R06_LINES[4].text, '2b answer_frame_hollis');
-    assert.equal(await ev(() => modal.querySelector('.th-caps').textContent), '$400', '2b Hollis frame updates caps to $400');
+    assert.equal(await ev(() => modal.querySelector('.th-caps').textContent), '400c', '2b Hollis frame updates caps to 400c');
 
     // 2c. Sell Relay 04 Enclave coordinates (+140 caps)
     await enterFreshChamber(() => {
@@ -361,7 +361,7 @@ async function runR06Suite(file, initScript, isPackedRelease) {
     });
     await p.locator('.th-stage .choices button').filter({ hasText: 'Relay 04' }).click();
     await assertVoicedLine(HALVORSEN_R06_LINES[5].text, '2c answer_enclave_coords');
-    assert.equal(await ev(() => modal.querySelector('.th-caps').textContent), '$440', '2c Enclave sale updates caps to $440');
+    assert.equal(await ev(() => modal.querySelector('.th-caps').textContent), '440c', '2c Enclave sale updates caps to 440c');
 
     // 2d. Citizen Calloway's Estate Charter (contains "Step up to the lectern" too — must match Charter clip, NOT chief greeting!)
     await enterFreshChamber(() => {

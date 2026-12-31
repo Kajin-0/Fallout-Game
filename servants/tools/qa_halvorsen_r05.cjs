@@ -136,7 +136,7 @@ async function withPage(file, out, fn) {
       assert.equal(stillState.hasStill, true, 'Non-chiefServant must render lit.png still');
       assert.deepEqual(stillState.frameDim, [1536, 1170], 'frame.webp dimensions');
       assert.deepEqual(stillState.stillDim, [624, 320], 'lit.png dimensions');
-      assert.equal(stillState.capsText, '$345', 'Live caps readout');
+      assert.equal(stillState.capsText, '345c', 'Live caps readout');
       assert(stillState.npcText.includes('Wearing Vault 13 colors inside First Citizen Lynette’s own Council Chamber'), 'Exact non-chiefServant greeting preserved');
       assert(stillState.choices.some(c => c.includes('Section 9 is legalized slavery')), 'Exact choice 1 preserved');
       assert(stillState.choices.some(c => c.includes('Save your speech for the gavel.')), 'Exact exit choice preserved');
@@ -212,7 +212,7 @@ async function withPage(file, out, fn) {
       assert.deepEqual(voicedState.dim, [624, 320], 'voice.mp4 video dimensions');
       assert(voicedState.duration > 5 && voicedState.duration < 20, 'voice.mp4 duration ~10s, got ' + voicedState.duration);
       assert.equal(voicedState.muted, false, 'Audio unmuted when wantSound is true');
-      assert.equal(voicedState.capsText, '$412', 'Live caps $412');
+      assert.equal(voicedState.capsText, '412c', 'Live caps 412c');
       assert(voicedState.npcText.includes('Lindner speaks highly of your pragmatism, Thirteen. Step up to the lectern — Vault City rewards servants who understand order.'), 'Exact chiefServant lectern greeting preserved');
       assert.equal(voicedState.choiceCount, 8, 'All 8 replies present in stress case');
       assert.equal(voicedState.flexShrinkZero, true, 'Reply buttons must have flex-shrink: 0');
@@ -279,7 +279,7 @@ async function withPage(file, out, fn) {
         text: modal.querySelector('.th-npc')?.textContent || ''
       }));
       assert.equal(blackmail.caps, 612, 'Blackmail awards +200 caps');
-      assert.equal(blackmail.capsText, '$612', 'Live caps readout updates to $612');
+      assert.equal(blackmail.capsText, '612c', 'Live caps readout updates to 612c');
       assert.equal(blackmail.voiced, '0', 'Quiet Arrangement follow-up uses still');
       assert.equal(blackmail.hasVideo, false, 'Transition stopped & removed <video>');
       assert.equal(blackmail.hasStill, true, 'Follow-up displays lit.png still');

@@ -12,7 +12,7 @@ window.SERVANTS_ITEMS = {
     equippable: false,
     art: 'art/items/bondReceipt.webp',
     description: 'Your brass Vault City servant collar plate and Section 9 bond file: Lot #09, UNVERIFIED. Unchained on outer-yard errands until Central Council re-auctions you in three days.',
-    transcript: 'VAULT CITY ACQUISITION FILE — LOT #09 (“THIRTEEN”)\nClassification: Bonded Servant (Vault City Charter Section 9 — legally city property; never entered as “slave” on municipal records).\nOrigin: Vault 13 jumpsuit, no Vault 8 citizenship. Status: UNVERIFIED.\nHistory: Bought in 2272 by Citizen Calloway, who kept you on light estate errands and died before his Article IV freedom challenge reached the floor. The NCR census lifted the two-year estate freeze — Central Council re-auctions Lot #09 in 3 days.\nWORK DETAIL (Clerk Lindner): Unchained outer-ring errand runner between Processing Yard, The Stacks shantytown, and Outer Courtyard barracks. Errand caps may be spent at Courtyard stalls.\nHARD LIMITS: Report to Clerk Lindner for morning roll call or face Security Heat and Corrections Cell B. Inner Downtown requires a stamped Day Pass (20:00 curfew). Crossing the South Highway with an active collar plate triggers automated turret lock and a 200-cap runaway bounty. Keep weapons holstered near patrols (Ordinance 4) and do not deface your Vault jumpsuit.'
+    transcript: 'VAULT CITY ACQUISITION FILE — LOT #09 (“THIRTEEN”)\nClassification: Bonded Servant (Vault City Charter Section 9 — legally city property; never entered as “slave” on municipal records).\nOrigin: Stamped “VAULT 13” from jumpsuit (unverified — Vault 13 itself emptied in 2242); no Vault 8 citizenship. Status: UNVERIFIED.\nHistory: Bought in 2272 by Citizen Calloway, who kept you on light estate errands and died before his Article IV freedom challenge reached the floor. The NCR census lifted the two-year estate freeze — Central Council re-auctions Lot #09 in 3 days.\nWORK DETAIL (Clerk Lindner): Unchained outer-ring errand runner between Processing Yard, The Stacks shantytown, and Outer Courtyard barracks. Errand caps may be spent at Courtyard stalls.\nHARD LIMITS: Report to Clerk Lindner for morning roll call or face Security Heat and Corrections Cell B. Inner Downtown requires a stamped Day Pass (20:00 curfew). Crossing the South Highway with an active collar plate triggers automated turret lock and a 200-cap runaway bounty. Keep weapons holstered near patrols (Ordinance 4) and do not deface your Vault jumpsuit.'
   },
   connarKey: {
     name: "Connar's Locker Key",
@@ -402,7 +402,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 140,
     equippable: false,
     description: 'An encrypted black Enclave military holodisk pulled from Relay 04 on the northern perimeter ridge.',
-    transcript: 'ENCLAVE RELAY 04 — AUTOMATED DISPERSAL LOG (2242–2274)\n• 2242.10: Oil Rig carrier lost. Navarro garrison dispersing north & east.\n• 2269.04: Squad Echo splintered — 4 APA units hired out as unmarked mercenaries along New Reno / Den roads.\n• 2273.11: Coded high-band ping received from Capital Wasteland (“Raven Rock”). Corporal McAllister ordered to maintain Relay 04 beacon until recall. Recall never arrived.',
+    transcript: 'ENCLAVE RELAY 04 — AUTOMATED DISPERSAL LOG (2242–2274)\n• 2242.10: Oil Rig carrier lost. Camp Navarro garrison assumes mainland continuity.\n• 2253.06: Camp Navarro sacked by NCR forces. Command remnants ordered east toward pre-war continuity site (“Raven Rock”); scattered west-coast pickets left behind.\n• 2269.04: Squad Echo splintered — 4 APA units hired out as unmarked mercenaries along New Reno / Den roads.\n• 2273.11: Weak encrypted carrier ping logged on the eastern Raven Rock band. Corporal McAllister ordered to maintain Relay 04 beacon until recall. Recall never arrived.',
     art: 'art/items/enclaveHolodisk.webp'
   },
   probateBadge: {
@@ -532,7 +532,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 0,
     equippable: false,
     description: 'An official Proconsul score slip verifying a flawless 100% pass on Vault City’s notoriously impossible Citizenship Test. Unlocks Vault 8 blast-door biometric clearance and gives rare political leverage at Central Council.',
-    transcript: 'OFFICE OF THE PROCONSUL — CITIZENSHIP APTITUDE EXAM\nEXAMINEE: LOT #09 (VAULT 13-BORN)\nSCORE: 100.0% — ZERO LOGICAL OR PERCEPTUAL DEFECTS\nNOTE (PROCONSUL MERCER): “First clean pass since 2241. Vault 8 Level 1 security recognition granted. Full Citizen status stayed pending Councilor Halvorsen’s Section 9 floor objection at Lot #09.”',
+    transcript: 'OFFICE OF THE PROCONSUL — CITIZENSHIP APTITUDE EXAM\nEXAMINEE: LOT #09 (VAULT 13 TAG — UNVERIFIED)\nSCORE: 100.0% — ZERO LOGICAL OR PERCEPTUAL DEFECTS\nNOTE (PROCONSUL MERCER): “First clean pass since 2241. Vault 8 Level 1 security recognition granted. Full Citizen status stayed pending Councilor Halvorsen’s Section 9 floor objection at Lot #09.”',
     art: 'art/items/citizenshipHash.webp'
   },
 

@@ -111,7 +111,7 @@ Trace the drain past the steam rooms. A ghoul cosmetic surgeon has been tapping 
 
 ## Traveling together
 
-[Live engine](../../servants/engine/modules.js) has **one** `state.companion`. Recruiting dismisses the previous follower. Trix (`bex`) begins with a pistol, Della (`jora`) with a hunting rifle, Roxy (`kess`) with an SMG. Retain their real gear, carry limits, ammunition, tactics, barter-free transfers, waiting, wounds and revival rules. [Act I conditions](01_ACT1_VAULT_CITY_BRIDGE.md) take precedence over any proposed invitation.
+[Live engine](../../servants/engine/modules.js) now supports classic *Fallout 2* multi-companion parties (`state.party`, capped at `max(1, floor(CH / 2))`, with `state.companion` pointing to the active lead follower). Trix (`bex`) begins with a pistol, Della (`jora`) with a hunting rifle, Roxy (`kess`) with an SMG. Retain their real gear, carry limits, ammunition, tactics, barter-free transfers, waiting, wounds and revival rules. [Act I conditions](01_ACT1_VAULT_CITY_BRIDGE.md) take precedence over any proposed invitation.
 
 **Road design.** Keep one deployed follower. A traveling camp has six ordinary berths for **seven** candidates, the original six plus Latch. A seventh invitation requires someone to leave for a named safe house, the Harp loft at Gecko or the paid rooms over the Reno baths. Exchange only when co-located, pay travel to retrieve a friend. Camp conversations use two present, willing people, never two deployed followers. A waiting companion left across the map doesn't hear them. Personal arcs remain completed across swaps. Dead, departed and betrayed are different states.
 

@@ -260,11 +260,11 @@ window.initServantsModule = function initServantsModule() {
   function originLabel(code) {
     return {
       unverified: 'UNVERIFIED',
-      voluntary: 'Left Vault 13 voluntarily; bond seized on the road',
+      voluntary: 'Left the Vault 13 diaspora (New Arroyo) voluntarily; bond seized on the road',
       raided: 'Taken in a Vault City acquisition raid',
       slaver: 'Bought off a Den slaver chain',
-      outsideBorn: 'Born outside to Vault 13 exiles',
-      expelled: 'Expelled from Vault 13',
+      outsideBorn: 'Born outside to Vault 13 / Arroyo exiles',
+      expelled: 'Exiled from a Vault 13 / New Arroyo survivor enclave',
       dontRemember: 'Blank memory — only the blue suit remains'
     }[code] || 'UNVERIFIED';
   }
@@ -794,15 +794,15 @@ window.initServantsModule = function initServantsModule() {
       ['“Loud shiny men grabbed me in the dark!”', () => pick('raided', 'Acquisition patrol grabbed you too, huh? Old Sneed will want to hear that.')],
       ['“Mean chain men traded me for shiny circles!”', () => pick('slaver', 'Den slavers… Vault City just slaps a clean tag on the same rope.')],
       ['“Mommy gave me pretty blue pajamas outside!”', () => pick('outsideBorn', 'Hand-me-down blue from outside. Still makes Citizens twitch.')],
-      ['“Big shiny door pushed me out! Mean!”', () => pick('expelled', 'Kicked out of Vault 13 straight into Vault City? Wasteland’s got a dark sense of humor.')],
+      ['“Big shiny door pushed me out! Mean elders!”', () => pick('expelled', 'Kicked out of a Vault 13 enclave straight into Vault City? Wasteland’s got a dark sense of humor.')],
       ['“Head go bonk. Only remember blue pants.”', () => pick('dontRemember', 'Doesn’t matter what they wrote down, friend. You’re still breathing.')]
     ];
     speakAs('Origin   /   UNVERIFIED File', askerName, portraitSkin, opener, isLowInt() ? lowOpts : [
-      ['“I walked out on my own. Bad road, worse luck.”', () => pick('voluntary', 'Walked out voluntarily? Citizens won’t believe a word of it — Marta might.')],
+      ['“I left New Arroyo on my own wearing my family’s Vault 13 suit. Bad road, worse luck.”', () => pick('voluntary', 'Walked out free from New Arroyo and still collared? Citizens won’t believe a word of it — Marta might.')],
       ['“Acquisition patrol hit our camp before dawn.”', () => pick('raided', 'Another raid off the books. Old Sneed will want to hear that.')],
       ['“Slavers hauled me east from the Den and sold the paper.”', () => pick('slaver', 'Den collars always end up stamped neat in Vault City.')],
       ['“Born outside. My parents kept the suit.”', () => pick('outsideBorn', 'Hand-me-down blue. Still makes the guards twitch.')],
-      ['“Vault 13 threw me out. Door shut behind me.”', () => pick('expelled', 'Exiled from your own vault, then collared by another. Wasteland’s got a dark sense of humor.')],
+      ['“My Vault 13 survivor enclave threw me out. Elders shut the gate behind me.”', () => pick('expelled', 'Exiled by your own Vault 13 elders, then collared by Vault 8. Wasteland’s got a dark sense of humor.')],
       ['“I don’t remember. Just woke up in processing.”', () => pick('dontRemember', 'Doesn’t matter what they wrote down. You’re still breathing.')]
     ], opts);
   }
@@ -862,7 +862,7 @@ window.initServantsModule = function initServantsModule() {
     };
     if (s.origin === 'unverified') {
       askOriginDialog('Toma', s.courtBuildings?'Jacket':'LongHairJacket',
-        'Keep low. Patrol got me at the fence. How did someone from Vault 13 end up here?',
+        'Keep low. Patrol got me at the fence. How did someone wearing Vault 13 blue end up collared here?',
         (_, reply) => finishToma(reply), { actor: tomaSpot });
     } else {
       finishToma('Hey… Thirteen… crouch down before Vance looks over here. Patrol worked me over near the fence, and I’m not making roll call.');
@@ -1305,7 +1305,7 @@ window.initServantsModule = function initServantsModule() {
         state.caps = (state.caps || 0) + 18;
         state.bag.shot = (state.bag.shot || 0) + 1;
         audio.play('pickup');
-        update('You dig up ' + (meta?.prop?.name || 'the grave') + ' with your Shovel, turning up $18 and a Stimpak. (“They’re dead, they don’t care.”)');
+        update('You dig up ' + (meta?.prop?.name || 'the grave') + ' with your Shovel, turning up 18 caps and a Stimpak. (“They’re dead, they don’t care.”)');
         return;
       }
     }
@@ -1879,6 +1879,11 @@ window.initServantsModule = function initServantsModule() {
           'Citizen Calloway purchased Lot #09 two winters ago after patrol brought you in wearing Vault 13 blue with no Vault 8 papers. Instead of posting you to waste-scrubbing, Calloway kept you on light estate errands and filed a nuisance Charter objection—then died before the Council heard it. The NCR census just lifted the two-year estate freeze, so Central Council liquidates your bond ' + daysLeftText() + '.',
           [['“Back.”', () => shiftTalk('clerk')], ['“Got it.”', hide]]);
       }]);
+      choices.push(['“Who is First Citizen of Vault City right now?”', () => {
+        speakAs('Acquisition Office   /   Council Deadlock', 'Clerk Lindner', 'Vault',
+          'Nobody sits in the First Citizen’s chair at present. First Citizen Lynette stepped down years ago, and Senior Councilman McClure passed two winters back. Ever since, Councilor Marsh’s Reformists and Councilor Halvorsen’s hardliners have been deadlocked while the NCR annexation vote hangs over us. Until a First Citizen is confirmed, Proconsul Mercer maintains protocol and the Council argues over every line of Section 9.',
+          [['“Back.”', () => shiftTalk('clerk')], ['“Explains a lot.”', hide]]);
+      }]);
       choices.push(['“Who’s bidding on Lot #09 at Central Council?”', () => {
         speakAs('Acquisition Office', 'Clerk Lindner', 'Vault',
           'Councilor Adeline Marsh filed an estate inquiry — she was friendly with your late patron, though Councilor Halvorsen’s hardliners want you assigned permanently to outer maintenance. NCR’s Deputy Commissioner Castellano has also been snooping around Downtown.',
@@ -1967,11 +1972,11 @@ window.initServantsModule = function initServantsModule() {
       }
 
       const originNod = s.origin === 'voluntary'
-        ? 'Walking out of Vault 13 on your own and getting slapped with a Section 9 bond anyway — that proves Vault City doesn’t care about law, only labor. '
+        ? 'Walking out of New Arroyo in a Vault 13 suit on your own and getting slapped with a Section 9 bond anyway — that proves Vault City doesn’t care about law, only labor. '
         : s.origin === 'outsideBorn'
           ? 'Born outside in hand-me-down vault blue — the Council hates admitting people like you exist. '
           : s.origin === 'expelled'
-            ? 'Exiled from Vault 13 only to be collared by Vault 8 — no vault ever kept its promises. '
+            ? 'Exiled by your own Vault 13 elders only to be collared by Vault 8 — no vault bloodline ever kept its promises. '
             : '';
       const frictionEarly = s.manifoldStatus === 'sabotaged'
         ? ' And don’t think I didn’t hear you rigged Gecko’s floodlights for Roxy. Violence hands the hardliners an excuse to lock the Stacks down.'
@@ -2007,7 +2012,7 @@ window.initServantsModule = function initServantsModule() {
         }]);
       }
       choices.push(['“Lindner insists we aren’t slaves—just ‘bonded servants.’ What’s the real difference?”', () => speakAs('The Ledger   /   Marta Kowalski', 'Marta Kowalski', 'Skirt',
-        'Stationery. Free caravaneers like Mira sign for a parcel at the counter and walk out the south arch before dusk. A bonded servant needs a Citizen’s signature to rent a room, cross the Inner Gate, or step past the road wire—and when your owner dies, Central Council auctions you off again like a rusted pump.',
+        'Stationery. Free caravaneers like Mira sign for a parcel at the counter and walk out the south arch before dusk. A bonded servant needs a Citizen’s signature to rent a room, cross the Inner Gate, or step past the road wire. Back in Lynette’s day, Vault City at least kept its hands clean — quietly buying contracts off Den slavers or starving refugees at Allocation. It’s Halvorsen who started sending midnight patrol sweeps onto Modoc roads and staging Council-floor estate auctions to pad the headcount before the NCR counts heads.',
         [['“Back.”', () => shiftTalk('cook')], ['“Understood.”', hide]])]);
       choices.push(['“Tell me about Old Sneed and Roxy.”', () => speakAs('The Ledger   /   Marta Kowalski', 'Marta Kowalski', 'Skirt',
         'Old Sneed wants to smuggle families out through the old Gecko service tunnels. Roxy wants to cut Vault City’s power and burn the guard barracks. Both have nerve — neither thinks about what happens the morning after.',
@@ -2025,17 +2030,17 @@ window.initServantsModule = function initServantsModule() {
         }, 'good']);
       }
       if (s.origin === 'voluntary' && !(s.originPayoffUsed || {}).martaVoluntary) {
-        choices.unshift(['“I walked out of Vault 13 as a free traveler — Section 9 doesn’t even legally cover me, Marta.”', () => {
+        choices.unshift(['“I left New Arroyo as a free traveler in my family’s Vault 13 suit — Section 9 doesn’t even legally cover me, Marta.”', () => {
           s.originPayoffUsed ||= {};
           s.originPayoffUsed.martaVoluntary = true;
           addSolidarity('ledger', 1);
           addRep2274('stacks', 1);
           state.profile.skills = { ...(state.profile.skills || {}), speech: Math.min(200, skillVal16('speech') + 5) };
           audio.play('skillOk');
-          awardXP21(45, 'turning your voluntary Vault 13 departure into legal leverage with Marta Kowalski');
+          awardXP21(45, 'turning your voluntary New Arroyo departure into legal leverage with Marta Kowalski');
           update('Origin Payoff (Voluntary Departure): Marta sharpens your argument against Vault City’s bond rules (+5% Speech, +1 Ledger Solidarity)!');
           speakAs('The Ledger   /   Leverage', 'Marta Kowalski', 'Skirt',
-            'Wait — you walked out of Vault 13 on your own and they STILL collared you as city salvage?! That blows a hole straight through Halvorsen’s whole excuse. Keep these Charter rules in your head (+5% Speech) — throw them right back in Taggart’s and Councilor Marsh’s faces.',
+            'Wait — you walked away from New Arroyo as a free traveler and they STILL stamped you “Vault 13 salvage”?! That blows a hole straight through Halvorsen’s whole excuse. Keep these Charter rules in your head (+5% Speech) — throw them right back in Taggart’s and Councilor Marsh’s faces.',
             [['“That’s real ammunition, Marta.”', hide]]);
         }]);
       }
@@ -2101,9 +2106,9 @@ window.initServantsModule = function initServantsModule() {
       const choices = [];
       if (!s.coatClaim && !state.bag.jacket && (s.returnGauge || s.tomaSpokeStacks)) {
         const favor = s.tomaSaved && s.tomaSpokeStacks && !s.caughtBy?.fitter;
-        choices.push([favor ? '“Toma sent me for his spare coat.”' : 'Buy a patched shift coat for $12.', () => {
+        choices.push([favor ? '“Toma sent me for his spare coat.”' : 'Buy a patched shift coat for 12 caps.', () => {
           if (s.coatClaim || state.bag.jacket) return hide();
-          if (!favor && state.caps < 12) return warn('The shift coat costs $12.');
+          if (!favor && state.caps < 12) return warn('The shift coat costs 12 caps.');
           if (!favor) state.caps -= 12;
           s.coatClaim = favor ? 'rescue' : 'paid';
           state.bag.jacket = 1;
@@ -2271,16 +2276,16 @@ window.initServantsModule = function initServantsModule() {
       }]);
     }
     if (s.origin === 'expelled' && !(s.originPayoffUsed || {}).kessExpelled) {
-      choices.unshift(['“Vault 13 threw me out the blast door and Vault 8 put a collar on me — I’ve got zero love left for any Vault.”', () => {
+      choices.unshift(['“My Vault 13 elders threw me out the gate and Vault 8 put a collar on me — I’ve got zero love left for any Vault.”', () => {
         s.originPayoffUsed ||= {};
         s.originPayoffUsed.kessExpelled = true;
         addSolidarity('bell', 1);
         state.bag.molotov = (state.bag.molotov || 0) + 1;
         audio.play('skillOk');
         awardXP21(45, 'earning Roxy’s fierce respect as a Vault 13 exile');
-        update('Origin Payoff (Expelled from Vault 13): Roxy respects your grit and slips you a Molotov Cocktail (+1 Bell Solidarity)!');
+        update('Origin Payoff (Vault 13 Exile): Roxy respects your grit and slips you a Molotov Cocktail (+1 Bell Solidarity)!');
         speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
-          'Hah! Exiled by your own Overseer, collared by Lynette’s ghosts — now THAT I respect! Take one of my home-brewed Molotovs, Thirteen. Next time a Vault door slams in your face, melt the hinges.',
+          'Hah! Exiled by your own Vault 13 elders, collared by Lynette’s ghosts — now THAT I respect! Take one of my home-brewed Molotovs, Thirteen. Next time a Vault door slams in your face, melt the hinges.',
           [['Pocket the Molotov Cocktail.', hide]]);
       }]);
     }
@@ -2399,7 +2404,7 @@ window.initServantsModule = function initServantsModule() {
     const heroAge = Number.isInteger(state.profile?.age) ? state.profile.age : 25;
     show('Checkpoint ID Terminal', 'Vault City Registry — Read Only', '', opts,
       '<div class="tube">VAULT CITY SERVANT YARD &nbsp; / &nbsp; DAY ' + s.day + ' OF 3<br>' +
-      'SUBJECT: ' + heroName + ' (AGE ' + heroAge + ' · VAULT 13-BORN) &nbsp; | &nbsp; STATUS: ' + (s.act1Outcome ? 'DECIDED' : 'AUCTION PENDING') + '<br>' +
+      'SUBJECT: ' + heroName + ' (AGE ' + heroAge + ' · SUIT: VAULT 13 [CLERICAL TAG]) &nbsp; | &nbsp; STATUS: ' + (s.act1Outcome ? 'DECIDED' : 'AUCTION PENDING') + '<br>' +
       'LOT 09 • YARD DETAIL: STACKS / YARD / BARRACKS<br>' +
       'ASSIGNED BY: LINDNER • CHECK IN WITH VANCE AT ROLL CALL<br>' +
       'ORIGIN: ' + originLabel(s.origin).toUpperCase() + '<br>' +
@@ -2439,12 +2444,12 @@ window.initServantsModule = function initServantsModule() {
                 return openArmory(); }
               state.caps += 12;
               addRep2274('followers', 2); addRep2274('stacks', 1); addKarma2274(5);
-              hide(); update('The courier gets her pistol back. The clinic pays $12. She adds your number to the Inner Gate delivery book.');
+              hide(); update('The courier gets her pistol back. The clinic pays 12 caps. She adds your number to the Inner Gate delivery book.');
             };
             show('Intake console', 'Unclaimed property',
               'Water runs again. You can claim the courier’s impounded pistol and two rounds or send them back. The clinic needs a runner.',
               [['Sign for the parcel yourself.', () => file(false)],
-               ['Return it to the clinic courier for $12.', () => file(true)],
+               ['Return it to the clinic courier for 12 caps.', () => file(true)],
                ...life.at('dispatch','Dispose of impounded property'),['Decide later.', hide]]);
           }]
         : s.annexArmoryOpen
@@ -2998,7 +3003,7 @@ window.initServantsModule = function initServantsModule() {
             [['“Good to know.”', hide]])]);
         }
         bramChoices.push(['“You’re not a Citizen either—how do Courtyard traders stay free while I wear a collar?”', () => speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
-          'Easy: I pay Vault City’s stall tariff, sleep outside the Inner Wall, and keep Redding caravan papers in my boot so Acquisition can’t call me “unverified.” Citizens tolerate free outsiders because somebody has to haul meat and brass out here. Bonded servants? You’re city property on paper—though whatever errand caps you scrape together spend the same at my counter.',
+          'Easy: I pay Vault City’s stall tariff, sleep outside the Inner Wall, and keep Redding caravan papers in my boot so Acquisition can’t call me “unverified.” Citizens tolerate free outsiders because somebody has to haul meat and brass out here. Bonded servants? You’re city property on paper—though whatever errand caps you scrape together spend the same at my counter. Good thing too—since the Brotherhood hit the NCR’s gold reserves down south, nobody north of Redding wants Republic paper dollars anymore. Hub water-backed caps are king again.',
           [['“Good to know.”', hide]])]);
         bramChoices.push(['“Heard any talk about Enclave patrols out west?”', () => speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
           'Shh — keep your voice down. Acquisition guards love blaming “Enclave infiltrators” whenever they want to toss a servant bunk. Still… a Redding driver swore he saw four figures in black insect-helm power armor watching a brahmin road at dusk.',
@@ -3407,6 +3412,9 @@ window.initServantsModule = function initServantsModule() {
             'The Courtyard and Stacks are the servant yard and outsider corral, 13. Past my turrets is Vault City Proper—First-Tier Citizens only, or an escorted Day Pass that locks out at twenty hundred sharp. No weapons drawn, no chems, no loitering. Simple enough even for Vault 13.',
             [['“Understood.”', hide]])]);
         }
+        opts.push(['“Didn’t you used to command Corrections Downtown, Sergeant?”', () => speakAs('Outer Courtyard   /   Inner City Checkpoint', 'Sergeant Stark', 'Vault',
+          'Thirty-three years ago, back under First Citizen Lynette—before old Customs retired and the NCR census crews started flooding our Courtyard. Council rotated me out here to personally lock down the Inner Gate and put Barkus over on Corrections duty. Pushing seventy slows your sprint, Thirteen, not your trigger finger.',
+          [['“Back.”', () => runZoneAction('outerCourtyard', 'innerGateGuard')], ['“Noted, Sergeant.”', hide]])]);
         opts.push(['“Step back.”', hide]);
         return localTalk('innerGateGuard', 'Outer Courtyard   /   Inner City Checkpoint', 'Sergeant Stark', 'Vault',
           s.passRevoked
@@ -3701,7 +3709,7 @@ window.initServantsModule = function initServantsModule() {
         }
         return localTalk('tomaStacks', 'The Stacks   /   Toma (Alive)', 'Toma', s.courtBuildings?'Jacket':'LongHairJacket',
           (window.DistrictLife.rescueMemory(life.current()) + ' ').trimStart() +
-          (first?'Sneed owes me a coat. Tell him it’s yours. He keeps tools by the cellar barrel. And that courier in ’68? I saw him sell Connar’s timetable. It wasn’t one of us.'
+          (first?'Sneed owes me a coat. Tell him it’s yours. He keeps tools by the cellar barrel. And that courier in ’68? Everybody swore he sold Connar’s timetable — I saw him flashing a freshly punched Courtyard pass at the gate that night. Point is, it wasn’t one of us.'
             : s.coatClaim==='welt'||s.coatClaim==='relief'?'You left him the coat. He’ll turn it twice before he sells it.':s.coatClaim?'Looks better on you. Stay out of sight.':'Tell Sneed I sent you. He’ll remember the coat.'),
           [['“Stay safe by the fire, Toma.”', hide, 'good']]);
       }
@@ -4000,14 +4008,14 @@ window.initServantsModule = function initServantsModule() {
             [['Leave.', hide]]);
         }
         const suitNote = suitExposed()
-          ? 'A Vault 13-born bondservant? NCR bureaucracy has thirty forms for you and not one of them agrees with the others.'
+          ? 'Wearing Vault 13 blue with a Vault City bond collar? NCR bureaucracy has thirty forms for you and not one of them agrees with the others.'
           : 'Sixty days until the annexation vote. Vault City wants to keep calling bonded labor “municipal assets,” and my Republic wants their medical autodocs without a siege.';
         const rookOrigin = s.origin === 'raided'
           ? ' An off-the-books Acquisition raid? My commission needs sworn testimony like yours.'
           : s.origin === 'slaver'
             ? ' Bought off a Den slaver chain and laundered through Section 9 — classic Vault City hypocrisy.'
             : s.origin === 'voluntary'
-              ? ' Walked out of Vault 13 on your own two feet and still got collared under Section 9 — the Senate will love reading that.'
+              ? ' Walked out of New Arroyo on your own two feet and still got collared under Section 9 — the Senate will love reading that.'
               : '';
         const opts = [];
         if (s.origin === 'raided' && !(s.originPayoffUsed || {}).rookRaided) {
@@ -4020,7 +4028,7 @@ window.initServantsModule = function initServantsModule() {
             awardXP21(55, 'giving Deputy Commissioner Castellano a signed raid statement');
             update('Origin Payoff (Acquisition Raid): Signed raid statement for NCR (+2 NCR Rep, NCR Auction bid unlocked)!');
             speakAs('Vault City Downtown   /   NCR Witness', 'Deputy Commissioner Castellano', 'LongHairJacket',
-              'A Vault 13 survivor willing to put their name on a raid statement accusing Vault City patrols of kidnapping outsiders? Sign right here — that gives the Republic everything it needs to outbid Halvorsen for Lot #09.',
+              'A Vault 13 diaspora traveler willing to put their name on a raid statement accusing Vault City patrols of kidnapping outsiders? Sign right here — that gives the Republic everything it needs to outbid Halvorsen for Lot #09.',
               [['Sign the NCR statement.', hide]]);
           }]);
         }
@@ -4069,12 +4077,12 @@ window.initServantsModule = function initServantsModule() {
             awardXP21(90, 'delivering Navarro Relay 04 Enclave intelligence to the NCR');
             update('Shared Relay 04 Enclave Patrol Log with NCR (+90 caps, NCR Witness bid unlocked!).');
             speakAs('Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Castellano', 'LongHairJacket',
-              'Unmarked APA mercenaries along the New Reno road AND a coded call from the Capital Wasteland? NCR Intelligence will pay ninety caps out of my discretionary pouch right now — and consider your NCR Witness bid locked in for Lot #09 inside Central Council.',
+              'Unmarked APA mercenaries along the New Reno road AND a coded call from the Capital Wasteland? NCR Intelligence will pay ninety caps out of my discretionary pouch right now — nobody north of Redding wants Republic paper until the Brotherhood war cools off anyway — and consider your NCR Witness bid locked in for Lot #09 inside Central Council.',
               [['Pocket 90 caps.', hide]]);
           }, 'good']);
         }
         opts.push(['“What’s the word from the Mojave and Redding?”', () => speakAs('Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Castellano', 'LongHairJacket',
-          'Our troopers are stretched thin east of New Vegas watching Caesar’s scouts consolidate Arizona, while Western Brotherhood chapters pull back toward Hidden Valley. That’s why the Republic wants Vault City annexed by pen, not by rifle.',
+          'Our troopers are stretched thin east of New Vegas securing Hoover Dam against tribes and some self-styled warlord consolidating past the Colorado, while the NCR–Brotherhood War keeps California’s chapters dug in at Lost Hills and Elder Elijah’s Mojave paladins holding a pre-war solar plant. That’s why the Republic wants Vault City annexed by pen, not by rifle.',
           [['“Back.”', () => runZoneAction('vcDowntown', 'deputyRook')]])]);
         opts.push(['“Good day, Commissioner.”', hide]);
         return localTalk('deputyRook', 'Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Castellano', 'LongHairJacket',
@@ -4088,7 +4096,7 @@ window.initServantsModule = function initServantsModule() {
       if (id === 'correctionsGuard') {
         if (s.imprisoned) {
           return speakAs('Vault City Corrections Center', 'Officer Barkus', 'Vault',
-            'Allocation handles sales. This is Corrections, Lot #09. You’re locked up on security orders — your gear stays in the armory until that barrier drops.',
+            'Ran Servant Allocation thirty years before Council shifted me over to Corrections, Lot #09. You’re locked up on security orders — your gear stays in the armory until that barrier drops.',
             [
               ...(state.caps >= 100 ? [['“A hundred caps says you drop Cell B’s barrier and look the other way.”', () => {
                 state.caps -= 100;
@@ -4159,7 +4167,7 @@ window.initServantsModule = function initServantsModule() {
             ? 'Cell B’s empty — medical transfer logged. Move along before the shift sergeant asks questions.'
             : s.barkusDistracted
               ? 'Not now, Thirteen — I’m scanning Stark’s Courtyard feeds.'
-              : 'Allocation handles sales. We hold people on security orders here. That includes the Modoc woman until her transfer clears. Keep away from the armory.',
+              : 'I ran Servant Allocation for thirty years before Council transferred me over to Corrections — I know every trick a collared runner tries. Sales stay at Allocation; down here we hold detainees on security orders, including the Modoc woman until her transfer clears. Keep away from the armory.',
           opts);
       }
       if (id === 'prisonerJora') {
@@ -4651,7 +4659,7 @@ window.initServantsModule = function initServantsModule() {
         } else if (s.bosRecognized && isNpcDead('haldenBos','vcPerimeterRidge')) {
           lines.push('The copy of the patrol log never made it out of the canyon.');
         } else if (s.bosRecognized || s.haleOutcome === 'bosDuel') {
-          lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Knight Torrence carried your Navarro patrol log south toward Hidden Valley — remembering a Vault 13 survivor who faced down Enclave Advanced Power Armor and walked away.' +
+          lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Knight Torrence carried your Navarro patrol log south toward Lost Hills — remembering a traveler in Vault 13 blue who faced down Enclave Advanced Power Armor and walked away.' +
             (s.haleOutcome === 'talked' ? ' Spared on the ridge, Corporal McAllister slipped south without his armor toward New Reno — laying low in Commercial Row with his Navarro dossier still buried.' : ''));
         } else if (s.haleOutcome === 'talked') {
           lines.push('Up on the northern red-rock ridge, Relay 04 finally fell quiet. Corporal McAllister handed over his Navarro patrol log and slipped south toward New Reno’s Commercial Row — a wary frontier contact keeping his Navarro dossier buried' +
@@ -4885,7 +4893,7 @@ window.initServantsModule = function initServantsModule() {
       };
 
       return localTalk('auctionClerk', 'Central Council Chamber   /   Lot #09 Convened', 'Auction Clerk Swanson', 'Vault',
-        'Order in the Chamber! Beneath Vault City Charter Section 9, we convene Estate Liquidation Lot #09 — Subject Vault 13-born, former patron Citizen Calloway, deceased. Manner of Acquisition: UNVERIFIED. Floor is now open for Council bids!',
+        'Order in the Chamber! Beneath Vault City Charter Section 9, we convene Estate Liquidation Lot #09 — Subject tagged Vault 13, former patron Citizen Calloway, deceased. Manner of Acquisition: UNVERIFIED. Floor is now open for Council bids!',
         [
           ...(isLowInt() ? [['“WAIT! ME NOT FOR SALE! ME GOT NICE BLUE PANTS!”', () => speakAs('Central Council Chamber   /   Order!', 'Auction Clerk Swanson', 'Vault',
             '*Gavel bangs frantically.* Silence! Councilor Halvorsen, please stop clutching your chest — yes, Subject 13’s verbal aptitude is… visibly below Citizen norms. Step under the skylight anyway, Lot #09.',
@@ -4948,7 +4956,7 @@ window.initServantsModule = function initServantsModule() {
           [['“Understood.”', () => runZoneAction('vcCouncil', 'councilorMarsh')]])]);
         mPlazaOpts.push(['“I need more time to prepare.”', hide]);
         return localTalk('councilorMarsh', 'Central Council Plaza', 'Councilor Adeline Marsh', 'Skirt',
-          'Your late patron Citizen Calloway was a colleague of mine. They bought your Vault 13 bond to prove Section 9’s “UNVERIFIED” loophole was unconstitutional. Now hardliner Councilor Halvorsen wants you auctioned to outer maintenance before the NCR finishes its census.' + charterNote,
+          'Your late patron Citizen Calloway was a colleague of mine. They bought your Vault 13 bond to prove Section 9’s “UNVERIFIED” loophole was unconstitutional. With the First Citizen’s chair deadlocked since Senior Councilman McClure passed, hardliner Councilor Halvorsen has twisted old Section 9 beyond recognition — running off-the-books border sweeps and dragging estate re-auctions straight onto the Council floor before the NCR finishes its census.' + charterNote,
           mPlazaOpts);
       }
       if (id === 'councilGuard') {
@@ -5016,6 +5024,17 @@ window.initServantsModule = function initServantsModule() {
             'Section Two — Perceptual Calibration. Inspect this micro-etched blueprint of Vault 8’s atmospheric scrubbers and identify any deviation.', opts2);
         };
         const startExamQ1 = () => {
+          const radStage = typeof radiationStage2274 === 'function' ? radiationStage2274(state) : { tier: (state.rads || 0) >= 66 ? 1 : 0, rads: state.rads || 0 };
+          const addictedChems = Object.keys(state.chems?.addicted || {});
+          if (radStage.tier >= 1 || addictedChems.length > 0) {
+            audio.play('denied');
+            const flaws = [];
+            if (radStage.tier >= 1) flaws.push('elevated wasteland radiation (' + (state.rads || 0) + ' rem)');
+            if (addictedChems.length > 0) flaws.push('active chemical dependency (' + addictedChems.map(k => goods[k]?.name || k).join(', ') + ')');
+            return speakAs('Citizenship Examination   /   PHYSICAL PURITY HOLD', 'Proconsul Mercer', 'Vault',
+              '*His handheld Vault 8 bioscanner chimes sharply red.* Step back from the desk, outsider! Dr. Troy’s mandatory physical purity standard disqualifies any applicant showing ' + flaws.join(' and ') + '. Vault City does not hand its Citizenship slate to irradiated or chem-hooked wastelanders. Purge yourself with RadAway or see a physician before wasting my time — I haven’t logged your attempt yet.',
+              [['“I’ll get cleaned up and come back.”', hide]]);
+          }
           if (isLowInt()) {
             s.citizenshipAttempted = true;
             s.lowIntMercer = true;
@@ -5032,11 +5051,11 @@ window.initServantsModule = function initServantsModule() {
           opts1.push(['Answer “First Citizen Lynette’s precedence overrides all external claims.”', () =>
             failExam('Patriotic, yet logically defective! Sub-Clause III is a classic tautology test requiring peak analytical intellect (Intelligence 9 — Mentats help!).')]);
           speakAs('Citizenship Test   /   Part I (Analytical Logic)', 'Proconsul Mercer', 'Vault',
-            'Very well — one attempt only, strictly timed. Section One: Reconcile Vault City Charter Section 9 with Pre-War Continuity Sub-Clause III without introducing a circular axiom.', opts1);
+            'Bioscan nominal — zero radiation sickness, zero chemical dependency. Very well — one attempt only, strictly timed. Section One: Reconcile Vault City Charter Section 9 with Pre-War Continuity Sub-Clause III without introducing a circular axiom.', opts1);
         };
         return localTalk('proconsulExam', 'Central Council Plaza   /   Office of the Proconsul', 'Proconsul Mercer', 'Vault',
           (suitExposed() ? 'A Vault 13 bondservant approaching the Proconsul’s desk? How quaint. ' : 'State your business at the Proconsul’s desk, outsider. ') +
-          'I administer Vault City’s official Citizenship Examination — the exact same test old Proconsul Gregory used thirty-three years ago. It requires peak Intelligence (9+), sharp Perception (9+), and uncanny Luck (or high Science). One attempt per lifetime — fail once and you are barred forever. (Tip: pre-war Mentats sharpen the mind.)',
+          'I administer Vault City’s official Citizenship Examination — the exact same test old Proconsul Gregory used thirty-three years ago, paired with Dr. Troy’s mandatory physical purity bioscan (zero radiation sickness, zero chem addiction). It requires peak Intelligence (9+), sharp Perception (9+), and uncanny Luck (or high Science). One attempt per lifetime — fail once and you are barred forever. (Tip: pre-war Mentats sharpen the mind.)',
           [
             ...(isLowInt() ? [['“ME WANT SHINY SMART-TEST! ME VERY SMART!”', startExamQ1]] : []),
             ['“Give me the slate — I’m ready to take the Vault City Citizenship Test.” (One Attempt Only!)', startExamQ1],
@@ -5070,7 +5089,7 @@ window.initServantsModule = function initServantsModule() {
         }
         const mCluesCh = Object.values(s.murderClues || {}).filter(Boolean).length;
         const marshOrigin = s.origin === 'voluntary'
-          ? 'Leaving Vault 13 voluntarily makes Halvorsen’s “salvage” claim even thinner. '
+          ? 'Leaving New Arroyo voluntarily makes Halvorsen’s “unclassified Vault 13 salvage” claim even thinner. '
           : s.origin === 'raided'
             ? 'If Acquisition took you in an unlogged raid, Castellano’s Republic will have a field day with Halvorsen. '
             : '';
@@ -5907,16 +5926,16 @@ window.initServantsModule = function initServantsModule() {
             [['“Okay, nice white-coat man!”', hide]])]);
         }
         if (s.origin === 'expelled' && !(s.originPayoffUsed || {}).troyExpelled) {
-          tOpts.unshift(['“Vault 13’s Overseer locked the blast door behind me — just like the old legends say happened a century ago.”', () => {
+          tOpts.unshift(['“My Vault 13 survivor enclave shut the gate on me — just like Vault 13’s old Overseer locked the door on the Vault Dweller a century ago.”', () => {
             s.originPayoffUsed ||= {};
             s.originPayoffUsed.troyExpelled = true;
             s.troyFreeImplant = true;
             state.bag.shot = (state.bag.shot || 0) + 2;
             audio.play('skillOk');
             awardXP21(55, 'sharing your Vault 13 exile story with Dr. Troy');
-            update('Origin Payoff (Expelled from Vault 13): Dr. Troy gifts 2 Stimpaks and waives the Vault 8 Auto-Doc surgical fee!');
+            update('Origin Payoff (Vault 13 Exile): Dr. Troy gifts 2 Stimpaks and waives the Vault 8 Auto-Doc surgical fee!');
             speakAs('Vault 8   /   History Repeats', 'Dr. Troy', 'Vault',
-              'Expelled by your own Vault 13 Overseer… just like the original Vault Dweller in 2161, before Vault City even heard the name. Here — take two sterile Vault 8 Stimpaks, and I’m waiving my 150-cap surgical fee on the Auto-Doc pod for you. One Vault exile shouldn’t be sold like cattle by another Vault.',
+              'Exiled by your own people after Vault 13 emptied in ’42… just like the original Vault Dweller in 2161, before Vault City even heard the name. My bones are pushing eighty, Thirteen, and even Vault 8’s Auto-Doc can’t patch everything, but my memory still works. Here — take two sterile Vault 8 Stimpaks, and I’m waiving my 150-cap surgical fee on the Auto-Doc pod for you. One Vault exile shouldn’t be sold like cattle by another Vault.',
               [['Take the 2 Stimpaks.', hide]]);
           }]);
         }
@@ -6089,9 +6108,21 @@ window.initServantsModule = function initServantsModule() {
             }
             return readLog('ARCHIVE 2272 — CITIZEN CALLOWAY (SEALED)',
               'PERSONAL ENTRY — CITIZEN CALLOWAY (RECORDED TWO WEEKS BEFORE DEATH)\n' +
-              '• Vault 8 hasn’t seen a single live Citizen birth in four years—our sealed bloodlines are stalling out.\n' +
+              '• Vault 8’s last two scheduled Auto-Doc pregnancy cycles yielded zero live Citizen births—our 103-Citizen gene pool has stalled out completely.\n' +
               '• Councilor Halvorsen quietly told patrols to collar any clean Vault-born wanderer as “UNVERIFIED Salvage” so they can never leave Vault City.\n' +
               '• I bought Lot #09’s Vault 13 contract to keep them out of Halvorsen’s hands until my Article IV challenge hit the floor. As insurance, I also put Lot #09’s name on the old Northern Reclamation District lease so nobody can seize those bunkers remotely while they’re alive. My Estate Charter is locked in Downtown Drawer 09—tell Thirteen they were never property.');
+          }],
+          ['Query Archive 2092: Sealed Municipal Exile Notice (Moreau, R.).', () => {
+            if (!s.moreauArchiveRead) {
+              s.moreauArchiveRead = true;
+              awardXP21(25, 'uncovering Vault 8’s sealed 2092 exile notice for Richard Moreau');
+            }
+            return readLog('ARCHIVE 2092 — SEALED EXILE NOTICE (MOREAU, R.)',
+              'VAULT 8 MUNICIPAL RECORD 2092.04 — SEALED EXILE ORDER\n' +
+              '• SUBJECT: MOREAU, RICHARD (VAULT 8 FIRST-GENERATION CITIZEN)\n' +
+              '• DISPOSITION: PERMANENT BANISHMENT FOR MURDER, ONE YEAR POST-OPENING.\n' +
+              '• LAST KNOWN HEADING: SOUTH TOWARD THE HUB CARAVAN ROADS (UNVERIFIED ALIAS: “RICHARD GREY”).\n' +
+              '• COUNCIL DIRECTIVE (SEALED): SUPPRESS FROM CITIZEN CIVICS CURRICULUM. VAULT 8 BLOODLINES PRODUCE NO CRIMINALS—AND NO MONSTERS.');
           }],
           ['Query Archive 2241: G.E.C.K. & Vault 13 Visitor Log.', () => readLog('ARCHIVE 2241 — CHOSEN ONE & G.E.C.K.',
             'VAULT 8 MAINFRAME RECORD 2241.06\n• Vault 8 G.E.C.K. deployed successfully (2091) to found Vault City.\n• Unscheduled visitor bearing Vault 13 jumpsuit accessed Central Computer (2241); supplied coordinates for Vault 13 and assisted Dr. Troy with Jet research.\n• Subsequent oil rig detonation (2242) collapsed West Coast Enclave command.')],
@@ -6110,7 +6141,7 @@ window.initServantsModule = function initServantsModule() {
               show('Vault 8 Central Computer', 'MAINFRAME OVERRIDE ACCEPTED', '',
                 [['Disconnect quietly.', () => { hide(); update('MAINFRAME HACKED: Lot #09 is now indexed VAULT-CITIZEN EXEMPT inside Vault 8’s Central Computer!'); }]],
                 '<div class="tube">PARTITION: CITIZEN REGISTRY &nbsp; / &nbsp; LIVE WRITE<br>' +
-                'SUBJECT: LOT #09 (VAULT 13-BORN)<br>' +
+                'SUBJECT: LOT #09 (VAULT 13 TAG)<br>' +
                 'NEW STATUS: VAULT-CITIZEN EXEMPT (PRE-EXISTING VAULT 13 CHARTER)<br>' +
                 'CHECKSUM: VALIDATED — PROPAGATED TO CENTRAL COUNCIL LECTERN</div>');
             } else {
@@ -6146,7 +6177,12 @@ window.initServantsModule = function initServantsModule() {
               awardXP21(75, 'discovering Vault 8’s misrouted shipment of 420 Vault 13 Water Chips');
               show('Vault 8   /   Storage Crate #409', '420 Misrouted Vault 13 Water Chips!',
                 'The rusted Vault-Tec steel lid groans open — revealing foam rack after foam rack of pristine, gold-pinned Water Purification Control Chips stamped MODEL 13-W.\n\n' +
-                'The faded manifest taped inside explains the cruelest clerical mistake in wasteland history: Vault-Tec accidentally shipped Vault 13’s entire reserve of four hundred twenty spare Water Chips to Vault 8 in 2077 — sending Vault 8’s second G.E.C.K. to Vault 13 instead. You pocket a single chip as proof of where you come from.',
+                'The faded manifest taped inside explains the cruelest clerical mistake in wasteland history: Vault-Tec accidentally shipped Vault 13’s entire reserve of four hundred twenty spare Water Chips to Vault 8 in 2077 — sending Vault 8’s second G.E.C.K. to Vault 13 instead. ' +
+                (s.origin === 'outsideBorn'
+                  ? 'You pocket a single chip — proof of the home your parents never got to see.'
+                  : s.origin === 'dontRemember'
+                    ? 'You pocket a single chip — whatever Vault City scrubbed from your memory, the number on your back still ties straight to this crate.'
+                    : 'You pocket a single chip as proof of the Vault whose number you carry.'),
                 [['Pocket 1 Misrouted Vault 13 Water Chip.', () => { hide(); update('Discovered Vault 8 Crate #409 (420 misrouted Vault 13 Water Chips)! (+75 XP)'); }]]);
             } else {
               audio.play('locked');
@@ -6271,7 +6307,7 @@ window.initServantsModule = function initServantsModule() {
             awardXP21(100, 'delivering Navarro Relay 04 Enclave intelligence to the Brotherhood of Steel');
             update('Brotherhood Recon Complete: received Big Book of Science (+8% Science) and 75 caps from Knight Torrence!');
             speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Knight Torrence', 'Vault',
-              'Dispersion logs from Navarro… unmarked mercenaries around New Reno AND a coded ping out of the Capital Wasteland. This justifies three months in the dust. Take my field copy of the Big Book of Science and seventy-five caps — and remember my name if you ever cross paths with Hidden Valley patrols south of here. Steel be with you, Thirteen.',
+              'Dispersion logs from Navarro… unmarked mercenaries around New Reno AND a coded ping out of the Capital Wasteland. This justifies three months in the dust. Take my field copy of the Big Book of Science and seventy-five caps — and remember my name if you ever cross paths with Lost Hills recon patrols south of here. Steel be with you, Thirteen.',
               [['Take Big Book of Science (+8% Science) & 75 caps.', hide]]);
           }, 'good']);
         }
@@ -6281,7 +6317,7 @@ window.initServantsModule = function initServantsModule() {
             audio.play('skillOk');
             awardXP21(35, 'decoding the Cracked Enclave Relay Fragment with Knight Torrence');
             speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Knight Torrence', 'Vault',
-              'Mark II Navarro comm board — that’s the exact dead carrier Relay 04 is looping over there. Our eastbound listening posts picked up the same encrypted handshake heading clear across the Rockies. Whatever’s left of the Enclave isn’t rebuilding California — they’re running east, or selling their guns to the highest bidder.',
+              'Mark II Navarro comm board — that’s the exact dead carrier Relay 04 is looping over there. After the NCR sacked Navarro twenty years back, most of their command already slipped east across the Rockies and went radio-silent. Whoever’s still left in California now is either a stranded picket like McAllister or selling their guns to the highest bidder.',
               [['“Useful to know.”', () => runZoneAction('vcPerimeterRidge', 'haldenBos')]]);
           }, 'good']);
         }
@@ -6301,7 +6337,7 @@ window.initServantsModule = function initServantsModule() {
           }, 'good']);
         }
         hOpts.push(['“Why is a Brotherhood knight hiding up on a Vault City bluff in 2274?”', () => speakAs('Northern Perimeter Ridge   /   Brotherhood Recon', 'Knight Torrence', 'Vault',
-          'The Elders ordered Western chapters to lock down Hidden Valley while the NCR pushes east. Half of us think hiding underground while Enclave remnants pick over pre-war tech is slow suicide. Until they recall me, I watch Relay 04 — and no, T-51b suits are locked to biometrics. Earn your own steel, kid.',
+          'Lost Hills ordered California’s chapters to seal their bunkers while the NCR grinds our war down—and word from the Mojave says Elder Elijah’s men are dug into some pre-war solar plant instead of pulling back. Half of us think hiding underground while Enclave remnants pick over pre-war tech is slow suicide. Until they recall me, I watch Relay 04 — and no, T-51b suits are locked to biometrics. Earn your own steel, kid.',
           [['“Fair enough.”', () => runZoneAction('vcPerimeterRidge', 'haldenBos')]])]);
         hOpts.push(['“Stay sharp up here, Knight.”', hide]);
         const hIntro = (suitExposed()
@@ -6327,7 +6363,7 @@ window.initServantsModule = function initServantsModule() {
               [['Take Navarro Relay 04 Patrol Log quietly.', () => { hide(); update('Your exposed Vault 13 suit rattled Corporal McAllister — recovered Navarro Relay 04 Patrol Log peacefully!'); }]]);
           }]);
         } else if (!s.haleOutcome && (hasSkill('science', 45) || hasSkill('speech', 55))) {
-          eOpts.push(['“Your APA backplate regulator is leaking coolant and the Navarro carrier’s been dead since 2242. Hand over the patrol log before the Brotherhood cuts you down.”', () => {
+          eOpts.push(['“Your APA backplate regulator is leaking coolant and Navarro’s been an NCR ruin for twenty years. Hand over the patrol log before the Brotherhood cuts you down.”', () => {
             const sk = hasSkill('science', 45) ? 'science' : 'speech';
             const r = skillRoll16(sk, 0);
             if (r.ok) {
