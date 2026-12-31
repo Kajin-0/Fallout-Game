@@ -221,7 +221,7 @@ const installed = new Map([
     'trail-survey/story-desk','trail-starter/story-board','brush/table','brush/bench',
     'upstairs/table','baseboard/guest']]],
   ['campbed', ['shared berth clearance', [
-    'stacks/twelve-fold','rough-sleep/bed-0','rough-sleep/bed-1','rough-sleep/bed-2']]],
+    'rough-sleep/bed-0','rough-sleep/bed-1','rough-sleep/bed-2']]],
   ['halfshaft',['installed with jack or track',['under/axle','millroom/shaft']]],
   ['radio',['lantern clearance',['weather/main']]],
   ['shelf-u',['fitted between posts or bar stock',['chamber/casebook','tavern/bottle-rack']]],

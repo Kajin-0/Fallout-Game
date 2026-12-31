@@ -1,6 +1,6 @@
 'use strict';
 // === Servants of the Gate — Authentic Fallout 2 Trimetric Multi-Zone Registry ===
-// All 5 Act I plates aligned to Fallout 2's exact trimetric eigenbasis (+14.04 deg NW-SE, -36.87 deg NE-SW, 84x32 hexes).
+// Act I plates aligned to Fallout 2's exact trimetric eigenbasis (+14.04 deg NW-SE, -36.87 deg NE-SW, 84x32 hexes).
 
 // Scene details have a Look surface only. Rectangles are in native plate coordinates.
 function sceneDetail(name,x,y,w,h,examine,extra={}) {
@@ -50,15 +50,6 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         to: 'outerCourtyard',
         spawn: [265, 715]
       },
-      {
-        id: 'toStacks',
-        kind: 'town',
-        label: 'THE STACKS',
-        x: 90, y: 742, radius: 70,
-        poly: [[-20, 646], [148, 690], [64, 822], [-104, 778]],
-        to: 'stacksTenements',
-        spawn: [1370, 740]
-      }
     ],
     foePos: [1480, 785],
     targets: {
@@ -499,185 +490,12 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         spawn: [755, 775]
       },
       {
-        id: 'toStacksFromYard',
-        kind: 'town',
-        label: 'THE STACKS',
-        x: 92, y: 932, radius: 72,
-        poly: [[-35, 882], [145, 838], [198, 952], [18, 996]],
-        to: 'stacksTenements',
-        spawn: [615, 785]
-      },
-      {
         id: 'toWorldMap',
         kind: 'world',
         label: 'WORLD MAP',
         x: 1815, y: 1068, radius: 85,
         poly: [[1465, 1112], [1985, 982], [2170, 1152], [1650, 1282]],
         pushBack: [1445, 845]
-      }
-    ]
-  },
-
-  // Brand-new Act I location: The Stacks Servant Tenements (exact Fallout 2 trimetric!)
-  stacksTenements: {
-    id: 'stacksTenements',
-    title: 'Vault City — The Stacks Servant Tenements',
-    plate: 'art/vc_stacks_tenements.webp',
-    width: 1672,
-    height: 941,
-    actorSize: 148,
-    gridYStart: 255,
-    start: [1320, 680],
-    walkPoly: [
-      [285, 485], [450, 260], [685, 255], [870, 320],
-      [1135, 365], [1485, 515], [1615, 625], [1615, 914],
-      [115, 914], [125, 595]
-    ],
-    blockedPolys: [
-      [[555, 290], [835, 290], [835, 455], [555, 455]] // Communal picnic table & cookfire barrel
-    ],
-    walls: [
-      { x1: 875, y1: 185, x2: 1265, y2: 395, name: 'Tenement Cinderblock Wall' }
-    ],
-    zoneActors: [
-      {
-        id: 'scrapRat', skin: 'Rat', name: 'Scrap rat',
-        x: 201, y: 799, dir: 0, label: 'Attack the rat by the discarded tires',
-        examine: 'The nest smells of rancid fat.'
-      },
-      {
-        id: 'ragRat', skin: 'Rat', name: 'Nest rat',
-        x: 327, y: 767, dir: 4, label: 'Attack the rat in the rags',
-        examine: 'Something has shredded the old sacking.'
-      },
-      {
-        id: 'tessaStacks',
-        name: 'Tessa (Ledger Scribe)',
-        skin: 'Skirt',
-        x: 525, y: 425, dir: 2, scale: 0.88,
-        label: 'Talk to Tessa by the cookfire table',
-        examine: 'One of Marta Kowalski’s scribes, copying servant petition sheets by lantern light beside the cookfire. She is uninjured.',
-        anchor: [480, 470]
-      },
-      {
-        id: 'ricoStacks',
-        name: 'Rico (Gate Lookout)',
-        skin: 'PrimitiveMale',
-        x: 1185, y: 565, dir: 3, scale: 0.90,
-        label: 'Talk to Rico beside the cellar hatch',
-        examine: 'A broad-shouldered water carrier. His shift tally is full but he still watches the street beside the rain barrel. He is uninjured.',
-        anchor: [1120, 605]
-      },
-      {
-        id: 'vexStacks',
-        name: 'Vex (Bell Runner)',
-        skin: 'LongHairJacket',
-        x: 365, y: 555, dir: 1, scale: 0.91,
-        label: 'Talk to Vex near the salvage shack',
-        examine: 'One of Roxy’s loyal Bell runners checking a crate of salvaged conduit fuses outside the tool shed. He is uninjured.',
-        anchor: [440, 585]
-      },
-      {
-        id: 'joraStacks',
-        name: 'Della (Modoc Farmhand)',
-        skin: 'Skirt',
-        showWhen: () => !!state?.story?.joraFreed && !state.story.dellaLeft &&
-          !['soldJora','joraHidden'].includes(state.story.dornResolved) &&
-          state.companion?.id !== 'jora' && !state.party?.some(a=>a.id==='jora') &&
-          !window.frontierExit?.held?.('jora') && !isNpcDead('prisonerJora','vcDowntown'),
-        x: 780, y: 485, dir: 3, scale: 0.86,
-        label: 'Talk to Della warming by the cookfire',
-        examine: 'Della from Modoc, breathing free air beside the Stacks cookfire after escaping the Corrections Center. She is uninjured.',
-        anchor: [835, 520]
-      },
-      {
-        id: 'tomaStacks',
-        name: 'Toma (Recovered Stacks Servant)',
-        skin: 'Peasant', appearance: 'B',
-        showWhen: () => !!state?.story?.tomaSaved,
-        x: 615, y: 505, dir: 1, scale: 0.88,
-        label: 'Talk to Toma resting by the Stacks cookfire',
-        examine: 'Toma — stabilized and patched up after you saved his life on Day 1 beneath the shack awning. He owes you everything. He is uninjured.',
-        anchor: [665, 535]
-      },
-      // Bustling unnamed Stacks Servant community
-      {
-        id: 'stServant1',
-        name: 'Servant',
-        ambientRole: 'servant',
-        skin: 'Peasant', appearance: 'A',
-        x: 495, y: 685, dir: 1, scale: 0.88,
-        patrol: [[455, 685], [825, 665]],
-        label: 'Servant',
-        examine: 'A tired Stacks servant carrying laundry and ration tins across the communal yard. He is uninjured.',
-        anchor: [535, 725]
-      },
-      {
-        id: 'stServant2',
-        name: 'Edie Vale',
-        ambientRole: 'servant',
-        skin: 'Skirt',
-        x: 275, y: 715, dir: 1, scale: 0.87,
-        label: 'Talk to Edie Vale',
-        examine: 'A woman folding a dress into a pillowcase. She tests the drawstring against her wrist.',
-        anchor: [335, 725]
-      },
-      {
-        id: 'stServant3',
-        name: 'Servant',
-        ambientRole: 'servant',
-        skin: 'Vest',
-        x: 1095, y: 705, dir: 3, scale: 0.89,
-        patrol: [[1055, 705], [1345, 715]],
-        label: 'Servant',
-        examine: 'An off-shift servant pacing the east tenement lane, listening for patrol boots. She is uninjured.',
-        anchor: [1125, 745]
-      },
-      {
-        id: 'stServant4',
-        name: 'Servant',
-        ambientRole: 'servant',
-        skin: 'Peasant', appearance: 'D',
-        x: 945, y: 420, dir: 3, scale: 0.88,
-        label: 'Servant',
-        examine: 'An older bondservant reading the pinned flyers on the Stacks community board. He is uninjured.',
-        anchor: [905, 455]
-      }
-    ],
-    zoneProps: {
-      noticeBoard: {
-        name: 'Stacks Community Notice Board',
-        label: 'Read Community Notice Board',
-        examine: 'Sun-faded flyers nailed to cinderblock: missing servant notices, black-market rations, and an NCR annexation rumor sheet.',
-        x: 1155, y: 315,
-        anchor: [1110, 410]
-      },
-      cellarHatch: {
-        name: 'Hidden Cellar Trapdoor',
-        label: 'Open Cellar Trapdoor to Maintenance Tunnels',
-        examine: 'A weathered timber-and-iron trapdoor tucked beside a tarp-covered rain barrel. Chalk marks rim the iron handle.',
-        x: 1015, y: 495,
-        anchor: [955, 555]
-      }
-    },
-    exits: [
-      {
-        id: 'toGateFromStacks',
-        kind: 'town',
-        label: 'PROCESSING GATE',
-        x: 1585, y: 742, radius: 70,
-        poly: [[1515, 650], [1740, 594], [1820, 815], [1595, 871]],
-        to: 'processingGate',
-        spawn: [315, 725]
-      },
-      {
-        id: 'toCourtyardFromStacks',
-        kind: 'town',
-        label: 'OUTER COURTYARD',
-        x: 415, y: 902, radius: 72,
-        poly: [[215, 845], [665, 948], [610, 1020], [160, 917]],
-        to: 'outerCourtyard',
-        spawn: [265, 925]
       }
     ]
   },
@@ -1750,3 +1568,140 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
     exits: []
   }
 };
+
+// This is a household and script namespace in the Courtyard. It has no
+// plate, exit, save destination, separate resident ledger or activation.
+;(typeof window==='undefined'?globalThis:window).SERVANTS_TENANTS = {
+    zoneActors: [
+      {
+        id: 'scrapRat', skin: 'Rat', name: 'Scrap rat',
+        x: 201, y: 799, dir: 0, label: 'Attack the rat by the discarded tires',
+        examine: 'The nest smells of rancid fat.'
+      },
+      {
+        id: 'ragRat', skin: 'Rat', name: 'Nest rat',
+        x: 327, y: 767, dir: 4, label: 'Attack the rat in the rags',
+        examine: 'Something has shredded the old sacking.'
+      },
+      {
+        id: 'tessaStacks',
+        name: 'Tessa (Ledger Scribe)',
+        skin: 'Skirt',
+        x: 525, y: 425, dir: 2, scale: 0.88,
+        label: 'Talk to Tessa by the cookfire table',
+        examine: 'One of Marta Kowalski’s scribes, copying servant petition sheets by lantern light beside the cookfire. She is uninjured.',
+        anchor: [480, 470]
+      },
+      {
+        id: 'ricoStacks',
+        name: 'Rico (Gate Lookout)',
+        skin: 'PrimitiveMale',
+        x: 1185, y: 565, dir: 3, scale: 0.90,
+        label: 'Talk to Rico beside the cellar hatch',
+        examine: 'A broad-shouldered water carrier. His shift tally is full but he still watches the street beside the rain barrel. He is uninjured.',
+        anchor: [1120, 605]
+      },
+      {
+        id: 'vexStacks',
+        name: 'Vex (Bell Runner)',
+        skin: 'LongHairJacket',
+        x: 365, y: 555, dir: 1, scale: 0.91,
+        label: 'Talk to Vex near the salvage shack',
+        examine: 'One of Roxy’s loyal Bell runners checking a crate of salvaged conduit fuses outside the tool shed. He is uninjured.',
+        anchor: [440, 585]
+      },
+      {
+        id: 'joraStacks',
+        name: 'Della (Modoc Farmhand)',
+        skin: 'Skirt',
+        showWhen: () => !!state?.story?.joraFreed && !state.story.dellaLeft &&
+          !['soldJora','joraHidden'].includes(state.story.dornResolved) &&
+          state.companion?.id !== 'jora' && !state.party?.some(a=>a.id==='jora') &&
+          !window.frontierExit?.held?.('jora') && !isNpcDead('prisonerJora','vcDowntown'),
+        x: 780, y: 485, dir: 3, scale: 0.86,
+        label: 'Talk to Della warming by the cookfire',
+        examine: 'Della from Modoc, breathing free air beside the Stacks cookfire after escaping the Corrections Center. She is uninjured.',
+        anchor: [835, 520]
+      },
+      {
+        id: 'tomaStacks',
+        name: 'Toma (Recovered Stacks Servant)',
+        skin: 'Peasant', appearance: 'B',
+        showWhen: () => !!state?.story?.tomaSaved,
+        x: 615, y: 505, dir: 1, scale: 0.88,
+        label: 'Talk to Toma resting by the Stacks cookfire',
+        examine: 'Toma — stabilized and patched up after you saved his life on Day 1 beneath the shack awning. He owes you everything. He is uninjured.',
+        anchor: [665, 535]
+      },
+      // Bustling unnamed Stacks Servant community
+      {
+        id: 'stServant1',
+        name: 'Servant',
+        ambientRole: 'servant',
+        skin: 'Peasant', appearance: 'A',
+        x: 495, y: 685, dir: 1, scale: 0.88,
+        patrol: [[455, 685], [825, 665]],
+        label: 'Servant',
+        examine: 'A tired Stacks servant carrying laundry and ration tins across the communal yard. He is uninjured.',
+        anchor: [535, 725]
+      },
+      {
+        id: 'stServant2',
+        name: 'Edie Vale',
+        ambientRole: 'servant',
+        skin: 'Skirt',
+        x: 275, y: 715, dir: 1, scale: 0.87,
+        label: 'Talk to Edie Vale',
+        examine: 'A woman folding a dress into a pillowcase. She tests the drawstring against her wrist.',
+        anchor: [335, 725]
+      },
+      {
+        id: 'stServant3',
+        name: 'Servant',
+        ambientRole: 'servant',
+        skin: 'Vest',
+        x: 1095, y: 705, dir: 3, scale: 0.89,
+        patrol: [[1055, 705], [1345, 715]],
+        label: 'Servant',
+        examine: 'An off-shift servant pacing the east tenement lane, listening for patrol boots. She is uninjured.',
+        anchor: [1125, 745]
+      },
+      {
+        id: 'stServant4',
+        name: 'Servant',
+        ambientRole: 'servant',
+        skin: 'Peasant', appearance: 'D',
+        x: 945, y: 420, dir: 3, scale: 0.88,
+        label: 'Servant',
+        examine: 'An older bondservant reading the pinned flyers on the Stacks community board. He is uninjured.',
+        anchor: [905, 455]
+      }
+    ],
+    zoneProps: {
+      noticeBoard: {
+        name: 'Stacks Community Notice Board',
+        label: 'Read Community Notice Board',
+        examine: 'Sun-faded flyers nailed to cinderblock: missing servant notices, black-market rations, and an NCR annexation rumor sheet.',
+        x: 1155, y: 315,
+        anchor: [1110, 410]
+      },
+      cellarHatch: {
+        name: 'Hidden Cellar Trapdoor',
+        label: 'Open Cellar Trapdoor to Maintenance Tunnels',
+        examine: 'A weathered timber-and-iron trapdoor tucked beside a tarp-covered rain barrel. Chalk marks rim the iron handle.',
+        x: 1015, y: 495,
+        anchor: [955, 555]
+      }
+    },
+};
+
+// The street duty table supplies the real route and the starting post.
+for (const [id,name,skin,examine,watch] of [
+  ['washHand','Washhouse hand','Skirt','Worn cuffs, wrung out and turned back.','01 12 23 3'],
+  ['lineMender','Line repairer','Peasant','A patch of dry cloth over each knee.','01 12 21 3'],
+  ['stackPorter','Bunk attendant','Vest','Twine for matching bundles, looped round one wrist.','02 21 10 3']
+]) (typeof window==='undefined'?globalThis:window).SERVANTS_TENANTS.zoneActors.push({
+  id,name,skin,examine,dir:3,scale:.90,ambientRole:'servant',label:'Talk to '+name,_homeDir:3,
+  fieldSpec:{hp:26,ac:6,dt:0,dr:8,flee:true,faction:'stacks',weapon:null,skill:45,xp:0,caps:0,loot:{}},
+  duty:{shifts:watch.split(' ').map(part=>[...part].map(Number))}
+})

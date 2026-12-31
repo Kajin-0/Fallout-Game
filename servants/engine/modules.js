@@ -1126,7 +1126,17 @@ function load18(prefer,id=handAction(state)){
  const n=Math.min(w.capacity-mag.rounds,state.bag[want]);
  if(n<=0)return false;
  mag.ammoType=want;
- mag.rounds+=n;state.bag[want]-=n;return true;
+ mag.rounds+=n;state.bag[want]-=n;
+ if(state.bag[want]<=0)delete state.bag[want];
+ // Sync any hand slot holding this ammo stack so depleted stacks never leave a ghost slot
+ for(let h=0;h<2;h++){
+  if(state.hands[h]===want){
+   const av=state.bag[want]||0;
+   if(av<=0){state.hands[h]=null;if(state.reserved)state.reserved[h]=0;}
+   else if(state.reserved)state.reserved[h]=Math.min(state.reserved[h]||1,av);
+  }
+ }
+ return true;
 }
 // Authentic Fallout 2 per-weapon sound profile (covers all core + cataloged Fallout 2 weapons cleanly).
 function weaponSfx2274(id) {
@@ -2130,8 +2140,8 @@ const goods = {
    resist:{normal:[4,30],laser:[6,75],fire:[4,10],plasma:[4,20],electrical:[0,0],explosive:[4,25]},
    description:'Spiked steel plates. Heavy, with strong laser protection.'},
   pistol:{weapon:{min:8,max:14,range:25,capacity:12,ammo:['ammo','ammoAP'],skill:'smallGuns'},name:'10mm pistol',kind:'Small Guns',verb:'SHOOT',weight:3,value:250,minST:3,description:'Colt 6520 10mm autoloader. Dmg 8–14, Rng 25, Min ST 3. Press D for aimed fire or reload. R reloads directly.'},
-  ammo:{name:'10mm JHP rounds',kind:'Ammo',weight:0,value:3,equippable:false,description:'Jacketed hollow-point 10mm rounds (+25% target DR mod, higher flesh damage). Drag onto pistol or SMG to load.'},
-  ammoAP:{name:'10mm AP rounds',kind:'Ammo',weight:0,value:5,equippable:false,description:'Armor-piercing 10mm rounds (Target DT −6, DR −35%, Dmg ×0.85). Cuts cleanly through heavy armor.'},
+  ammo:{name:'10mm JHP rounds',kind:'Ammo',box:24,weight:1,value:3,equippable:false,description:'Jacketed hollow-point 10mm rounds (+25% target DR mod, higher flesh damage). Drag onto pistol or SMG to load.'},
+  ammoAP:{name:'10mm AP rounds',kind:'Ammo',box:24,weight:1,value:5,equippable:false,description:'Armor-piercing 10mm rounds (Target DT −6, DR −35%, Dmg ×0.85). Cuts cleanly through heavy armor.'},
   power: {name:'T-51b power armor',kind:'Armor',skin:'T51b',weight:85,value:4500,ac:25,dt:12,dr:40,st:3,equippable:false,
     resist:{normal:[12,40],laser:[18,80],fire:[12,60],plasma:[10,40],electrical:[12,40],explosive:[20,50]},
     description:'Powered servos add 3 Strength. The sealed plates absorb heavy blows.'},
@@ -4145,7 +4155,12 @@ function restoreDuel(){
   renderVitals();renderSlot();if(typeof renderStatus16==='function')renderStatus16();
 }
 function openInventory(){
-  if(!canManage()||modal.open||!spend(Rules.price('inventory')))return;
+  if(!canManage()||modal.open)return;
+  if(inBattle()){
+    const need=Rules.price('inventory');
+    if(state.combat.ap<need){audio.play('denied');return warn("You don't have enough action points to use inventory.");}
+    if(!spend(need))return;
+  }
   audio.play('ui');renderSlot();inventory();
 }
 function targetStatus(target=null){
@@ -9217,7 +9232,7 @@ const ratings16={
  power:[[18,80],[12,60],[10,40],[20,50]],leather:[[0,20],[0,20],[0,10],[0,20]],
  jacket:[[0,20],[0,10],[0,10],[0,20]],combat:[[8,60],[4,30],[4,50],[6,40]]
 };
-const weights16={metal:goods.metal.weight,pistol:3,ammo:0,ammoAP:0,power:85,leather:8,jacket:5,combat:20,shot:0,super:0,soda:1,wrench:3,radio:2,key:0,tag:0,tail:20};
+const weights16={metal:goods.metal.weight,pistol:3,ammo:1,ammoAP:1,power:85,leather:8,jacket:5,combat:20,shot:0,super:0,soda:1,wrench:3,radio:2,key:0,tag:0,tail:20};
 function amount16(s,i){return s.hands[i]?Math.min(s.bag[s.hands[i]]||0,s.reserved?.[i]||1):0}
 function loose16(s,id){
  return (s.bag[id]||0)-(s.armor===id?1:0)-s.hands.reduce((n,h,i)=>n+(h===id?amount16(s,i):0),0);
@@ -9292,6 +9307,22 @@ function inventory(selection,opts=null){
 
   cv.dataset.skin=window.castMotion?.current()||skin;cv.dataset.row=angle;
  }
+ function invWeaponDamage(id){
+  const w=goods[id]?.weapon;
+  if(!w)return null;
+  const effSt=typeof effectiveStat2274==='function'?effectiveStat2274('strength',state):(state.profile?.strength??5);
+  const mod=!!state?.story?.weaponMods?.[id];
+  const modMin=mod?(id==='pistol'?3:4):0,modMax=mod?(id==='pistol'?4:5):0;
+  const isMelee=!w.capacity&&!w.throwOnly;
+  const meleeBonus=isMelee?(Math.max(1,effSt-5)+(hasTrait21('heavyHanded',state.profile)?4:0)):0;
+  const perkHth=isMelee&&(typeof perkRank2274==='function')?perkRank2274('bonusHthDmg',state)*2:0;
+  const perkRng=(w.capacity>0)&&(typeof perkRank2274==='function')?perkRank2274('bonusRangedDmg',state)*2:0;
+  const range=w.throwOnly?(w.spearFlight?Math.min(w.range,3*effSt):Math.min(w.range,4+effSt)):w.range+(mod&&id==='huntingRifle'?6:0);
+  return {min:w.min+modMin+perkHth+perkRng,max:w.max+modMax+meleeBonus+perkHth+perkRng,range};
+ }
+ function isSelfItem(item){
+  return !!(item&&(item.heal||item.chem||item.antidoteChem||item.jetCure||item.radCure));
+ }
  function stats(){
   if(useTarget){
    screen.innerHTML='<h3>Use Item On</h3><hr><div class="inv-use-target"></div><hr><div class="description">Select an item from your pack or active hand slots to use on this target.<br><br>Hover an item to inspect it. Click DONE, right-click, or press Esc to cancel.</div>';
@@ -9300,17 +9331,36 @@ function inventory(selection,opts=null){
   }
   const d=CharacterStats.open(state);
   const values=[['Hit Points',state.hp+'/'+state.maxHP],['Armor Class',state.ac+(state.combat.guard||0)]];
-  const res=[[state.dt,state.dr],...(ratings16[state.armor]||Array(4).fill([0,0]))];
+  const ar=goods[state.armor]?.resist;
+  const res=[
+   [state.dt,state.dr],
+   ar?.laser||ratings16[state.armor]?.[0]||[0,0],
+   ar?.fire||ratings16[state.armor]?.[1]||[0,0],
+   ar?.plasma||ratings16[state.armor]?.[2]||[0,0],
+   ar?.explosive||ratings16[state.armor]?.[3]||[0,0]
+  ];
   ['Normal','Laser','Fire','Plasma','Explode'].forEach((n,i)=>values.push([n,res[i].join('/')+'%']));
   const hands=state.hands.map((id,i)=>{
     const m=id?null:currentMode(i?'kick':'punch');
-    const w=goods[id]?.weapon;
-    const desc=w?w.min+'–'+w.max+' &nbsp;Rng '+w.range+(w.capacity?' &nbsp;'+weaponState(id).rounds+'/'+w.capacity:''):id?(goods[id].heal?'Restore '+goods[id].heal+' HP':goods[id].kind):'Dmg '+m.minDamage+'–'+m.maxDamage+'&nbsp;&nbsp;&nbsp;Rng 1';
+    const item=id?goods[id]:null;
+    const w=item?.weapon;
+    let desc='';
+    if(w){
+     const dm=invWeaponDamage(id),mag=w.capacity?weaponState(id):null;
+     const ammoTag=mag&&mag.rounds>0&&AMMO21[mag.ammoType]?(' '+AMMO21[mag.ammoType].short):'';
+     desc='Dmg: '+dm.min+'–'+dm.max+' &nbsp;Rng: '+dm.range+(w.capacity?'<br>Ammo: '+mag.rounds+'/'+w.capacity+ammoTag:'');
+    }else if(item){
+     desc=item.kind==='Armor'?'(Not worn)':item.heal?'Restore '+item.heal+' HP':item.chem?'Chem ('+(item.verb||'USE')+')':item.kind;
+    }else{
+     desc='Dmg: '+m.minDamage+'–'+m.maxDamage+' &nbsp;Rng: 1';
+    }
     return '<hr><div class="equip16">'+(id?name(id)+(amount16(state,i)>1?' ×'+amount16(state,i):''):m.name)+'<div>'+desc+'</div></div>';
   }).join('');
   const _cw=carryWeight21(),_w=weight();
-  screen.innerHTML='<h3></h3><hr><div class="read16">'+d.special.map(({code,value},i)=>
-   '<span>'+code+'</span><span>'+value+'</span><span class="'+(i>=2?'rating':'')+'">'+values[i][0]+'</span><span class="num">'+values[i][1]+'</span>').join('')+
+  screen.innerHTML='<h3></h3><hr><div class="read16">'+d.special.map(({id:statId,code,value},i)=>{
+   const eff=typeof effectiveStat2274==='function'?effectiveStat2274(statId,state):value;
+   return '<span>'+code+'</span><span>'+eff+'</span><span class="'+(i>=2?'rating':'')+'">'+values[i][0]+'</span><span class="num">'+values[i][1]+'</span>';
+  }).join('')+
    '</div>'+hands+'<div class="weight16'+(_w>_cw?' over21':'')+'">Total Wt '+_w+'/'+_cw+'</div>';
   screen.querySelector('h3').textContent=state.profile?.name||'Courier';
  }
@@ -9319,15 +9369,32 @@ function inventory(selection,opts=null){
   const id=src.dataset.loot,item=goods[id];
   const list=[];
   if(id==="caps")return list;
-  if(item.heal)list.push(action('Use on self',()=>self(src),'','use'));
-  else if(item.weapon?.capacity)list.push(action(weaponState(id).rounds?'Unload':'Load',()=>{
-    if(!unload18(id)&&!load18(null,id))return audio.play('denied');
-    commit(weaponSfx2274(id).reload);
-  },'','unload'));
-  else if(item.verb&&!item.weapon&&id!=='tail'&&!inBattle())list.push(action(item.verb,()=>exitPack(()=>useItem(id)),'','use'));
-  if(!state.room&&src.dataset.bin!=='armor'&&id!=='key'&&id!=='tag'){
-    const fromSlot=src.dataset.bin==='pack'?-1:Number(src.dataset.bin);
-    list.push(action('Drop',()=>{if(dropItem21(id,1,fromSlot))commit('drop')},'','drop'));
+  if(isSelfItem(item))list.push(action('Use on self',()=>self(src),'','use'));
+  else if(item.weapon?.capacity){
+    const loaded=weaponState(id).rounds>0;
+    if(loaded||reserve18(id)){
+      list.push(action(loaded?'Unload':'Load',()=>{
+        if(!unload18(id)&&!load18(null,id))return audio.play('denied');
+        commit(weaponSfx2274(id).reload);
+      },'','unload'));
+    }
+  }else if((item.verb||item.transcript||item.skillBook)&&!item.weapon&&id!=='tail'&&!inBattle()){
+    list.push(action(item.verb||'USE',()=>exitPack(()=>useItem(id)),'','use'));
+  }
+  const canDropHere=(!state.room||activeGrid().length>0)&&id!=='key'&&id!=='tag'&&id!=='bondReceipt';
+  if(canDropHere){
+    if(src.dataset.bin==='armor'){
+      list.push(action('Drop',()=>{
+        if(wear(state,null)&&dropItem21(id,1,-1))commit('drop');
+        else audio.play('denied');
+      },'','drop'));
+    }else{
+      const fromSlot=src.dataset.bin==='pack'?-1:Number(src.dataset.bin);
+      const maxQty=fromSlot>=0?amount16(state,fromSlot):loose16(state,id);
+      list.push(action('Drop',()=>{
+        quantity(id,maxQty,n=>{if(dropItem21(id,n,fromSlot))commit('drop')});
+      },'','drop'));
+    }
   }
   return list;
  }
@@ -9344,6 +9411,7 @@ function inventory(selection,opts=null){
   b.onclick=e=>{e.stopPropagation();if(closePopup)closePopup();act.fn()};
   where.append(b);return b;
  }
+ function fmtVal(v){return '$'+(Math.round(v||0)).toLocaleString('en-US')}
  function details(src){
   const id=src.dataset.loot,item=goods[id];
   if(id==='caps'){
@@ -9352,27 +9420,32 @@ function inventory(selection,opts=null){
   }
   if(!item)return stats();
   let text='<h3>'+item.name+'</h3><hr>'+stat(item.kind,stackWeight(id,state.bag[id])+' lb');
-  if(id==='metal'){
-   const next=protection(state,'metal');
-   text+=stat('Value','1,100')+'<hr>'+stat('Armor Class',next.ac+' (+10)')+stat('Strength',next.strength);
-   for(const [name,pair] of Object.entries(item.resist)){
-    text+=stat(name[0].toUpperCase()+name.slice(1),pair[0]+' / '+pair[1]+'%');
-   }
-  }else if(item.kind==='Armor'){
+  if(item.kind==='Armor'){
    const removing=state.armor===id,next=protection(state,removing?null:id);
-   text+='<hr>'+(removing?'Vault 13 suit':'If equipped')+stat('Armor Class',next.ac)+stat('Normal DT / DR',next.dt+' / '+next.dr+'%')+stat('Strength',next.strength);
+   const acBonus=item.ac?(' (+'+item.ac+')'):'';
+   text+=stat('Value',fmtVal(item.value))+'<hr>'+
+     stat(removing?'If removed AC':'Armor Class',next.ac+(removing?'':acBonus))+
+     (item.st?stat('Strength',next.strength+(removing?'':' (+'+item.st+')')):stat('Strength',next.strength));
+   const resMap=item.resist||{normal:[item.dt||0,item.dr||0],laser:ratings16[id]?.[0]||[0,0],fire:ratings16[id]?.[1]||[0,0],plasma:ratings16[id]?.[2]||[0,0],explosive:ratings16[id]?.[3]||[0,0]};
+   for(const [k,lbl] of [['normal','Normal'],['laser','Laser'],['fire','Fire'],['plasma','Plasma'],['explosive','Explode']]){
+    const pair=resMap[k]||[0,0];
+    text+=stat(lbl,pair[0]+' / '+pair[1]+'%');
+   }
   }else text+=stat('Carried',state.bag[id]);
   const reading=window.TradeMarks?.examine(id,skillVal16);
   screen.innerHTML=text+'<hr><div class="description">'+(reading||item.description)+'</div><div class="commands16"></div>';
   if(window.TradeMarks?.marks[id])screen.firstElementChild.style.whiteSpace='normal';
   if(item.weapon){
-    const w=item.weapon,mag=weaponState(id);
-    screen.lastChild.innerHTML=(w.capacity?stat(AMMO21[mag.ammoType].short,mag.rounds+'/'+w.capacity):'')+
-      stat('Min ST',item.minST)+stat('Value',item.value);
+    const w=item.weapon,mag=weaponState(id),dm=invWeaponDamage(id);
+    screen.lastChild.innerHTML=stat('Damage',dm.min+'–'+dm.max+' · Rng '+dm.range)+
+      (w.capacity?stat(AMMO21[mag.ammoType].short,mag.rounds+'/'+w.capacity):'')+
+      stat('Min ST',item.minST)+stat('Value',fmtVal(item.value));
   }else if(item.kind==='Ammo'){
     const guns=order(state).filter(k=>goods[k].weapon?.ammo.includes(id));
     screen.lastChild.innerHTML=guns.map(k=>stat(goods[k].name,weaponState(k).rounds+'/'+goods[k].weapon.capacity)).join('')+
-      (item.box?stat('Box of '+item.box,item.value*item.box):'');
+      (item.box?stat('Box of '+item.box,fmtVal(item.value*item.box)):stat('Value',fmtVal(item.value)));
+  }else if(item.kind!=='Armor'&&item.value>0){
+    screen.lastChild.innerHTML=stat('Value',fmtVal(item.value));
   }
   if(useTarget&&src.dataset.bin!=='armor'){
     const hintEl=document.createElement('div');
@@ -9410,12 +9483,14 @@ function inventory(selection,opts=null){
   pack.scrollTop=y;paint();stats();scrollState();
  }
  function commit(cue='drop'){
-  draw();root.focus({preventScroll:true});audio.play(cue);
+  draw();renderVitals();renderSlot();if(typeof renderStatus16==='function')renderStatus16();
+  root.focus({preventScroll:true});if(cue)audio.play(cue);
  }
  function self(src){
   const id=src.dataset.loot,item=goods[id];if(!item)return;
+  if(item.skillBook&&!inBattle())return exitPack(()=>useItem(id));
   if(item.chem||item.antidoteChem||item.jetCure||item.radCure){
-   if(typeof useChem2274==='function'&&useChem2274(id))return;
+   if(typeof useChem2274==='function'&&useChem2274(id)){commit(null);return;}
   }
   if(!item.heal)return;
   const before=state.bag[id]||0,hp=state.hp,poison0=state.poison;
@@ -9453,8 +9528,9 @@ function inventory(selection,opts=null){
   if(!item||!to)return false;
   if(item.kind==='Ammo')return !!goods[tgt.dataset.loot]?.weapon?.ammo.includes(src.dataset.loot);
   if(to==='pack')return from!=='pack';
-  if(to==='self')return !!(item.heal||item.chem||item.antidoteChem||item.jetCure||item.radCure);
+  if(to==='self')return isSelfItem(item)||(!!item.skillBook&&!inBattle());
   if(to==='armor')return item.kind==='Armor';
+  if(from==='armor')return to==='0'||to==='1';
   return item.equippable!==false;
  }
  function move(src,tgt){
@@ -9471,8 +9547,29 @@ function inventory(selection,opts=null){
   const id=src.dataset.loot,from=src.dataset.bin,to=tgt.dataset.bin;
   if(goods[id].kind==='Ammo'){if(load18(id,tgt.dataset.loot))commit(weaponSfx2274(tgt.dataset.loot).reload);else audio.play('denied');return}
   if(to==='self')return self(src);
-  if(from==='armor'||to==='armor'){
-   if(wear(state,to==='armor'?id:null))commit();
+  if(to==='armor'){
+   const prev=state.armor;
+   if(!wear(state,id))return audio.play('denied');
+   if(from==='0'||from==='1'){
+    const i=Number(from);
+    state.hands[i]=prev||null;
+    state.reserved[i]=prev?1:0;
+   }
+   return commit();
+  }
+  if(from==='armor'){
+   if(to==='0'||to==='1'){
+    const j=Number(to),existing=held(j);
+    if(existing&&goods[existing]?.kind==='Armor'){
+     if(!wear(state,existing))return audio.play('denied');
+     state.hands[j]=id;state.reserved[j]=1;
+     return commit();
+    }
+    if(!wear(state,null))return audio.play('denied');
+    state.hands[j]=id;state.reserved[j]=1;
+    return commit();
+   }
+   if(wear(state,null))commit();
    return;
   }
   const i=Number(from),j=Number(to);

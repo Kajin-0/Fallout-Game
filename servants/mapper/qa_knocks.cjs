@@ -11,7 +11,7 @@ boot(async ctx=>{
   await n.show('signal')
   await d.pick('bird noises')
   await d.pick('I’ll find')
-  await d.cross(195,745,'stacksTenements')
+  await d.housing()
   await d.visit('stServant4')
   await d.pick('five fingers')
   await n.show('hands')

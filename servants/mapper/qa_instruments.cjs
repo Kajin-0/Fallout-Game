@@ -74,7 +74,7 @@ boot(async ctx=>{
   await d.take()
   await click('pump');await pick(/two chalk ticks/i);await panel('pump')
   await pick(/Follow the pipe/)
-  await d.cross(195,745,'stacksTenements')
+  await d.housing()
   await d.visit('tomaStacks');await wait(()=>modal.open)
   await panel('toma-stacks')
   await pick(/Stay safe/)

@@ -109,14 +109,8 @@ async function district(p,shot=async()=>{},track=console.log){
       await f.waitForFunction(zone=>ACTIVE_ZONE_ID===zone&&!player.moving,zone,{timeout:60000})
       await frames()
     }
-    // Visit the survivor from the public apron, as in the original
-    // test. The west lane goes directly past the live scrap nest.
-    if(street)await edge('processingGate')
-    await edge('stacksTenements')
+    if(!street)await edge('outerCourtyard')
     await visit('tomaStacks');await pick(/Stay safe/)
-    if(street){await click([957,799]);await still()} // east of the scrap nest
-    if(!street){await visit('cellarHatch');await pick(/Pull the chain/)}
-    await edge('outerCourtyard')
     const survey=await ev(()=>!!SERVANTS_ZONES.outerCourtyard.mapper?.scene.map.survey)
     if(survey){
       // The clinic is a physical room in this edition. Step through the
@@ -174,6 +168,16 @@ async function district(p,shot=async()=>{},track=console.log){
     assert(await ev(()=>state.armor==='jacket'&&state.hands[0]==='pistol'&&state.rounds===2&&
       !state.bag.ammo&&state.story.tomaSaved&&state.story.conduitOpened&&state.xpEarned>=110))
   }
-  return {f,ev,key,wait,still,click,visit,frames,pick,cross,take,drag,packUse,workDetail}
+  async function housing(){
+    const pt=await ev(()=>{
+      if(ACTIVE_ZONE_ID==='outerCourtyard')return null
+      const e=SERVANTS_ZONES[ACTIVE_ZONE_ID].exits.find(e=>e.to==='outerCourtyard')
+      return [e.x,e.y]
+    })
+    if(pt)await cross(...pt,'outerCourtyard')
+    await still()
+    assert(await ev(()=>SERVANTS_ZONES.outerCourtyard.zoneActors.some(a=>a.id==='tomaStacks')))
+  }
+  return {f,ev,key,wait,still,click,visit,frames,pick,cross,take,drag,packUse,workDetail,housing}
 }
 module.exports={district}

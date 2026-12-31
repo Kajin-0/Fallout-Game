@@ -19,7 +19,7 @@ const people={
 const routes={
   async simple({rescue,d,visit,select,leave,show,check}){
     await rescue('whistle')
-    await d.cross(195,745,'stacksTenements')
+    await d.housing()
     await visit('stServant4')
     await select(/five fingers/)
     await show('five')
@@ -51,7 +51,7 @@ const routes={
   },
   async brute({rescue,d,visit,select,leave,show,check}) {
     await rescue('shoulder')
-    await d.cross(195,745,'stacksTenements')
+    await d.housing()
     await visit('cellarHatch')
     await select(/Climb down/)
     await d.wait(()=>ACTIVE_ZONE_ID==='maintenanceTunnels')
@@ -75,7 +75,7 @@ const routes={
   },
   async scientist({rescue,d,visit,select,show,leave,check}){
     await rescue('injection')
-    await d.cross(195,745,'stacksTenements')
+    await d.housing()
     await visit('cellarHatch')
     await select(/Climb down/)
     await d.wait(()=>ACTIVE_ZONE_ID==='maintenanceTunnels')
@@ -92,7 +92,7 @@ const routes={
   },
   async doctor({rescue,d,p,visit,select,show,leave,go,check}){
     await rescue('binding')
-    await d.cross(195,745,'stacksTenements')
+    await d.housing()
     const target=d.f.locator('[data-district-look=fire]')
     const toggle=async()=>p.mouse.click(530,310,{button:'right'})
     if(!await d.ev(()=>field.classList.contains('cmd-mode')))await toggle()
@@ -112,7 +112,7 @@ const routes={
     await select(/Any work here/)
     await show('stool')
     await leave()
-    await go('stacksTenements')
+    await go('outerCourtyard')
     await visit('stServant2')
     await select(/seated job/)
     await show('seated')
@@ -140,7 +140,7 @@ const routes={
     await select(/Pay the loader/)
     await show('pounds')
     await leave()
-    await go('stacksTenements')
+    await go('outerCourtyard')
     await rest('4')
     await leave()
     await go('outerCourtyard')
@@ -155,7 +155,7 @@ const routes={
   },
   async thief({rescue,d,go,visit,leave,select,show,check}){
     await rescue('injection')
-    await d.cross(195,745,'stacksTenements')
+    await d.housing()
     // The shortest line from the lower path skirts the rag nest.
     await d.key('s')
     await d.f.locator('[aria-keyshortcuts="1"]').click()
@@ -175,7 +175,7 @@ const routes={
     await select(took?/I took the peg/:/gone for the peg/)
     await show('tub')
     await leave()
-    await go('stacksTenements')
+    await go('outerCourtyard')
     if(!await d.ev(()=>state.sneak)){
       await d.key('s')
       await d.f.locator('[aria-keyshortcuts="1"]').click()
@@ -237,7 +237,7 @@ const routes={
   },
   async diplomat({rescue,d,go,visit,select,show,leave,check}){
     await rescue('binding')
-    await d.cross(195,745,'stacksTenements')
+    await d.housing()
     await visit('tomaStacks')
     await select(/Stay safe/)
     await visit('tessaStacks')
@@ -267,7 +267,7 @@ const routes={
       return 'ncr'
     }
     await leave()
-    await go('stacksTenements')
+    await go('outerCourtyard')
     await visit('tessaStacks')
     await select(/two hours at the wringer/)
     await leave()

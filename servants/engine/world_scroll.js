@@ -67,9 +67,19 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const order = crossings.get(path);
     if (!order) return false;
     crossings.delete(path);
-    const {ex,cell,zone,combat}=order;
+    const {cell,zone,combat}=order;
+    let {ex}=order;
+    // Opening a public leaf rebuilds the Courtyard graph during a walk.
+    // Rebind only that same live district order, at its exact first tile.
+    // Never substitute another route, a world exit or a nearby entrance.
+    if (!zone.exits.includes(ex)) {
+      if (!zone.five || ex.kind!=='town' || !ex.id || !ex.to || ex.link) return false;
+      ex=zone.exits.find(e=>e.id===ex.id && e.kind===ex.kind && e.to===ex.to &&
+        e.side===ex.side && !e.link && e.tiles?.some(c=>c.x===cell.x && c.y===cell.y));
+      if (!ex) return false;
+    }
     if (path!==route || path.length || player.cell!==cell || currentZone()!==zone ||
-        !zone.exits.includes(ex) || !onExitPt(ex,cell.x,cell.y) || combat!==inBattle() ||
+        !onExitPt(ex,cell.x,cell.y) || combat!==inBattle() ||
         !canManage() || modal.open || state.story?.imprisoned || state.combat.queue ||
         state.combat.pendingLoot || window.mapperSession?.busy) return false;
     window.clearHexCursor2274?.();
@@ -235,7 +245,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     clearSight(); hint(''); previewAP16(0);
   };
 
-  // Interactive zone marker builder for custom zones (outerCourtyard, stacksTenements, maintenanceTunnels, etc.)
+  // Interactive zone marker builder for custom zones (outerCourtyard, maintenanceTunnels, etc.)
   function clearZoneMarkers() {
     window._hoverZoneBadge = '';
     actorMarkers.clear();
@@ -746,31 +756,29 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     masterDatPal: Object.freeze({ town: '#283920', world: '#4d2400' }),
     combatEscape: true
   });
-  const exitStippleCache = new Map();
+  const exitStippleCache = new WeakMap();
   function getExitStipplePattern(g, isWorld) {
     // Authentic Fallout 2 1-pixel 50% checkerboard stipple (#.#.#.#.) matching EXITGRD1-8.FRM & EXT2GRD1-8.FRM
     // rendered 1:1 in canvas backing pixels for zero moiré banding at any viewport zoom or DPR.
     const key = isWorld ? 'world' : 'town';
-    let tile = exitStippleCache.get(key);
-    if (!tile) {
-      tile = document.createElement('canvas');
-      tile.width = 2; tile.height = 2;
-      const tg = tile.getContext('2d');
-      // Decoded EXITGRD and EXT2GRD ink, expanded from the original 6-bit palette.
-      tg.fillStyle = isWorld ? '#4d2400' : '#283920';
-      tg.fillRect(0, 0, 1, 1);
-      tg.fillRect(1, 1, 1, 1);
-      exitStippleCache.set(key, tile);
-    }
-    return g.createPattern(tile, 'repeat');
+    let inks = exitStippleCache.get(g);
+    if (!inks) exitStippleCache.set(g, inks={});
+    if (inks[key]) return inks[key];
+    const tile = document.createElement('canvas');
+    tile.width = 2; tile.height = 2;
+    const tg = tile.getContext('2d');
+    // Decoded EXITGRD and EXT2GRD ink, expanded from the original 6-bit palette.
+    tg.fillStyle = isWorld ? '#4d2400' : '#283920';
+    tg.fillRect(0, 0, 1, 1);
+    tg.fillRect(1, 1, 1, 1);
+    return inks[key] = g.createPattern(tile, 'repeat');
   }
-  // The five original painted plates have polygons rather than Mapper
+  // The original painted plates have polygons rather than Mapper
   // sections. Only these established street mouths continue to the edge.
   // Never infer a perimeter from the proximity of a stair or a door.
   const plateSides = {
-    processingGate: {toCourtyard:'S', toStacks:'W'},
-    stacksTenements: {toGateFromStacks:'E', toCourtyardFromStacks:'S'},
-    outerCourtyard: {toProcessingGate:'W', toStacksFromYard:'W', toDowntown:'N', toWorldMap:'S'},
+    processingGate: {toCourtyard:'S'},
+    outerCourtyard: {toProcessingGate:'W', toDowntown:'N', toWorldMap:'S'},
     vcDowntown: {toCourtyardFromDowntown:'S', toCouncilPlaza:'N'},
     vcCouncil: {toDowntownFromCouncil:'S'}
   };
@@ -871,7 +879,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const tm = ctx.getTransform();
     const pxScale = Math.max(0.25, Math.hypot(tm.a, tm.b));
     const scaleKey = Math.round(pxScale * 1000);
-    const gridLen = (typeof activeGrid === 'function' ? activeGrid()?.length : cells?.length) || 0;
+    let gridLen;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -889,6 +897,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         paint(ctx, tm, getExitStipplePattern(ctx, ex.kind==='world'), ex.kind==='world');
         continue;
       }
+      gridLen ??= (typeof activeGrid === 'function' ? activeGrid()?.length : cells?.length) || 0;
       let c = ex._cache0;
       if (!c || c.w !== window.WORLD_W || c.h !== window.WORLD_H || c.gridLen !== gridLen || c.scaleKey !== scaleKey) {
         c = ex._cache0 = renderExitCarpetCache(ex, pxScale);
@@ -1285,7 +1294,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   // The normal survey underlay is already one opaque blit. For the
   // large/fractional viewport fallback the survey painter issues multiple
   // draws (including a solid base), which must flatten in source-over order.
-  let unflattened;
+  let unflattened, floorStamp;
   function drawFloor(z){
     const {width:w,height:h}=ctx.canvas,m=ctx.getTransform();
     // Match the survey cache limit, including CAM01 field overscan.
@@ -1296,10 +1305,19 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const canvas=unflattened??=document.createElement('canvas');
     if(canvas.width!==w)canvas.width=w;
     if(canvas.height!==h)canvas.height=h;
-    const local=canvas.getContext('2d');
-    local.resetTransform();local.clearRect(0,0,w,h);
-    local.setTransform(m);local.imageSmoothingQuality=ctx.imageSmoothingQuality;
-    z.mapper.underlay(local);
+    // Reuse the existing large-view scratch only at the identical
+    // transform. The underlay closure owns the immutable survey floor.
+    // No scenery, shadows, grids or game state are part of this stamp.
+    const draw=z.mapper.underlay, quality=ctx.imageSmoothingQuality;
+    const q=floorStamp;
+    if(!q||q.w!==w||q.h!==h||q.draw.deref()!==draw||q.quality!==quality||
+       q.a!==m.a||q.b!==m.b||q.c!==m.c||q.d!==m.d||q.e!==m.e||q.f!==m.f){
+      const local=canvas.getContext('2d');
+      local.resetTransform();local.clearRect(0,0,w,h);
+      local.setTransform(m);local.imageSmoothingQuality=quality;
+      draw(local);
+      floorStamp={draw:new WeakRef(draw),w,h,quality,a:m.a,b:m.b,c:m.c,d:m.d,e:m.e,f:m.f};
+    }
     window.actorGround2274(ctx,()=>{ctx.resetTransform();ctx.drawImage(canvas,0,0)});
   }
 
@@ -1761,7 +1779,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       syncMusicZone16();
       update('Entered ' + z.title + '.');
       if ((!z.mapper || z.five) && from!==zoneId) window.notifyDistrictLife?.('arrival',from);
-      if (showGateActors && ['outerCourtyard','stacksTenements'].includes(from) &&
+      if (showGateActors && from==='outerCourtyard' &&
           !state.story.act1Outcome && !state.story.chiefServant && !isNpcDead('keeper','processingGate') &&
           !getNpcCombatant('keeper','processingGate')?.hostile && !state.story.vcWantedMurder && !state.story.vcLockdown)
         update(state.story.workStreet?'Vance has checked your tag against the laundry roll. Nine accounted for.':

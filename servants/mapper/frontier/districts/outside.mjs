@@ -99,28 +99,6 @@ function annex(root,reg){
     pump:['square-hatch',1060,455,{scale:1.38}]
   })
 }
-function stacks(root,reg){
-  const b=survey(square(root,reg,'stacks','stacksTenements','The Stacks · Tenements',{surface:'gravel',w:2864,h:1504,cross:2,main:6,via:'east'}),reg)
-  b.block('twelve','bunkhouse',10,5)
-  b.block('eight','mender',10,11,{roof:'shingles'})
-  b.block('eleven','lodge',1,13,{roof:'split-upper-batten'})
-  b.section('hall',406,306,'u',['boards','board-door','lattice','boards','boards'])
-  b.section('line',1078,138,'v',['rust','cross','cross'])
-  b.section('animals',118,666,'v',['rails','rails'])
-  b.marks({
-    stew:['plank-table',667,382,b.side(53,21)],stool:['hall-bench',554,453,{scale:.64}],
-    lantern:['oil-light',717,344,b.glow(.81)],fire:['camp-coals',806,394,{...b.side(33,15),...light(.54)}],
-    handPrint:['shirt-pole',880,245],draw:['basin',781,286,{scale:.67}],dust:'hall-4',stake:'hall-2',
-    ladder:['ladder',109,542],tins:['twins',202,494,b.side()],screw:['hose',307,507],
-    tat:['tyre',411,313],nails:['can-stack',1554,509,{scale:.62}],hatchBox:['case',1108,540,{scale:.66}],
-    shade:['stained-hide',978,210,{scale:.83}],rounds:['shirt-pole',1260,416],
-    scorch:['burnt-frame',124,694,{...b.side(45,16),scale:.73}],
-    fall:['block-heap',1478,664,{scale:.86}],pillows:['drum',1129,476,{scale:.77}],rags:['boxes',1003,856,b.side()]
-  },{noticeBoard:['square-board',1153,374,b.side(28,14)],cellarHatch:['square-hatch',1015,505]})
-  b.story('twelve-fold','Shared mattress','The lumpy straw mattress is still warm from the last sleeper, with a taut cord stretched across the middle to divide it into two narrow shifts.')
-  b.story('eight-machine','Mending bench','A pile of work pants sits under the needle—patched so many times with older patches that not a scrap of the original cloth remains.')
-  b.lamp('row',10.03,9.44)
-}
 function tunnels(root,reg){
   const b=survey(square(root,reg,'mains','maintenanceTunnels','The Stacks · Maintenance tunnels',{level:-1,interior:true}),reg)
   chamber(b,'steel-line',['scrap','rivets','rivets','port-light'],['cable-v','shadow-v','shadow-v','cable-v','cable-v','cable-v','cable-v'],65,396)
@@ -144,5 +122,5 @@ function tunnels(root,reg){
 }
 export function outside(root,reg){
   intake(root,reg);courtyard(root,reg)
-  annex(root,reg);stacks(root,reg);tunnels(root,reg)
+  annex(root,reg);tunnels(root,reg)
 }
