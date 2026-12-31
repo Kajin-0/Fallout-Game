@@ -6,7 +6,7 @@ side. Y is anterior, Z superior. The hinge brush frames follow the bend.
 
 import numpy as np
 from pose_shapes import drivers, Library
-from skin76 import smooth
+from skin76 import smooth, norm
 from motion import Motion
 
 
