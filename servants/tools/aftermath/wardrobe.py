@@ -39,6 +39,9 @@ def records(here,prior,actor):
         for path in sorted((directory/actor).glob('*.json')):
             item=json.loads(path.read_bytes())
             key=item.get('key')
+            # Old caches may also contain a carried run. Never register it.
+            if key and key.endswith('/Run') and key!='free/Run':
+                continue
             if key and not item.get('partial'):
                 if path.stem!=key.replace('/','-'):
                     raise ValueError('Non-canonical take '+str(path.name))

@@ -2,7 +2,7 @@
 from arms import *
 from scipy.interpolate import CubicSpline
 skins=['Vault','Leather','Jacket','Metal','Combat','Peasant','T51b']
-carries=['free',*weapons]
+carries=['free']
 names=['NE','E','SE','SW','W','NW']
 # Right support is 9, 0 and 1, with toe-off at 2. Opposite leg lands at 4.
 def spline(values):
@@ -48,6 +48,7 @@ def free_arm(q,t,j,side,params):
  radial=hands.roll(hands.plane(A([1.,0.,0.]),axis),axis,np.deg2rad(side*roll(u)))
  q.mount(j,hands.frame(axis,radial),'loose' if q.name=='Vault' else 'rest')
 def joint_pose(q,t,w,params):
+ if w!='free':raise ValueError(w)
  q.rest();t=t%10
  q.tag=w+'/Run'+str(t);q.stock=None;q.shaft='wrap';q.choke=0;q.toss=0
  q.climbing=True
@@ -66,7 +67,6 @@ def joint_pose(q,t,w,params):
   q.d[j+2]=q.d[j+3]=rot(z=side*6)@rot(c)
   q.chain(j+2,j+3)
  for j,side in [(5,1),(9,-1)]:free_arm(q,t,j,side,params[9:13] if side==1 else params[18:22])
- if w!='free':carry(q,t,w)
  q.settle()
 # Fixed push-off patch measured relative to ankle on the registered sole.
 pads=dict(Vault=.189,Jacket=.155,Leather=.179,Combat=.150,Metal=.198,Peasant=.186,T51b=.238)
@@ -150,32 +150,6 @@ def run(q,t,w='free'):
   q.prop=item,pos+[0,0,q.p[0,2]],rotor
  return q
 
-
-def carry(q,t,w):
- # The existing walking grip is in the right hand. Holstered items do not
- # reach this path. A rifle rides at its balance point and a spear stays level.
- s=q.scale
- u=np.cos((t-2.3)*2*np.pi/10)
- heavy=q.power
- x=.502 if heavy else (.395 if q.name in ('Metal','Combat','Leather','Jacket') else .364)
- side=q.p[5]+A([.31,-.55,-.71])
- rifle=w=='huntingRifle'
- spear=w=='spear'
- if rifle or spear:
-  F=axis(-3+4*u if spear else -14+8*u)
-  # Continuous pronation and one grasp throughout the loop.
-  bank=(-38 if heavy else -16)+3*np.cos((t-1)*2*np.pi/10)
-  grip=q.grasp(5,A([x,.108+.14*u,.012 if heavy else -.053+.041*u]),F@rot(-90)@rot(z=bank),'fore' if spear else 'over+',side)
-  pos=grip if spear else grip-F@A([0,.13,bore[w]-.012])
-  q.prop=(w,pos,F);q.notes.update(grip=grip,butt=pos-back[w]*F[:,1]+bore[w]*F[:,2])
-  q.notes['tip' if spear else 'muzzle']=pos+length[w]*F[:,1]+bore[w]*F[:,2]
- else:
-  g=A([x,.152+.178*u,(.037 if heavy else -.018)+.067*u])
-  F=axis(-65+16*u if w!='smg10' else -54+17*u)
-  bank=(-29 if heavy else -17)+4*np.cos((t-1)*2*np.pi/10)
-  pos=q.grasp(5,g,F@rot(-17)@rot(z=bank),'trigger+',side)
-  q.prop=w,pos,F
-  q.notes.update(grip=pos,butt=pos-back[w]*F[:,1]+bore[w]*F[:,2],muzzle=pos+length[w]*F[:,1]+bore[w]*F[:,2])
 
 def gather(q,side,k):
  # Swing leg recovers underneath the pelvis, then the stance widens.

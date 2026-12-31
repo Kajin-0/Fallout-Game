@@ -26,7 +26,7 @@ async function check(){
    const must=(v,msg)=>{if(!v)throw Error(msg)};
    const native=Object.keys(goods).filter(k=>maleMotion.family(k)===family);
    const cast=Object.keys(goods).filter(k=>castMotion.family(k)===family);
-   const clips=sidearm?['Idle:0','Walk:2','Run:4','High:3','Low:2','Stop1:2']:['Idle:0','Walk:2','Run:4','FireHigh:0','Fire:0','Stop1:2'];
+   const clips=sidearm?['Idle:0','Walk:2','High:3','Low:2','Stop1:2']:['Idle:0','Walk:2','FireHigh:0','Fire:0','Stop1:2'];
    const troops=Object.keys(humanFrames);
    const residents=['PrimitiveMale','LongHairJacket','PrimitiveFemale','Vault13Female'];
    let guards=0,draws=0,locals=0;
@@ -65,7 +65,7 @@ async function check(){
       const v=castMotion.city(t,'shoot');
       const expected=sidearm?'High':smg?(weapon==='smg10'?'Fire':'Snap'):(weapon==='combatShotgun'?'Fire':'Single');
       must(v?.pose===family+'/'+expected&&v.d===dir&&v.page?.naturalWidth,skin+' '+weapon);
-      for(const name of ['Fire',sidearm?'Low':'FireHigh','Run',sidearm?'High':'RaiseHigh','Idle','Walk','Dodge','React']){
+      for(const name of ['Fire',sidearm?'Low':'FireHigh',sidearm?'High':'RaiseHigh','Idle','Walk','Dodge','React']){
        const cell=castMotion.lookup(skin,family+'/'+name,0,dir);
        must(cell?.page.naturalWidth,skin+' '+name);
       }

@@ -160,7 +160,8 @@ def one(bank):
     if bank=='layers':dolayers(pack)
     else:
         if bank.startswith('run-'):
-            w=bank[4:];clips0={w+'/Run':runsets[name][w]}
+            if bank!='run-free':raise ValueError(bank)
+            clips0={'free/Run':runsets[name]['free']}
         else:clips0={k:v for k,v in human[name].items() if k.startswith(bank+'/')}
         jobs=[(bank,k,j) for k,v in clips0.items() for j in range(len(v))]
         with get_context('fork').Pool(int(os.getenv('CORES','5'))) as workers:

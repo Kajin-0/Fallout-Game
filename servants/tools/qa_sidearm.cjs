@@ -37,7 +37,7 @@ async function check(file){
       for(const [num,key] of [[300,'Equip:0'],[305,'Equip:5'],[306,'Idle:0'],[310,'Idle:4'],[317,'Walk:0'],[324,'Walk:7'],[328,'High:3'],[330,'Low:2'],[332,'Low:5']]){
        ensure(stamp(n,d,num)===stamp(n,d,'pistol/'+key),'legacy '+[n,d,num]);pairs++;
       }
-      for(const k of ['Equip:5','Idle:4','Walk:3','Run:5','High:3','Low:2','Stop3:1']){
+      for(const k of ['Equip:5','Idle:4','Walk:3','High:3','Low:2','Stop3:1']){
        const h=stamp(n,d,'pistol/'+k);
        for(const a of ['pistol223','plasmaPistol']){
         ensure(stamp(n,d,a+'/'+k)===h,'stale alias '+[n,d,a,k]);alias++;

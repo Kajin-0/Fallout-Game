@@ -47,7 +47,9 @@ def capture(q,b):
 
 def bake(n,w):
     out={}
-    for k,rows in [(k,v) for k,v in human[n].items() if k.startswith(w+'/')]+[(w+'/Run',runsets[n][w])]:
+    clips=[(k,v) for k,v in human[n].items() if k.startswith(w+'/')]
+    if w=='free':clips=[('free/Run',runsets[n]['free'])]
+    for k,rows in clips:
         for i,row in enumerate(rows):
             err=solve(k,i)
             m,meta,gap=capture(q,b)

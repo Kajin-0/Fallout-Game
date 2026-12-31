@@ -7,6 +7,7 @@ def group(n,w,raw):
     out={};pages=defaultdict(list);dups={}
     for (k,i),v in raw.items():
         run=k.endswith('/Run')
+        if run and k!='free/Run':raise ValueError(k)
         paths=roads if run else files
         rows=runsets[n][w] if run else human[n][k]
         for d,(im,x,y,extra) in enumerate(v[3]):
@@ -115,7 +116,7 @@ def install():
             human[n],runsets[n],layers[n]=json.load(open(O/(n+'-index.json')))
             if n in transfer.CLEAR:data[n].update(pickle.load(open(O/(n+'-spans.bin'),'rb')))
         for alias in aliases:
-            for paths,clips in [(files,human[n]),(roads,runsets[n])]:
+            for paths,clips in [(files,human[n])]:
                 for path in paths:
                     if '/'+n+'-pistol-' in path:
                         target=path.replace('-pistol-','-'+alias+'-')
