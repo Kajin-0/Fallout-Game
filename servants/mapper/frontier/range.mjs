@@ -63,7 +63,7 @@ export function roadCard(root,c){
   const field=options.get(c.id).find(o=>o.company===c.company)
   return field&&resolve({...field,id:card.id})
 }
-export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root,watch=0){
+export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root,watch=0,road){
   const stamp=r.seed+'/'+(leg?'leg':'mile')+'/'+(leg||r.survey.walked)+(watch?'/'+watch:'')
   const dice=mix(hash('traffic/'+stamp+'/'+bearing))
   // The existing exposure roll has already succeeded. Partition it instead
@@ -96,7 +96,7 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root,
   const card=f.variants[Math.floor(dice()*f.variants.length)]
   if(mode!=='freight'&&!r.events.scout&&skill<40&&!sneak)dice() // preserve approach
   const ticket={id:card.id,family:f.id,variant:card.variant,stamp,east:dice()<.5,reason:false}
-  const company=ore||bookCompany(options.get(card.id),bearing,stamp)
+  const company=ore||bookCompany(options.get(card.id),bearing,stamp,road)
   if(company)ticket.company=company
   reserveApproach(ticket,s)
   reserve(ticket,stamp,bestTracker(s,skill))

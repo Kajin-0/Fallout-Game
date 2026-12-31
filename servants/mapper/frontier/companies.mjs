@@ -17,8 +17,8 @@ const fire=wildlife('FireGecko','Fire gecko',22,6,21,'predator',55)
 
 const both=(a,b)=>[a+'/'+b,b+'/'+a]
 const rows=[]
-function allow(id,families,routes,chance,cast,hint){
-  rows.push({id,families:families.split(' '),routes,chance,cast,hint})
+function allow(id,families,routes,chance,cast,hint,regionalTitle){
+  rows.push({id,families:families.split(' '),routes,chance,cast,hint,regionalTitle})
 }
 const replace=(actor,n=Infinity)=>cast=>cast.slice(0,n).map(([,x,y])=>[actor,x,y])
 allow('ants','burrow',[],.31,replace(ant),
@@ -36,13 +36,20 @@ allow('cattle','convoy',[],.4,cast=>[...cast,[cattle,681,492],[cattle,723,871]])
 export function companies(card){
   return rows.filter(row=>row.families.includes(card.family)).map(row=>{
     const id=card.id+'-'+row.id
-    return {...card,id,map:'trail-'+id,original:card.id,company:row.id,routes:row.routes,
-      title:titles[row.id]||card.title,chance:row.chance,hint:row.hint||card.hint,cast:row.cast(card.cast,card.variant)}
+    const cast=row.cast(card.cast,card.variant)
+    const field={...card,id,map:'trail-'+id,original:card.id,company:row.id,routes:row.routes,
+      title:titles[row.id]||card.title,chance:row.chance,hint:row.hint||card.hint,cast}
+    if(!row.regionalTitle)return field
+    return {...field,regional:true,title:row.regionalTitle,
+      danger:cast.some(([a])=>a.ai==='hostile'||a.opposed)}
   })
 }
-export function bookCompany(options,bearing,stamp){
+export function bookCompany(options,bearing,stamp,road){
+  // A walking draw is seeded by the actual cell. Only the new corridor
+  // alternatives may also consult the road physically under that cell.
   for(const o of options){
-    if(o.routes.length&&!o.routes.includes(bearing))continue
+    const route=o.regional&&road?road.a+'/'+road.b:bearing
+    if(o.routes.length&&!o.routes.includes(route))continue
     if(mix(hash('occupants/'+o.company+'/'+bearing+'/'+stamp))()<o.chance)return o.company
   }
 }
@@ -64,8 +71,9 @@ const centaur=wildlife('Centaur','Centaur',39,5,30,'predator',57)
 const floater=wildlife('Floater','Floater',31,5,25,'pack',55)
 allow('strays','brood',late,.3,cast=>cast.slice(0,2).map(([,x,y],i)=>[i?floater:centaur,x,y]),
   'A dragging trail doubles back over a line of handprints. Two shapes are moving up the wash.')
+const plant=wildlife('MutantPlant','Mutant plant',14,1,9,'predator',53)
 allow('pods','ford',[...both('wells','modoc'),...both('modoc','den')],.3,
-  replace(wildlife('MutantPlant','Mutant plant',14,1,9,'predator',53)),
+  replace(plant),
   'The weeds at the ford grow teeth. There is room on the bank to skirt the roots.')
 allow('shaft','claim',mines,.26,replace(wildlife('Wanamingo','Wanamingo',44,5,34,'predator',60),1),
   'A long black feeler slides out of an old prospect hole. The tools are still outside.')
@@ -154,6 +162,8 @@ const driver=crew('Cart driver','Ghoul',32,'team')
 const smith=crew('Farrier','Peasant',22,'team')
 const robber=crew('Road robber','Jacket',28,'cutters','pistol',3)
 const scout=crew('Lookout','Leather',29,'cutters')
+const freight=crew('Freight guard','Leather',63,'wagons','pistol',3)
+const carter={...driver,hp:45,side:'wagons',opposed:'cutters',bag:{meatJerky:1}}
 // Zero weight in the general substitution table. Only the regional roll
 // can select these fields. No spare belt or high-value gun in the cargo.
 allow('carriers','pincer',ore,0,()=>[
@@ -172,9 +182,69 @@ for(const [id,name,gun,rounds,hint] of [
   allow(id,'pincer',ore,0,(_,i)=>{
     const raid=id==='salvo',y=[750,445,737][i],dy=i===1?100:-100
     const gunner=crew(name,'SuperMutant',62,raid?'cutters':'wagons',gun,rounds)
-    const guard=crew('Freight guard','Leather',63,'wagons','pistol',3)
-    const teamster={...driver,hp:45,side:'wagons',opposed:'cutters',bag:{meatJerky:1}}
-    return [[gunner,689,y],[raid?guard:robber,1210,y],[raid?teamster:scout,1302,y+dy*.62],
-      [raid?scout:teamster,605,y+dy*1.6]]
+    return [[gunner,689,y],[raid?freight:robber,1210,y],[raid?carter:scout,1302,y+dy*.62],
+      [raid?scout:carter,605,y+dy*1.6]]
   },hint)
 }
+
+// Passing groups along the two-way roads. Keep these last. A booked cast
+// (including ore freight) always wins over a regional alternative. Reuse
+// the card's ground, approaches and variant. Roles end with this meeting.
+const modoc=[...both('city','modoc'),...both('wells','modoc'),...both('modoc','den'),...both('modoc','redding')]
+const klamath=both('den','klamath')
+const reno=[...both('city','reno'),...both('redding','reno')]
+const coast=both('redding','navarro')
+const local=(skin,job,line)=>passer(skin,job,line,true)
+const challenge=(animal,role)=>({...animal,side:role.side,opposed:role.opposed,ai:'idle',xp:0})
+const defendAgainst=(side,animal)=>cast=>cast.map(([a,x,y])=>
+  [a.side===side?challenge(animal,a):a,x,y])
+
+allow('condensers','steam',citySteam,.72,layBy([
+  local('Ghoul','Pump hand','“They pay by the gallon. I wish they’d told the lizards.”'),
+  passer('VaultWorker','Water carrier','The carrier has plugged both ears with corks. The bottles are open.')
+]),'Two water workers are waiting for the geckos to move off the warm ground.','Steam by the gallon')
+
+allow('halter','carrion',[...both('city','wells'),...both('wells','modoc')],.56,
+  beside([local('Homesteader','Grower','“He comes when I whistle. So do they.”'),cattle],[679,696],[758,842]),
+  'A grower has a brahmin on a short lead. The dogs have the other end of the road.','Whistling distance')
+
+allow('stubble','surrounded',modoc,.43,defendAgainst('pack',mantis),
+  'A cook is using a spear to keep giant mantises out of the supper line.','A second helping')
+
+allow('molting','brood',klamath,.43,replace(gold,2),
+  'Two golden geckos stand over a strip of shed skin. One is still working a foot loose.','A good hide')
+
+allow('spoil','dig',[...klamath,...both('den','redding')],.38,defendAgainst('nest',mole),
+  'The diggers have opened a mole rat tunnel. Their foreman is trying to close it with a spear.','Digging from both ends')
+
+allow('stores','rooters',mines,.52,cast=>cast.map(([a,x,y],i)=>[i?a:mole,x,y]),
+  'A mole rat has opened the store pit. Pig rats are helping it empty the place.','First pick')
+
+allow('brush','ford',hills,.52,()=>[
+  [plant,978,457],[plant,1186,722],
+  [local('Ghoul','Cart driver','“Used to cut through here to save half an hour. Been here since breakfast.”'),732,761]
+],'A ghoul is testing the weeds with a stick. Two patches of brush bite back.','The shortcut')
+
+allow('kiln','surrounded',late,.37,defendAgainst('pack',fire),
+  'A camp cook and a stranded traveler are fighting fire geckos. The cook has the only spear.','Too many fires')
+
+// The salvage and freight sides get the same loadouts as on the ore roads.
+const seizure=[freight,carter,robber,scout]
+allow('impound','wrecker',reno,.39,cast=>cast.map(([,x,y],i)=>[seizure[i],x,y]),
+  'A cart driver has refused to pay a wrecking crew by the pound. The freight guard and a robber have opened fire.','Gross weight')
+
+allow('change','carrion',reno,.27,()=>[
+  [local('StreetLocal','Market runner','“A hundred caps for a hundred and two. The two are for counting.”'),1040,576],
+  [passer('Farmer','Teamster','The teamster keeps his thumb on the first cap in each stack.'),913,690],
+  [cattle,1217,685]
+],'A market runner is counting out a teamster’s pay. The brahmin has fallen asleep.','Small change')
+
+allow('soundings','ford',coast,.24,()=>[
+  [local('Physician','Traveling doctor','“I told him to rinse it in salt water. He went in up to his neck.”'),785,536],
+  [passer('RoadLocal','Passenger','A wet bandage is drying on the passenger’s arm.'),934,685],
+  [passer('RaggedRobe','Orderly','The orderly is wringing out a pair of shoes.'),819,778]
+],'A doctor is unwrapping a wet bandage. An orderly tips water out of both shoes.','A little salt')
+
+allow('tide','roadblock',coast,.51,cast=>cast.map(([a,x,y],i)=>
+  [a.side==='wagons'?(i?carter:freight):a,x,y]),
+  'Raiders have a cart driver pinned down by the water. A freight guard is firing back.','High water')
