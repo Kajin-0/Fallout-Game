@@ -25,7 +25,13 @@ const jobs={
   ]],
   vcVault8:['triage-light',[
     ['wardOrderly','Ward orderly','Skirt','citizen','Her sleeves are rolled clear of the wash water.',
-      [[10197,4064],[10323,4032],[10407,3968],[10491,3904]],'01 12 21 30']
+      [[10197,4064],[10323,4032],[10407,3968],[10491,3904]],'01 12 21 30'],
+    // VCTYVLT level one. Keep the blast threshold, ward door and
+    // recessed locker approach clear even during overnight duty.
+    ['v8Sterile','Sterile supply attendant','Vault','citizen','A clean cuff folded over a badly frayed sleeve.',
+      [[9987,4352],[10407,4544],[10155,4480],[9735,4480]],'01 12 20 3'],
+    ['v8Seal','Seal mechanic','Jacket','citizen','Chalk from the big door’s teeth has worked into his cuffs.',
+      [[11331,5312],[10953,5408],[11499,5312],[11667,5312]],'01 12 20 3']
   ]]
 }
 
