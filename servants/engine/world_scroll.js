@@ -734,7 +734,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   // 3. Draw Authentic Fallout 2 Hex-Tiled Exit Grids (object.cc:442-447 EXITG green / EXITB brown hex tiles)
   // Authentic Fallout 2 MASTER.DAT exit grids (EXITGRD1-8.FRM green town exits, EXT2GRD1-8.FRM brown World Map exits):
-  // Flat, seamless 50% checkerboard-dithered floor carpets using exact VGA palette colors (#26421c / #4d2400) with
+  // Flat, seamless 50% checkerboard-dithered floor carpets using exact VGA palette colors (#283920 / #4d2400) with
   // zero individual hex bevels, zero radial gradients, zero pulsing, and zero floating ground text.
   window.EXIT_GRID_STYLE_2274 = Object.freeze({
     pulsing: false,
@@ -743,7 +743,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     worldPalette: 'umber-brown',
     hexTiled: true,
     dithered: true,
-    masterDatPal: Object.freeze({ town: '#26421c', world: '#4d2400' }),
+    masterDatPal: Object.freeze({ town: '#283920', world: '#4d2400' }),
     combatEscape: true
   });
   const exitStippleCache = new Map();
@@ -756,14 +756,60 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       tile = document.createElement('canvas');
       tile.width = 2; tile.height = 2;
       const tg = tile.getContext('2d');
-      // MASTER.DAT color.pal index 75 (EXITGRD olive-green) & index 154 (EXT2GRD burnt umber brown)
-      tg.fillStyle = isWorld ? '#4d2400' : '#26421c';
+      // Decoded EXITGRD and EXT2GRD ink, expanded from the original 6-bit palette.
+      tg.fillStyle = isWorld ? '#4d2400' : '#283920';
       tg.fillRect(0, 0, 1, 1);
       tg.fillRect(1, 1, 1, 1);
       exitStippleCache.set(key, tile);
     }
     return g.createPattern(tile, 'repeat');
   }
+  // The five original painted plates have polygons rather than Mapper
+  // sections. Only these established street mouths continue to the edge.
+  // Never infer a perimeter from the proximity of a stair or a door.
+  const plateSides = {
+    processingGate: {toCourtyard:'S', toStacks:'W'},
+    stacksTenements: {toGateFromStacks:'E', toCourtyardFromStacks:'S'},
+    outerCourtyard: {toProcessingGate:'W', toStacksFromYard:'W', toDowntown:'N', toWorldMap:'S'},
+    vcDowntown: {toCourtyardFromDowntown:'S', toCouncilPlaza:'N'},
+    vcCouncil: {toDowntownFromCouncil:'S'}
+  };
+  function plateOpening(z, ex) {
+    if (!ex.poly || ex.hexes || z.mapper) return;
+    const side = plateSides[z.id]?.[ex.id];
+    if (!side) return;
+    const vertical = side === 'W' || side === 'E';
+    const extent=vertical ? z.width : z.height;
+    const limit=side==='W' || side==='N' ? -extent : extent*2;
+    // Drop the outer chain of the polygon onto the matching plate edge.
+    // Each quad has the same winding, even on a diagonal course.
+    const shape = new Path2D();
+    for (let i=0; i<ex.poly.length; i++) {
+      let [x,y]=ex.poly[i], [u,v]=ex.poly[(i+1)%ex.poly.length];
+      if ((vertical ? v-y : x-u) * (side==='W'||side==='N' ? 1 : -1) < 0) {
+        [x,y,u,v]=[u,v,x,y];
+      }
+      shape.moveTo(x,y);
+      shape.lineTo(u,v);
+      shape.lineTo(vertical?limit:u,vertical?v:limit);
+      shape.lineTo(vertical?limit:x,vertical?y:limit);
+      shape.closePath();
+    }
+    const rect = new Path2D();
+    rect.rect(0,0,z.width,z.height);
+    return (g,tm,ink)=>{
+      const x=Math.round(tm.e),y=Math.round(tm.f);
+      g.save();
+      g.setTransform(tm.a,tm.b,tm.c,tm.d,x,y);
+      g.clip(rect);
+      g.clip(shape);
+      g.setTransform(1,0,0,1,x%2,y%2);
+      g.fillStyle=ink;
+      g.fillRect(-2,-2,g.canvas.width+4,g.canvas.height+4);
+      g.restore();
+    };
+  }
+  const plateCache = new WeakMap();
   function renderExitCarpetCache(ex, pxScale) {
     const isWorld = ex.kind === 'world';
     const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
@@ -830,8 +876,17 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
     for (const ex of z.exits) {
-      if (ex.apron) {
-        ex.apron(ctx, tm, getExitStipplePattern(ctx, true));
+      let paint=ex.apron || ex.margin;
+      if (!paint && ex.poly && !z.mapper) {
+        let cached=plateCache.get(ex);
+        if (!cached || cached.z!==z || cached.poly!==ex.poly || cached.w!==z.width || cached.h!==z.height) {
+          cached={z,poly:ex.poly,w:z.width,h:z.height,paint:plateOpening(z,ex)};
+          plateCache.set(ex,cached);
+        }
+        paint=cached.paint;
+      }
+      if (paint) {
+        paint(ctx, tm, getExitStipplePattern(ctx, ex.kind==='world'));
         continue;
       }
       let c = ex._cache0;
