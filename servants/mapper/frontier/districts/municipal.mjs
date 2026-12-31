@@ -463,6 +463,8 @@ function configure(table,z,reg,art,regional){
   if(plaza.matches(m))plaza.populate(z,m)
   if(court){staffStreet(z,m);z.workStart=pair(W.hex(m,...start));z.workReturn=pair(W.hex(m,117,167));z.workLadder=pair(W.hex(m,130,162))}
   counters(z,table,near)
+  if(plaza.matches(m)&&z.zoneProps.auctionPodium)
+    z.zoneProps.auctionPodium.examine='The gallery podium stands at the head of the benches. The docket for Lot #09 directs you to the Council chamber.'
   if(m.district==='processingGate')clearance(s,z,0,SERVANTS_NPCS)
 }
 
