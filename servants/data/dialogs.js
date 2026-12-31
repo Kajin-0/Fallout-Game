@@ -2685,7 +2685,13 @@ window.initServantsModule = function initServantsModule() {
   };
 
   // 13a. Authentic Fallout 2 Unnamed Crowd Floating Barks & Inner Downtown Weapon Enforcement
-  function ambientCrowdLines(role, zoneId) {
+  function ambientCrowdLines(role, zoneId, id) {
+    if (zoneId === 'vcVault8') {
+      if (id === 'v8Seal') return ['Keep clear of the teeth.', 'Going out? Follow the tracks to the red switch.'];
+      if (id === 'v8Sterile') return ['Your left sleeve, please. The other left.', 'I count the dressings. I count my lunch, too.'];
+      if (id === 'wardOrderly') return ['Troy takes the injured first.', 'One clean sheet per patient. Both sides, if you please.'];
+      if (id === 'v8Citizen1') return ['That lift only answers to staff.', 'Archives? Ask Phyllis, through Medical.'];
+    }
     const s = st();
     const exp = suitExposed();
     const night = typeof window.isNight2274 === 'function' && window.isNight2274();
@@ -3005,7 +3011,7 @@ window.initServantsModule = function initServantsModule() {
         && !state.npcCombat?.[npcKey(zoneId,id)]?.shaken
         && life.contact(id,{name:zActor.name,skin:zActor.skin,line:contactLine2274})) return;
     if (zActor?.ambientRole) {
-      return barkNpc(zoneId, id, ambientCrowdLines(zActor.ambientRole, zoneId));
+      return barkNpc(zoneId, id, ambientCrowdLines(zActor.ambientRole, zoneId, id));
     }
 
     if (zoneId === 'outerCourtyard') {
@@ -4510,7 +4516,7 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'vault8Guard') {
         return barkNpc('vcDowntown', 'vault8Guard', medicalEntry(s)
-          ? ['Medical escort badge logged. Proceed inside Vault 8.', 'Stay inside Level 1 Medical and Archives, courier.']
+          ? ['Cleared for Level One. Follow the passage to Medical.', 'Medical and Archives only. Mind the door.']
           : suitExposed()
             ? ['That yellow 13 isn’t Vault 8. Move along.', 'First-Tier Citizens and medical staff only.', 'Step clear of the Vault 8 blast portal.']
             : ['Vault 8 archives are strictly Citizen-only.', 'Thirty-three years since the Chosen One, and regulations haven’t budged.', 'Keep moving, outsider.']);
@@ -4565,7 +4571,7 @@ window.initServantsModule = function initServantsModule() {
           }]);
         }
         v8Opts.push(['“How does anyone get authorized to enter Vault 8?”', () => speakAs('Vault 8 Mountain Entrance', 'Vault 8 Gate Guard', 'Vault',
-          'Same law since First Citizen Lynette’s day: First-Tier Citizens ONLY — meaning you pass the Proconsul’s Citizenship Exam on Council Plaza, carry a Council Archive Writ signed by a sitting Councilor, or wear an official Medical Escort Badge from Vault 8 Supply. Day Passes stop right at my boots.',
+          'Hollis handles medical badges over by Permits. Or bring me a Council writ. Citizens can go straight in. If you want to be one, see Mercer on the Plaza. Your Day Pass stops here.',
           [['“Understood.”', hide]])]);
         v8Opts.push(['“Step aside — I’m going inside Vault 8.”', () => {
           addHeat(3, 'You challenge the Vault 8 Gate Guard!');
@@ -5944,6 +5950,30 @@ window.initServantsModule = function initServantsModule() {
 
     // === NEW ACT I ZONE #11: VAULT 8 LEVEL 1 — MEDICAL CENTER, AUTO-DOC & CENTRAL COMPUTER ===
     if (zoneId === 'vcVault8') {
+      const screen = (title, body, choices = [['Disconnect.', hide]]) =>
+        show('Vault 8   /   Level One', title, '', choices, '<div class="tube">' + body + '</div>',
+          'terminal', null, {focus: Z.vcVault8.zoneProps[id]});
+      if (id === 'serviceLift') {
+        return screen('Staff lift', 'LEVEL ONE &nbsp; MEDICAL / ARCHIVES<br>LOWER STOPS &nbsp; STAFF ONLY<br>' +
+          (s.phyllisCode ? 'Archive index code declined. ' : '') +
+          'No car dispatched.<br>Surface exit via the gear door passage.');
+      }
+      const clinic = () => {
+        const attending = !isNpcDead('drTroy','vcVault8') && !['exposed','blackmailed'].includes(s.chemDilemma);
+        const job = life.current().d;
+        const free = attending && (s.chemDilemma === 'delivered' || !!s.troyFreeImplant);
+        return {attending, cost: free ? 0 : job.feeLifted || job.hospitalBid ? 135 : 150};
+      };
+      if (id === 'intake') {
+        const {attending,cost} = clinic();
+        const detox = Object.keys(state.chems?.addicted || {}).length > 0;
+        return screen('Medical intake', 'PERSONAL CHART &nbsp; / &nbsp; CURRENT SCAN<br>' +
+          'Condition ' + state.hp + ' / ' + state.maxHP + ' HP &nbsp; Radiation ' + (state.rads || 0) + ' rads<br>' +
+          (state.hp < state.maxHP ? 'Wound care indicated. Use the pod outside reception.<br>' : 'No wound care indicated.<br>') +
+          (attending ? (detox ? 'Consult Dr. Troy for detox.<br>' : 'Attending physician &nbsp; Dr. Troy<br>') : 'No physician assigned.<br>') +
+          (s.vault8ImplantDone ? 'Enhancement already recorded.' : !attending ? 'Surgery on manual control.' :
+            'Elective surgery &nbsp; ' + (cost ? '$' + cost + ' for reagents' : 'Fee waived')));
+      }
       if (id === 'vault8ExitDoor') {
         hide();
         return window.travelToZone('vcDowntown', [1560, 540]);
@@ -5957,10 +5987,12 @@ window.initServantsModule = function initServantsModule() {
               : 'Hollis told me you extorted him for caps and left the Courtyard clinic empty-handed. Take your business elsewhere, Thirteen.',
             [...life.offers('drTroy').filter(r=>r.refusal).map(r=>life.choice(r,{name:'Dr. Troy',skin:'Vault'},life.current())),['Leave.', hide]]);
         }
-        const troyIntro = (s.chemDilemma === 'delivered'
-          ? 'Hollis sent word you smuggled the Auto-Doc cooler cleanly past Sergeant Stark to Dr. Lin. Don’t look surprised — who do you think signed off on those “expired” cartridges? Decades back, another traveler in a Vault 13 jumpsuit bent First Citizen Lynette’s rules to help me synthesize a Jet cure. Funny how history echoes.'
-          : (suitExposed() ? 'A Vault 13 jumpsuit inside Vault 8 Medical… ' : 'Lot #09, isn’t it? I heard they brought in a Vault 13 wanderer… ') +
-            'decades back another traveler wearing that exact yellow thirteen walked down this ramp and helped me research a cure for Jet behind Lynette’s back. Keep your voice low near the Central Computer.');
+        const troyIntro = s.chemDilemma === 'delivered'
+          ? 'Lin got the cooler? Good. Odd thing about an expired cartridge. Works fine on the other side of the gate.'
+          : (suitExposed() ? 'Thirteen. Last time I saw that number I was up to my elbows in Jet research. ' : '') +
+            (state.hp < state.maxHP ? 'Sit down. You’re bleeding on my last clean sheet.' :
+              s.murderClues?.autopsy ? 'The sedative came first. My report can tell you that much. It can’t name the hand.' :
+              'What hurts? If it’s the collar, I’m afraid you need a different department.');
         const tOpts = [];
         if (state.hp < state.maxHP) {
           tOpts.push(['“Could you patch me up on the Vault 8 Auto-Doc?”', () => {
@@ -5968,7 +6000,7 @@ window.initServantsModule = function initServantsModule() {
             renderVitals();
             audio.play('skillOk');
             speakAs('Vault 8   /   Medical Center', 'Dr. Troy', 'Vault',
-              'Clean suture, full sterilization, zero scars. Better than anything outside the mountain.', [['“Thank you, Doctor.”', hide]]);
+              'There. Try bending it now. Lin could have done that outside, if they’d let her keep a tray of sterile instruments.', [['“Thank you, Doctor.”', hide]]);
           }]);
         }
         if (Object.keys(state.chems?.addicted || {}).length > 0) {
@@ -6003,9 +6035,7 @@ window.initServantsModule = function initServantsModule() {
         if (!s.vault8ImplantDone) {
           tOpts.push(['“What else can that pristine Vault-Tec Auto-Doc do?”', () => speakAs('Vault 8   /   Medical Center', 'Dr. Troy', 'Vault',
             'Vault 8’s surgical pod still runs two pre-war enhancement routines — sub-dermal reinforcement to toughen your hide against trauma, or retinal calibration to sharpen your sights. ' +
-            (s.chemDilemma === 'delivered'
-              ? 'After what you risked for Dr. Lin’s fever ward, I’ll run one procedure for you free of charge. Step right up to the Auto-Doc pod.'
-              : 'Normal clinical fee is 150 caps for reagents. Inspect the Auto-Doc pod beside me when you’re ready.'),
+            (clinic().cost ? 'Reagents run to $' + clinic().cost + '. The pod is outside reception.' : 'Your fee’s waived. The pod is outside reception.'),
             [['“Good to know.”', hide]])]);
         }
         tOpts.push(['“What do you know about Citizen Calloway and the Vault 8 Central Computer?”', () => speakAs('Vault 8   /   Medical Center', 'Dr. Troy', 'Vault',
@@ -6027,11 +6057,8 @@ window.initServantsModule = function initServantsModule() {
         return localTalk('drTroy', 'Vault 8   /   Senior Physician', 'Dr. Troy', 'Vault', troyIntro, tOpts);
       }
       if (id === 'vault8AutoDoc') {
-        const troyDead = isNpcDead('drTroy', 'vcVault8');
-        const troyFriendly = !troyDead && s.chemDilemma !== 'exposed' && s.chemDilemma !== 'blackmailed';
-        const freeProc = troyFriendly && (s.chemDilemma === 'delivered' || !!s.troyFreeImplant);
-        const job=life.current().d;
-        const cost = freeProc ? 0 : job.feeLifted||job.hospitalBid ? 135 : 150;
+        const {attending:troyFriendly, cost} = clinic();
+        const freeProc = cost === 0;
         const aOpts = [];
         if (state.hp < state.maxHP) {
           aOpts.push(['Run sterile diagnostic recovery (Full HP).', () => {
@@ -6151,6 +6178,11 @@ window.initServantsModule = function initServantsModule() {
               [['“I’ll try the index.”', hide]]);
           }]);
         }
+        pOpts.push(['“What’s the difference between the index and the register?”', () => speakAs('Vault 8   /   Central Archives', 'Phyllis', 'Skirt',
+          s.vault8ComputerHacked ? 'That entry’s changed. The Council reads the same register. Don’t ask me to initial it.' :
+          isJammed('vault8Comp') ? 'Smell that? The write circuit’s burned out. You can still read the files.' :
+          'The index finds a file. Reading it leaves your collar just as tight. Change a line on the live register and the Council sees it. Get it wrong and we’ll be dressing both your hands.',
+          [['“I’ll watch my fingers.”', hide]])]);
         pOpts.push(['“Do you live down here?”', () => speakAs('Vault 8   /   Central Archives', 'Phyllis', 'Skirt',
           'I sleep above the bakery downtown. I used to work in Medical. Now they need someone who can read the old doctors’ handwriting. I know most of these names.',
           [['“I’ll let you get back to it.”', hide]])]);
@@ -6158,7 +6190,7 @@ window.initServantsModule = function initServantsModule() {
           'The Central Computer’s scheduled every Citizen birth through Auto-Doc pregnancy cycles since the Vault opened. The last two cycles produced nothing. Dr. Troy locks the charts, the Council pretends a hundred and three Citizens will last forever, and Calloway started asking ugly questions about Halvorsen’s patrols.',
           [['“Quiet way for a city to die.”', hide]])]);
         pOpts.push(['“How long have you been working down here?”', () => speakAs('Vault 8   /   Central Archives', 'Phyllis', 'Skirt',
-          'Since Lynette’s day. Back then we swore we’d stay walled off forever — until a stranger in a Vault 13 suit fixed Gecko’s reactor and made us look over the fence. Now Lynette’s retired, McClure’s gone, the Council’s deadlocked, and NCR clerks walk our plaza. Down here’s the only quiet left.',
+          'Thirty-three years ago I was taking temperatures for Troy. We used to file everything from outside under “Foreign.” Now the NCR men come right up to the counter and ask for a copy.',
           [['“Thanks, Phyllis.”', hide]])]);
         pOpts.push(['“Good day, Phyllis.”', hide]);
         return localTalk('citizenPhyllis', 'Vault 8   /   Archives Citizen', 'Phyllis', 'Skirt',
@@ -6168,7 +6200,7 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'vault8Computer') {
         const readLog = (title, body) => show('Vault 8 Central Computer', title, '', [['Back to Mainframe.', () => runZoneAction('vcVault8', 'vault8Computer')], ['Disconnect.', hide]],
-          '<div class="tube" style="white-space:pre-line;line-height:1.55">' + body + '</div>');
+          '<div class="tube" style="white-space:pre-line;line-height:1.55">' + body + '</div>', 'terminal', null, {focus: Z.vcVault8.zoneProps[id]});
         const compOpts = [
           ['Query Archive 2272: Citizen Calloway’s Sealed Personal Log.', () => {
             if (!s.ardenVaultLogRead) {
@@ -6200,7 +6232,7 @@ window.initServantsModule = function initServantsModule() {
         ];
         const minSci = (s.phyllisCode || s.chemDilemma === 'delivered') ? 40 : 55;
         if (!s.vault8ComputerHacked && !isJammed('vault8Comp') && (hasSkill('science', minSci) || hasStat('IN', 8))) {
-          compOpts.push([s.phyllisCode ? 'Enter Phyllis’s code (ARCHIVE-08-CALLOWAY) and rewrite Lot #09 as Citizen-Exempt.' : 'Slice into Vault 8’s live Citizen Registry and rewrite Lot #09 as Citizen-Exempt.', () => {
+          compOpts.splice(1, 0, [s.phyllisCode ? 'Enter Phyllis’s code (ARCHIVE-08-CALLOWAY) and rewrite Lot #09 as Citizen-Exempt.' : 'Slice into Vault 8’s live Citizen Registry and rewrite Lot #09 as Citizen-Exempt.', () => {
             const bonus = (s.phyllisCode ? 20 : 0) + (s.chemDilemma === 'delivered' ? 10 : 0);
             const r = (hasStat('IN', 9) || (s.phyllisCode && hasSkill('science', 45))) ? { ok: true } : skillRoll16('science', bonus - 10);
             if (r.ok) {
@@ -6212,12 +6244,12 @@ window.initServantsModule = function initServantsModule() {
                 '<div class="tube">PARTITION: CITIZEN REGISTRY &nbsp; / &nbsp; LIVE WRITE<br>' +
                 'SUBJECT: LOT #09 (VAULT 13 TAG)<br>' +
                 'NEW STATUS: VAULT-CITIZEN EXEMPT (PRE-EXISTING VAULT 13 CHARTER)<br>' +
-                'CHECKSUM: VALIDATED — PROPAGATED TO CENTRAL COUNCIL LECTERN</div>');
+                'CHECKSUM: VALIDATED — PROPAGATED TO CENTRAL COUNCIL LECTERN</div>', 'terminal', null, {focus: Z.vcVault8.zoneProps[id]});
             } else {
               jam('vault8Comp');
               harmPlayer(10, 'Vault 8 mainframe security feedback shocks you (-10 HP) and locks the terminal (+2 Heat)!');
               addHeat(2);
-              show('Vault 8 Central Computer', 'SECURITY LOCKOUT', 'A defensive voltage surge jolts your hands (-10 HP) and seals the registry partition permanently.', [['Step back.', hide]]);
+              screen('SECURITY LOCKOUT', 'Feedback burns both hands (−10 HP). The write circuit is sealed. Archives remain readable.', [['Step back.', hide]]);
             }
           }]);
         }
@@ -6226,7 +6258,8 @@ window.initServantsModule = function initServantsModule() {
           '<div class="tube">VAULT-TEC CENTRAL COMPUTER &nbsp; / &nbsp; VAULT 08<br>' +
           'LOT #09 REGISTRY STATUS: ' + (s.vault8ComputerHacked ? 'VAULT-CITIZEN EXEMPT (OVERRIDE ACTIVE)' : 'BONDED — AUCTION PENDING ' + daysLeftText().toUpperCase()) + '<br>' +
           (s.phyllisCode ? 'ARCHIVE CREDENTIAL READY: ARCHIVE-08-CALLOWAY<br>' : '') +
-          (isJammed('vault8Comp') ? 'REGISTRY PARTITION: LOCKED OUT' : 'MAINFRAME STATUS: NOMINAL') + '</div>');
+          (isJammed('vault8Comp') ? 'REGISTRY PARTITION: LOCKED OUT' : s.vault8ComputerHacked ? 'CHECKSUM VALIDATED' :
+            'Archives read only. Live writes risk shock, lockout and a security alert.') + '</div>', 'terminal', null, {focus: Z.vcVault8.zoneProps[id]});
       }
       if (id === 'vault8WaterChips') {
         if (s.waterChipsFound) {
@@ -6896,7 +6929,10 @@ window.initServantsModule = function initServantsModule() {
       ...(s.chemDilemma && s.chemDilemma !== 'none' ? [{ title: 'Diverted Auto-Doc Meds (Dr. Hollis)', done: ['delivered','trial','dispenser'].includes(s.chemDilemma), failed: s.chemDilemma === 'exposed' || s.chemDilemma === 'blackmailed', note: s.chemDilemma==='trial' ? 'Troy authorized six trial cases.' : s.chemDilemma==='dispenser' ? 'I loaded the Courtyard dispensary.' : s.chemDilemma === 'delivered' ? (medicalEntry(s)?'Lin got the medicine. Medical access confirmed.':'Lin got the medicine. Report back to Hollis at Permits.') : s.chemDilemma === 'smuggled' ? 'Deliver Dr. Hollis’s Auto-Doc Medpack past Stark to Dr. Lin in the Outer Courtyard.' : s.chemDilemma === 'exposed' ? 'Turned Dr. Hollis in to Vault City Security.' : 'Extorted Dr. Hollis — clinic left empty-handed.' }] : []),
       ...(s.tailOutcome ? [{ title: 'Perimeter Radscorpion Venom Tail', done: true, note: s.tailOutcome === 'followers' ? 'Given to Dr. Lin for Stacks antivenom.' : s.tailOutcome === 'bram' ? 'Sold to Bram for caps and ammo.' : 'Turned in to Vault City Security.' }] : []),
       ...(s.registryKnown || s.patronCharterFound || s.metMarsh ? [{ title: "The Late Patron's Papers", done: !!s.patronCharterFound, note: s.patronCharterFound?'Calloway’s charter is in hand.':(isJammed('drawer09')?'Latch jammed. The weave scanner or Annex card still works. ':'')+'Drawer 09 is inside the Commission building. Use the separate Estate Registry kiosk.' }] : []),
-      ...(s.vault8Access || s.vault8ComputerHacked || s.vault8ImplantDone ? [{ title: 'Vault 8 — Medical & Central Mainframe', done: !!(s.vault8ComputerHacked || s.vault8ImplantDone), note: s.vault8ComputerHacked ? 'Rewrote Lot #09 directly inside Vault 8’s Central Computer!' : 'Inside Vault 8: visit Dr. Troy’s Auto-Doc or slice into the Central Mainframe.' }] : []),
+      ...(s.vault8Access || s.metDrTroy || s.metPhyllis || s.ardenVaultLogRead || s.vault8ComputerHacked || s.vault8ImplantDone ? [{ title: 'Vault 8 — Medical & Central Mainframe', done: !!(s.vault8ComputerHacked || s.vault8ImplantDone), note: s.vault8ComputerHacked ? 'Citizen exemption recorded at the Council lectern.' :
+        s.ardenVaultLogRead ? 'Read Calloway’s 2272 log. My registry entry hasn’t changed.' :
+        s.phyllisCode ? 'Phyllis supplied ARCHIVE-08-CALLOWAY for the index only.' :
+        'Level One houses Medical and Archives.' }] : []),
       ...(s.metValerie ? [{ title: "Valerie's Maintenance Center", done: Object.values(s.weaponMods || {}).some(Boolean), note: 'Vic’s daughter Valerie tunes 10mm Pistols, Hunting Rifles, and Combat Shotguns.' }] : []),
       ...(s.connarLastStandLooted || s.cisternCleared || s.bexCisternAlly ? [{ title: "Connar's 2268 Last Stand (Overflow Cistern)", done: !!s.connarLastStandLooted, note: s.martaHeardTape || s.pellHeardTape || s.kessHeardTape ?
         'Heard Connar’s recording: ' + [s.martaHeardTape && 'Marta', s.pellHeardTape && 'Sneed', s.kessHeardTape && 'Roxy'].filter(Boolean).join(', ') + '.' :
@@ -7359,7 +7395,7 @@ window.initServantsModule = function initServantsModule() {
         if (isNpcDead(a.id, zId) || state.npcCombat?.[npcKey(zId, a.id)]?.hostile) continue;
         if (!a.buildingId) {
           if (a.ambientRole) {
-            const cLines = ambientCrowdLines(a.ambientRole, zId);
+            const cLines = ambientCrowdLines(a.ambientRole, zId, a.id);
             if (cLines?.length) pool.push([a, cLines[Math.floor(Math.random() * cLines.length)]]);
           } else if (linesById[a.id]) {
             pool.push([a, linesById[a.id]]);

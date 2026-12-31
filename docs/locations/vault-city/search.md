@@ -5,6 +5,8 @@
 
 **P07 and [P08](p08.md).** The connected version now has 19 public or owned storage identities including the shared locker. The separate 04F quest cache is excluded. P07 seeds eleven stocked and eight empty. P08 copies writing from the shop shelf, tavern desk and shared locker into Archives without inserting inventory or changing custody. The original worksheet below predates the connected version.
 
+[P12](p12.md) restores the wall locker on the blast passage. Keep its contents separate from the clinical cabinet and Crate #409.
+
 [P11B](p11b.md) binds all 20 Council units, including the east office shelf. The table below records the original survey before repairs. See the object register above for current access.
 
 ## Diagnosis

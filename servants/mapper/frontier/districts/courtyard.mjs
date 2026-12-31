@@ -209,9 +209,19 @@ export function ensureCourtyardSeed(story,rng=Math.random){
   return story.courtyardSeed
 }
 
+// WALLLKR2 is recessed in the approach wall. The clinic cabinet and
+// shipping crate are separate scripted encounters. No animated leaf
+// is registered for this wall inset.
+const supplyKey='medbay/0/survey-167692'
+const vaultStorage=new Map([['survey-167692',{
+  key:supplyKey,proto:'sv-i63-137',support:'survey-167604',inset:'sv-w788-13',name:'Shift locker',stock:'soda',
+  examine:'A name scratched into the paint. Sterile Supply. A lunch break marked off in chalk.',
+  sides:[[-84,0],[-42,32]],hit:[.5,.56,1,.62],
+  custody:{owner:'v8Sterile',official:true,side:'vaultCity',rep:-1,bark:'That’s my lunch!'}
+}]])
 export function validCourtyard(book,items){
   return book===undefined||object(book)&&Object.entries(book).every(([key,stock])=>
-    (keys.has(key)||citizenKeys.has(key)||councilKeys.has(key))&&object(stock)&&integer(stock.caps,0,1000000)&&counts(stock.bag,Object.keys(items)))
+    (keys.has(key)||citizenKeys.has(key)||councilKeys.has(key)||key===supplyKey)&&object(stock)&&integer(stock.caps,0,1000000)&&counts(stock.bag,Object.keys(items)))
 }
 
 function available(o,u){
@@ -225,17 +235,22 @@ function faces(m,o,u){
   const result=[]
   for(const [dx,dy] of u.sides){
     const x=o.x+dx,y=o.y+dy,c=m.scene.at({x,y})
-    if(c&&c.x===x&&c.y===y&&c.near.length&&!m.trace(c,o,'interact',u.support||o.id))result.push(c)
+    if(!c||c.x!==x||c.y!==y||!c.near.length)continue
+    // Reach the front of the co-located wall, never trace through it.
+    const hit=m.trace(c,o,'interact',u.inset?o.id:u.support||o.id)
+    if(!hit||u.inset&&hit.id===u.support)result.push(c)
   }
   return result
 }
 export function fitCourtyard(z,m,ordinary=m){
   const {map,ids}=m.scene
-  if(map.elevation!==0)return
+  const vault=z.id==='vcVault8'&&map.id==='medbay'&&map.elevation===-1&&
+    map.survey?.source==='vctyvlt'&&map.survey.level===0
+  if(!vault&&map.elevation!==0)return
   const downtown=z.id==='vcDowntown'&&map.id==='citizens'&&map.survey?.source==='vctydwtn'
   const council=z.id==='vcCouncil'&&map.id==='plaza'&&map.survey?.source==='vctycocl'
-  if(!council&&!downtown&&(z.id!=='outerCourtyard'||map.id!=='outer-court'||map.survey?.source!=='vctyctyd'))return
-  const fixtures=council?councilFixtures:downtown?downtownStorage:units
+  if(!vault&&!council&&!downtown&&(z.id!=='outerCourtyard'||map.id!=='outer-court'||map.survey?.source!=='vctyctyd'))return
+  const fixtures=vault?vaultStorage:council?councilFixtures:downtown?downtownStorage:units
   for(const [id,u] of fixtures){
     const e=ids.get(id),o=e?.o
     if(!available(o,u))continue
@@ -245,7 +260,7 @@ export function fitCourtyard(z,m,ordinary=m){
     }
     if(u.support){
       const base=ids.get(u.support)?.o
-      if(base?.x!==o.x||base.y!==o.y)continue
+      if(base?.x!==o.x||base.y!==o.y||u.inset&&base.proto!==u.inset)continue
     }
     const key='part-'+id,r=e.rect
     const [x,y,w,h]=u.hit||[.5,.5,.78,.7]
@@ -256,7 +271,7 @@ export function fitCourtyard(z,m,ordinary=m){
     const height=end?end.y+end.h-r.y:r.h
     const verb=u.reader?'Read ':u.locked?'Check lock on ':'Search '
     z.zoneProps[key]={...z.zoneProps[key],name:u.name,label:verb+u.name,
-      examine:o.examine||'You see a '+u.name.toLowerCase()+'.',look:false,
+      examine:u.examine||o.examine||'You see a '+u.name.toLowerCase()+'.',look:false,
       x:r.x+width*x,y:r.y+height*y,hit:[width*w,height*h],subject:id,
       reach:u.low?'pickup':'use',anchor:[sides[0].x,sides[0].y],goal:{x:o.x,y:o.y,id},courtyard:u.key,councilReader:u.reader}
   }
@@ -376,7 +391,7 @@ export function pickCouncilLock(z,m,item){
 }
 
 export function searchCourtyard(z,m,item){
-  const fixtures=z.id==='vcCouncil'?councilFixtures:z.id==='vcDowntown'?downtownStorage:units
+  const fixtures=z.id==='vcVault8'?vaultStorage:z.id==='vcCouncil'?councilFixtures:z.id==='vcDowntown'?downtownStorage:units
   const u=fixtures.get(item.subject),key=item.courtyard,owner=state
   const canUse=()=>state===owner&&window.ACTIVE_ZONE_ID===z.id&&z.mapper===m&&
     !state.story.imprisoned&&!inBattle()&&z.zoneProps[item.id]?.courtyard===key&&
