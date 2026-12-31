@@ -101,6 +101,15 @@ def safe_id(key):
     return 'survey-'+re.sub('[^a-z0-9-]+','-',Path(key).stem.lower())
 
 
+def cave_lights(key, floor):
+    """The source uses invisible markers to cast pools of light on cave floors."""
+    if not re.fullmatch(r'cave[1-5]', Path(key).stem.lower()):
+        return []
+    return [[e['hex'], *e['light']] for e in floor['objects']
+            if 0 <= e['hex'] < 40000 and not e['flags'] & 1 and min(e['light']) > 0
+            and e['fid'] == (2 << 24 | 21)]
+
+
 class Converter:
     def __init__(self, archive, output, evidence):
         self.dat = archive
@@ -260,6 +269,9 @@ class Converter:
                             3*(point(c)[1]-point((i,j))[1])**2)[:8]
         meta=dict(source=Path(key).stem,index=data['map'],level=level,entry=data['entry'],
                   pins=pinmask,opaque=sorted(opaque),scroll=sorted(scroll),ports=ports)
+        lamps = cave_lights(key, floor)
+        if lamps:
+            meta['lightPins'] = lamps
         document = dict(format='servants.map',version=1,kit=dict(id='turnout',version=1),
                         id=ref,title=title[:54]+' · '+str(level+1),width=W,height=H,origin=[OX,OY],
                         spatial=1,hexY=0,spawn=start,elevation=level,survey=meta,lighting=False,

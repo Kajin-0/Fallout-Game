@@ -103,14 +103,25 @@ function covers(scene){
     return {id,outer,inner}
   })
 }
+// A cave light marker has no visible frame, housing or luminous bulb.
+// Keep the normal ray and occlusion tests, anchored at the actual hex.
+function floorLight(scene,[tile,distance,power]){
+  const k=199-tile%200,u=k>>1,v=Math.floor(tile/200)
+  const x=411+126*u+84*(k&1)+42*v,y=3584+32*(v-u)
+  const lamp={radius:distance*84,strength:Math.min(1,power/65536),color:'soft',pool:true}
+  return emitter(scene,{o:{lamp},anchor:{x,y},rect:{x,y,w:0,h:0}})
+}
 function mask(scene){
   let m=cache.get(scene)
   if(!m){
     const {width:w,height:h}=scene.map
-    const image=surface(Math.ceil(w/3),Math.ceil(h/3))
+    // Large surveyed scenes only use this mask for low-frequency light.
+    const divisor=scene.map.highland?6:3
+    const image=surface(Math.ceil(w/divisor),Math.ceil(h/divisor))
     const g=image.getContext('2d')
     g.scale(image.width/w,image.height/h)
     m={g,image,lights:scene.entries.filter(e=>e.o.lamp).map(e=>emitter(scene,e))}
+    if(scene.map.highland)for(const pin of scene.map.survey.lightPins||[])m.lights.push(floorLight(scene,pin))
     m.covers=m.lights.some(e=>e.l.beam)?covers(scene):[]
     cache.set(scene,m)
   }
@@ -158,6 +169,7 @@ function draw(scene,m,sky,lights,cuts){
     }else shine()
     g.restore()
     g.globalCompositeOperation='destination-out'
+    if(l.pool)continue
     glow(g,x,y,bulb*.33,bulb*.33,'0,0,0',strength*.94)
     g.globalCompositeOperation='source-over'
     glow(g,x,y,bulb*.45,bulb*.45,c,strength*.42)
