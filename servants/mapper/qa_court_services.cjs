@@ -81,6 +81,8 @@ boot(async({p,assert,pass})=>{
   pass('Drink refusal, consumption, wager settlement and social introduction',result)
   await d.ev(()=>{state.story.courtScraps={bread:true}})
   await d.key('p');await d.f.locator('[data-ptab=archives]').click()
+  assert.match(await text(),/Stall Shelf — Chalk Account/)
+  await d.f.locator('[data-doc-open="scrap_bread"]').click()
   assert.match(await text(),/One loaf sold/)
   await close()
   const before=await stock()
