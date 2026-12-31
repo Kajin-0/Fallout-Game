@@ -54,8 +54,8 @@ def build(donor, prior_zip, stage, output):
         extra[action+'.cmd'] = launcher(action, digest(script))
     extra['Version.txt'] = dos(''.join(s['name']+' '+s['inventory']+'\n' for s in states))
     extra['Instructions.txt'] = dos(
-        'M01-FieldIdle | Private SFX edition. See Version.txt for accepted games.\n'
-        'Close the game and stop the server. Extract the whole M01-FieldIdle folder beside M01.cmd.\n'
+        f'{TITLE} | Private SFX edition. See Version.txt for accepted games.\n'
+        f'Close the game and stop the server. Extract the whole {TITLE} folder beside M01.cmd.\n'
         'Open Install.cmd and confirm the detected version. Keep the complete folder and Backup.\n'
         'Start M01.cmd and refresh the page on the same host and port.\n'
         'To restore the starting version, close the game and server, run Rollback.cmd in that\n'

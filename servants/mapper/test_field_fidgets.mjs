@@ -46,3 +46,11 @@ test('one actor at a time is selected and an idle never loops',()=>{
   assert.equal(pose(b),0)
  }finally{delete globalThis.fieldFidgets}
 })
+test('a stationary player can inspect the held item after coming to a stop',()=>{
+ const f=create(()=>0),player={moving:false,step:-1}
+ assert.equal(tick(f,1,[{moving:true,step:-1},{step:1},player]),player)
+ player.moving=true
+ player.step=0
+ tick(f,41,[player])
+ assert.equal(f.age(player),-1)
+})
