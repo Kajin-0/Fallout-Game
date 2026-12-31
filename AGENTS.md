@@ -125,6 +125,14 @@ At handoff, name the reference, the visible change, what stayed unchanged, the i
 
 Exclude the entire `ProtectedAssets` tree, accepted production masters wherever stored, and directories marked `DO-NOT-DELETE.md` from cleanup, pruning, archive rotation and regeneration. Never change their permissions or write through links. Verify the supplied checksums before using independent working copies. Open model copies with automatic script execution disabled. Only retire individually verified disposable outputs from the current task. See [staging safeguards](servants/tools/updates/README.md#cleanup).
 
+## Campaign storage and handoff
+
+- Check free space on the actual build volume before staging and before large captures. Aim to keep 50 GiB free. Budget 2 GiB of new temporary data per ordinary campaign or 5 GiB for asset work. If estimates exceed these targets, reuse inputs, stream captures or split the work into smaller batches. Report exceptions and actual growth at handoff. Never delete another campaign's files to meet a budget.
+- Use one isolated workspace per active campaign and one designated current private installation as the normal baseline. Record its revision and inventory digest. Share only immutable inputs. Prefer sparse worktrees, verified incremental overlays and copy-on-write where supported. Otherwise copy files that will change. Never edit through a hard link or symlink to a baseline. Keep necessary compatibility fixtures, restoration payloads and production dependencies.
+- Keep a list of scratch paths created by this run. Encode one take at a time. After decode and timing checks, retire expendable frames and failed takes. Keep requested deliverables through review, then retire regenerable previews after verified delivery. Keep lightweight reports, reproduction steps, checksums and private upload receipts. Never store secrets in reports or Git.
+- After integration, verify remote ancestry, test the combined revision and check processes, links, ignored files, untracked content and local changes. Remove clean disposable worktrees with normal Git worktree removal only when no consumer depends on them. Keep branch history and leave uncertain paths intact. Never force cleanup.
+- During authorized historical consolidation, count shared inodes once. Check consumers and protect sources, saves, current releases and rollback inputs. Record the original path, file hashes, permissions and recovery location for superseded builds. Verify archive contents and test restoration before retirement. Preserve every backing store needed for recovery. Report measured free space before and after separately from logical sizes.
+
 ## Building inhabited districts
 
 ### Required historical audit for every returning location
