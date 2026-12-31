@@ -445,7 +445,10 @@ function configure(table,z,reg,art,regional){
     z.exits=sections(s,z.crossings)
     z.landingFrom=from=>{
       const live=z.activate()
-      const edge=z.exits.find(e=>e.to===from)
+      // Old shop and allocation saves can still leave. Their former
+      // street mouths are arrival hints only, never new outward orders.
+      const edge=z.exits.find(e=>e.to===from)||
+        (z.continuous?.includes(from)&&table.gates.get(from))
       if(!edge)return
       const busy=W.occupancy(live.scene,live.actors())
       for(const t of state.traps||[])if(t.armed&&t.zoneId===z.id)busy.add(live.scene.at(t))
