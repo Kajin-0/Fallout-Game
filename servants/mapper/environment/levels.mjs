@@ -1,0 +1,20 @@
+// Drift checks for the installed unbound level, including support and channel edits.
+export const expected={
+  desert1:3475014591,
+  desert2:1757484995,
+  gecksetl:1693155986,
+  desert6:3523415635,
+  desert7:2481186307,
+  klagraz:2196767230,
+  klatrap:4206109606,
+  argarden:1717539382,
+  vctycocl:3337495518,
+  modgard:673544441,
+  gstfarm:3773536209,
+  city1:3795820961,
+  coast1:4034886878,
+  vctyctyd:3093088731,
+  mbclose:1277807655,
+  city2:2104306830,
+  mountn1:1357952872,
+}

@@ -321,7 +321,7 @@ export function workspace(api){
     return [...new Set([...d.objects.flatMap(o=>o.door?[o.proto,W.leafId(o,reg.get(o.proto))]:[o.proto]),
       ...(d.floor||[]).map(t=>t[2])])]
   }
-  async function beginAssembly(d){
+  async function beginAssembly(d,placeGroup){
     const {kit}=state()
     try{
       const ids=parts(d,kit.reg)
@@ -329,7 +329,7 @@ export function workspace(api){
       await kit.prepare(ids)
       kit.prune()
       ui.cut=true
-      begin({type:'assembly',blueprint:d,hint:'Place '+d.name+' · '+(d.study?.support||'floor pin snaps to a tile corner')})
+      begin({type:'assembly',blueprint:d,placeGroup,hint:'Place '+d.name+' · '+(d.study?.support||'floor pin snaps to a tile corner')})
     }catch(e){toast(e.message,true)}
   }
   function customRoom(){
@@ -413,6 +413,7 @@ export function workspace(api){
     sets=[...saved,...sources,...stock.filter(d=>d.objects.every(o=>recommended(o.proto)))]
     $('studio').innerHTML='<article><h2>Construction</h2>'+row(btn('newRoom','+ Room','affirm'),btn('capture','Capture'))+
       btn('generateBuilding','Generate building…','affirm')+
+      (local&&new URL(location.href).searchParams.has('references')?btn('environment','Environment groups…'):'')+
       row(btn('street','+ Road'),btn('boundary','Boundary'),btn('checkWorld','Check'))+
       '<p>Place whole rooms on the floor grid. Ctrl-click to edit an individual part.</p>'+
       (!local?'<a href="?references=1" target="_blank" rel="noopener">Open a yard with installed survey art</a>':
@@ -424,6 +425,10 @@ export function workspace(api){
       sets.map(d=>'<button data-set-id="'+d.id+'" aria-pressed="'+(ui.job?.blueprint?.id===d.id)+'"><canvas width="0" height="0" style="aspect-ratio:200/136"></canvas><span>'+
         esc(d.name)+(d.family?'<small>'+esc(d.family)+'</small>':'')+'</span></button>').join('')+'</div></article>'
     if($('recoverRooms'))on('recoverRooms',recoverExamples)
+    on('environment',async()=>{
+      try{(await import('./environment/tool.mjs')).chooseEnvironment(api,beginAssembly)}
+      catch(e){toast(e.message,true)}
+    })
     on('street',planRoad)
     const labels=sets.map(a=>a.study?terms(a,kit.reg):[a.name,a.id,a.family,...parts(a,kit.reg)].join(' ').toLowerCase())
     const buttons=[...$('prefabs').children]
@@ -591,7 +596,7 @@ export function workspace(api){
       const ids=[]
       const ok=edit(m=>{
         if(job.blueprint.objects.some(o=>o.door))m.spatial=1
-        const placed=B.instance(m,kit.reg,job.blueprint,mouse)
+        const placed=(job.placeGroup||B.instance)(m,kit.reg,job.blueprint,mouse)
         if(job.blueprint.plan)inspectBuilding(m,kit.reg,job.blueprint,placed)
         ids.push(...placed.ids.values())
       },ids)
