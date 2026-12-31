@@ -10,7 +10,7 @@ Across the street a woman is trying to rent a room. Yesterday her owner's will s
 
 ## How to read these books
 
-[The Second Auction](01_ACT1_VAULT_CITY_BRIDGE.md) marks the boundary of the playable slice, including the distinction between a preview slide and a journey. All new scenes, travel, state and consequences below are **design**.
+[The Second Auction](01_ACT1_VAULT_CITY_BRIDGE.md) describes how the hearing leads into playable travel. The [campaign guide](../../servants/mapper/frontier/README.md#leaving-the-hearing) records the live handoff. Proposed scenes below remain **design**.
 
 [The frontier](02_ACT2_NORTHERN_FRONTIER.md) owns the winter calculation. [Reno and Vault 26](03_ACT3_RENO_AND_VAULT26.md) own the evidence and escrow choices. [The Charter](04_ACT4_THE_CHARTER.md) resolves the campaign. Use [personal stories](05_SIDE_QUESTS_AND_COMPANIONS.md) for company on the road, [encounters](06_RANDOM_ENCOUNTERS.md) for what happens between stops and [continuity notes](07_CANON_AUDIT_2274.md) for what can safely be said about the wider world.
 
