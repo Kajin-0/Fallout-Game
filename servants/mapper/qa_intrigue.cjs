@@ -77,7 +77,40 @@ boot(async({p,assert,pass})=>{
   await use('deputyRook')
   assert.doesNotMatch(await text(),/I freed Della/)
   pass('Impound, Marta copy, one statement, sold witness')
-  await ev(()=>{hide();state.story.day=1})
+  const identities=await ev(()=>{
+    hide()
+    const s=state.story
+    const posts=z=>SERVANTS_ZONES[z].zoneActors
+    const captive=posts('vcDowntown').find(a=>a.id==='prisonerJora')
+    const free=[...posts('outerCourtyard'),...posts('stacksTenements')].find(a=>a.id==='joraStacks')
+    const seen=()=>[!captive.hiddenWhen(),free.showWhen()]
+    const sold=seen()
+    delete s.dornResolved
+    s.joraFreed=false
+    const held=seen()
+    s.joraFreed=true
+    const released=seen()
+    const party=state.party
+    state.party=[{id:'jora'}]
+    const recruited=seen()
+    state.party=party
+    s.dellaLeft=true
+    const gone=seen()
+    delete s.dellaLeft
+    const key='vcDowntown:prisonerJora',prior=state.npcCombat[key]
+    state.npcCombat[key]={...prior,dead:true}
+    const dead=seen()
+    if(prior)state.npcCombat[key]=prior
+    else delete state.npcCombat[key]
+    return {held,released,recruited,gone,sold,dead}
+  })
+  const absent=[false,false]
+  assert.deepEqual(identities,{held:[true,false],released:[false,true],recruited:absent,gone:absent,sold:absent,dead:absent})
+  await ev(()=>{state.story.chiefServant=true})
+  await use('deputyRook')
+  assert.doesNotMatch(await text(),/Show Deputy Commissioner|I freed Della|Put me on the record/)
+  pass('Single Della, party, departure, sale, death and the informer bar')
+  await ev(()=>{hide();state.story.day=1;state.story.chiefServant=false})
   await use('probateCrimeScene')
   assert(!await ev(()=>!!state.story.murderStage))
   await ev(()=>{state.story.day=2})

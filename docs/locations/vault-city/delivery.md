@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P10B Downtown services](p10b.md) awaits manual review. [P10A](p10a.md) records the original district pass. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
+**Current state** · [P10C investigations](p10c.md) await manual review. [P10B](p10b.md) covers services. [P10A](p10a.md) records the original district pass. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
 
 ## Ordered work
 
@@ -89,6 +89,10 @@ Matched private videos show the previous descriptions and the new two-panel sear
 ## P10B · Everyday services
 
 31 December 2026 · [Review the service route, six storage holds and test results](p10b.md). Check the hatch round trip, the two spindle choices, closing time and both sides of Cell B. The existing gate and story decisions remain in effect. Stop for review.
+
+## P10C · Politics and investigations
+
+31 December 2026 · [Route checks and limits](p10c.md) · From 82e9093 through gameplay checkpoint 97b3095. Review the Commission and Registry separately. Reload while detained, compare release with escape, and try returning with revoked papers. Compare two independent findings with an uncorroborated accusation.
 
 ## Acceptance instruments
 
