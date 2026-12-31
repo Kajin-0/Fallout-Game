@@ -1,7 +1,8 @@
 'use strict'
 // Private fixture only. Stage an ordinary post-Auction road ticket, then
 // click through the real route and instrument movement and disengagement.
-// No changes to the exposure roll, action clock or combat random stream.
+// No changes to the exposure roll or action clock. Use a fixed AP round and
+// deterministic damage draw to keep the first foe alive for the replay.
 const {boot}=require('./checks.cjs'),{district}=require('./district_driver.cjs')
 const {controls}=require('./field_driver.cjs')
 const seed=Number(process.argv[3]||227454),west=seed===227440,saveTurn=process.argv.includes('--save')
@@ -14,8 +15,8 @@ boot(async({p,snap,pass,assert,engine})=>{
     await mapperBanks.ensure(state,[],true,true)
     equip(state,'smg10',0);equip(state,'smg10',1)
     load18('ammo','smg10',0);load18('ammoAP','smg10',1)
-    state.active=0;state.maxHP=state.hp=90
-    state.profile.skills.smallGuns=70
+    state.active=1;state.maxHP=state.hp=90
+    state.profile.skills.smallGuns=200
   })
   await p.evaluate(seed=>{const a=frontierTrial;a.testWire();a.active.road.seed=seed},seed)
   const button=s=>p.locator(s).first().click()
@@ -38,13 +39,15 @@ boot(async({p,snap,pass,assert,engine})=>{
       hp:state.hp,stamp:gameTicks2274(),ap:state.combat.ap,round:state.combat.round,
       where:[player.cell.col,player.cell.row],guard:state.combat.guard,
       free:state.combat.freeMoveAP,slot:[0,1].map(h=>[weaponState('smg10',h).rounds,weaponState('smg10',h).ammoType]),
-      target:state.combat.target?.id,pending:state.superBacklash,
+      target:state.combat.target?.id,source:state.combat.damageBy,pending:state.superBacklash,
       inhabitants:getZoneHumanCombatants().map(t=>[t.id,t.x,t.y,t.hp,t.hostile,t.watch,t.rounds])
     }))
     const target=await f.evaluate(()=>{
       const living=getLivingHostiles().filter(t=>!window.traceChannel(player,t,'shot'))
       const foe=living.sort((a,b)=>localRange(player,a)-localRange(player,b))[0]
       if(!foe)throw Error('No clear shot')
+      const shoot=weaponStrike
+      weaponStrike=(mode,part,profile,rng,target)=>shoot(mode,part,profile,()=>.14,target)
       queueSuperStimpak2274(state,state)
       return foe.id
     })
@@ -56,7 +59,9 @@ boot(async({p,snap,pass,assert,engine})=>{
     assert.deepEqual(denied,[false,false])
     await io.wait(()=>stableTurn2274())
     const expected=await format()
-    assert.deepEqual(expected.slot,[[6,'ammo'],[3,'ammoAP']])
+    assert.deepEqual(expected.slot,[[7,'ammo'],[2,'ammoAP']])
+    assert.equal(Object.values(expected.source)[0],'@player')
+    assert(await f.evaluate(()=>inBattle()&&state.combat.target.hp>0))
     await io.press('F6')
     await io.frames(4)
     const check=await p.evaluate(()=>{
@@ -64,13 +69,13 @@ boot(async({p,snap,pass,assert,engine})=>{
       if(!save.record)throw Error(document.querySelector('#notice').textContent+' '+save.error)
       const original=JSON.stringify(save.record)
       let count=0
-      for(const edit of [c=>c.turn='enemy',c=>c.action={kind:'pistol'},c=>c.targetId='missing',c=>c.turnVersion=98]){
+      for(const edit of [c=>c.turn='enemy',c=>c.action={kind:'pistol'},c=>c.targetId='missing',c=>c.turnVersion=98,c=>c.active=false,c=>c.damageBy={missing:"@player"}]){
         const s=JSON.parse(original);edit(s.state.combat)
         try{a.repo.write('quick',s)}catch{count++}
       }
       return [count,JSON.stringify(a.repo.read('quick').record)===original]
     })
-    assert.deepEqual(check,[4,true])
+    assert.deepEqual(check,[6,true])
     await io.press('F7')
     await p.locator('[data-save="one"]').click()
     assert(await p.evaluate(()=>frontierTrial.repo.read('one').record?.state.combat.active))

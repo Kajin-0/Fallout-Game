@@ -12,6 +12,7 @@ const code=[
   cut('function toward(dx,dy)','const shiftShadows'),
   cut('function impactReactions()', '// FX02. The action'),
   cut('function rocketCell(', 'function rocketEnd('),
+  cut('function forceDistance2274(', 'function failureRoll2274('),
   cut('function rocketPush(', 'function rocketDeath('),
   cut('function battleTick(', '// === Build 37 Module 9')
 ].join('\n')

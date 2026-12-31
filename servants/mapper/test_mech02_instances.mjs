@@ -16,6 +16,7 @@ function part(a,b,s=mod){
 const script=new vm.Script([read('data/items.js'),part('const goods = {','function newLoadout('),
   'Object.assign(goods,window.SERVANTS_ITEMS);this.goods=goods',
   part('function weaponState(','function weaponSfx2274('),
+  part('function armLocked(','function energyShotLife2274('),
   part('function order(s)','function medicalGain2274('),
   part('const weights16=','function playerPackList2274'),
   part('function stackWeight','function smallFramePenalty2274',core)

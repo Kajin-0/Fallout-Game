@@ -35,7 +35,7 @@ const script=new vm.Script([
 function bench(){
   const profile={strength:6,perception:5,agility:8,luck:5,level:6,skills:{unarmed:75,smallGuns:70,throwing:70,bigGuns:70}}
   const target={isNpc:true,x:12*84,y:0,hp:100,dt:0,dr:0,ac:0}
-  const state={profile,perks:[],traits:[],combat:{modes:[0,0],ap:8,active:true,target},active:0,gunMode:0,rounds:12}
+  const state={clockMin:1440,profile,perks:[],traits:[],combat:{modes:[0,0],ap:8,active:true,target},active:0,gunMode:0,rounds:12}
   const stub=()=>{},w=vm.createContext({
     state,player:{x:0,y:0},target,HEX_DX:84,modal:{open:false},audio:{play:stub},tracked:false,
     handAction:()=>w.id,armed18:()=>!!w.goods[w.id]?.weapon,id:'punch',activeTarget:()=>target,

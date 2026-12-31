@@ -171,6 +171,7 @@ export function validate(record,root,reg,rules){
   check(Number.isSafeInteger(r.updated)&&Object.hasOwn(stageNames,r.location)&&object(r.state),'Invalid campaign header')
   check(within(rules.districts[r.city?.zoneId],r.city?.player),'Missing Vault City return address')
   validateState(r.state,rules,root,r.location)
+  check(r.state.combat.active||r.state.combat.turnVersion===undefined,'Inactive record includes a live turn')
   if(r.state.combat.active)check(r.location!=='route'&&validTurn(r.state.combat,r.state,
     r.location==='field'?r.field:null,r.city.zoneId),'Invalid or orphaned combat turn')
   check(r.road?.version===1&&(!Object.hasOwn(r.road,'verges')||r.road.verges===1)&&integer(r.road.seed,0,4294967295)&&object(r.road.events)&&

@@ -2215,7 +2215,8 @@ function formatCombatLog16(mine, a, hit, effect, extra = '') {
     blind: isNpc ? ' The strike leaves them blinded!' : ' The blinding flash leaves it unable to see!',
     stun: isNpc ? ' The blow stuns them!' : ' The blow knocks it senseless!'
   };
-  const partLabel = { leftArm: 'left arm', rightArm: 'right arm', leftLeg: 'left leg', rightLeg: 'right leg' }[a.part] || a.part;
+  const aimLabel=mine&&a.part&&typeof aimSites2274==='function'?aimSites2274(tgt).find(row=>row[0]===a.part)?.[3]:null;
+  const partLabel = aimLabel?.toLowerCase()||{ leftArm: 'left arm', rightArm: 'right arm', leftLeg: 'left leg', rightLeg: 'right leg' }[a.part] || a.part;
   const partText = a.part && a.part !== 'body' && a.part !== 'torso' ? ' in the ' + partLabel : '';
   if (mine) {
     const gun = a.kind === 'pistol';
@@ -2229,7 +2230,7 @@ function formatCombatLog16(mine, a, hit, effect, extra = '') {
       if (hit.fumble === 'slip') return 'You critically missed with ' + weaponName + ' and stumbled (-2 AP).';
       return 'You missed ' + tgtName + ' with ' + (gun ? 'the ' : '') + weaponName + '.';
     }
-    if (!hit.damage) return (gun ? 'You shoot ' : 'You hit ') + tgtName + partText + ' for no damage.';
+    if (!hit.damage) return (gun ? 'You shoot ' : 'You hit ') + tgtName + partText + ' for no damage.'+extra;
     return (hit.critical ? (gun ? 'You critically shoot ' : 'You critically hit ') : (gun ? 'You shoot ' : 'You hit ')) + tgtName +
       partText + ' for ' + hit.damage + ' hit point' + (hit.damage === 1 ? '' : 's') + '.' +
       (hit.bypass ? (isNpc ? ' The strike bypassed their armor!' : ' The strike bypassed its armor!') : '') + (effect && injury[effect] ? injury[effect] : '') + extra;

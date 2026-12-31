@@ -35,7 +35,7 @@ function game(){
   const state={bag:{pistol:1,smg10:1},hands:['pistol','smg10'],active:0,rounds:0,
     ammoType:'ammo',gunMode:2,profile:{strength:5},combat:{active:true,ap:5}}
   const log=[],actions=[],noop=()=>{}
-  const env={window:{},state,modal:{open:false},log,actions,
+  const env={window:{},applyWound2274:()=>"",state,modal:{open:false},log,actions,
     handAction:()=>state.hands[state.active],activeTarget:()=>null,hasTrait21:()=>false,
     inBattle:()=>state.combat.active,canManage:()=>true,update:s=>log.push(s),
     nextAction:k=>actions.push(k),startAudio:noop,audio:{play:noop},renderVitals:noop}

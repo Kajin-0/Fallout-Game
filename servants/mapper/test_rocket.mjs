@@ -6,7 +6,8 @@ import {readFileSync} from 'node:fs'
 
 const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8')
 const engine=read('engine/modules.js')
-const presenter=engine.slice(engine.indexOf('const launcherSockets='),engine.indexOf('function flash18('))
+const presenter=engine.slice(engine.indexOf('function forceDistance2274('),engine.indexOf('function failureRoll2274('))+
+  engine.slice(engine.indexOf('const launcherSockets='),engine.indexOf('function flash18('))
 const contact=engine.slice(engine.indexOf('  if(a.wind&&!a.contact&&a.t>=a.wind){'),
   engine.indexOf('  if(a.mode?.burst&&a.contact&&!a.result.fumble'))
 const flight=.26*.68
@@ -34,7 +35,7 @@ function bench(){
     renderSlot:noop,renderVitals:noop,update:noop,engageTarget:noop,witnessImpact:noop,
     spawnFloat16:(t,text)=>labels.push(text),roadImpact:{flash:noop,settle:noop},syncNpcVisual:noop,
     toward:(x,y)=>(Math.round(Math.atan2(y*2.31,x)*3/Math.PI)+7)%6,freeGround:()=>true,
-    hasTrait21:()=>false,playerKillConsequences:noop,localRange:(a,b)=>Math.hypot((b.x-a.x)/84,(b.y-a.y)/64),
+    hasTrait21:()=>false,noteWound2274:noop,recordKill2274:noop,playerKillConsequences:noop,localRange:(a,b)=>Math.hypot((b.x-a.x)/84,(b.y-a.y)/64),
     applyAmmoAndTraitsDamage21:()=>55,playerSkin:()=>'Vault'})
   world.state.hp=200
   world.state.combat.active=true
@@ -160,7 +161,7 @@ test('direct companion fire and attacks on the companion share the arrival gate'
   const next=engine.slice(engine.indexOf('function nextAction('),engine.indexOf('function endTurn('))
   vm.runInContext(next,w)
   for(const [start,end] of [['const res=Rules.npcAttack(cp,','if(!res.hit||res.damage<target.hp'],
-    ['const cpShots=cpBurst?','if(res.fumble===\'drop\')dropCombatWeapon(e,wId);\n      audio.play']]){
+    ['const cpShots=cpBurst?','audio.play(w?weaponSfx2274(wId).fire']]){
     const from=engine.indexOf(start)
     assert.ok(from>0&&engine.indexOf(end,from)>from)
     const volley=engine.slice(from,engine.indexOf(end,from))
