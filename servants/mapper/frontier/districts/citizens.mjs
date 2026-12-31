@@ -4,7 +4,8 @@ import {hex,occupancy,paths} from '../../world.mjs'
 import {actorSource} from '../../zone.mjs'
 import {watch} from './duty.mjs'
 
-export const lanes=['vcGarden','vcAllocation','vcAmenities']
+export const lanes=['vcAllocation','vcAmenities']
+const formerHosts=['vcGarden',...lanes]
 export const downtown=m=>m.id==='citizens'&&m.survey?.source==='vctydwtn'&&m.elevation===0
 const pin=(m,c,r)=>{const {x,y}=hex(m,c,r);return {x,y}}
 const station=(m,[c,r,dir=2])=>{
@@ -55,8 +56,15 @@ export const staff=[
 const guards=new Set(['cellWatch','dutyWatch','gateRelief','liftWatch'])
 const fixed=new Set(['vault8Guard','dtGuard1','dutyWatch','gateRelief','liftWatch','permitClerk','deputyRook'])
 export function population(z,map,wards){
-  const incoming=lanes.flatMap(zone=>wards[zone].zoneActors.map(a=>({...a,former:zone})))
+  const incoming=formerHosts.flatMap(zone=>wards[zone].zoneActors.map(a=>({...a,former:zone})))
   for(const a of incoming)if(posts[a.id])z.zoneActors.push(a)
+  // The eight outlying terrace houses remain a distinct neighbourhood.
+  // A pre-move save can finish a conversation on its original floor.
+  for(const zone of formerHosts)for(const a of wards[zone].zoneActors){
+    if(!posts[a.id])continue
+    const previous=a.hiddenWhen
+    a.hiddenWhen=()=>state.story.citizenWalk||previous?.()
+  }
   for(const [id,name,skin,c,r,line]of staff){
     const guard=guards.has(id)
     const a=actorSource({id,name,skin,role:name,ai:guard?'guard':'idle',hp:guard?48:26,
@@ -66,7 +74,7 @@ export function population(z,map,wards){
   }
   for(const a of z.zoneActors){
     if(posts[a.id])Object.assign(a,station(map,posts[a.id]))
-    if(fixed.has(a.id))a.watchDir=a.dir
+    if(fixed.has(a.id)&&!rounds[a.id])a.watchDir=a.dir
     if(posts[a.id]||rounds[a.id]){delete a.patrol;delete a.anchor;delete a.duty}
   }
 }
@@ -116,13 +124,13 @@ export function furnish(map,drafts){
 // with no dwell ends that errand. No stop means return to the post.
 const at=(x,y,u,v,seconds=0)=>({x,y,face:[u,v],seconds})
 const rounds={
-  dtGuard1:[[0,at(136,211,138,215,12)],[355],[730,at(132,209,138,214,16)],[960,at(129,217,132,226,28)],[1220]],
+  dtGuard1:[[0,at(136,211,138,215,12)],[355,at(132,209,138,214,16)],[960,at(129,217,132,226,28)],[1220,at(136,211,138,215,12)]],
   dtGuard2:[[0,at(121,115,126,122,16)],[372],[714,at(122,125,132,123,12)],[979],[1202,at(117,114,119,124,14)]],
   gateRelief:[[0,at(140,220,141,228)],[360,at(143,218,146,222)],[957],[1223,at(140,220,141,228)]],
   civicCourier:[[0],[455,at(128,189,131,187,7),at(123,179,124,179,9)],[723,at(120,196,118,197,8)],[962,at(137,205,135,210,9)],[1150]],
-  dtCitizen1:[[0],[493,at(139,172,137,174,12)],[727,at(127,191,131,187,8)],[1093,at(138,194,139,197,16)],[1220]],
+  dtCitizen1:[[0],[493,at(139,175,137,174,12)],[727,at(127,191,131,187,8)],[1093,at(138,194,139,197,16)],[1220]],
   dtCitizen3:[[0],[503,at(117,204,116,202,8)],[730,at(127,195,131,187,11)],[1051,at(132,202,134,199,9)],[1162]],
-  dtServant1:[[0],[427,at(105,168,104,171,15)],[741,at(114,182,113,185,12)],[995,at(118,172,118,167,10)],[1100]],
+  dtServant1:[[0],[427,at(105,168,104,171,15)],[741,at(116,181,113,185,12)],[995,at(118,172,118,167,10)],[1100]],
   dtServant2:[[0],[420,at(121,148,120,140,11)],[770,at(126,139,125,144,8)],[992,at(141,142,144,138,14)],[1118]],
   'gardens-seams':[[0],[405,at(116,205,116,202,15)],[738,at(120,199,121,204,11)],[986,at(111,200,114,203,12)],[1124]],
   'gardens-wait':[[0],[433,at(118,202,116,202,9),at(121,201,121,204,13)],[732,at(112,204,111,207,12)],[1009,at(127,198,129,199,10)],[1102]],
@@ -166,11 +174,12 @@ export function service(m){
   }
   m.shopOpen=id=>{
     if(!Object.hasOwn(hours,id))return
+    const t=state.npcCombat?.['vcDowntown:'+id]
+    if(t?.dead||t?.hostile)return
     const [open,close]=hours[id],now=state.clockMin%1440
     if(state.story.vcLockdown)return 'Shutters down until Security lifts the alarm.'
     if(now<open||now>=close)return id==='shops-bar'?'Last glass at eleven. Back at eleven in the morning.':'Closed. Counter hours are eight in the morning to seven at night.'
-    const t=state.npcCombat?.['vcDowntown:'+id]
-    if(t&&(t.dead||t.moved||t.hostile||s.at(t)!==s.at(hex(s.map,...posts[id]))))return 'Give the counter staff a moment to get back to work.'
+    if(t&&(t.moved||s.at(t)!==s.at(hex(s.map,...posts[id]))))return 'Give the counter staff a moment to get back to work.'
   }
 }
 const remarks=[
@@ -190,8 +199,14 @@ export const work={
   ids:Object.keys(rounds),
   order:(id,minute)=>rounds[id]?.findLast(([start])=>start<=minute%1440),
   goal(a,j,scene){
-    const task=!state.story.vcLockdown&&this.order(a.id,state.clockMin)?.[j.index+1]
-    if(task)return task
+    const round=!state.story.vcLockdown&&this.order(a.id,state.clockMin)
+    if(round&&a.id==='dtGuard1'){
+      // Alternate observation at the actual gate with a walk to the
+      // opposite approach. The relief officer covers the other side.
+      j.index%=2
+      return j.index?at(135,219,141,228,19):round[1]
+    }
+    if(round?.[j.index+1])return round[j.index+1]
     const c=scene.at({x:a._homeX,y:a._homeY})
     return c&&{x:c.col,y:c.row}
   }
