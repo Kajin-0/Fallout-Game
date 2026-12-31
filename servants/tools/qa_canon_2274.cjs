@@ -16,21 +16,21 @@ require('../../build22/browser.cjs')(target, out, async ({ p, ev, snap }) => {
   p.setDefaultTimeout(16000);
   await ev(() => { restart({ keepCharacter: false }); hide(); });
 
-  // 1. P0 Currency unification: Bottle Caps in Inventory, Barter UI, talking-head .th-caps, and Bram's lore
+  // 1. P0 Currency unification: Fallout 2 Money ($) in Inventory, Barter UI, talking-head .th-caps, and Bram's lore
   await ev(() => { state.caps = 245; inventory(); });
   await p.locator('.bag16').click({ button: 'right', position: { x: 20, y: 20 } });
   await p.locator('.inv-pack [data-loot="caps"]').click();
   const invCaps = await ev(() => pane.querySelector('.inv-display')?.textContent || '');
-  assert(invCaps.includes('Bottle Caps') && invCaps.includes('NCR–Brotherhood War') && !invCaps.includes('Gold coins'),
-    'Inventory displays Bottle Caps with 2274 NCR–BoS War devaluation lore: ' + invCaps);
+  assert(invCaps.includes('Money') && invCaps.includes('$245') && invCaps.includes('NCR–Brotherhood War') && !invCaps.includes('Gold coins'),
+    'Inventory displays Fallout 2 Money ($) with 2274 NCR–BoS War devaluation lore: ' + invCaps);
   await snap('01_inventory_bottle_caps');
   await ev(() => { hide(); travelToZone('outerCourtyard', [1190, 685]); hide(); });
 
   await ev(() => runZoneAction('outerCourtyard', 'courtyardTrader'));
   await p.locator('.choices button').first().click();
   const barterTxt = await ev(() => pane.textContent);
-  assert(barterTxt.includes('245 caps') && !barterTxt.includes('NCR $') && !barterTxt.includes('NCR Dollars'),
-    'Barter UI uses Bottle Caps cleanly with zero NCR dollar mismatch: ' + barterTxt.slice(0, 260));
+  assert(barterTxt.includes('$245') && !barterTxt.includes('245c') && !barterTxt.includes('NCR $') && !barterTxt.includes('NCR Dollars'),
+    'Barter UI uses Fallout 2 $ money cleanly with zero NCR dollar or "c" mismatch: ' + barterTxt.slice(0, 260));
   await snap('02_barter_bottle_caps');
   await ev(() => hide());
 
@@ -195,7 +195,7 @@ require('../../build22/browser.cjs')(target, out, async ({ p, ev, snap }) => {
   await ev(() => hide());
   console.log('PASS 7: Connar 2268 Toma-vs-Roxy plot loop resolved cleanly');
 
-  // 8. Talking head .th-caps displays compact Bottle Caps readout (e.g. "345c")
+  // 8. Talking head .th-caps displays classic Fallout 2 $ money readout (e.g. "$345")
   await ev(() => {
     restart({ keepCharacter: false }); hide();
     state.caps = 345;
@@ -203,8 +203,8 @@ require('../../build22/browser.cjs')(target, out, async ({ p, ev, snap }) => {
     runZoneAction('vcCouncilChamber', 'chamberCorvus');
   });
   const thCaps = await ev(() => modal.querySelector('.th-caps')?.textContent || '');
-  assert.equal(thCaps, '345c', 'Talking head caps LED displays compact Bottle Caps readout "345c"');
+  assert.equal(thCaps, '$345', 'Talking head money LED displays classic Fallout 2 "$345" readout');
   await snap('03_halvorsen_caps_led');
   await ev(() => hide());
-  console.log('PASS 8: Talking head .th-caps displays "345c" cleanly');
+  console.log('PASS 8: Talking head .th-caps displays "$345" cleanly');
 });

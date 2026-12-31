@@ -199,6 +199,9 @@ const target = process.argv[2] || path.resolve(__dirname, '../index.html');
         runZoneAction('stacksTenements', 'tessaStacks');
       });
       ok(await ev(() => modal.open), 'Ambient NPC tessaStacks opens via life.contact');
+      const tessaOpener = await npcText();
+      ok(!tessaOpener.includes('What is it?') && tessaOpener.length > 20,
+        'tessaStacks life.contact uses character-specific opener instead of generic What is it?: ' + tessaOpener);
       const initialTessa = (await labels()).filter(l => l !== '“Never mind.”');
       ok(initialTessa.length >= 2, 'tessaStacks has multiple eligible DistrictLife offers: ' + JSON.stringify(initialTessa));
       await p.locator('.choices button').first().click();
@@ -220,6 +223,60 @@ const target = process.argv[2] || path.resolve(__dirname, '../index.html');
         'Ambient NPC cleanly shows only Leave. once all offers are exhausted: ' + JSON.stringify(opts));
       await p.locator('.choices button', { hasText: 'Leave.' }).click();
       await p.waitForFunction(() => !modal.open);
+
+      // 10. Non-shop zActor.work staff fire overhead barks instead of 1-line "Walk away." modals; shop actors still open barter dialogue
+      const workTest = await ev(() => {
+        restart(); hide();
+        travelToZone('vcDowntown', [760, 480], true);
+        const z = window.SERVANTS_ZONES.vcDowntown;
+        const staffActor = { id: '_qaStaffTest', name: 'Laundry orderly', role: 'Laundry orderly', skin: 'Peasant', x: 780, y: 480, work: { reply: 'White thread for the watch.' } };
+        const shopActor = { id: '_qaShopTest', name: 'Counter clerk', role: 'Counter clerk', skin: 'Vest', x: 800, y: 480, work: { reply: 'Fresh stock today.', shop: { caps: 50, barter: 30, bag: { shot: 1 } } } };
+        z.zoneActors.push(staffActor, shopActor);
+        const h0 = state.history.length;
+        runZoneAction('vcDowntown', '_qaStaffTest');
+        const staffModal = modal.open;
+        const staffBarkLogged = state.history.slice(h0).some(l => l.includes('White thread for the watch.'));
+        runZoneAction('vcDowntown', '_qaShopTest');
+        const shopModal = modal.open;
+        const shopOpts = [...pane.querySelectorAll('.choices button')].map(b => b.textContent.trim());
+        hide();
+        z.zoneActors = z.zoneActors.filter(a => a.id !== '_qaStaffTest' && a.id !== '_qaShopTest');
+        return { staffModal, staffBarkLogged, shopModal, shopOpts };
+      });
+      ok(!workTest.staffModal && workTest.staffBarkLogged,
+        'Non-shop zActor.work staff fires overhead bark without freezing in a 1-line modal: ' + JSON.stringify(workTest));
+      ok(workTest.shopModal && workTest.shopOpts.some(o => o.includes('Let’s trade.')) && workTest.shopOpts.some(o => o.includes('Walk away.')),
+        'Shop zActor.work merchant still opens barter dialogue menu: ' + JSON.stringify(workTest.shopOpts));
+
+      // 11. Extended named NPCs (tomaStacks, prisonerJora, correctionsGuard, chamberRook, citizenPhyllis, bexCistern) all offer multi-topic dialogue + return loop
+      const multiChecks = [
+        { zone: 'stacksTenements', id: 'tomaStacks', prep: () => { state.story.tomaSaved = true; }, pick: 'east fence', minOpts: 4 },
+        { zone: 'vcDowntown', id: 'prisonerJora', prep: () => { state.story.downtownCleared = true; state.bag.downtownPass = 1; }, pick: 'Modoc road', minOpts: 4 },
+        { zone: 'vcDowntown', id: 'correctionsGuard', prep: () => { state.story.downtownCleared = true; state.bag.downtownPass = 1; }, pick: 'Servant Allocation', minOpts: 3 },
+        { zone: 'vcCouncilChamber', id: 'chamberRook', prep: () => {}, pick: 'beat Halvorsen', minOpts: 3 },
+        { zone: 'vcVault8', id: 'citizenPhyllis', prep: () => { state.story.vault8Access = true; }, pick: 'no children', minOpts: 4 },
+        { zone: 'vcOverflowCistern', id: 'bexCistern', prep: () => { state.story.bexCisternAlly = true; }, pick: 'flooded bridge', minOpts: 3 }
+      ];
+      for (const mc of multiChecks) {
+        await ev((cfg) => {
+          restart(); hide();
+          if (cfg.id === 'tomaStacks') state.story.tomaSaved = true;
+          if (cfg.zone === 'vcDowntown') { state.story.downtownCleared = true; state.bag.downtownPass = 1; }
+          if (cfg.zone === 'vcVault8') state.story.vault8Access = true;
+          if (cfg.id === 'bexCistern') state.story.bexCisternAlly = true;
+          travelToZone(cfg.zone, null, true);
+          runZoneAction(cfg.zone, cfg.id);
+        }, { zone: mc.zone, id: mc.id });
+        const rootOpts = await labels();
+        ok(rootOpts.length >= mc.minOpts, `${mc.id} has >=${mc.minOpts} dialogue choices: ` + JSON.stringify(rootOpts));
+        await p.locator('.choices button', { hasText: mc.pick }).click();
+        const subOpts = await labels();
+        ok(subOpts.some(o => o.includes('Can I ask you something else')),
+          `${mc.id} sub-reply offers "Can I ask you something else?" loop: ` + JSON.stringify(subOpts));
+        await p.locator('.choices button', { hasText: 'Can I ask you something else' }).click();
+        ok((await npcText()) === '“What else?”', `${mc.id} returns cleanly to topic hub with “What else?”`);
+        await key('Escape');
+      }
     });
   } finally {
     if (tempProof) fs.rmSync(proofDir, { recursive: true, force: true });

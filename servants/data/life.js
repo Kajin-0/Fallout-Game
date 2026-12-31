@@ -208,7 +208,7 @@ window.DistrictLife = (() => {
         return [label,...reply];
       });
       const extra = buttons(who,actor);
-      const where = answers.length && /never mind|later|going|goodbye|leave\.|see you|stay safe|back off|step back|got to go/i.test(answers.at(-1)[0])
+      const where = answers.length && /never mind|later|going|goodbye|leave\.|see you|stay safe|back off|step back|got to go|good day|hold tight|stay sharp|meet you at the lectern/i.test(answers.at(-1)[0])
         ? answers.length-1 : answers.length;
       answers.splice(where,0,...extra);
       const speakOpts = returning ? {...(person.opts||{}), returning:true, talkingHeadGreeting:false} : person.opts;

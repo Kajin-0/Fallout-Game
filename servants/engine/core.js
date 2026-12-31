@@ -144,7 +144,7 @@ function dialogueFrame2274(name, {thId = '', voiced, lineId}) {
     '</div>' +
     '<img class="th-frame" alt="" aria-hidden="true">' +
     '<div class="th-npc" role="region" aria-label="' + esc(name) + '"></div>' +
-    '<div class="th-caps" aria-label="Bottle Caps">' + (state.caps ?? 0) + 'c</div>' +
+    '<div class="th-caps" aria-label="Money">$' + (state.caps ?? 0) + '</div>' +
     '<button type="button" class="th-review" title="Review / Replay (R)" aria-label="Review and replay dialogue"></button>' +
     '<button type="button" class="th-barter" title="Barter unavailable" aria-label="Barter unavailable"></button>' +
     '<div class="th-note" aria-live="polite" hidden></div>' +
@@ -3897,7 +3897,7 @@ function openPipBoy21(tab = pipTab21) {
       <div class="pip21-clock">
         <div class="date21">${clk.date}</div>
         <div class="time21">${clk.time}</div>
-        <div class="hp21">HP ${state.hp}/${state.maxHP} · <span class="money24" aria-hidden="true"></span> ${state.caps ?? 150} Caps</div>
+        <div class="hp21">HP ${state.hp}/${state.maxHP} · <span class="money24" aria-hidden="true"></span> $${state.caps ?? 150}</div>
       </div>
       <div class="pip21-tabs" role="tablist">
         <button type="button" data-ptab="status" class="${tab === 'status' ? 'on' : ''}">Status</button>
@@ -4094,7 +4094,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     ? 'Click items to move to the offer table (large stacks & cash open quantity selector; Shift-click for all).'
     : npcDead
       ? (merch.name + ' is deceased and cannot conduct barter.')
-      : 'Click items to place on the barter table (4+ stacks & Bottle Caps open quantity selector; Shift-click for all, right-click to inspect).';
+      : 'Click items to place on the barter table (4+ stacks & Money open quantity selector; Shift-click for all, right-click to inspect).';
   let scrollState = { p: 0, m: 0 };
   let panelMode = 'barter'; // 'barter' | 'inspect'
   let qtyPrompt = null; // { mode:'add'|'rem', side:0|1, key:string, max:number, value:number }
@@ -4114,7 +4114,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     return pCaps > 0 || mCaps > 0 || Object.keys(pOffer).length > 0 || Object.keys(mOffer).length > 0;
   }
   function fmtDollar(n) {
-    return Math.max(0, Math.round(n || 0)) + ' caps';
+    return '$' + Math.max(0, Math.round(n || 0));
   }
   function renderPortrait(cv) {
     if (!cv) return;
@@ -4222,7 +4222,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     if (!hasAnyOffer()) { audio.play('denied'); return; }
     if (!isAlly && t.pVal < t.mVal) {
       audio.play('denied');
-      hoverLog = 'Insufficient offer — add ' + fmtDollar(t.mVal - t.pVal) + ' more in goods or Bottle Caps.';
+      hoverLog = 'Insufficient offer — add ' + fmtDollar(t.mVal - t.pVal) + ' more in goods or money.';
       render();
       return;
     }
@@ -4314,13 +4314,13 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     const mItemKeys = Object.keys(merch.bag).filter(id => goods[id] && mAvail(id) > 0);
 
     const mCashTile = mCapsAvail > 0
-      ? `<button type="button" class="b21-slot b21-cash" data-mcash="1" draggable="true" title="Bottle Caps · Click to pick amount, Shift-click all"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${mCapsAvail}</b><span class="b21-label">Caps</span></button>`
+      ? `<button type="button" class="b21-slot b21-cash" data-mcash="1" draggable="true" title="Money · Click to pick amount, Shift-click all"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${mCapsAvail}</b><span class="b21-label">Money</span></button>`
       : '';
 
     const pTiles = packList.map(id => {
       if (id === 'caps') {
         if (pCapsAvail <= 0) return '';
-        return `<button type="button" class="b21-slot b21-cash" data-pcash="1" draggable="true" title="Bottle Caps · Click to pick amount, Shift-click all"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${pCapsAvail}</b><span class="b21-label">Caps</span></button>`;
+        return `<button type="button" class="b21-slot b21-cash" data-pcash="1" draggable="true" title="Money · Click to pick amount, Shift-click all"><span class="lootArt money24" aria-hidden="true"></span><b class="b21-qty">x${pCapsAvail}</b><span class="b21-label">Money</span></button>`;
       }
       const qty = pAvail(id);
       if (qty <= 0 || !goods[id]) return '';
@@ -4375,7 +4375,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       : isAlly
         ? `<span class="ok21">${hasAnyOffer() ? 'READY TO TRANSFER' : 'FREE ALLY GEAR EXCHANGE'}</span>`
         : !hasAnyOffer()
-          ? `<span class="b21-muted">OFFER BALANCED (0 caps)</span>`
+          ? `<span class="b21-muted">OFFER BALANCED ($0)</span>`
           : diff >= 0
             ? `<span class="ok21">DEAL FAIR (+${fmtDollar(diff)})</span>`
             : `<span class="short21">SHORT ${fmtDollar(-diff)}</span>`;
@@ -4394,7 +4394,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     const qtyModalHtml = qtyPrompt ? (() => {
       const q = qtyPrompt;
       const isCash = q.key === 'caps';
-      const itemName = isCash ? 'Bottle Caps' : (goods[q.key]?.name || q.key);
+      const itemName = isCash ? 'Money' : (goods[q.key]?.name || q.key);
       const artHtml = isCash ? '<span class="lootArt money24" aria-hidden="true"></span>' : icon(q.key);
       const uPrice = isCash ? 1 : unitPrice(q.key, q.side);
       const totalStr = isAlly ? 'FREE TRANSFER' : fmtDollar(uPrice * q.value);
@@ -4412,7 +4412,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
               <div class="b21-qty-art">${artHtml}</div>
               <div class="b21-qty-info">
                 <strong>${itemName}</strong>
-                <span class="b21-qty-sub">${isAlly ? 'Companion Gear Exchange' : (isCash ? 'Currency · 1 cap each' : fmtDollar(uPrice) + ' each')}</span>
+                <span class="b21-qty-sub">${isAlly ? 'Companion Gear Exchange' : (isCash ? 'Currency · $1 each' : fmtDollar(uPrice) + ' each')}</span>
                 <span class="b21-qty-total">TOTAL: <b id="b21-qty-sum">${totalStr}</b></span>
               </div>
             </div>
@@ -4453,7 +4453,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
           </div>
           <div class="b21-crt-foot">
             <span>CARRY ${totalWeight21()}/${carryWeight21()} LB</span>
-            <span>PURSE ${fmtDollar(state.caps ?? 0)}</span>
+            <span>CASH ${fmtDollar(state.caps ?? 0)}</span>
           </div>
         </section>
 
@@ -4548,7 +4548,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
           <i class="b21-rivet" aria-hidden="true"></i><span>${isAlly ? 'OFFER / SWAP' : 'OFFER'}</span>
         </button>
         <button type="button" id="b21-bal" class="b21-zone b21-btn b21-btn-bal" ${npcDead ? 'disabled' : ''}>
-          <i class="b21-rivet" aria-hidden="true"></i><span>${isAlly ? 'AUTO-EQUIP' : 'BALANCE'}</span>
+          <i class="b21-rivet" aria-hidden="true"></i><span>${isAlly ? 'AUTO-EQUIP' : 'BALANCE $'}</span>
         </button>
         <button type="button" id="b21-clear" class="b21-zone b21-btn b21-btn-dim b21-btn-clear" ${hasAnyOffer() ? '' : 'disabled'}>
           <span>CLEAR</span>
@@ -4757,7 +4757,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       if (t.mVal > t.pVal) pCaps = Math.min(state.caps ?? 0, t.mVal - t.pVal);
       else if (t.pVal > t.mVal) mCaps = Math.min(merch.caps, t.pVal - t.mVal);
       audio.play('capClink');
-      hoverLog = 'Balanced table with Bottle Caps.';
+      hoverLog = 'Balanced table with money.';
       render();
     };
     const clearBtn = $('#b21-clear');

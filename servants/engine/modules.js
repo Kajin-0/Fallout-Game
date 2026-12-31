@@ -9175,7 +9175,7 @@ function inventory(selection,opts=null){
  const stat=(k,v)=>'<div class="inv-stat"><span>'+k+'</span><span>'+v+'</span></div>';
  const weight=()=>totalWeight21();
  const slotName=i=>'Item '+(i+1);
- const name=id=>id==='caps'?'Bottle Caps':goods[id]?.name;
+ const name=id=>id==='caps'?'Money':goods[id]?.name;
  function paint(){
   const cv=portrait.firstChild,g=cv.getContext('2d');
   g.clearRect(0,0,440,680);g.imageSmoothingQuality='high';
@@ -9254,7 +9254,7 @@ function inventory(selection,opts=null){
  function details(src){
   const id=src.dataset.loot,item=goods[id];
   if(id==='caps'){
-   screen.innerHTML='<h3>Bottle Caps</h3><hr>'+stat('Carried',state.caps)+'<hr><div class="description">Hub water-backed bottle caps — returning as the frontier’s hard currency while the NCR–Brotherhood War devalues Republic paper dollars. Worth 1 cap each in trade.</div>';
+   screen.innerHTML='<h3>Money</h3><hr>'+stat('Carried','$'+state.caps)+'<hr><div class="description">Legal tender for the world of the wastes — Hub water-backed caps and NCR trade coin, priced at $1 per cap across Vault City and the northern roads while the NCR–Brotherhood War devalues Republic paper.</div>';
    return;
   }
   if(!item)return stats();
@@ -9500,7 +9500,7 @@ function inventory(selection,opts=null){
    if(itemId){
     if(itemId==='caps'||b.dataset.bin==='armor'){
      audio.play('denied');
-     update(itemId==='caps'?'You cannot use Bottle Caps that way.':'Unequip armor to pack before using items.');
+     update(itemId==='caps'?'You cannot use Money that way.':'Unequip armor to pack before using items.');
      return;
     }
     return exitPack(()=>window.approachItem2274?.(itemId,useTarget.id,useTarget));
@@ -9971,7 +9971,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  const isGround=id==='ground';
  if(isGround&&curEntry?.stock)stock=curEntry.stock;
  const stealActor=steal&&(wallet?.isNpc?wallet:resolveStealTarget22(id.startsWith('npc:')?id.slice(4):id));
- const catalog={caps:{name:'Bottle Caps',description:'Hub water-backed bottle caps — returning as the frontier’s hard currency while the NCR–Brotherhood War devalues Republic paper dollars. Worth 1 cap each in trade.'},...goods};
+ const catalog={caps:{name:'Money',description:'Legal tender for the world of the wastes — Hub water-backed caps and NCR trade coin, priced at $1 per cap across Vault City and the northern roads while the NCR–Brotherhood War devalues Republic paper.'},...goods};
  const tokens=new Map();
  if(storage?.tokens)for(const key of Object.keys(wallet.tokens)){
    const id='@'+tokens.size;
