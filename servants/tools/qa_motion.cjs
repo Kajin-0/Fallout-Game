@@ -21,7 +21,7 @@ fs.mkdirSync(out,{recursive:true});
     restart();state.bag[id]=1;state.active=0;
     check(equip(state,id,0),'equip '+id);
     const m=weaponState();
-    m.rounds=magazine??goods[id].weapon.capacity??0;m.gunMode=selector;
+    m.rounds=magazine??magazineCapacity18(goods[id].weapon);m.gunMode=selector;
     const t=cells.find(t=>findPath(player.cell,t).length===n&&!isLosBlocked(player.x,player.y-40,t.x,t.y-30));
     check(t,'cell');Object.assign(state.combat.foe,{cell:t,x:t.x,y:t.y,hp:2000});
     renderSlot();check(startCombat(),'start');state.combat.ap=10;
@@ -329,7 +329,7 @@ fs.mkdirSync(out,{recursive:true});
      attacks.push({dt,id,selector,shots:a.mode.shots,calls,sound,flashes:[...flashes],phases:phases.size,wind:a.wind,elapsed:a.t});
     }
    }finally{audio.play=play;makeImpact=impact;Math.random=real}
-   prepare('huntingRifle');state.hp=1;state.poison=2;tickPoison16(true);
+   prepare('huntingRifle');state.hp=1;state.poison=2;state.poisonSeconds=5;tickPoison16(true);
    for(let i=0;i<12;i++)battleTick(.075);
    check(state.combat.turn==='down'&&pose18(player,state.combat,204)==='body/Prone:0','poison terminal');
    restoreDuel();check(!state.combat.action&&!gate18&&!motion20&&state.hp>1,'retry');

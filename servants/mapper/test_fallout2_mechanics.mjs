@@ -1,3 +1,4 @@
+import {setup} from './test_medical_clock_fixture.mjs'
 import {reserveApproach} from './frontier/formations.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -15,6 +16,7 @@ function makeFieldHarness({skills={lockpick:30,repair:30,sneak:40},endurance=6,h
     zoneProps[o.id]={subject:o.id,name:o.name}
   }
   let current=null,notes=[],warns=[]
+  const rules=setup(state)
   const api={
     state,
     actor:()=>null,
@@ -27,7 +29,8 @@ function makeFieldHarness({skills={lockpick:30,repair:30,sneak:40},endurance=6,h
     note:m=>{notes.push(m)},
     clock:()=>'Day 1 · 10:00',
     item:id=>id,
-    time:m=>{state.clockMin+=m;visit.minute+=m},
+    time:m=>{const damage=rules.advanceClock21(m);visit.minute+=m;return damage},
+    rest:m=>rules.restElapsed2274(m,api.time),
     hurt:()=>{},
     xp:()=>{},
     canRest:()=>true,
@@ -54,10 +57,9 @@ test('Frontier rest() heals player and companions using authentic Fallout 2 Heal
   const fourHr=h.getCurrent().choices.find(([lbl])=>lbl==='Four hours.')
   assert(fourHr)
   fourHr[1]()
-  // EN 6 -> Healing Rate = floor(6/3) = 2 HP / 3h -> 4h rest = floor(240/180 * 2) = 2 HP
-  // Poison 4 ticks over 4h: dmg = ceil(4/2)+ceil(3/2)+ceil(2/2)+ceil(1/2) = 2+2+1+1 = 6; healed = +2 -> net 20 - 6 + 2 = 16
+  // One 3-hour recovery (+2 HP) and two venom events (−1 HP each).
   assert.equal(h.state.poison,0)
-  assert.equal(h.state.hp,16)
+  assert.equal(h.state.hp,20)
   assert.equal(cp.hp,17)
   assert(h.notes.some(n=>n.includes('Recovered 2 HP')&&n.includes('poison dmg')))
 })

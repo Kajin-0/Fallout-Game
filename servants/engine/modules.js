@@ -1103,7 +1103,20 @@ function weaponState(id=handAction(state)){
  const w=goods[id]?.weapon;
  if(!w)return null;
  state.weapons??={};
- return state.weapons[id]??={rounds:0,ammoType:w.ammo[0],gunMode:0};
+ const mag=state.weapons[id]??={rounds:0,ammoType:w.ammo[0],gunMode:0};
+ // Older melee saves have no cell type and no charges.
+ if(w.chargeCapacity)mag.ammoType??=w.ammo[0];
+ return mag;
+}
+// 'capacity' still classifies firearms for reach, perks, poses and AI.
+function magazineCapacity18(w){return w?.chargeCapacity||w?.capacity||0}
+// CE combat.cc 3900, 5349, 5679 and item.cc _item_w_compute_ammo_cost.
+// A final single cell can power a punch. Never count two cells as two hits.
+function dischargeMelee18(w,mag){
+ if(!w?.chargeCapacity)return true;
+ if(!(mag.rounds>0))return false;
+ mag.rounds=Math.max(0,mag.rounds-w.chargeCost);
+ return true;
 }
 function unload18(id){
  const mag=weaponState(id);
@@ -1112,18 +1125,36 @@ function unload18(id){
  mag.rounds=0;
  return true;
 }
+// CE item.cc weaponCanBeReloadedWith: a partial magazine accepts its own
+// prototype only. Choosing another type requires an explicit unload first.
+function canLoad18(id,type){
+ const w=goods[id]?.weapon;
+ if(!state.bag[id]||!magazineCapacity18(w)||!w.ammo.includes(type)||!(state.bag[type]>0))return false;
+ const mag=weaponState(id);
+ return mag.rounds<magazineCapacity18(w)&&(!mag.rounds||mag.ammoType===type);
+}
 function reserve18(id){
  const mag=weaponState(id);
- return state.bag[mag.ammoType]>0?mag.ammoType:goods[id].weapon.ammo.find(k=>state.bag[k]>0);
+ return canLoad18(id,mag.ammoType)?mag.ammoType:goods[id].weapon.ammo.find(k=>canLoad18(id,k));
+}
+function reloadDistrictStock18(actor,w){
+ if(actor.rounds>0)return false;
+ const current=actor.fieldAmmo||actor.ammoType;
+ const type=w.ammo.includes(current)&&actor.loot?.[current]>0?current:w.ammo.find(k=>actor.loot?.[k]>0);
+ if(!type)return false;
+ actor.rounds=Math.min(magazineCapacity18(w),actor.loot[type]);
+ actor.fieldAmmo=type;
+ actor.loot[type]-=actor.rounds;
+ if(!actor.loot[type])delete actor.loot[type];
+ return true;
 }
 function load18(prefer,id=handAction(state)){
  const w=goods[id]?.weapon;
- if(!state.bag[id]||!w?.capacity)return false;
+ if(!state.bag[id]||!magazineCapacity18(w))return false;
  const want=prefer||reserve18(id);
- if(!w.ammo.includes(want)||!(state.bag[want]>0))return false;
+ if(!canLoad18(id,want))return false;
  const mag=weaponState(id);
- if(want!==mag.ammoType)unload18(id);
- const n=Math.min(w.capacity-mag.rounds,state.bag[want]);
+ const n=Math.min(magazineCapacity18(w)-mag.rounds,state.bag[want]);
  if(n<=0)return false;
  mag.ammoType=want;
  mag.rounds+=n;state.bag[want]-=n;
@@ -1194,13 +1225,17 @@ function weaponSfx2274(id) {
 window.weaponSfx2274 = weaponSfx2274;
 function reload18(){
  const id=handAction(state),w=goods[id]?.weapon;
- if(!w?.capacity||!canManage()||modal.open)return;
+ if(!magazineCapacity18(w)||!canManage()||modal.open)return;
  const mag=weaponState(id);
- if(mag.rounds===w.capacity)return warn('Magazine full.');
- if(!reserve18(id))return warn('No '+w.ammo.map(k=>AMMO21[k].short).join(' or ')+' left.');
+ if(mag.rounds>=magazineCapacity18(w))return warn('Magazine full.');
+ const type=reserve18(id);
+ if(!type){
+  if(mag.rounds&&w.ammo.some(k=>state.bag[k]>0))return warn('Unload the weapon before changing ammunition.');
+  return warn('No '+w.ammo.map(k=>AMMO21[k].short).join(' or ')+' left.');
+ }
  if(!spend(2))return;
- startAudio();load18();audio.play(weaponSfx2274(id).reload);mag.gunMode=0;if(inBattle())nextAction('reload',.52);
- update(AMMO21[mag.ammoType].short+' loaded. '+state.bag[mag.ammoType]+' rounds in reserve.');
+ load18(type,id);startAudio();audio.play(weaponSfx2274(id).reload);mag.gunMode=0;if(inBattle())nextAction('reload',.52);
+ update(AMMO21[type].short+' loaded. '+(state.bag[type]||0)+' rounds in reserve.');
 }
 function range18(target=activeTarget()){
  const f=target||state.combat.foe;
@@ -1220,13 +1255,28 @@ function isSpearWeapon2274(id){
 }
 function modes18(id){
  const w=goods[id].weapon,fast=hasTrait21('fastShot');
- if(w.throwOnly)return [3];
- if(!w.capacity){
-  const canThrow=w.throwable===true;
-  // Authentic Fallout 2: Fast Shot affects ranged & throwing only — melee keeps aimed attacks!
-  return [0,1,...(canThrow?(fast?[3]:[3,4]):[])];
- }
- return [0,...(fast?[]:[1]),...(w.burst?[3]:[]),2];
+ // CE item.cc critterCanAim. Keep the original selector numbers in saved games.
+ if(w.burstOnly)return [3,2];
+ const aim=!fast&&!w.cone&&!['explode','explosive','fire','emp'].includes(w.energy);
+ const throws=aim&&w.energy!=='plasma'?[3,4]:[3];
+ if(w.throwOnly)return throws;
+ const primary=aim?[0,1]:[0];
+ if(w.chargeCapacity)return [...primary,2];
+ if(!w.capacity)return w.throwable?[...primary,...throws]:primary;
+ return [...primary,...(w.burst?[3]:[]),2];
+}
+function canAimAttack2274(id){
+ if(unarmed(id))return !hasTrait21('fastShot');
+ if(!goods[id]?.weapon)return false;
+ const modes=modes18(id);
+ return modes.includes(1)||modes.includes(4);
+}
+function throwRange2274(limit,strength){
+ return Math.min(limit,3*Math.min(10,strength));
+}
+function attackMoveAP2274(steps){
+ const cost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1);
+ return Math.max(0,steps*cost-(state.combat.freeMoveAP||0));
 }
 function mode18(id=handAction(state),target=activeTarget()){
  const w=goods[id].weapon,mag=weaponState(id),fast=hasTrait21('fastShot');
@@ -1237,29 +1287,29 @@ function mode18(id=handAction(state),target=activeTarget()){
  const name=reload?'Reload':burst?'Burst':throwing?'Throw':thrust?'Thrust':aimed?'Aim':'Shoot';
  const bonusRof=w.capacity&&typeof hasPerk2274==='function'&&hasPerk2274('bonusRof')?1:0;
  const bonusHth=thrust&&typeof hasPerk2274==='function'&&hasPerk2274('bonusHth')?1:0;
- const baseAp=w.throwOnly?(w.ap??5):(thrust?(w.ap??4):throwing||burst?(w.burstAp??6):(w.ap??5));
- const minAp=w.ap===1?1:2;
- const ap=reload?2:Math.max(minAp,(baseAp+Number(aimed)-Number(fast&&!thrust))-bonusRof-bonusHth);
+ const baseAp=w.throwOnly?(w.ap??5):thrust?(w.ap??4):throwing?(w.throwAp??6):burst&&!w.burstOnly?(w.burstAp??6):(w.ap??5);
  const effSt=typeof effectiveStat2274==='function'?effectiveStat2274('strength'):(state.profile.strength??5);
  const bonus=thrust?Math.max(1,effSt-5):0;
  const mod=!!state?.story?.weaponMods?.[id];
  const modMin=mod?(id==='pistol'?3:4):0,modMax=mod?(id==='pistol'?4:5):0,modCrit=mod&&id==='huntingRifle'?8:0;
- const maxRange=w.throwOnly?(w.spearFlight?Math.min(w.range,3*effSt):Math.min(w.range,4+effSt)):throwing?Math.min(w.throwRange??8,3*effSt):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
+ const maxRange=throwing?throwRange2274(w.throwOnly?w.range:(w.throwRange??8),effSt):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
+ const ap=reload?2:Math.max(1,baseAp+Number(aimed)-Number(fast&&maxRange>2)-bonusRof-bonusHth);
  return {id:w.capacity?'pistol':'spear',weapon:id,name,ap,aimed,reload,throwing,thrust,burst,
   aoe:w.aoe||0,energy:w.energy||null,
   skill:throwing?'throwing':w.skill,ammoType:mag.ammoType,penetrating:w.perk==='Penetrate',
-  shots:burst?Math.min(mag.rounds,w.burst):w.capacity?1:0,
+  shots:burst?Math.min(mag.rounds,w.burst):magazineCapacity18(w)?1:0,
   minDamage:w.min+modMin,maxDamage:w.max+bonus+modMax,critical:modCrit,range:range18(target),maxRange};
 }
+// CE combat.cc _combat_check_bad_shot uses the weapon prototype's 0x0200 flag.
 function armLocked(id,actor=state){
   if(!id||!goods[id]?.weapon)return false;
   if(actor===state){
     const arms=typeof crippledArmCount2274==='function'?crippledArmCount2274(actor):(actor?.crippled==='arm'?1:0);
     if(arms>=2)return true;
-    if(arms===1)return ['huntingRifle','combatShotgun','laserRifle','smg10'].includes(id)||!!goods[id]?.weapon?.twoHanded;
+    if(arms===1)return !!goods[id].weapon.twoHanded;
     return false;
   }
-  return !!(actor?.arms)&&(['huntingRifle','combatShotgun','laserRifle','smg10'].includes(id)||!!goods[id]?.weapon?.twoHanded);
+  return !!actor?.arms&&!!goods[id].weapon.twoHanded;
 }
 function energyShotLife2274(weaponId){
  const e=goods[weaponId]?.weapon?.energy;
@@ -1306,7 +1356,7 @@ function weaponApproachPath2274(mode,target){
 window.weaponApproachPath2274=weaponApproachPath2274;
 function commitWeaponStrike2274(id,part,f,owner=state){
  const c=state.combat,mag=weaponState(id),mode=mode18(id,f);
- if(owner!==state||armLocked(id)||!canManage()||modal.open||!c.active||handAction(state)!==id||mag.rounds<mode.shots||!f||f.hp<=0||f.dead)return false;
+ if(mode.reload||owner!==state||armLocked(id)||!canManage()||modal.open||!c.active||handAction(state)!==id||mag.rounds<mode.shots||!f||f.hp<=0||f.dead)return false;
  if(mode.thrust&&window.traceChannel(player,f,'interact'))return warn('No clear reach.');
  if(mode.range>mode.maxRange)return warn('Out of range. Move closer.');
  if(!spend(mode.ap))return false;
@@ -1337,19 +1387,19 @@ function commitWeaponStrike2274(id,part,f,owner=state){
 }
 function fire18(forceAim,explicitTarget){
  const id=handAction(state),mag=weaponState(id);
+ if(forceAim&&!canAimAttack2274(id))return warn('Aimed attacks unavailable.');
  if(mag.gunMode===2&&!forceAim)return reload18();
  if(armLocked(id))return warn('Crippled arm. Switch to a one-handed weapon.');
- if(goods[id].weapon.capacity&&!mag.rounds){audio.play(weaponSfx2274(id).dry);return warn('Out of ammo.');}
+ if(magazineCapacity18(goods[id].weapon)&&!mag.rounds){audio.play(weaponSfx2274(id).dry);return warn('Out of ammo.');}
  const f=explicitTarget!==undefined?explicitTarget:(state.combat.target||(foeAlive()?state.combat.foe:null));
  if(!f||f.hp<=0||f.dead||(f.zoneId&&f.zoneId!==ACTIVE_ZONE_ID))return warn('Select a living target to attack.');
  if(!startCombat(false,f))return;
  state.combat.target=f;
- if(forceAim&&!(hasTrait21('fastShot')&&(goods[id].weapon.capacity||mode18(id,f).throwing))){mag.gunMode=mode18(id,f).throwing?4:1;renderSlot()}
+ if(forceAim){mag.gunMode=mode18(id,f).throwing?4:1;renderSlot()}
  const owner=state,c=state.combat,mode=mode18(id,f);
  const approach=weaponApproachPath2274(mode,f);
  if(approach===null)return warn('Out of range — no clear path within '+mode.maxRange+' hexes.');
- const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1);
- const netMoveCost=approach.length?Math.max(0,approach.length*stepCost-(c.freeMoveAP||0)):0;
+ const netMoveCost=attackMoveAP2274(approach.length);
  if(netMoveCost+mode.ap>c.ap){
   return warn(approach.length
    ? 'Need '+netMoveCost+' AP to move into range + '+mode.ap+' AP to '+mode.name.toLowerCase()+' ('+c.ap+' AP available).'
@@ -1802,9 +1852,7 @@ function rocketDamage(source,t,ammoType,mode){
   if(source===player)return applyAmmoAndTraitsDamage21(mode,raw,def.dt??0,false,state.profile,def);
   const ammo=AMMO21[ammoType]||{};
   const {dt,dr}=defenseForType2274(def,'explode',def.dt??0,def.dr??0);
-  const dtAdj=(ammo.dtDelta||0)>0?(dt>0?ammo.dtDelta:0):(ammo.dtDelta||0);
-  return Rules.normalDamage(Math.round(raw*(ammo.dmgMult||1)),{dt:Math.max(0,dt+dtAdj),
-    dr:Math.max(0,Math.min(90,dr+(ammo.drMod||0)))});
+  return Rules.normalDamage(raw,{dt,dr},{ammo});
 }
 function rocketTiles(cell,wall){
   // Keep the first burst on the actual surface. Ring and damage rays
@@ -2139,10 +2187,10 @@ const goods = {
   metal:{name:'Metal Armor',kind:'Armor',skin:'Metal',pid:2,weight:35,value:1100,ac:10,dt:4,dr:30,st:0,equippable:false,
    resist:{normal:[4,30],laser:[6,75],fire:[4,10],plasma:[4,20],electrical:[0,0],explosive:[4,25]},
    description:'Spiked steel plates. Heavy, with strong laser protection.'},
-  pistol:{weapon:{min:8,max:14,range:25,capacity:12,ammo:['ammo','ammoAP'],skill:'smallGuns'},name:'10mm pistol',kind:'Small Guns',verb:'SHOOT',weight:3,value:250,minST:3,description:'Colt 6520 10mm autoloader. Dmg 8–14, Rng 25, Min ST 3. Press D for aimed fire or reload. R reloads directly.'},
-  ammo:{name:'10mm JHP rounds',kind:'Ammo',box:24,weight:1,value:3,equippable:false,description:'Jacketed hollow-point 10mm rounds (+25% target DR mod, higher flesh damage). Drag onto pistol or SMG to load.'},
-  ammoAP:{name:'10mm AP rounds',kind:'Ammo',box:24,weight:1,value:5,equippable:false,description:'Armor-piercing 10mm rounds (Target DT −6, DR −35%, Dmg ×0.85). Cuts cleanly through heavy armor.'},
-  power: {name:'T-51b power armor',kind:'Armor',skin:'T51b',weight:85,value:4500,ac:25,dt:12,dr:40,st:3,equippable:false,
+  pistol:{weapon:{min:5,max:12,range:25,capacity:12,ammo:['ammo','ammoAP'],skill:'smallGuns'},name:'10mm pistol',kind:'Small Guns',verb:'SHOOT',weight:3,value:250,minST:3,description:'Colt 6520 10mm autoloader. Dmg 5–12, Rng 25, Min ST 3. Press D for aimed fire or reload. R reloads directly.'},
+  ammo:{name:'10mm JHP rounds',kind:'Ammo',box:24,weight:1,value:75/24,equippable:false,description:'Jacketed hollow-point 10mm rounds. Target DR +25%, Dmg ×2.'},
+  ammoAP:{name:'10mm AP rounds',kind:'Ammo',box:24,weight:1,value:100/24,equippable:false,description:'Armor-piercing 10mm rounds. Target DR −25%, Dmg ×0.5.'},
+  power: {name:'T-51b power armor',kind:'Armor',skin:'T51b',weight:85,value:12500,radRes:30,ac:25,dt:12,dr:40,st:3,equippable:false,
     resist:{normal:[12,40],laser:[18,80],fire:[12,60],plasma:[10,40],electrical:[12,40],explosive:[20,50]},
     description:'Powered servos add 3 Strength. The sealed plates absorb heavy blows.'},
   leather: {name:'Leather armor Mk I',kind:'Armor',skin:'Leather',weight:8,value:700,ac:15,dt:2,dr:25,st:0,equippable:false,
@@ -2151,11 +2199,11 @@ const goods = {
   jacket: {name:'Leather jacket',kind:'Armor',skin:'Jacket',weight:5,value:250,ac:8,dt:0,dr:20,st:0,equippable:false,
     resist:{normal:[0,20],laser:[0,20],fire:[0,10],plasma:[0,10],electrical:[0,30],explosive:[0,20]},
     description:'A tough leather jacket with a worn collar.'},
-  combat: {name:'Combat armor',kind:'Armor',skin:'Combat',weight:20,value:2500,ac:20,dt:5,dr:40,st:0,equippable:false,
+  combat: {name:'Combat armor',kind:'Armor',skin:'Combat',weight:20,value:6500,radRes:20,ac:20,dt:5,dr:40,st:0,equippable:false,
     resist:{normal:[5,40],laser:[8,60],fire:[4,30],plasma:[4,50],electrical:[2,50],explosive:[6,40]},
     description:'Interlocking plates over a padded undersuit.'},
-  shot: {name:'Stimpak', cell:0, verb:'USE', heal:25, kind:'Medical', description:'Restores up to 25 HP. The needle is clean and the seal is intact.'},
-  super: {name:'Super Stimpak', cell:4, verb:'USE', heal:60, kind:'Medical', description:'Restores up to 60 HP. A scuffed leather cuff holds the injector in place.'},
+  shot: {name:'Stimpak', cell:0, verb:'USE', heal:20, healMin:10, weight:0, value:175, kind:'Medical', description:'Restores 10–20 HP. The needle is clean and the seal is intact.'},
+  super: {name:'Super Stimpak', cell:4, verb:'USE', heal:75, weight:1, value:350, kind:'Medical', description:'Restores up to 75 HP. Delayed damage of 3 HP, then 6 HP. A scuffed leather cuff holds the injector in place.'},
   soda: {name:'Nuka-Cola', cell:1, verb:'DRINK', heal:5, kind:'Drink', description:'Still fizzy after all these years. Restores up to 5 HP.'},
   wrench: {name:'Wrench', cell:2, verb:'USE', kind:'Tool', equippable:true, targetUse:true, description:'Heavy water-detail wrench. Fits the Annex bolts and the Gecko manifold.'},
   radio: {name:'Field radio', cell:5, verb:'TUNE', kind:'Electronics', description:'The speaker crackles on the station frequency. Tune in for news and clues.'},
@@ -2211,17 +2259,25 @@ function unequip(s,index=s.active){
   return true;
 }
 function cycle(s){s.active=1-s.active}
+// A ranged healing effect is rolled only at consumption, never on hover.
+function medicalGain2274(item, target, random = Math.random){
+  const room = Math.max(0, target.maxHP - target.hp);
+  if (!room) return 0;
+  const amount = item.healMin == null ? item.heal :
+    item.healMin + Math.floor(random() * (item.heal - item.healMin + 1));
+  return Math.min(room, amount);
+}
 function consume(s,id,slot=s.hands.indexOf(id)){
   if(!Object.hasOwn(goods,id)||!(s.bag[id]>0))return 'You have none left.';
   const item=goods[id];
   if(!item.heal)return 'This item is reusable.';
-  const antivenom=id==='super'&&s.poison>0;if(s.hp>=s.maxHP&&!antivenom)return 'Already at full health.';
-  const gain=Math.min(s.maxHP-s.hp,item.heal);
+  if(s.hp>=s.maxHP)return 'Already at full health.';
+  const gain=medicalGain2274(item,s);
   s.hp+=gain;
-  deduct16(s,id,slot);s.bag[id]--;if(antivenom)s.poison=Math.max(0,s.poison-4);
+  deduct16(s,id,slot);s.bag[id]--;
   if(id==='super'&&typeof queueSuperStimpak2274==='function')queueSuperStimpak2274(s,s);
   if(s.bag[id]===0){for(let h=0;h<s.hands.length;h++)if(s.hands[h]===id){s.hands[h]=null;if(s.reserved)s.reserved[h]=0}}
-  return item.name+' · '+(gain?'+'+gain+' HP':'')+(antivenom?(gain?' · ':'')+(s.poison?'Venom eased':'Venom purged'):'')+(id==='super'?' (backlash warning)':'')+'.';
+  return item.name+' · '+'+'+gain+' HP'+(id==='super'?' (backlash warning)':'')+'.';
 }
 function takeCache(s){
   if(s.searched)return false;
@@ -2288,14 +2344,15 @@ const Unarmed = (() => {
       const [name,,,,,cost,bonus,critical,penetrating = false] = selected;
       // 'critical' is an extra roll after an ordinary hit. The raw bounds
       // include the damage bonus. The encounter can apply its own tuning.
-      const liveMelee=Math.max(1,effSt-5)+(typeof perkRank2274==='function'?perkRank2274('bonusHthDmg',state)*2:0);
+      const hthBonus=typeof perkRank2274==='function'?perkRank2274('bonusHthDmg',state)*2:0;
+      const liveMelee=Math.max(1,effSt-5)+hthBonus;
       const mode = {
         id, name, secondary: slot === 1, aimed: false, _hthDmgApplied: true,
         ap: Math.max(2, cost - (hasHthPerk ? 1 : 0)), bonus, critical, penetrating,
-        minDamage: 1 + bonus, maxDamage: 2 + bonus + liveMelee
+        minDamage: 1 + bonus + hthBonus, maxDamage: 2 + bonus + liveMelee
       };
       result.push(mode);
-      result.push({ ...mode, aimed: true, ap: mode.ap + 1 });
+      if (!fastShot && !hasTrait21('fastShot',profile)) result.push({ ...mode, aimed: true, ap: mode.ap + 1 });
     }
     return result;
   }
@@ -2430,11 +2487,14 @@ const Rules = (() => {
     const perkCrit = typeof perkRank2274 === 'function' ? perkRank2274('moreCriticals') * 5 : 0;
     const effLk = typeof effectiveStat2274 === 'function' ? effectiveStat2274('luck') : (profile.luck ?? 5);
     const baseCrit = effLk + (hasTrait21('finesse', profile) ? 10 : 0);
-    const crit = baseCrit + chemCrit + perkCrit + (mode.critical || 0) + penalty[part] + Math.floor(margin / 10);
+    const technique = mode.id === 'punch' || mode.id === 'kick';
+    const crit = baseCrit + chemCrit + perkCrit + (technique ? 0 : mode.critical || 0) + penalty[part] + Math.floor(margin / 10);
     const isRangedAtk = mode.id === 'pistol' || !!mode.throwing;
-    const slayerCrit = !isRangedAtk && typeof hasPerk2274 === 'function' && hasPerk2274('slayer');
-    const sniperCrit = isRangedAtk && typeof hasPerk2274 === 'function' && hasPerk2274('sniper') && die(rng, 10) <= effLk;
-    const critical = slayerCrit || sniperCrit || die(rng) <= crit;
+    // CE combat.cc 3852–3900. Upgrade a successful noncritical attack with a separate roll.
+    const critical = die(rng) <= crit
+      || (!isRangedAtk && typeof hasPerk2274 === 'function' && hasPerk2274('slayer'))
+      || (technique && mode.critical > 0 && die(rng) <= mode.critical)
+      || (mode.id === 'pistol' && typeof hasPerk2274 === 'function' && hasPerk2274('sniper') && die(rng, 10) <= effLk);
     const betterCrit = !!(profile.betterCriticals || (typeof hasPerk2274 === 'function' && hasPerk2274('betterCriticals')));
     const tier = critical ? severity(rng, betterCrit) : 0;
     const effect = critical ? trauma(part, tier, rng, tgt) : '';
@@ -2465,7 +2525,7 @@ const Rules = (() => {
     const maxDmg = mode.maxDamage + (heavyMelee ? 4 : 0);
     const raw = mode.minDamage - 1 + die(rng, Math.max(1, maxDmg - mode.minDamage + 1));
     const baseDT = tgt?.isNpc ? (tgt.dt ?? 0) : foe.threshold;
-    let damage = applyAmmoAndTraitsDamage21(heavyMelee ? { ...mode, _heavyApplied: true } : mode, Math.floor(raw * multiplier), baseDT, bypass, profile, tgt);
+    let damage = applyAmmoAndTraitsDamage21(heavyMelee ? { ...mode, _heavyApplied: true } : mode, raw, baseDT, bypass, profile, tgt, multiplier);
     // Authentic Fallout 2 Band 6 Instant Death (DAM_DEAD) on Eyes/Head/Torso against non-boss targets on failed EN save
     const instantParts = part === 'eyes' || part === 'head' || part === 'brain' || part === 'body' || part === 'torso';
     const instantDeath = !!(critical && tier === 6 && instantParts && !tgt?.boss && !tgt?.noInstantDeath
@@ -2474,9 +2534,14 @@ const Rules = (() => {
     return { hit: true, damage, critical, ...(tier ? { tier } : {}), ...(silentBackstab ? { silentDeath: true } : {}), ...(effect ? { effect } : {}), ...(dropWeapon ? { dropWeapon: true } : {}), ...(instantDeath ? { instantDeath: true } : {}), ...(critical && bypass ? { bypass: true } : {}) };
   }
 
-  function normalDamage(raw,{dt=0,dr=0}={}){
-    const remaining=Math.max(0,raw-dt);
-    return remaining-Math.floor(remaining*dr/100);
+  // CE combat.cc 4529–4619. Penetration affects DT alone. A bypass replaces
+  // both base defenses before ammunition modifies DR, skipping Finesse.
+  function normalDamage(raw,{dt=0,dr=0}={},{ammo,penetrating,bypass,finesse,multiplier=1}={}){
+    const threshold=penetrating||bypass?Math.floor(dt/5):dt;
+    const resistance=bypass?Math.floor(dr/5):dr+(finesse?30:0);
+    const percent=Math.max(0,Math.min(100,resistance+(ammo?.drMod??0)));
+    const remaining=Math.max(0,Math.floor(raw*multiplier*(ammo?.dmgMult??1))-threshold);
+    return remaining-Math.floor(remaining*percent/100);
   }
 
   function counter(id, armorClass = 25, crippled = false, rng = Math.random, blind = false, defense = {}) {
@@ -2510,7 +2575,9 @@ const Rules = (() => {
       const hexDist = Math.max(1, Math.round(localRange(attacker, targetObj)));
       const pe = Math.max(1, attacker.perception ?? 5);
       const peMult = w.perk === 'Scope Range' ? 5 : w.perk === 'Long Range' ? 4 : 2;
-      let dm = hexDist - peMult * (pe - 2);
+      // Only the player pays the two-point Perception offset. Scoped weapons
+      // also have a minimum effective range when fired by a non-player actor.
+      let dm = w.perk === 'Scope Range' && hexDist < 8 ? hexDist + 8 : hexDist - peMult * pe;
       if (dm < -2 * pe) dm = -2 * pe;
       distMod = dm >= 0 ? dm * (attacker?.blind ? -12 : -4) : dm * -4;
     }
@@ -2548,22 +2615,13 @@ const Rules = (() => {
     const typedDef = (energy && typeof defenseForType2274 === 'function' && (defense === state || defense?.isNpc || defense?.isFoe || defense?.armor || defense?.resist))
       ? defenseForType2274(defense, energy, defense.dt ?? 0, defense.dr ?? 0)
       : defense;
-    const dtBase = typedDef.dt ?? 0;
-    const dtAdj = (ammoInfo?.dtDelta || 0) > 0 ? (dtBase > 0 ? ammoInfo.dtDelta : 0) : (ammoInfo?.dtDelta || 0);
-    const pierce = w?.perk === 'Penetrate';
-    const rawDr = Math.max(0, Math.min(90, (typedDef.dr || 0) + (ammoInfo?.drMod || 0)));
-    const effDef = {
-      ...typedDef,
-      dt: pierce ? Math.floor(dtBase / 5) : Math.max(0, dtBase + dtAdj),
-      dr: pierce ? Math.floor(rawDr * 0.20) : rawDr
-    };
-    const dmgMult = ammoInfo?.dmgMult || 1;
+    const penetrating = w?.perk === 'Penetrate';
     let total = 0, hits = 0;
     for (let i = 0; i < shots; i++) {
       if (i > 0 && die(rng) > Math.max(15, odds - 10)) continue;
       hits++;
-      const raw = (low - 1 + die(rng, Math.max(1, high - low + 1))) * dmgMult;
-      total += normalDamage(Math.round(raw * (critical && i === 0 ? 1.5 : 1)), effDef);
+      const raw = low - 1 + die(rng, Math.max(1, high - low + 1));
+      total += normalDamage(raw, typedDef, { ammo: ammoInfo, penetrating, multiplier: critical && i === 0 ? 1.5 : 1 });
     }
     return { hit: true, damage: total, critical, hits };
   }
@@ -2944,7 +3002,7 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
     const loot={...(sp.loot||{})};
     if(sp.questDrop&&sp.questDrop[1]())loot[sp.questDrop[0]]=1;
     const basePE = sp.perception ?? (sp.faction === 'bos' || sp.faction === 'enclave' || sp.faction === 'ncr' ? 8 : sp.faction === 'vcSecurity' ? 7 : sp.faction === 'caravan' || sp.faction === 'stacksBell' ? 6 : 5);
-    const wCap = sp.weapon && goods[sp.weapon]?.weapon?.capacity ? goods[sp.weapon].weapon.capacity : 0;
+    const wCap = magazineCapacity18(goods[sp.weapon]?.weapon);
     rec={
       key,zoneId,id,isNpc:true,kind:'human',
       name:src.name,skin:src.skin,appearance:src.appearance||'',
@@ -4008,7 +4066,10 @@ function duelSnapshot(){
   }
   return {dog:structuredClone(state.dog),story:structuredClone(state.story),profile:structuredClone(state.profile),
     xpEarned:state.xpEarned,levelUps:state.levelUps,maxHP:state.maxHP,foeXP:state.foeXP,zoneId:window.ACTIVE_ZONE_ID,ammoType:state.ammoType,weapons:structuredClone(state.weapons||{}),drops:structuredClone(state.drops||[]),
-    rounds:state.rounds,gunMode:state.gunMode,armor:state.armor,hp:state.hp,poison:state.poison||0,rads:state.rads||0,crippled:structuredClone(state.crippled||null),playerProne:!!state.playerProne,playerStun:state.playerStun||0,superBacklash:structuredClone(state.superBacklash||[]),radFlush:structuredClone(state.radFlush||[]),
+    rounds:state.rounds,gunMode:state.gunMode,armor:state.armor,hp:state.hp,poison:state.poison||0,rads:state.rads||0,
+    poisonSeconds:state.poisonSeconds||0,antidoteSeconds:[...(state.antidoteSeconds||[])],
+    radFlush:structuredClone(state.radFlush||[]),radiationMinutes:state.radiationMinutes||0,
+    crippled:structuredClone(state.crippled||null),playerProne:!!state.playerProne,playerStun:state.playerStun||0,superBacklash:structuredClone(state.superBacklash||[]),radFlush:structuredClone(state.radFlush||[]),
     caps:state.caps??0,karma:state.karma??0,clockMin:state.clockMin??480,
     traits:(state.traits||[]).slice(),perks:(state.perks||[]).slice(),
     appearance:structuredClone(state.appearance),
@@ -4123,7 +4184,10 @@ function restoreDuel(){
   if(k.story)Object.assign(state,{dog:structuredClone(k.dog),story:structuredClone(k.story),profile:structuredClone(k.profile),xpEarned:k.xpEarned,
     levelUps:k.levelUps,maxHP:k.maxHP,foeXP:k.foeXP});
   cancel18();state.ammoType=k.ammoType;state.weapons=structuredClone(k.weapons||{});state.drops=structuredClone(k.drops||[]);renderDrops21();
-  state.rounds=k.rounds;state.gunMode=k.gunMode;state.hp=k.hp;state.poison=k.poison||0;state.rads=k.rads||0;state.crippled=structuredClone(k.crippled||null);state.playerProne=!!k.playerProne;state.playerStun=k.playerStun||0;state.superBacklash=structuredClone(k.superBacklash||[]);state.radFlush=structuredClone(k.radFlush||[]);
+  state.rounds=k.rounds;state.gunMode=k.gunMode;state.hp=k.hp;state.poison=k.poison||0;state.rads=k.rads||0;
+  state.poisonSeconds=k.poisonSeconds||0;state.antidoteSeconds=[...(k.antidoteSeconds||[])];
+  state.radFlush=structuredClone(k.radFlush||[]);state.radiationMinutes=k.radiationMinutes||0;
+  state.crippled=structuredClone(k.crippled||null);state.playerProne=!!k.playerProne;state.playerStun=k.playerStun||0;state.superBacklash=structuredClone(k.superBacklash||[]);state.radFlush=structuredClone(k.radFlush||[]);
   state.caps=k.caps??state.caps;state.karma=k.karma??state.karma;if(k.clockMin!=null)state.clockMin=k.clockMin;
   if(k.traits)state.traits=k.traits.slice();
   if(k.perks)state.perks=k.perks.slice();
@@ -4207,7 +4271,7 @@ function aimAttack(){
   const id=handAction(state);
   if(armed18()){
     const mag=weaponState(id),modes=modes18(id);
-    mag.gunMode=modes[(modes.indexOf(mag.gunMode)+1)%modes.length];
+    mag.gunMode=modes[(Math.max(0,modes.indexOf(mag.gunMode))+1)%modes.length];
     startAudio();audio.play('tick');renderSlot();
     if(tracked)hint(tracked,true);
     return;
@@ -4227,6 +4291,7 @@ function attackTarget(forceAim=false,explicitTarget){
   const id=handAction(state);
   if(armed18())return fire18(forceAim,target);
   if(!unarmed(id))return warn('Use B to swap or free a hand in INV.');
+  if(forceAim&&!canAimAttack2274(id))return warn('Aimed attacks unavailable.');
   if(!startCombat(false,target))return;
   hint('');
   if(forceAim===true&&!currentMode(id,target).aimed){
@@ -4237,7 +4302,7 @@ function attackTarget(forceAim=false,explicitTarget){
   const mode=currentMode(id,target),steps=meleePathToTarget(target);
   if(steps===null)return warn('No path to target.');
   if(!mode.aimed)return requestStrike(mode,target.isNpc&&!target.isDog&&!target.isRat&&!target.isWild&&target.skin!=='Radscorpion'?'torso':'body',target);
-  showAim(mode,steps.length,part=>requestStrike(mode,part,target),target);
+  showAim(mode,attackMoveAP2274(steps.length),part=>requestStrike(mode,part,target),target);
 }
 function requestStrike(mode,part,target=activeTarget()){
   const c=state.combat;
@@ -4245,8 +4310,7 @@ function requestStrike(mode,part,target=activeTarget()){
   if(!f||f.hp<=0||f.dead)return;
   const steps=meleePathToTarget(f);
   if(!canManage()||!c.active||steps===null||handAction(state)!==mode.id||!Rules.chance(mode,part,state.profile,f))return;
-  const moveCost=steps.length*(typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1));
-  const netMoveCost=Math.max(0,moveCost-(c.freeMoveAP||0));
+  const netMoveCost=attackMoveAP2274(steps.length);
   if(netMoveCost+mode.ap>c.ap)return warn(steps.length?'Need '+netMoveCost+' AP to move into range + '+mode.ap+' AP to strike ('+c.ap+' AP available).':'Need '+mode.ap+' AP for '+mode.name+' ('+c.ap+' AP available).');
   c.target=f;
   c.queue={mode,part,target:f};
@@ -4539,7 +4603,7 @@ function companionWeight2274(cp=state?.companion){
   ensureCompanionInventory2274(cp);
   let total=0;
   for(const [k,n] of Object.entries(cp.bag||{})){
-    if(n>0)total+=typeof stackWeight==='function'?stackWeight(k,n):(n*(weights16[k]??goods[k]?.weight??0));
+    if(n>0)total+=typeof stackWeight==='function'?stackWeight(k,n,cp):(n*(weights16[k]??goods[k]?.weight??0));
   }
   return Math.round(total*10)/10;
 }
@@ -4549,10 +4613,11 @@ function companionWeaponState2274(cp,wId){
   if(!cp||!wId||!goods[wId]?.weapon)return {rounds:0,ammoType:null};
   ensureCompanionInventory2274(cp);
   const w=goods[wId].weapon;
-  if(!w.capacity)return {rounds:0,ammoType:null};
+  if(!magazineCapacity18(w))return {rounds:0,ammoType:null};
   if(!cp.weapons[wId]){
     cp.weapons[wId]={rounds:0,ammoType:w.ammo?.[0]||'ammo'};
   }
+  if(w.chargeCapacity)cp.weapons[wId].ammoType??=w.ammo[0];
   return cp.weapons[wId];
 }
 window.companionWeaponState2274=companionWeaponState2274;
@@ -4561,7 +4626,7 @@ function companionAmmoCount2274(cp,wId){
   if(!cp||!wId||!goods[wId]?.weapon)return {loaded:0,reserve:0,total:0,bestAmmoType:null};
   ensureCompanionInventory2274(cp);
   const w=goods[wId].weapon;
-  if(!w.capacity)return {loaded:0,reserve:0,total:Infinity,bestAmmoType:null};
+  if(!magazineCapacity18(w))return {loaded:0,reserve:0,total:Infinity,bestAmmoType:null};
   const mag=companionWeaponState2274(cp,wId);
   const loaded=Math.max(0,mag.rounds||0);
   const types=Array.isArray(w.ammo)?w.ammo:[];
@@ -4583,18 +4648,15 @@ function companionReloadWeapon2274(cp,wId){
   if(!cp||!wId||!goods[wId]?.weapon)return 0;
   ensureCompanionInventory2274(cp);
   const w=goods[wId].weapon;
-  if(!w.capacity)return 0;
+  if(!magazineCapacity18(w))return 0;
   const mag=companionWeaponState2274(cp,wId);
   const info=companionAmmoCount2274(cp,wId);
   if(info.reserve<=0)return 0;
   const pickType=(cp.bag[mag.ammoType]>0)?mag.ammoType:info.bestAmmoType;
   if(!pickType||!(cp.bag[pickType]>0))return 0;
-  if(mag.ammoType!==pickType&&mag.rounds>0){
-    cp.bag[mag.ammoType]=(cp.bag[mag.ammoType]||0)+mag.rounds;
-    mag.rounds=0;
-  }
+  if(mag.rounds&&mag.ammoType!==pickType)return 0;
   mag.ammoType=pickType;
-  const need=Math.max(0,w.capacity-mag.rounds);
+  const need=Math.max(0,magazineCapacity18(w)-mag.rounds);
   const take=Math.min(need,cp.bag[pickType]||0);
   if(take<=0)return 0;
   cp.bag[pickType]-=take;
@@ -4667,9 +4729,9 @@ function companionBestWeapon2274(cp=state?.companion,opts={}){
   for(const [k,n] of Object.entries(cp.bag||{})){
     if(n<=0||k===exclude)continue;
     const w=goods[k]?.weapon;
-    if(!w||w.throwOnly||armLocked(k,cp))continue;
+    if(!w||w.throwOnly||armLocked(k,cp)||(w.burstOnly&&cp.burstPref==='never'))continue;
     const ammo=companionAmmoCount2274(cp,k);
-    if(w.capacity>0&&ammo.total<=0)continue;
+    if(magazineCapacity18(w)&&ammo.total<=0)continue;
     let avg=(w.min+w.max)/2;
     if(w.burst&&cp.burstPref!=='never')avg*=1.35;
     if(w.perk==='Penetrate')avg*=1.12;
@@ -4679,7 +4741,7 @@ function companionBestWeapon2274(cp=state?.companion,opts={}){
     if(cp.weaponPref==='ranged')score*=w.capacity>0?1.65:0.45;
     else if(cp.weaponPref==='melee')score*=w.capacity>0?0.45:1.65;
     if(k===cp.defaultWeapon)score*=1.08;
-    if(w.capacity>0&&ammo.loaded>0)score*=1.06;
+    if(magazineCapacity18(w)&&ammo.loaded>0)score*=1.06;
     if(hexDist!=null&&w.range<hexDist)score*=w.capacity>0?0.78:0.65;
     if(score>bestScore){bestScore=score;bestId=k;}
   }
@@ -4699,13 +4761,13 @@ function companionAutoEquip2274(cp=state?.companion,opts={}){
   let chosen=null;
   if(opts.keepCurrentIfUsable&&cp.weapon&&cp.bag[cp.weapon]>0){
     const w=goods[cp.weapon]?.weapon;
-    if(w&&!w.throwOnly&&!armLocked(cp.weapon,cp)&&(w.capacity===0||companionAmmoCount2274(cp,cp.weapon).total>0)){
+    if(w&&!w.throwOnly&&!armLocked(cp.weapon,cp)&&(!magazineCapacity18(w)||companionAmmoCount2274(cp,cp.weapon).total>0)){
       chosen=cp.weapon;
     }
   }
   if(!chosen)chosen=companionBestWeapon2274(cp);
   cp.weapon=chosen;
-  if(chosen&&goods[chosen]?.weapon?.capacity>0&&companionWeaponState2274(cp,chosen).rounds<=0){
+  if(chosen&&magazineCapacity18(goods[chosen]?.weapon)&&companionWeaponState2274(cp,chosen).rounds<=0){
     companionReloadWeapon2274(cp,chosen);
   }
   if(cp.id==='bex'&&chosen==='pistol'&&state?.story){
@@ -4741,7 +4803,7 @@ function companionUseHealingItem2274(cp=state?.companion,opts={}){
   const g=goods[pick];
   cp.bag[pick]--;
   if(cp.bag[pick]<=0)delete cp.bag[pick];
-  const healAmt=g.heal||20;
+  if(pick==='super')queueSuperStimpak2274(cp);
   if(cp.downed){
     cp.downed=false;
     cp.hp=Math.min(cp.maxHP,Math.max(12,Math.round(cp.maxHP*0.45)));
@@ -4752,7 +4814,7 @@ function companionUseHealingItem2274(cp=state?.companion,opts={}){
     }
     return true;
   }
-  const gained=Math.min(cp.maxHP-cp.hp,healAmt);
+  const gained=medicalGain2274(g,cp);
   cp.hp+=gained;
   if(!opts.silent){
     audio.play('stimpak');
@@ -5060,14 +5122,14 @@ function equipCompanionWeapon2274(wId){
   // Support equipping either from companion's own bag OR directly handing from player's pack
   if(cp.bag[wId]>0&&!(loose16(state,wId)>0&&cp.weapon!==wId)){
     cp.weapon=wId;
-    if(goods[wId].weapon.capacity>0&&companionWeaponState2274(cp,wId).rounds<=0)companionReloadWeapon2274(cp,wId);
+    if(magazineCapacity18(goods[wId].weapon)&&companionWeaponState2274(cp,wId).rounds<=0)companionReloadWeapon2274(cp,wId);
     audio.play(weaponSfx2274(wId).reload);update(cp.name+' equipped '+goods[wId].name+' from their pack.');
     return true;
   }
   if(loose16(state,wId)<1){
     if(cp.bag[wId]>0){
       cp.weapon=wId;
-      if(goods[wId].weapon.capacity>0&&companionWeaponState2274(cp,wId).rounds<=0)companionReloadWeapon2274(cp,wId);
+      if(magazineCapacity18(goods[wId].weapon)&&companionWeaponState2274(cp,wId).rounds<=0)companionReloadWeapon2274(cp,wId);
       audio.play(weaponSfx2274(wId).reload);update(cp.name+' equipped '+goods[wId].name+'.');
       return true;
     }
@@ -5082,7 +5144,7 @@ function equipCompanionWeapon2274(wId){
   cp.bag[wId]=(cp.bag[wId]||0)+1;
   cp.playerGiven[wId]=(cp.playerGiven[wId]||0)+1;
   cp.customWeapon=wId;cp.weapon=wId;
-  if(goods[wId].weapon.capacity>0&&companionWeaponState2274(cp,wId).rounds<=0)companionReloadWeapon2274(cp,wId);
+  if(magazineCapacity18(goods[wId].weapon)&&companionWeaponState2274(cp,wId).rounds<=0)companionReloadWeapon2274(cp,wId);
   audio.play(weaponSfx2274(wId).reload);update('Handed '+goods[wId].name+' to '+cp.name+'.');
   return true;
 }
@@ -5148,7 +5210,7 @@ function openCompanionControl2274(backFn=hide,targetCp=null){
   const reopen=()=>openCompanionControl2274(backFn,cp);
   const info=companionInventorySummary2274(cp);
   const wName=info.weaponName;
-  const ammoTxt=(cp.weapon&&goods[cp.weapon]?.weapon?.capacity>0)?(' ['+info.ammoLoaded+'/'+(goods[cp.weapon].weapon.capacity)+' · Res '+info.ammoReserve+']'):'';
+  const ammoTxt=magazineCapacity18(goods[cp.weapon]?.weapon)?(' ['+info.ammoLoaded+'/'+magazineCapacity18(goods[cp.weapon].weapon)+' · Res '+info.ammoReserve+']'):'';
   const aName=info.armorName;
   const opts=[];
   if(cp.dead){
@@ -5186,9 +5248,9 @@ function openCompanionControl2274(backFn=hide,targetCp=null){
       }]);
     }
     if((state.bag.shot||0)>0){
-      opts.push(['Use 1 Stimpak from your pack (+25 HP).',()=>{
+      opts.push(['Use 1 Stimpak from your pack (+10–20 HP).',()=>{
         state.bag.shot--;if(!state.bag.shot)delete state.bag.shot;
-        const g=Math.min(cp.maxHP-cp.hp,25);
+        const g=medicalGain2274(goods.shot,cp);
         cp.hp+=g;audio.play('stimpak');
         spawnFloat16(cp,'+'+g+' HP','heal');
         update('Healed '+cp.name+' (+'+g+' HP).');
@@ -5200,7 +5262,7 @@ function openCompanionControl2274(backFn=hide,targetCp=null){
     opts.push(['Ask '+cp.name.split(' (')[0]+' to patch you up with a Stimpak.',()=>{
       const itemId=(cp.bag.shot||0)>0?'shot':'super';
       cp.bag[itemId]--;if(cp.bag[itemId]<=0)delete cp.bag[itemId];
-      const gain=Math.min(state.maxHP-state.hp,goods[itemId]?.heal||25);
+      const gain=medicalGain2274(goods[itemId],state);
       state.hp+=gain;
       if(itemId==='super'&&typeof queueSuperStimpak2274==='function')queueSuperStimpak2274(state,state);
       audio.play('stimpak');spawnFloat16(player,'+'+gain+' HP','heal');
@@ -5388,6 +5450,11 @@ function selectCompanionTarget2274(cp,hostiles,team){
   return team?.selectAllyTarget(cp,hostiles,goods[cp.weapon]?.weapon)||
     hostiles.slice().sort((a,b)=>dist(a.x-cp.x,a.y-cp.y)-dist(b.x-cp.x,b.y-cp.y))[0];
 }
+// Full prototype burst or the remaining magazine for automatic-only weapons.
+// Other NPCs keep the existing short, controlled bursts for select-fire guns.
+function npcBurstRounds2274(w,rounds,cap=5){
+  return Math.min(rounds??w.capacity,w.burstOnly?w.burst:Math.min(w.burst,cap));
+}
 function runSingleCompanionTurn2274(cp){
   if(!cp||cp.dead||cp.downed||cp.tactic==='passive')return false;
   ensureCompanionInventory2274(cp);
@@ -5435,11 +5502,11 @@ function runSingleCompanionTurn2274(cp){
 
   // 3. Verify equipped weapon & per-companion ammo; reload, switch to loaded weapon, or fall back to melee/unarmed
   if(cp.weaponPref==='unarmed')cp.weapon=null;
-  else if(cp.weapon&&!(cp.bag[cp.weapon]>0)){
+  else if(cp.weapon&&(!(cp.bag[cp.weapon]>0)||(cp.burstPref==='never'&&goods[cp.weapon]?.weapon?.burstOnly))){
     cp.weapon=companionBestWeapon2274(cp,{hexDist});
   }
   let w=cp.weapon?goods[cp.weapon]?.weapon:null;
-  if(w&&w.capacity>0){
+  if(magazineCapacity18(w)){
     const mag=companionWeaponState2274(cp,cp.weapon);
     if(mag.rounds<=0){
       const reloaded=companionReloadWeapon2274(cp,cp.weapon);
@@ -5449,7 +5516,7 @@ function runSingleCompanionTurn2274(cp){
         }else{
           audio.play(weaponSfx2274(cp.weapon).reload);
           spawnFloat16(cp,'Reloading!','bark');
-          update(cp.name+' reloads '+goods[cp.weapon].name+' ('+mag.rounds+'/'+w.capacity+').');
+          update(cp.name+' reloads '+goods[cp.weapon].name+' ('+mag.rounds+'/'+magazineCapacity18(w)+').');
           return false;
         }
       }else{
@@ -5457,7 +5524,7 @@ function runSingleCompanionTurn2274(cp){
         const alt=companionBestWeapon2274(cp,{exclude:cp.weapon,hexDist});
         cp.weapon=alt;
         w=alt?goods[alt]?.weapon:null;
-        if(alt&&w?.capacity>0&&companionWeaponState2274(cp,alt).rounds<=0){
+        if(alt&&magazineCapacity18(w)&&companionWeaponState2274(cp,alt).rounds<=0){
           companionReloadWeapon2274(cp,alt);
         }
         spawnFloat16(cp,alt?'Switching!':'Out of ammo!','bark');
@@ -5469,13 +5536,12 @@ function runSingleCompanionTurn2274(cp){
   // 4. Execute ranged attack (respecting burstPref + lane safety in both Mapper AND base districts!), melee, or unarmed
   if(w&&w.capacity>0){
     const mag=companionWeaponState2274(cp,cp.weapon);
-    const wantBurst=!!w.burst&&cp.burstPref!=='never';
+    const wantBurst=!!w.burst&&cp.burstPref!=='never'&&hexDist<=(w.burstRange??w.range);
     const laneUnsafe=cp.burstPref==='always'?false:(team?team.unsafe(cp,target,wantBurst):districtLaneUnsafe2274(cp,target,wantBurst));
     if(mag.rounds>0&&!armLocked(cp.weapon,cp)&&!losBlocked&&hexDist<=w.range&&!laneUnsafe){
       cp.dir=toward(target.x-cp.x,target.y-cp.y);
       if(cp.id==='bex'&&cp.weapon==='pistol'&&cp===state.companion)return bexLane(cp,target)&&readyBex(cp,target);
-      const burstCap=wantBurst?(cp.weapon==='smg10'?3:Math.min(w.burst,5)):1;
-      const shotsUsed=Math.min(mag.rounds,burstCap);
+      const shotsUsed=wantBurst?npcBurstRounds2274(w,mag.rounds,cp.weapon==='smg10'?3:5):1;
       const ammoType=mag.ammoType||w.ammo?.[0]||'ammo';
       mag.rounds=Math.max(0,mag.rounds-shotsUsed);
       return resolveCompanionFire(cp,target,false,shotsUsed,ammoType);
@@ -5485,6 +5551,7 @@ function runSingleCompanionTurn2274(cp){
     const pxDist=dist(cp.x-target.x,cp.y-target.y);
     if(!window.traceChannel(cp,target,'interact')&&(hexDist<=reach||pxDist<=(reach===1?148:reach*HEX_DX+24))){
       cp.dir=toward(target.x-cp.x,target.y-cp.y);
+      if(w?.chargeCapacity&&!dischargeMelee18(w,companionWeaponState2274(cp,cp.weapon)))return false;
       return resolveCompanionFire(cp,target,false,0,null);
     }
   }
@@ -5522,7 +5589,7 @@ function queueNpcStep(e,to,pace,cost){
 function roadsideAction(e,w,team,sides){
   const c=state.combat;
   if(!sides.active(e))return advanceEnemyQueue();
-  if(w?.capacity&&!e.rounds&&!e.breaking&&c.enemyAP>=2){
+  if(magazineCapacity18(w)&&!e.rounds&&!e.breaking&&c.enemyAP>=2){
     if(team.reload(e,w)){
       c.enemyAP-=2;audio.play(weaponSfx2274(e.weapon).reload);
       update(e.name+' reloads.');nextAction('wait',.58);return;
@@ -5549,7 +5616,7 @@ function roadsideAction(e,w,team,sides){
     return;
   }
   const t=plan.target;
-  if(!t||!sides.legal(e,t,w)||w?.capacity&&!e.rounds)return advanceEnemyQueue();
+  if(!t||!sides.legal(e,t,w)||magazineCapacity18(w)&&!e.rounds)return advanceEnemyQueue();
   c.enemyAP-=plan.cost;c.attacks++;
   e.dir=toward(t.x-e.x,t.y-e.y);
   const victim=t===player?state:t;
@@ -5697,7 +5764,7 @@ function npcEnemyAction(e){
     const backupId=Object.keys(e.loot||{}).find(k=>{
       if(!(e.loot[k]>0)||!goods[k]?.weapon||armLocked(k,e))return false;
       const bw=goods[k].weapon;
-      if(!bw.capacity)return true;
+      if(!magazineCapacity18(bw))return true;
       return (bw.ammo||[]).some(a=>(e.loot?.[a]||0)>0);
     });
     if(backupId){
@@ -5711,8 +5778,8 @@ function npcEnemyAction(e){
   }
   const wId=e.weapon,w=wId&&goods[wId]?.weapon;
   const NPC_BURST_2274=new Set(['smg10','combatShotgun','greaseGun','tommyGun','hkP90c','hkG11','pancorJackhammer','bozar','lightSupportWeapon','m60','vindicatorMinigun','gatlingLaser']);
-  const npcAtkCost=(spec,burst=false)=>!spec?3:!spec.capacity?(spec.ap??4):burst?(spec.burstAp??6):(spec.ap??5);
-  const npcCanBurst=(id,spec,rngHex,tgtObj)=>!!(spec?.burst&&NPC_BURST_2274.has(id)&&rngHex<=(spec.burstRange||spec.range)&&(e.rounds??spec.capacity)>=Math.min(3,spec.burst)&&c.enemyAP>=npcAtkCost(spec,true)&&!(team&&team.unsafe(e,tgtObj,true)));
+  const npcAtkCost=(spec,burst=false)=>!spec?3:!spec.capacity?(spec.ap??4):burst&&!spec.burstOnly?(spec.burstAp??6):(spec.ap??5);
+  const npcCanBurst=(id,spec,rngHex,tgtObj)=>!!spec?.burstOnly||!!(spec?.burst&&NPC_BURST_2274.has(id)&&rngHex<=(spec.burstRange||spec.range)&&(e.rounds??spec.capacity)>=Math.min(3,spec.burst)&&c.enemyAP>=npcAtkCost(spec,true)&&!(team&&team.unsafe(e,tgtObj,true)));
   const team=window.mapperSession?.tactics;
   if(window.mapperSession?.sides)return roadsideAction(e,w,team,window.mapperSession.sides);
   // Authentic Fallout 2 morale: critically wounded non-fanatic humans without Stimpaks panic and fall back (turn-based AP)!
@@ -5735,8 +5802,12 @@ function npcEnemyAction(e){
   const losBlocked=window.traceChannel(e,player,w?.capacity?'shot':'interact');
   const hexDist=Math.max(1,Math.round(dist(e.x-player.x,e.y-player.y)/HEX_DX));
   // Authentic Fallout 2 enemy weapon reloading (2 AP when magazine runs empty — finite ammo even in base districts!)
-  if(w&&w.capacity){
-    if(e._roundsFor!==wId||e.rounds==null){e.rounds=w.capacity;e._roundsFor=wId;}
+  if(magazineCapacity18(w)){
+    if(e._roundsFor!==wId||e.rounds==null){
+      e.rounds=w.capacity;e._roundsFor=wId;
+      // A dropped weapon's ammunition must never carry over to a backup.
+      e.fieldAmmo=w.ammo.includes(e.ammoType)?e.ammoType:w.ammo[0];
+    }
     if(e.rounds<=0){
       if(c.enemyAP>=2){
         if(team){
@@ -5746,14 +5817,9 @@ function npcEnemyAction(e){
             nextAction('wait',.32);return;
           }
         }else{
-          const ammoId=(w.ammo||[]).find(a=>(e.loot?.[a]||0)>0);
-          if(ammoId){
-            const take=Math.min(w.capacity,e.loot[ammoId]);
-            e.loot[ammoId]-=take;if(e.loot[ammoId]<=0)delete e.loot[ammoId];
-            e.rounds=take;
-          }else{
+          if(!reloadDistrictStock18(e,w)){
             if(e._reserveMags==null)e._reserveMags=2;
-            if(e._reserveMags>0){e._reserveMags--;e.rounds=w.capacity;}
+            if(!w.chargeCapacity&&e._reserveMags>0){e._reserveMags--;e.rounds=w.capacity;e.fieldAmmo=w.ammo[0];}
             else{
               e.disarmed=true;e.weapon=null;e.attackPose=null;
               spawnFloat16(e,'Empty!','bark');
@@ -5775,7 +5841,7 @@ function npcEnemyAction(e){
   const wantsPartner=cpTarget&&!cpTarget.downed&&!cpTarget.waitingZone&&
     (cpTarget.tactic==='aggressive'||dist(e.x-cpTarget.x,e.y-cpTarget.y)<dist(e.x-player.x,e.y-player.y)*.88);
   if(team&&w?.capacity&&c.attacks<2){
-    const partnerLane=wantsPartner&&!window.traceWall(e,cpTarget)&&!team.unsafe(e,cpTarget,wId==='smg10');
+    const partnerLane=wantsPartner&&!window.traceWall(e,cpTarget)&&!team.unsafe(e,cpTarget,wId==='smg10'||w.burstOnly);
     const cell=team.actorStep(e,partnerLane?cpTarget:player,w,c.enemyAP,c.attacks);
     if(cell){
       e.moved=true;
@@ -5817,7 +5883,8 @@ function npcEnemyAction(e){
       c.attacks++;c.enemyAP-=cpCost;
       e.dir=toward(cpTarget.x-e.x,cpTarget.y-e.y);syncNpcVisual(e);
       if(w?.capacity)team?.volley(e,wId);
-      const cpShots=cpBurst?Math.min(e.rounds??w.capacity,Math.min(w.burst,5)):1;
+      const cpShots=cpBurst?npcBurstRounds2274(w,e.rounds):1;
+      if(!team&&w?.chargeCapacity)dischargeMelee18(w,e);
       if(!team&&w?.capacity&&wId!=='rocketLauncher')e.rounds=Math.max(0,(e.rounds??w.capacity)-cpShots);
       const shot=team?.consume(e,w)||{shots:cpShots,ammoType:e.fieldAmmo||e.ammoType||w?.ammo?.[0]};
       const res=Rules.npcAttack(e,cpTarget.ac??10,cpTarget,Math.random,shot);
@@ -5865,7 +5932,8 @@ function npcEnemyAction(e){
     }
     c.attacks++;c.enemyAP-=wCost;
     const rocket=wId==='rocketLauncher';
-    const burstRounds=wantsBurst?Math.min(e.rounds??w.capacity,Math.min(w.burst,5)):1;
+    const burstRounds=wantsBurst?npcBurstRounds2274(w,e.rounds):1;
+    if(!team&&w.chargeCapacity)dischargeMelee18(w,e);
     if(!team&&w.capacity&&!rocket)e.rounds=Math.max(0,(e.rounds??w.capacity)-burstRounds);
     const shot=rocket?{shots:1,ammoType:e.fieldAmmo||e.ammoType||w.ammo[0]}:(team?.consume(e,w)||{shots:burstRounds,ammoType:e.fieldAmmo||e.ammoType||w.ammo?.[0]});
     const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random,shot);
@@ -5920,7 +5988,7 @@ function enemyAction(){
     c.action=null;c.guard=0;c.ap=maxAPNow;c.freeMoveAP=(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0);c.turn='player';c.round++;
     if(typeof tickArmedDynamite2274==='function')tickArmedDynamite2274();
     if(typeof tickSuperStimpak2274==='function')tickSuperStimpak2274(0,true);
-    if(state.poison>0)tickPoison16(true);
+    tickPoison16(true);
     if(state.hp<=0)return;
     if(state.playerStun>0){
       state.playerStun--;
@@ -6001,6 +6069,7 @@ function weaponStrike(mode,part,profile,rng=Math.random,target=activeTarget()){
   const result=Rules.strike(mode,part,profile,rng,target);
   if(!mode.burst||result.fumble)return result;
   result.hits=Number(result.hit);
+  const followUp={...mode,_flatBonusApplied:true};
   const totalShots=Math.max(1,mode.shots||1);
   const range=Number.isFinite(mode.range)?mode.range:4;
   const centerFrac=range<=2?0.90:range<=6?0.65:range<=12?0.45:0.35;
@@ -6008,7 +6077,7 @@ function weaponStrike(mode,part,profile,rng=Math.random,target=activeTarget()){
   const flankRounds=Math.max(0,totalShots-centerRounds);
   result.flankMisses=0;
   for(let i=1;i<centerRounds;i++){
-    const shot=Rules.strike(mode,part,profile,rng,target);
+    const shot=Rules.strike(result.hit?followUp:mode,part,profile,rng,target);
     if(!shot.hit)continue;
     result.hit=true;result.hits++;result.damage+=shot.damage;
     result.critical||=shot.critical;
@@ -6018,6 +6087,7 @@ function weaponStrike(mode,part,profile,rng=Math.random,target=activeTarget()){
   // Flanking cone bullets suffer spread penalty (-20% effective range/spread) and miss more often into stray lanes
   const flankMode={...mode,range:range+5};
   for(let i=0;i<flankRounds;i++){
+    flankMode._flatBonusApplied=result.hit;
     const shot=Rules.strike(flankMode,part,profile,rng,target);
     if(!shot.hit){result.flankMisses++;continue;}
     result.hit=true;result.hits++;result.damage+=shot.damage;
@@ -6125,6 +6195,13 @@ function makeImpact(a){
     update(wall.name+' stops the attack.');
     witnessImpact([wall],source,!!id,mine?f:null);
     renderSlot();return;
+  }
+  if(mine&&a.mode?.thrust&&goods[a.mode.weapon]?.weapon?.chargeCapacity){
+    // Debit exactly once at contact, including a miss. Blocked reach was
+    // rejected above and a cancelled animation never reaches this point.
+    if(!dischargeMelee18(goods[a.mode.weapon].weapon,weaponState(a.mode.weapon))){
+      a.contact=true;a.result={hit:false,damage:0};return;
+    }
   }
   if(mine&&f.roadDog)window.fieldMotion?.approach(a,f);
   if(mine&&state.sneak){state.sneak=false;renderStatus16();}
@@ -6780,7 +6857,7 @@ function battleTick(dt,walkDt=dt){
     c.action=null;c.guard=0;c.ap=maxAPNow;c.freeMoveAP=(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0);c.turn='player';if(!opening)c.round++;
     if(!opening&&typeof tickArmedDynamite2274==='function')tickArmedDynamite2274();
     if(!opening&&typeof tickSuperStimpak2274==='function')tickSuperStimpak2274(0,true);
-    if(!opening&&state.poison>0)tickPoison16(true);
+    if(!opening)tickPoison16(true);
     if(state.hp<=0)return;
     if(!opening&&state.playerStun>0){
       state.playerStun--;c.ap=0;renderVitals();
@@ -8602,7 +8679,6 @@ function frame(ms){
  if(!state.room&&window.ACTIVE_ZONE_ID==='processingGate')workShift(dt);
  tickFloats16(dt);
  window.beginFidgets?.(ms);
- if(!inBattle()&&state.poison>0){poisonClock16+=dt;if(poisonClock16>=14){poisonClock16=0;tickPoison16(false)}}else poisonClock16=0;
  renderScene16(dt);
  window.tickIdleFidget32?.();
  requestAnimationFrame(frame);
@@ -8790,7 +8866,7 @@ function renderSlot(){
  $('#slot').classList.toggle('pistol18',armed18());
  $('#slot').classList.toggle('newGear',!!info?.art);
  $('#slot').classList.toggle('spear',isSpearWeapon2274(id));
- $('#slot').classList.toggle('has-ammo-gauge',!attack&&!!(info?.weapon?.capacity>0));
+ $('#slot').classList.toggle('has-ammo-gauge',!attack&&!!magazineCapacity18(info?.weapon));
  if(typeof syncSlotVisuals32==='function')syncSlotVisuals32(id,attack);
  if(armed18()){
    const m=mode18(),mag=weaponState(id),ammo=AMMO21[mag.ammoType],w=info.weapon;
@@ -8801,7 +8877,7 @@ function renderSlot(){
    $('#itemname').textContent=id==='pistol'?(mag.ammoType==='ammoAP'?'10mm AP':'10mm'):info.name;
    $('#stack').textContent=(w.throwOnly&&qty>1)?'×'+qty:'';
    $('#cost').textContent=m.ap>=0&&m.ap<10?('AP '+m.ap):'';
-   const details=ammo?' · '+ammo.short+' · '+mag.rounds+'/'+w.capacity+' loaded · '+(state.bag[mag.ammoType]||0)+' spare · R reloads':'';
+   const details=ammo?' · '+ammo.short+' · '+mag.rounds+'/'+magazineCapacity18(w)+' loaded · '+(state.bag[mag.ammoType]||0)+' spare · R reloads':'';
    $('#slot').title=(m.aimed?'Aimed ':'')+hudMode+' · '+info.name+details+' · Right-click or D cycles';
    $('#slot').setAttribute('aria-label',(m.aimed?'Aimed ':'')+hudMode+' '+info.name+details);
  }
@@ -8837,7 +8913,7 @@ function useItem(id){
  if(inBattle()&&!goods[id].heal)return warn('Use INV to free this hand.');
  const fromPack=modal.open&&modal.classList.contains('inventory');
  if(goods[id].heal){
-   const canHeal=state.hp<state.maxHP||((id==='antidote'||id==='super')&&state.poison>0)||(id==='doctorsBag'&&((typeof hasCrippledLimb2274==='function'?hasCrippledLimb2274():!!state.crippled)||state.poison>0));
+   const canHeal=state.hp<state.maxHP||(id==='doctorsBag'&&((typeof hasCrippledLimb2274==='function'?hasCrippledLimb2274():!!state.crippled)||state.poison>0));
    const healCue=(id==='shot'||id==='super'||id==='antidote'||id==='doctorsBag'||id==='firstAidKit'||id==='fieldMedicKit')?'stimpak':'pickup';
    if(!fromPack&&canHeal){
      if(!spend(Rules.price(id)))return;
@@ -9232,7 +9308,7 @@ const ratings16={
  power:[[18,80],[12,60],[10,40],[20,50]],leather:[[0,20],[0,20],[0,10],[0,20]],
  jacket:[[0,20],[0,10],[0,10],[0,20]],combat:[[8,60],[4,30],[4,50],[6,40]]
 };
-const weights16={metal:goods.metal.weight,pistol:3,ammo:1,ammoAP:1,power:85,leather:8,jacket:5,combat:20,shot:0,super:0,soda:1,wrench:3,radio:2,key:0,tag:0,tail:20};
+const weights16={metal:goods.metal.weight,pistol:3,ammo:1,ammoAP:1,power:85,leather:8,jacket:5,combat:20,shot:0,super:1,soda:1,wrench:3,radio:2,key:0,tag:0,tail:20};
 function amount16(s,i){return s.hands[i]?Math.min(s.bag[s.hands[i]]||0,s.reserved?.[i]||1):0}
 function loose16(s,id){
  return (s.bag[id]||0)-(s.armor===id?1:0)-s.hands.reduce((n,h,i)=>n+(h===id?amount16(s,i):0),0);
@@ -9317,7 +9393,7 @@ function inventory(selection,opts=null){
   const meleeBonus=isMelee?(Math.max(1,effSt-5)+(hasTrait21('heavyHanded',state.profile)?4:0)):0;
   const perkHth=isMelee&&(typeof perkRank2274==='function')?perkRank2274('bonusHthDmg',state)*2:0;
   const perkRng=(w.capacity>0)&&(typeof perkRank2274==='function')?perkRank2274('bonusRangedDmg',state)*2:0;
-  const range=w.throwOnly?(w.spearFlight?Math.min(w.range,3*effSt):Math.min(w.range,4+effSt)):w.range+(mod&&id==='huntingRifle'?6:0);
+  const range=w.throwOnly?throwRange2274(w.range,effSt):w.range+(mod&&id==='huntingRifle'?6:0);
   return {min:w.min+modMin+perkHth+perkRng,max:w.max+modMax+meleeBonus+perkHth+perkRng,range};
  }
  function isSelfItem(item){
@@ -9346,11 +9422,11 @@ function inventory(selection,opts=null){
     const w=item?.weapon;
     let desc='';
     if(w){
-     const dm=invWeaponDamage(id),mag=w.capacity?weaponState(id):null;
+     const dm=invWeaponDamage(id),mag=magazineCapacity18(w)?weaponState(id):null;
      const ammoTag=mag&&mag.rounds>0&&AMMO21[mag.ammoType]?(' '+AMMO21[mag.ammoType].short):'';
-     desc='Dmg: '+dm.min+'–'+dm.max+' &nbsp;Rng: '+dm.range+(w.capacity?'<br>Ammo: '+mag.rounds+'/'+w.capacity+ammoTag:'');
+     desc='Dmg: '+dm.min+'–'+dm.max+' &nbsp;Rng: '+dm.range+(mag?'<br>Ammo: '+mag.rounds+'/'+magazineCapacity18(w)+ammoTag:'');
     }else if(item){
-     desc=item.kind==='Armor'?'(Not worn)':item.heal?'Restore '+item.heal+' HP':item.chem?'Chem ('+(item.verb||'USE')+')':item.kind;
+     desc=item.kind==='Armor'?'(Not worn)':item.heal?'Restore '+(item.healMin?item.healMin+'–':'')+item.heal+' HP':item.chem?'Chem ('+(item.verb||'USE')+')':item.kind;
     }else{
      desc='Dmg: '+m.minDamage+'–'+m.maxDamage+' &nbsp;Rng: 1';
     }
@@ -9370,7 +9446,7 @@ function inventory(selection,opts=null){
   const list=[];
   if(id==="caps")return list;
   if(isSelfItem(item))list.push(action('Use on self',()=>self(src),'','use'));
-  else if(item.weapon?.capacity){
+  else if(magazineCapacity18(item.weapon)){
     const loaded=weaponState(id).rounds>0;
     if(loaded||reserve18(id)){
       list.push(action(loaded?'Unload':'Load',()=>{
@@ -9419,7 +9495,7 @@ function inventory(selection,opts=null){
    return;
   }
   if(!item)return stats();
-  let text='<h3>'+item.name+'</h3><hr>'+stat(item.kind,stackWeight(id,state.bag[id])+' lb');
+  let text='<h3>'+item.name+'</h3><hr>'+stat(item.kind,stackWeight(id,state.bag[id],state)+' lb');
   if(item.kind==='Armor'){
    const removing=state.armor===id,next=protection(state,removing?null:id);
    const acBonus=item.ac?(' (+'+item.ac+')'):'';
@@ -9438,11 +9514,11 @@ function inventory(selection,opts=null){
   if(item.weapon){
     const w=item.weapon,mag=weaponState(id),dm=invWeaponDamage(id);
     screen.lastChild.innerHTML=stat('Damage',dm.min+'–'+dm.max+' · Rng '+dm.range)+
-      (w.capacity?stat(AMMO21[mag.ammoType].short,mag.rounds+'/'+w.capacity):'')+
+      (magazineCapacity18(w)?stat(AMMO21[mag.ammoType].short,mag.rounds+'/'+magazineCapacity18(w)):'')+
       stat('Min ST',item.minST)+stat('Value',fmtVal(item.value));
   }else if(item.kind==='Ammo'){
     const guns=order(state).filter(k=>goods[k].weapon?.ammo.includes(id));
-    screen.lastChild.innerHTML=guns.map(k=>stat(goods[k].name,weaponState(k).rounds+'/'+goods[k].weapon.capacity)).join('')+
+    screen.lastChild.innerHTML=guns.map(k=>stat(goods[k].name,weaponState(k).rounds+'/'+magazineCapacity18(goods[k].weapon))).join('')+
       (item.box?stat('Box of '+item.box,fmtVal(item.value*item.box)):stat('Value',fmtVal(item.value)));
   }else if(item.kind!=='Armor'&&item.value>0){
     screen.lastChild.innerHTML=stat('Value',fmtVal(item.value));
@@ -9526,7 +9602,7 @@ function inventory(selection,opts=null){
   if(!src||!tgt||src===tgt)return false;
   const from=src.dataset.bin,to=tgt.dataset.bin,item=goods[src.dataset.loot];
   if(!item||!to)return false;
-  if(item.kind==='Ammo')return !!goods[tgt.dataset.loot]?.weapon?.ammo.includes(src.dataset.loot);
+  if(item.kind==='Ammo')return canLoad18(tgt.dataset.loot,src.dataset.loot);
   if(to==='pack')return from!=='pack';
   if(to==='self')return isSelfItem(item)||(!!item.skillBook&&!inBattle());
   if(to==='armor')return item.kind==='Armor';
@@ -9978,7 +10054,7 @@ function takeScorpionTail(s,corpse){
 function inspectLootItem(id,back,take){
   const item=goods[id];
   const details=item.weight===undefined?'':`
-    <div class="loot-stats"><span>Weight ${item.weight} lb</span><span>Value $${item.value}</span></div>`;
+    <div class="loot-stats"><span>Weight ${stackWeight(id,1)} lb</span><span>Value $${item.value}</span></div>`;
   const choices=take?[['Take '+item.name.toLowerCase(),take,'gold']]:[];
   choices.push(['Back',back]);
   audio.play('tick');
@@ -10283,7 +10359,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   for(const b of items){
    const s=+b.dataset.side,k=b.dataset.loot;
    b.onclick=takeOnly&&!s?()=>tell(catalog[k].name+' ×'+count(s,k)):()=>request(s,k);
-   b.onpointerenter=b.onfocus=()=>{focus=s;tell(catalog[k].name+' · '+count(s,k)+' · '+stackWeight(k,count(s,k))+' lb')};
+   b.onpointerenter=b.onfocus=()=>{focus=s;tell(catalog[k].name+' · '+count(s,k)+' · '+stackWeight(k,count(s,k),s?null:state)+' lb')};
   }
   wireItemDrag(takeOnly?items.filter(b=>b.dataset.side==='1'):items,panels,(b,t)=>t!==panels[+b.dataset.side],b=>request(+b.dataset.side,b.dataset.loot));
   for(const b of items)b.oncontextmenu=e=>{
@@ -11030,8 +11106,13 @@ function styleView(back,d,look){
 // === Build 37 Module 17 ===
 // The yard and STYLE both use the same draft. The only write to the character
 // happens on Done. A fresh record starts with the courier's live vitals.
-function character(back=null){
+function character(back=null,pending=[]){
+  const opened=state.profile;
   const d=CharacterStats.open(state),look={id:Appearance.clean(state.appearance)};
+  // Perks take effect immediately. Reopen the sheet against the new
+  // profile, keeping unconfirmed purchases undoable at the new rates.
+  const purchases=pending.filter(id=>d.change(id,1));
+  if(purchases.length!==pending.length)update('Your new ratings changed training costs. Check your unspent Skill Points.');
   const sexLabel=femaleClaimant(state.profile)?'Female':'Male';
   const charName=(state.profile?.name||'Thirteen').trim()||'Thirteen';
   const charAge=Number.isInteger(state.profile?.age)?state.profile.age:25;
@@ -11091,7 +11172,7 @@ function character(back=null){
   const radStage=typeof radiationStage2274==='function'?radiationStage2274(state):{rads:state.rads||0,name:'Clear',desc:'No signs of radiation.'};
   const addList=Object.keys(state.chems?.addicted||{}).map(k=>goods?.[k]?.name||k);
   const condDesc=i=>{
-    if(i===0&&state.poison>0)return 'Active radscorpion venom (severity '+state.poison+'). Cure with Doctor, Radscorpion Antidote, Super Stimpak, Dr. Lin, or Dr. Troy.';
+    if(i===0&&state.poison>0)return 'Active radscorpion venom (severity '+state.poison+'). Cure with Doctor, Radscorpion Antidote, Dr. Lin, or Dr. Troy.';
     if(i===1&&(state.rads||0)>0)return 'Radiated ('+radStage.rads+' rem — '+radStage.name+'): '+radStage.desc;
     if(i===2&&cripMap.eye)return 'Eye Damage: −25% accuracy and −12%/hex at range until treated with Doctor, Doctor’s Bag, or an Auto-Doc.';
     if(i===3&&cripMap.rightArm)return 'Crippled Right Arm: −20% accuracy and two-handed weapons locked'+(cripMap.leftArm?' (both arms crippled — weapons unusable!)':'')+' until treated with Doctor or an Auto-Doc.';
@@ -11109,9 +11190,9 @@ function character(back=null){
     ['race','Human',34,'Vault 13 baseline human. Your blue weave draws scrutiny from Citizens and suspicion in The Stacks alike.'],
     ['hp','Hit Points',29,'Your remaining health ('+d.hp+'/'+d.maxHP+'). Recover hit points with Stimpaks, First Aid, Doctor, Auto-Docs, or resting via Pip-Boy.'],
     ['xp','Experience',25,'Level '+d.level+' ('+count(d.xp)+' XP; '+count(d.nextXP)+' XP for Level '+(d.level+1)+'). Earn XP from quests, skill checks, and combat to gain Skill Points and a Perk every '+perkStep+' levels.'],
-    ['points','Skill Points',28,'Choose a skill, then use + or − to allocate earned Skill Points. Tagged skills appear in white and improve twice as fast (+2% per point).'],
+    ['points','Skill Points',28,'Choose a skill, then use + or − to allocate earned Skill Points. Tagged skills improve twice as fast. You can hold up to 99 Skill Points from leveling.'],
     ['skills','Skills',28,'Select any of the 18 Fallout 2 skills to inspect its formula and spend Skill Points. Uncommitted changes can be reversed before pressing Done.'],
-    ['perks','Perks',34,'Every '+perkStep+' levels you unlock a permanent Perk. Click any Perk or Trait on the left to inspect its Vault Boy dossier, or open the Perks picker below.'],
+    ['perks','Perks',34,'Every '+perkStep+' levels you unlock a Perk. Choose before the next offer. Only one unused selection carries over.'],
     ['karma','Karma & Standing',30,'Current Karma: '+kTitle+' ('+(kScore>=0?'+':'')+kScore+'). View Vault City, Stacks, NCR, Followers, and Brotherhood standings under the Karma tab.'],
     ['kills','Kills',32,'Hostiles and wasteland creatures defeated during Act I.'],
     ...conditions.map((s,i)=>['condition'+i,s,29,condDesc(i)])
@@ -11193,6 +11274,8 @@ function character(back=null){
   }
   function adjust(delta){
     if(!d.change(chosen,delta))return;
+    if(delta===1)purchases.push(chosen);
+    else purchases.splice(purchases.lastIndexOf(chosen),1);
     audio.play('tick');
     const s=d.skills.find(s=>s.id===chosen);
     pane.querySelector('[data-entry="'+chosen+'"] output').textContent=s.value+'%';
@@ -11254,7 +11337,7 @@ function character(back=null){
       if(a.tab){audio.play('tick');tab=Number(a.tab);drawTab();select(b.textContent.toLowerCase());return}
       audio.play('ui');
       if(b.matches('.cr-view')){heading=(heading+1)%6;portrait();return}
-      if(a.verb==='Perks'||a.openPerks)return openPerks2274(record);
+      if(a.verb==='Perks'||a.openPerks)return openPerks2274(()=>state.profile===opened?record():character(back,purchases));
       if(a.verb==='Traits')return openTraits21(record);
       if(a.verb==='Cancel')return leave();
       if(a.verb==='Done'){

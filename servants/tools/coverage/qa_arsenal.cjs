@@ -109,7 +109,7 @@ function register(){
   const bag=startPack18();
   if(!equip(state,id,0)||handAction(state)!==id)throw Error('Hand');
   const mag=weaponState(id);
-  r.mag=mag;mag.rounds=rounds||w.capacity;mag.gunMode=mode;
+  r.mag=mag;mag.rounds=rounds||magazineCapacity18(w);mag.gunMode=mode;
   pack18=null;transition18(bag.ac,bag.armed,false);
   rules.inventory=[mag.rounds,gate18?.duration,mode18(id,opponent).name];
   now=4;previous=4000;
@@ -197,10 +197,10 @@ if(require.main===module)field(async({page,still,args,save})=>{
      }
     }else assert.equal(row.effects.length,0);
    }
-  }else if(id==='ripper'){
+  }else if(id==='ripper'||id==='megaPowerFist'){
    assert.equal(rules.command[1],'punch');
    assert.equal(rules.command[2].includes('Thrust'),true);
-   assert.equal(rules.inventory[0],rules.end[0]);
+   assert.equal(rules.inventory[0]-rules.end[0],Math.min(id==='ripper'?1:2,rules.inventory[0]));
   }else assert.equal(rules.command[3],rules.inventory[0]-rules.end[0]);
   if(!control)continue;
   assert.deepEqual(rules,control[j].rules);

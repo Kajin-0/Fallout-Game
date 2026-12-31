@@ -1005,22 +1005,19 @@ window.initServantsModule = function initServantsModule() {
       if (inBattle()) return warn('Cannot read a skill book during combat.');
       if ((state.bag[id] || 0) <= 0) return;
       const { skill, label } = goods[id].skillBook;
-      const cur = skillVal16(skill);
-      // Authentic Fallout 2 skill book formula: floor((100 - cur) / 10), min 1, capped at 91%, ×1.5 with Comprehension, 1 hour read time
-      if (cur >= 91) {
-        audio.play('denied');
-        hide();
-        return update('You learn nothing new from ' + goods[id].name + ' (' + label + ' is already ' + cur + '%).');
-      }
+      // CE proto_instance.cc applies the raw skill increases one at a time.
+      // Tagging doubles each one after Comprehension's integer adjustment.
+      const {value: cur, tagged} = CharacterStats.open(state).skills.find(row => row.id === skill);
+      const hours = 11 - effectiveStat2274('intelligence');
+      const base = Math.max(0, Math.floor((100 - cur) / 10));
+      const hasComp = hasPerk2274('comprehension');
+      const gain = Math.floor(base * (hasComp ? 1.5 : 1)) * (tagged ? 2 : 1);
+      const nextVal = cur + gain;
       const fromPack = modal.open && modal.classList.contains('inventory');
       if (!fromPack && state.hands[state.active] === id) deduct16(state, id, state.active);
-      let baseGain = Math.max(1, Math.floor((100 - cur) / 10));
-      const hasComp = typeof hasPerk2274 === 'function' && hasPerk2274('comprehension', state);
-      if (hasComp) baseGain = Math.max(1, Math.round(baseGain * 1.5));
-      const nextVal = Math.min(91, cur + baseGain);
-      const gain = nextVal - cur;
-      state.profile ||= { level: 5, strength: 5, agility: 10, unarmed: 75 };
-      state.profile.skills = { ...(state.profile.skills || {}), [skill]: nextVal };
+      if (gain) {
+        state.profile = {...state.profile, skills: {...state.profile?.skills, [skill]: nextVal}};
+      }
       state.bag[id] -= 1;
       if (!state.bag[id]) delete state.bag[id];
       for (let i = 0; i < 2; i++) {
@@ -1033,13 +1030,14 @@ window.initServantsModule = function initServantsModule() {
       const s = st();
       s.booksRead ||= {};
       s.booksRead[id] = (s.booksRead[id] || 0) + 1;
-      advanceClock21(60);
-      if (typeof tickChems2274 === 'function') tickChems2274();
-      audio.play('skillOk');
-      awardXP21(25, 'studying ' + goods[id].name);
       hide();
+      workMinutes(hours * 60);
+      if (typeof tickChems2274 === 'function') tickChems2274();
+      if (state.hp <= 0 || state.ending) return;
+      audio.play(gain ? 'skillOk' : 'denied');
       renderSlot();
-      return update('Spent 1 hour studying ' + goods[id].name + ': ' + label + ' permanently raised +' + gain + '% (' + cur + '% → ' + nextVal + '%)' + (hasComp ? ' [Comprehension]' : '') + '.');
+      const result = gain ? label + ' rose from ' + cur + '% to ' + nextVal + '%.' : 'You learned nothing new.';
+      return update('Spent ' + hours + (hours === 1 ? ' hour' : ' hours') + ' studying ' + goods[id].name + '. ' + result);
     }
     if (goods[id]?.transcript) {
       startAudio(); audio.play('ui');
@@ -1254,7 +1252,7 @@ window.initServantsModule = function initServantsModule() {
       if (rawId === 'companion' && state.companion && !state.companion.dead) {
         const cp = meta?.actor || state.companion;
         if (cp.hp >= cp.maxHP && itemId !== 'super') { audio.play('tick'); return update(cp.name + ' is already at full health.'); }
-        const gain = Math.min(cp.maxHP - cp.hp, item.heal || 15);
+        const gain = medicalGain2274(item, cp);
         cp.hp += gain;
         state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
         if (!state.bag[itemId]) delete state.bag[itemId];
@@ -1265,7 +1263,7 @@ window.initServantsModule = function initServantsModule() {
       }
       if (npcTgt && !npcTgt.dead && !npcTgt.hostile && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
         if (npcTgt.hp >= npcTgt.maxHP && itemId !== 'super') { audio.play('tick'); return update(npcTgt.name + ' does not need healing.'); }
-        const gain = Math.min(npcTgt.maxHP - npcTgt.hp, item.heal || 15);
+        const gain = medicalGain2274(item, npcTgt);
         npcTgt.hp += gain;
         state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
         if (!state.bag[itemId]) delete state.bag[itemId];
@@ -6891,6 +6889,7 @@ window.initServantsModule = function initServantsModule() {
 
   openPipBoy21 = function (tab = pipTab21, subview = null) {
     if (!ready || gate18) return;
+    if (!modal.open) pipRestMinutes2274 = 0;
     pipTab21 = tab;
     startAudio(); audio.play('ui');
     const s = st();
@@ -7173,7 +7172,7 @@ window.initServantsModule = function initServantsModule() {
       const healRate = typeof healingRate2274 === 'function' ? healingRate2274(state) : Math.max(1, Math.floor(enVal / 3));
       const partyList = typeof allCompanions2274 === 'function' ? allCompanions2274(state) : (state.companion ? [state.companion] : []);
       const livingParty = partyList.filter(cp => cp && !cp.dead && !cp.downed);
-      // Exact Fallout 2 PIPBOY.MSG #302–#315 Alarm Clock rest options
+      // PIPBOY.MSG 302–315 plus the campaign's 21:00 night shift.
       const restOpts = [
         ['10m', 'Rest for ten minutes'],
         ['30m', 'Rest for thirty minutes'],
@@ -7183,7 +7182,7 @@ window.initServantsModule = function initServantsModule() {
         ['4', 'Rest for four hours'],
         ['5', 'Rest for five hours'],
         ['6', 'Rest for six hours'],
-        ['morning', 'Rest until morning (07:00)'],
+        ['morning', 'Rest until morning (08:00)'],
         ['noon', 'Rest until noon (12:00)'],
         ['evening', 'Rest until evening (18:00)'],
         ['night', 'Rest until nightfall (21:00)'],
@@ -7267,70 +7266,36 @@ window.initServantsModule = function initServantsModule() {
     pane.querySelectorAll('[data-rest]').forEach(b => b.onclick = () => {
       const restGate = typeof canRest21 === 'function' ? canRest21() : { ok: !inBattle(), why: 'Cannot rest in combat.' };
       if (!restGate.ok) { audio.play('denied'); return warn(restGate.why); }
-      const enVal = typeof effectiveStat2274 === 'function' ? effectiveStat2274('endurance') : (state.profile?.endurance ?? 5);
-      const healRate = typeof healingRate2274 === 'function' ? healingRate2274(state) : Math.max(1, Math.floor(enVal / 3));
-      const party = typeof allCompanions2274 === 'function' ? allCompanions2274(state) : (state.companion ? [state.companion] : []);
-      const livingParty = party.filter(cp => cp && !cp.dead && !cp.downed);
       const code = b.dataset.rest;
       const curMin = ((state.clockMin % 1440) + 1440) % 1440;
       const untilTargetMin = target => (target > curMin ? target - curMin : (1440 - curMin) + target);
       let deltaMin = 60;
       if (code === '10m') deltaMin = 10;
       else if (code === '30m') deltaMin = 30;
-      else if (code === 'morning') deltaMin = untilTargetMin(7 * 60);
+      else if (code === 'morning') deltaMin = untilTargetMin(8 * 60);
       else if (code === 'noon') deltaMin = untilTargetMin(12 * 60);
       else if (code === 'evening') deltaMin = untilTargetMin(18 * 60);
       else if (code === 'night') deltaMin = untilTargetMin(21 * 60);
       else if (code === 'midnight') deltaMin = untilTargetMin(0);
-      else if (code === 'party') {
-        const deficits = [Math.max(0, state.maxHP - state.hp), ...livingParty.map(cp => Math.max(0, cp.maxHP - cp.hp))];
-        const maxDef = Math.max(0, ...deficits);
-        const needCycles = Math.max(1, Math.ceil(maxDef / healRate));
-        deltaMin = Math.min(24, needCycles * 3) * 60;
-      } else {
-        const raw = Number(code);
-        const needCycles = Math.max(1, Math.ceil(Math.max(0, state.maxHP - state.hp) / healRate));
-        const hrs = raw > 0 ? raw : Math.min(24, needCycles * 3);
-        deltaMin = hrs * 60;
-      }
+      else deltaMin = Number(code) * 60;
       const prevDay = Math.floor(state.clockMin / 1440);
       const oldStoryDay = st().day;
-      advanceClock21(deltaMin);
-      const crossedDay = Math.floor(state.clockMin / 1440) > prevDay;
-      if (crossedDay) {
+      const until = code === 'party' ? 'party' : code === '0' ? 'self' : '';
+      const {elapsed, healed, poisonDmg, interrupted} = restAlarm2274(deltaMin, until);
+      if (!elapsed) return update('No one needs to rest.');
+      deltaMin = elapsed;
+      if (Math.floor(state.clockMin / 1440) > prevDay) {
         st().day = Math.min(3, st().day + 1);
         onDayAdvance2274(oldStoryDay, st().day);
-      }
-      if (crossedDay || deltaMin >= 360) {
-        state.firstAidUses = 3;
-        state.doctorUses = 2;
-      }
-      let poisonDmg = 0;
-      if (state.poison > 0 && deltaMin >= 30) {
-        const ticks = Math.min(state.poison, Math.max(1, Math.floor(deltaMin / 30)));
-        for (let i = 0; i < ticks; i++) {
-          const dmg = Math.min(Math.max(0, state.hp - 1), Math.max(1, Math.ceil(state.poison / 2)));
-          state.poison = Math.max(0, state.poison - 1);
-          if (dmg > 0) { state.hp -= dmg; poisonDmg += dmg; }
-        }
-      }
-      if (typeof tickChems2274 === 'function') tickChems2274();
-      // Authentic Fallout 2 Healing Rate: healRate HP per 3 hours rested
-      const restGain = Math.floor((deltaMin / 180) * healRate);
-      const healed = Math.min(state.maxHP - state.hp, restGain);
-      state.hp += healed;
-      for (const cp of livingParty) {
-        if (cp.hp < cp.maxHP && restGain > 0) {
-          cp.hp = Math.min(cp.maxHP, cp.hp + restGain);
-        }
       }
       renderVitals(); syncSky21();
       window.refreshZoneMarkers?.();
       if (typeof renderScene16 === 'function') renderScene16();
-      audio.play('skillOk');
+      audio.play(interrupted ? 'denied' : 'skillOk');
       const clkNow = formatClock21();
       const spanLabel = deltaMin < 60 ? (deltaMin + 'm') : ((deltaMin % 60 === 0 ? (deltaMin / 60) : (deltaMin / 60).toFixed(1)) + 'h');
       update('Rested ' + spanLabel + '.' + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison dmg.' : '') + ' Clock: ' + (clkNow.time || clkNow) + ' (' + (window.isNight2274() ? 'Night shift' : 'Day shift') + ', Day ' + st().day + ' of 3).');
+      if (interrupted) { hide(); return warn('Your injuries interrupt your rest.'); }
       if (checkDay3Summons2274()) return;
       openPipBoy21('rest');
     });

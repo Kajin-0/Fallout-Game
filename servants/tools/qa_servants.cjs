@@ -550,7 +550,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(afterHeist.hasSeal && afterHeist.heat === heatBeforeHeist,
     'Nighttime Field Post heist lifts Vault City Notary Seal cleanly with ZERO Heat: ' + JSON.stringify(afterHeist));
 
-  // Wait until morning (07:00) so daytime lighting & Clerk Taggart return, then trigger Heat >= 4 Loyalty Test!
+  // Wait until morning (08:00) so daytime lighting & Clerk Taggart return, then trigger Heat >= 4 Loyalty Test!
   await key('p');
   await p.waitForFunction(() => modal.open && !!pane.querySelector('[data-ptab="rest"]'));
   await p.locator('[data-ptab="rest"]').click();
@@ -560,7 +560,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await key('Escape');
   await p.waitForFunction(() => !modal.open);
   const morningClerkBack = await ev(() => !!document.querySelector('[data-zone-prop="fieldClerk"]'));
-  ok(morningClerkBack, 'Resting until morning (07:00) restores Clerk Taggart on shift');
+  ok(morningClerkBack, 'Resting until morning (08:00) restores Clerk Taggart on shift');
 
   // A short response should leave movement and the world available.
   const laundry = await ev(() => {
@@ -1297,6 +1297,11 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.waitForFunction(() => inBattle() && getLivingHostiles('vcOverflowCistern').length === 3);
   ok(true, 'Engaging a Cistern Radscorpion provokes the 3-scorpion brood into live combat');
 
+  const bookTraining = async (id, before) => {
+    const {tags, comp} = await ev(() => ({tags: state.profile.tags || ['repair','speech','outdoorsman'], comp: state.perks?.includes('comprehension')}));
+    const units = Math.max(0, Math.floor((100 - before) / 10));
+    return before + Math.floor(units * (comp ? 1.5 : 1)) * (tags.includes(id) ? 2 : 1);
+  };
   const gunsBefore = await ev(() => {
     for (const sid of ['cisternScorp1', 'cisternScorp2', 'cisternScorp3']) {
       const sc = getNpcCombatant(sid, 'vcOverflowCistern');
@@ -1310,10 +1315,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && !!state.bag.connarHolotape && !!state.bag.bookGuns);
   const gunsAfter = await ev(() => { useItem('bookGuns'); return skillVal16('smallGuns'); });
-  const gunsExp = gunsBefore >= 91 ? gunsBefore : Math.min(91, gunsBefore + Math.max(1, Math.floor((100 - gunsBefore) / 10)));
-  ok(gunsAfter === gunsExp, 'Reading Guns and Bullets Skill Book applies classic Fallout 2 diminishing gain up to 91%: ' + gunsBefore + ' -> ' + gunsAfter);
+  const gunsExp = await bookTraining('smallGuns', gunsBefore);
+  ok(gunsAfter === gunsExp, 'Reading Guns and Bullets Skill Book applies classic Fallout 2 diminishing gain with tags: ' + gunsBefore + ' -> ' + gunsAfter);
 
-  // 14b. Northern Perimeter Ridge & Relay 04: T-51b Torrence + Enclave APA McAllister (Vault 13 suit play extracts holodisk, turn in for Big Book of Science +8%, ZERO wearable Power Armor dropped!)
+  // 14b. Northern Perimeter Ridge & Relay 04: T-51b Torrence + Enclave APA McAllister (Vault 13 suit play extracts holodisk, turn in for Big Book of Science, ZERO wearable Power Armor dropped!)
   await ev(() => {
     travelToZone('outerCourtyard', [1855, 265]);
     runZoneAction('outerCourtyard', 'ridgeTrailProp');
@@ -1351,8 +1356,8 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button').last().click();
   await p.waitForFunction(() => !modal.open && state.story.bosRecognized && !!state.bag.bookScience);
   const sciAfter = await ev(() => { useItem('bookScience'); return skillVal16('science'); });
-  const sciExp = sciBefore >= 91 ? sciBefore : Math.min(91, sciBefore + Math.max(1, Math.floor((100 - sciBefore) / 10)));
-  ok(sciAfter === sciExp, 'Torrence awards Big Book of Science (classic Fallout 2 diminishing gain up to 91%) for Relay 04 Patrol Log: ' + sciBefore + ' -> ' + sciAfter);
+  const sciExp = await bookTraining('science', sciBefore);
+  ok(sciAfter === sciExp, 'Torrence awards Big Book of Science (classic Fallout 2 diminishing gain with tags) for Relay 04 Patrol Log: ' + sciBefore + ' -> ' + sciAfter);
 
   // 14c. The Bounty on Della: Butch (Metal Armor) spawns in The Spittoon once Della is freed; verify Metal Armor loot spec & Cistern trick resolution!
   await ev(() => {
@@ -1436,7 +1441,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   // 15a. Perks UI inside Character Sheet (Awareness, Toughness, Bonus Move, Quick Pockets, Strong Back, Ghost, Smooth Talker)
   await ev(() => {
     restart();
-    state.profile.level = 6; // 2 perks available!
+    state.profile.level = 6;
+    // Simulate a legacy level-6 save with both earned picks still unspent.
+    delete state.profile.pendingPerks;
+    state.perks = [];
     state.profile.endurance = 6; state.profile.luck = 6; state.profile.strength = 6;
     character();
   });
@@ -2560,7 +2568,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     state.bag.spear = 1; state.bag.sharpenedSpear = 1; state.bag.throwingSpear = 1;
     const spearNoThrow = !modes18('spear').includes(3) && !modes18('spear').includes(4);
     const sharpNoThrow = !modes18('sharpenedSpear').includes(3) && !modes18('sharpenedSpear').includes(4);
-    const throwSpearOk = modes18('throwingSpear').length === 1 && modes18('throwingSpear')[0] === 3 &&
+    const throwSpearOk = modes18('throwingSpear').join(',') === '3,4' &&
       mode18('throwingSpear').throwing && mode18('throwingSpear').ap === 6 && mode18('throwingSpear').maxRange === 8;
 
     // 21b. Witnessed Stacks murder propagates across zones, keeps Roxy/Vex hostile on zone re-entry, and locks out Marta/Tessa friendly dialogue!
@@ -3209,6 +3217,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
 
     // 27c. Melee/Unarmed catalog weapons (megaPowerFist/ripper) use punch action, Fast Shot + Bonus RoF min 2 AP, Unarmed skill sync, indoor companion loot
     state.bag.megaPowerFist = 1;
+    weaponState('megaPowerFist').rounds = 25;
     state.hands[0] = 'megaPowerFist'; state.reserved[0] = 1; state.active = 0;
     const foe = state.combat.foe;
     foe.hp = foe.maxHP; foe.dead = false;

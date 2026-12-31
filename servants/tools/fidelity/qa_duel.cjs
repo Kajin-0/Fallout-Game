@@ -42,7 +42,7 @@ fs.mkdirSync(dir,{recursive:true});
   }else{
    state.bag[id]=1;state.active=0;
    const pack=startPack18();if(!equip(state,id,0))throw Error('equip');
-   weaponState().rounds=goods[id].weapon.capacity;pack18=null;
+   weaponState().rounds=magazineCapacity18(goods[id].weapon);pack18=null;
    transition18(pack.ac,pack.armed,false);if(gate18?.duration>=760)log.trigger=Math.ceil(gate18.duration/40)+2;renderSlot();renderScene16();
   }
   const rect=ctx.canvas.getBoundingClientRect();

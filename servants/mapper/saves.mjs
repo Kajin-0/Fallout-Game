@@ -11,7 +11,7 @@ export const format='servants.journey',version=2,limit=2000000
 export const journals=['one','two','three']
 export const slots=['auto','quick',...journals]
 const fields=s=>s.split(' ')
-const playerKeys=fields('bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison rads firstAidUses doctorUses chems traps drops companion')
+const playerKeys=fields('bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison poisonSeconds antidoteSeconds rads radiationMinutes radFlush superBacklash firstAidUses doctorUses chems traps drops companion')
 const actorKeys=fields('x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm aided withdrawn breaking')
 // Old visits and stalls that haven't ticked yet have no restock cycle.
 const restockKeys=['_baseCaps','_baseBag','_lastRestockMin']
@@ -84,7 +84,9 @@ export function snapshot(s,now=Date.now()){
 export function hydrate(s,save){
   const {api,visit}=s
   const hero=structuredClone(save.hero)
-  Object.assign(api.state,hero,{clockMin:visit.minute})
+  // A save from before timed effects cannot inherit a queue from the
+  // playthrough it replaces.
+  Object.assign(api.state,{poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
   for(const a of s.root.maps.flatMap(m=>m.actors||[])){
     const shop=save.shops[a.id]
     if(a.shop&&shop)api.state.merchants['stall-'+a.id]={...structuredClone(shop),barter:a.shop.barter??30,name:a.name}
@@ -118,7 +120,20 @@ export function upgrade(save,root){
   check(save.version===version,'Unsupported save version')
   return save
 }
+// Optional for legacy saves. Check pending effects before the engine
+// can subtract elapsed time or apply a queued dose to a live actor.
+export function validTreatmentTimers(s){
+  const list=(v,fn)=>v===undefined||(array(v,4096)&&v.every(fn))
+  const deadline=v=>integer(v,0,11000000)
+  return integer(s.poisonSeconds??0,0,500)&&integer(s.radiationMinutes??0,0,59)&&
+    list(s.antidoteSeconds,(v,i,a)=>integer(v,1,120)&&(!i||v>=a[i-1]))&&
+    list(s.radFlush,d=>object(d)&&deadline(d.at)&&[25,40,50,75].includes(d.amount))&&
+    list(s.superBacklash,d=>object(d)&&typeof d.targetKey==='string'&&[3,6].includes(d.dmg)&&
+      (d.seconds===undefined?deadline(d.atMin):integer(d.seconds,1,120)))&&
+    list(s.chems?.radXDoses,d=>object(d)&&deadline(d.half)&&deadline(d.end)&&d.end>d.half)
+}
 function validateGear(hero,root){
+  check(validTreatmentTimers(hero),'Invalid treatment timers')
   check(matchKeys(hero,playerKeys)&&integer(hero.hp,1,hero.maxHP)&&integer(hero.maxHP,1,999)&&
     integer(hero.caps,0,1000000)&&counts(hero.bag,supplies),'Invalid health or inventory')
   check(integer(hero.active,0,1)&&array(hero.hands,2)&&hero.hands.length===2&&hero.hands.every(id=>id===null||hero.bag[id]>0)&&

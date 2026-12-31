@@ -99,35 +99,35 @@ function serve() {
           traits2A.sexAppealDiff === 30,
       'Module 2A — 6 classic traits (Bruiser, Fast Metabolism, Chem Reliant/Resistant, Sex Appeal) verified: ' + JSON.stringify(traits2A));
 
-    // 2. Module 2A: Level Cap 99 & Authentic Fallout 2 Skill Books (diminishing up to 91%, +1h clock, Comprehension ×1.5)
+    // 2. Module 2A: Level Cap 99 & Authentic Fallout 2 Skill Books (diminishing, IN-based time, Comprehension)
     const booksAndLevel = await page.evaluate(() => {
       restart({ keepCharacter: false }); hide();
       state.profile = { ...state.profile, level: 1, xp: 0, intelligence: 6, skills: { smallGuns: 30, science: 91 } };
       state.xpEarned = 0; state.levelUps = 0; state.perks = [];
       awardXP21(120000); // Level 16 needs 500*16*15 = 120,000 XP (> old 10-level cap!)
       const highLevel = state.profile.level;
-      // Skill book at 30% -> floor((100 - 30)/10) = +7 -> 37%, advances clock 60 min
+      // Skill book at 30% -> floor((100 - 30)/10) = +7 -> 37%, advances clock 5 hours at IN 6
       state.clockMin = 360;
       state.bag.bookGuns = 2; state.bag.bookScience = 1;
       useItem('bookGuns');
       const gunsAfter1 = skillVal16('smallGuns');
       const clockAfter1 = state.clockMin;
-      // With Comprehension: cur=37 -> base floor(63/10)=6 -> round(6*1.5)=9 -> 46%
+      // With Comprehension: cur=37 -> base floor(63/10)=6 -> floor(6*1.5)=9 -> 46%
       state.perks = ['comprehension'];
       useItem('bookGuns');
       const gunsAfterComp = skillVal16('smallGuns');
-      // At 91%: refuses cleanly without consuming book or time!
+      // At 91% the book and time are spent, but no skill or XP is gained.
       const clockBefore91 = state.clockMin;
       useItem('bookScience');
       const sciAfter = skillVal16('science');
-      const sciBookKept = state.bag.bookScience === 1;
-      const clockSame91 = state.clockMin === clockBefore91;
-      return { highLevel, gunsAfter1, clockDelta: clockAfter1 - 360, gunsAfterComp, sciAfter, sciBookKept, clockSame91 };
+      const sciBookUsed = !state.bag.bookScience;
+      const time91 = state.clockMin - clockBefore91;
+      return { highLevel, gunsAfter1, clockDelta: clockAfter1 - 360, gunsAfterComp, sciAfter, sciBookUsed, time91, xp: state.xpEarned };
     });
-    check(booksAndLevel.highLevel === 16 && booksAndLevel.gunsAfter1 === 37 && booksAndLevel.clockDelta === 60 &&
+    check(booksAndLevel.highLevel === 16 && booksAndLevel.gunsAfter1 === 37 && booksAndLevel.clockDelta === 300 &&
           booksAndLevel.gunsAfterComp === 46 && booksAndLevel.sciAfter === 91 &&
-          booksAndLevel.sciBookKept && booksAndLevel.clockSame91,
-      'Module 2A — Level 99 cap & classic FO2 Skill Books (91% cap, 1h clock, Comprehension ×1.5) verified: ' + JSON.stringify(booksAndLevel));
+          booksAndLevel.sciBookUsed && booksAndLevel.time91 === 300 && booksAndLevel.xp === 0,
+      'Module 2A — Level 99 cap & classic FO2 Skill Books (IN 6, five hours per book, Comprehension, no XP) verified: ' + JSON.stringify(booksAndLevel));
 
     // 3. Module 2B: Combat Perks (Bonus Ranged/HtH Dmg, Living Anatomy, Pyromaniac, Demo Expert, HtH Evade, Quick Recovery, Silent Death, Sniper, Slayer)
     const perksCombat = await page.evaluate(() => {
@@ -216,7 +216,7 @@ function serve() {
       state.xpEarned = 0;
       awardXP21(100);
       const swiftXP = state.xpEarned;
-      // Tag! adds 4th tag skill (+20%) and CharacterStats.open() accepts 4 tags cleanly
+      // Small Guns starts at 5 + 4×8 − 10 Gifted = 27. Tag! doubles the 13 trained points.
       state.perks = []; // reset so perk slots are free at Level 12
       const sgBefore = skillVal16('smallGuns');
       const tagOk = applyTagPerkChoice2274('smallGuns');
@@ -234,11 +234,11 @@ function serve() {
     check(perksUtil.runBreaksBefore && perksUtil.runKeepsAfter &&
           perksUtil.partyDelta === 1 && perksUtil.cwDelta === 50 &&
           perksUtil.poisDelta === 25 && perksUtil.radDelta === 15 && perksUtil.healDelta === 2 &&
-          perksUtil.swiftXP === 110 && perksUtil.tagOk && perksUtil.sgDelta === 20 && perksUtil.cs4TagsOk &&
+          perksUtil.swiftXP === 110 && perksUtil.tagOk && perksUtil.sgDelta === 13 && perksUtil.cs4TagsOk &&
           perksUtil.mutOk && perksUtil.hasFinesse,
       'Module 2B — Utility Perks, Tag! (4th tag skill), and Mutate! (trait swap) verified: ' + JSON.stringify(perksUtil));
 
-    // 5. Module 2C: 6-Band Criticals (Instant Death + Arm Weapon Drop), Jinxed Fumbles, 20% DR Bypass & Fixed AP vs JHP Ammo
+    // 5. Module 2C: 6-Band Criticals (Instant Death + Arm Weapon Drop), Jinxed Fumbles, 20% DR Bypass & stock AP and JHP damage
     const combat2C = await page.evaluate(() => {
       restart({ keepCharacter: false }); hide();
       state.traits = []; state.perks = ['betterCriticals'];
@@ -259,11 +259,12 @@ function serve() {
       const jinxPlayer = Rules.strike({ ...pMode, skill: 'smallGuns', range: 2 }, 'body', { ...state.profile, skills: { smallGuns: 20 } }, () => seqJinxP.shift() ?? 0.1, hardTgt);
       const seqJinxE = [0.85, 0.1, 0.9]; // miss, jinxed triggers, fumble roll 91 -> selfProne!
       const jinxNpc = Rules.npcAttack({ name: 'Guard', weapon: 'pistol', skill: 40, x: player.x + 20, y: player.y }, 30, state, () => seqJinxE.shift() ?? 0.1);
-      // True 20% DR Bypass on Penetrate (rawDR = 50 -> effDR = floor(50 * 0.2) = 10%, not 20%!)
+      // CE combat.cc reduces only DT with Penetrate. Critical bypass also reduces DR.
       state.traits = []; state.perks = []; syncTraitsToProfile21();
       const drTarget = { isNpc: true, dt: 0, dr: 50 };
       const penDmg = applyAmmoAndTraitsDamage21({ id: 'punch', penetrating: true }, 100, 0, false, state.profile, drTarget);
-      // Fixed AP vs JHP Ammo math across all armor tiers!
+      const bypassDmg = applyAmmoAndTraitsDamage21({ id: 'punch' }, 100, 0, true, state.profile, drTarget);
+      // CE combat.cc and prototypes 29–30, 35–36: multiply first, then DT, then DR.
       const unarmored = { isNpc: true, dt: 0, dr: 0 };
       const metalArm  = { isNpc: true, dt: 4, dr: 30 };
       const combatArm = { isNpc: true, dt: 5, dr: 40 };
@@ -273,7 +274,7 @@ function serve() {
         tier6: r6.tier, instantDeath: !!r6.instantDeath, dmg6: r6.damage, bypass6: !!r6.bypass,
         armDrop: !!rArm.dropWeapon,
         jinxPFumble: jinxPlayer.fumble, jinxEFumble: jinxNpc.fumble,
-        penDmg,
+        penDmg, bypassDmg,
         unarmJHP: dmg('ammo', 10, unarmored), unarmAP: dmg('ammoAP', 10, unarmored),
         metalJHP: dmg('ammo', 10, metalArm),  metalAP: dmg('ammoAP', 10, metalArm),
         combatJHP: dmg('ammo', 10, combatArm), combatAP: dmg('ammoAP', 10, combatArm),
@@ -283,13 +284,13 @@ function serve() {
     });
     check(combat2C.tier6 === 6 && combat2C.instantDeath && combat2C.dmg6 >= 180 && combat2C.bypass6 &&
           combat2C.armDrop && !!combat2C.jinxPFumble && combat2C.jinxEFumble === 'selfProne' &&
-          combat2C.penDmg === 90 &&
-          combat2C.unarmJHP > combat2C.unarmAP &&
-          combat2C.metalAP > combat2C.metalJHP &&
-          combat2C.combatAP > combat2C.combatJHP &&
-          combat2C.powerAP > combat2C.powerJHP &&
-          combat2C.ap5mmCombat > combat2C.jhp5mmCombat,
-      'Module 2C — 6-Band Crits, Arm Drops, Jinxed Fumbles, 20% DR Bypass & Fixed AP vs JHP Ammo verified: ' + JSON.stringify(combat2C));
+          combat2C.penDmg === 50 && combat2C.bypassDmg === 90 &&
+          combat2C.unarmJHP === 15 && combat2C.unarmAP === 5 &&
+          combat2C.metalJHP === 8 && combat2C.metalAP === 1 &&
+          combat2C.combatJHP === 6 && combat2C.combatAP === 0 &&
+          combat2C.powerJHP === 5 && combat2C.powerAP === 0 &&
+          combat2C.ap5mmCombat === 0 && combat2C.jhp5mmCombat === 4,
+      'Module 2C — 6-Band Crits, Arm Drops, Jinxed Fumbles, 20% DR Bypass & stock AP and JHP damage verified: ' + JSON.stringify(combat2C));
 
     // 6. Module 2D: Probabilistic Speech Rolls, Per-NPC Reaction & Karma Badges
     const social2D = await page.evaluate(() => {

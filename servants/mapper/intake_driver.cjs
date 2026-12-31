@@ -25,7 +25,7 @@ async function create(d,{name,special,traits=[],tags,appearance=0}){
   assert.deepEqual(initial.traits,traits)
   assert.deepEqual(initial.bag,{bondReceipt:1})
   assert.deepEqual(keys.map(k=>initial.profile[k]),special.map((n,i)=>
-    Math.min(10,n+Number(traits.includes('gifted'))+Number(i===5&&traits.includes('smallFrame')))))
+    Math.min(10,n+Number(traits.includes('gifted'))+Number(i===5&&traits.includes('smallFrame'))+2*Number(i===0&&traits.includes('bruiser')))))
   return initial
 }
 const hands={name:'Palm',special:[8,6,8,3,1,8,6],traits:['heavyHanded'],tags:['unarmed','repair','outdoorsman'],appearance:2}

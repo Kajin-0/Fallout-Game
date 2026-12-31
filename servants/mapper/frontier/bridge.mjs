@@ -55,8 +55,9 @@ export async function connect(hooks,tell){
     prepareRoad:hooks.prepareRoad,standing:hooks.standing}
   const passTime=advanceClock21
   window.advanceClock21=minutes=>{
-    passTime(minutes)
+    const damage=passTime(minutes)
     hooks.clock(state.clockMin)
+    return damage
   }
   function startStreet(){
     const z=SERVANTS_ZONES.outerCourtyard

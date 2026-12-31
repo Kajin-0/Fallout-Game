@@ -18,7 +18,7 @@ import {residentKey} from './districts/turnout.mjs'
 // trades. The original 21 serializer still owns district NPCs and stock.
 import {ensure as check,safeTree,page} from '../project.mjs'
 import {integer,object,counts} from '../content.mjs'
-import {validateSave,decodeSave,snapshot,slotStore} from '../saves.mjs'
+import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers} from '../saves.mjs'
 
 export const format='servants.frontier',version=1,limit=2400000
 export const stageNames={city:'Vault City',field:'Frontier',route:'On the road'}
@@ -85,6 +85,7 @@ function validateState(s,rules,root,location){
     Array.isArray(s.hands)&&s.hands.length===2&&s.hands.every(id=>id===null||s.bag[id]>0)&&
     (!s.hands[0]||s.hands[0]!==s.hands[1])&&(!s.armor||gear.includes(s.armor)&&s.bag[s.armor]>0),'Invalid equipment')
   check(integer(s.rads??0,0,10000000)&&integer(s.poison??0,0,10000000),'Invalid exposure')
+  check(validTreatmentTimers(s),'Invalid treatment timers')
   if(s.chems)check(object(s.chems.active||{})&&Object.values(s.chems.active||{}).every(v=>integer(v,0,11000000))&&
     object(s.chems.addicted||{})&&Object.values(s.chems.addicted||{}).every(v=>typeof v==='boolean'),'Invalid treatments')
   check(!s.story?.origin||['unverified',...origins].includes(s.story.origin),'Unknown origin')
@@ -106,7 +107,9 @@ function validateState(s,rules,root,location){
   const magazines=weapons=>{
     for(const [k,v] of Object.entries(weapons||{})){
       const w=items[k]?.weapon
-      check(w&&integer(v?.rounds??0,0,w.capacity||0)&&(!w.capacity||w.ammo.includes(v.ammoType)),'Invalid magazine for '+k)
+      const cap=w?.chargeCapacity||w?.capacity||0
+      const legacyEmpty=w?.chargeCapacity&&!v?.rounds&&v?.ammoType==null
+      check(w&&integer(v?.rounds??0,0,cap)&&(!cap||legacyEmpty||w.ammo.includes(v.ammoType)),'Invalid magazine for '+k)
     }
   }
   magazines(s.weapons)

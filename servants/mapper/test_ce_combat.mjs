@@ -1,0 +1,191 @@
+// Executable boundaries from CE e97087b9 item.cc and combat.cc, with the game's own
+// item catalog, selectors, chance, AP and damage paths. No assets or random seeds required.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import vm from 'node:vm'
+import {readFileSync} from 'node:fs'
+
+const read=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8')
+const engine=read('engine/modules.js'), core=read('engine/core.js')
+function section(source,start,end){
+  const a=source.indexOf(start), b=source.indexOf(end,a+start.length)
+  assert(a>=0 && b>a,'Missing runtime section '+start)
+  return source.slice(a,b)
+}
+const script=new vm.Script([
+  read('data/items.js'),
+  section(engine,'const goods = {','function newLoadout('),
+  section(core,'const AMMO21 = {','const TRAITS21 ='),
+  'Object.assign(goods,SERVANTS_ITEMS); for(const [id,item] of Object.entries(goods))if(item.modifiers)AMMO21[id]=item.modifiers;',
+  section(core,'function hasTrait21(','function stackWeight('),
+  section(core,'function rangedChance21(','const PIPBOY_MONTHS_2274'),
+  section(engine,'function weaponState(','function unload18('),
+  section(engine,'function modes18(','function energyShotLife2274('),
+  section(engine,'function fire18(','const high18='),
+  section(engine,'const Unarmed =','// === Build 37 Module 8'),
+  section(engine,'function localRange(','function seesIncident('),
+  section(engine,'function unarmed(','function accessiblePath('),
+  section(engine,'function aimAttack(','function moveCombat('),
+  section(engine,'function selectCompanionTarget2274(','function runCompanionCombatTurn2274('),
+  section(engine,'function weaponStrike(','function isLitByFlare2274('),
+  'Object.assign(window,{goods,AMMO21,Rules,Unarmed})'
+].join('\n'))
+
+function bench(){
+  const profile={strength:6,perception:5,agility:8,luck:5,level:6,skills:{unarmed:75,smallGuns:70,throwing:70,bigGuns:70}}
+  const target={isNpc:true,x:12*84,y:0,hp:100,dt:0,dr:0,ac:0}
+  const state={profile,perks:[],traits:[],combat:{modes:[0,0],ap:8,active:true,target},active:0,gunMode:0,rounds:12}
+  const stub=()=>{},w=vm.createContext({
+    state,player:{x:0,y:0},target,HEX_DX:84,modal:{open:false},audio:{play:stub},tracked:false,
+    handAction:()=>w.id,armed18:()=>!!w.goods[w.id]?.weapon,id:'punch',activeTarget:()=>target,
+    range18:()=>12,moveStepCost2274:()=>w.stepCost,stepCost:1,meleePathToTarget:()=>[1,2],
+    effectiveStat2274:k=>profile[k],hasPerk2274:k=>state.perks.includes(k),
+    perkRank2274:k=>state.perks.filter(t=>t===k).length,crippledArmCount2274:()=>0,isLimbCrippled2274:()=>false,
+    traceChannel:()=>false,traceWall:()=>false,coverAC2274:()=>0,crittersInLineOfFire21:()=>0,
+    startAudio:stub,renderSlot:stub,hint:stub,canManage:()=>true,startCombat:()=>true,
+    showAim:(mode,cost,choose)=>{w.selection={mode,cost,choose}},moveCombat:()=>{w.moving=true},
+    warn:msg=>{w.warning=msg}
+  })
+  w.window=w
+  script.runInContext(w)
+  return w
+}
+
+test('five automatic-only weapons use burst, partial magazine, reload and no single shot even on old saves',()=>{
+  const w=bench()
+  for(const [id,count] of Object.entries({bozar:15,lightSupportWeapon:10,m60:10,vindicatorMinigun:25,gatlingLaser:10})){
+    w.id=id
+    const mag=w.weaponState(id)
+    mag.gunMode=1;mag.rounds=100
+    assert.deepEqual([...w.modes18(id)],[3,2])
+    const mode=w.mode18(id)
+    assert.equal(mode.shots,count)
+    assert.equal(mode.ap,6)
+    assert(mode.burst&&!mode.aimed)
+    mag.rounds=2
+    assert.equal(w.mode18(id).shots,2)
+    w.aimAttack()
+    assert.equal(w.mode18(id).reload,true)
+    assert.equal(w.mode18(id).ap,2)
+    w.aimAttack()
+    assert.equal(w.mode18(id).burst,true)
+  }
+  assert.deepEqual([...w.modes18('smg10')],[0,1,3,2])
+})
+test('Fast Shot, damage type and throw restrictions agree across the hold menu and forced attacks',()=>{
+  const w=bench()
+  for(const id of ['flamer','rocketLauncher','fragGrenade','plasmaGrenade','pulseGrenade','molotov','bozar']){
+    w.id=id;w.warning=null
+    if(w.goods[id]?.weapon)assert(!w.modes18(id).some(m=>m===1||m===4),id)
+    assert.equal(w.canAimAttack2274(id),false,id)
+    w.attackTarget(true,w.target)
+    assert.match(w.warning,/unavailable/)
+  }
+  assert(w.canAimAttack2274('plasmaPistol'))
+  assert(w.canAimAttack2274('throwingSpear'))
+  w.weaponState('throwingSpear').gunMode=4
+  assert.equal(w.mode18('throwingSpear').ap,7)
+  w.state.traits=['fastShot']
+  for(const id of ['punch','kick','pistol','spear','throwingSpear']){
+    w.id=id;w.warning=null
+    if(w.goods[id]?.weapon)assert(!w.modes18(id).some(m=>m===1||m===4),id)
+    assert.equal(w.canAimAttack2274(id),false,id)
+    w.attackTarget(true,w.target)
+    assert.match(w.warning,/unavailable/)
+  }
+  assert(!w.Unarmed.modes('punch',w.state.profile).some(m=>m.aimed))
+  assert.equal(w.mode18('spear').ap,4)
+  assert.equal(w.mode18('throwingSpear').ap,5)
+  w.state.perks=['bonusRof']
+  assert.equal(w.mode18('pistol').ap,3)
+  assert.equal(w.mode18('flare').ap,1)
+  for(const st of [1,2,4,5,10]){
+    w.state.profile.strength=st
+    assert.equal(w.mode18('fragGrenade').maxRange,Math.min(3*st,15))
+  }
+})
+test('unarmed aim preview and queued movement consume the same AP after Bonus Move and a leg injury',()=>{
+  for(const [stepCost,free,paid] of [[1,2,0],[2,1,3],[2,8,0]]){
+    const w=bench(),c=w.state.combat
+    w.stepCost=stepCost;c.freeMoveAP=free;c.ap=4+paid
+    w.attackTarget(true,w.target)
+    assert.equal(w.selection.cost,paid)
+    assert.equal(w.selection.mode.ap,4)
+    w.selection.choose('torso')
+    assert.equal(w.moving,true)
+    assert.equal(c.queue.part,'torso')
+  }
+})
+test('at twelve hexes PE 5 gives the NPC 62% and player 46%, with full ranged and half melee location penalties',()=>{
+  const w=bench(),t=w.target,p=w.state.profile
+  const actor={x:0,y:0,weapon:'pistol',perception:5,skill:70}
+  const firearm=w.mode18('pistol')
+  for(let roll=1;roll<=100;roll++){
+    assert.equal(w.Rules.npcAttack(actor,0,t,()=>(roll-.5)/100).hit,roll<=62)
+  }
+  assert.equal(w.Rules.chance(firearm,'torso',p,t),46)
+  assert.equal(w.Rules.chance(firearm,'head',p,t),6)
+  assert.equal(w.Rules.chance(w.Unarmed.modes('punch',p)[0],'head',p,t),55)
+  w.traceChannel=()=>true
+  assert.equal(w.Rules.chance(firearm,'torso',p,t),0)
+})
+test('unarmed technique roll is independent and Bonus HtH Damage raises both roll bounds',()=>{
+  const w=bench(),p=w.state.profile,t=w.target
+  w.state.perks=['bonusHthDmg','bonusHthDmg']
+  const jab=w.Unarmed.modes('punch',p).find(m=>m.name==='Jab')
+  assert.deepEqual([jab.minDamage,jab.maxDamage],[8,10])
+  const attack=(first,second)=>{
+    const tape=[.74,first,second,.4,.5]
+    return w.Rules.strike(jab,'body',p,()=>tape.shift()??.8,t)
+  }
+  assert(attack(.8,.095).critical)
+  assert(!attack(.095,.8).critical)
+  assert(attack(.045,.8).critical)
+})
+test('penetration reduces threshold only, critical bypass reduces both before ammo, Finesse and EMP hold',()=>{
+  const w=bench(),t=w.target
+  Object.assign(t,{dt:10,dr:50})
+  const hit=(mode,bypass=false,raw=100,multiplier=1)=>w.applyAmmoAndTraitsDamage21(mode,raw,t.dt,bypass,w.state.profile,t,multiplier)
+  assert.equal(hit({id:'punch'}),45)
+  assert.equal(hit({id:'punch',penetrating:true}),49)
+  assert.equal(hit({id:'punch'},true),89)
+  w.state.traits=['finesse']
+  assert.equal(hit({id:'punch',penetrating:true}),20)
+  assert.equal(hit({id:'punch'},true),89)
+  assert.equal(hit({id:'pistol',ammoType:'ammoAP'},true),48)
+  assert.equal(hit({id:'pistol',ammoType:'ammo'}),0)
+  assert.equal(hit({id:'spear',energy:'emp',throwing:true},true),0)
+  w.state.traits=[]
+  t.dt=0;t.dr=0
+  assert.equal(hit({id:'pistol',ammoType:'ammoAP'},false,7),3)
+  assert.equal(hit({id:'pistol',ammoType:'ammo'},false,7,1.5),16)
+  w.state.perks=['bonusRangedDmg']
+  assert.equal(hit({id:'pistol',ammoType:'ammoAP'},false,7,2),9)
+  assert.equal(hit({id:'spear',throwing:true},false,7),7)
+})
+test('post-armor bonuses apply once per burst; Sniper does not upgrade thrown attacks',()=>{
+  const w=bench(),p=w.state.profile,t=w.target
+  p.skills.smallGuns=200;p.skills.throwing=200;p.luck=10
+  w.state.perks=['livingAnatomy']
+  const mode={...w.mode18('smg10'),range:2,burst:true,shots:4,minDamage:5,maxDamage:5}
+  t.dt=50
+  assert.equal(w.weaponStrike(mode,'torso',p,()=>.5,t).damage,5)
+  w.state.perks=['sniper']
+  assert(w.Rules.strike(mode,'torso',p,()=>.5,t).critical)
+  assert(!w.Rules.strike(w.mode18('throwingSpear'),'torso',p,()=>.5,t).critical)
+})
+test('companions honor single-only orders and expend a full or partial automatic-only burst when clear',()=>{
+  const w=bench(),mag={rounds:30},cp={x:0,y:0,hp:45,weapon:'bozar',bag:{bozar:1,pistol:1},burstPref:'safe'}
+  Object.assign(w,{ensureCompanionInventory2274:()=>{},getLivingHostiles:()=>[w.target],
+    activeNearest:()=>null,dist:Math.hypot,districtLaneUnsafe2274:()=>false,toward:()=>0,
+    companionWeaponState2274:()=>mag,companionBestWeapon2274:()=>'pistol',
+    resolveCompanionFire:(actor,target,recover,shots)=>shots})
+  assert.equal(w.runSingleCompanionTurn2274(cp),15)
+  assert.equal(mag.rounds,15)
+  mag.rounds=2
+  assert.equal(w.runSingleCompanionTurn2274(cp),2)
+  assert.equal(mag.rounds,0)
+  mag.rounds=10;cp.burstPref='never'
+  assert.equal(w.runSingleCompanionTurn2274(cp),1)
+  assert.equal(cp.weapon,'pistol')
+})

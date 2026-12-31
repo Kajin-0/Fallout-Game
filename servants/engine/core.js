@@ -33,7 +33,7 @@ function restart({keepCharacter=true}={}){
  clearFieldSkill();cameraY22=null;
   motion20=null;cancel18();
   meterArmed16=false;meterPrev16={hp:'',ac:''};wasCombat16=false;clearTimeout(shutterTimer16);shutterTimer16=null;
-  floats16=[];poisonClock16=0;closeYardMenu16();
+  floats16=[];closeYardMenu16();
   gridOn=false;field.classList.remove('mapping','shift-peek');$('#grid').setAttribute('aria-pressed',false);
   state={...newLoadout(),appearance:Appearance.preference(),key:false,tag:false,primed:false,reserve:false,bars:0,history:[],ending:''};
   if(hero){
@@ -125,6 +125,7 @@ function releaseLid2274(){
   old.lid(false);
 }
 function hide(){
+  pipRestMinutes2274 = 0;
   releaseLid2274();
   stopTalkingHead2274();
   window.stopPipBoyIdle2274?.();
@@ -736,7 +737,7 @@ function menu(){
     ['Sound effects.',()=>audio.openEffects(menu)],
     ['Controls help (F1).',()=>{hide();toggleHelp21(true)}],
     ['Restart Act I.',()=>show('Servants of the Gate','Restart Act I?','Keep your character, level, skills and perks. Start at full health with the original gear. Quests and the world reset. Saved games stay intact.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','system',menu)]],
-  '<p>Right-click to cycle Move / Command / Attack cursors. Hold on targets for the Fallout 2 Action Menu. Double-click or Shift to run (blocked if Overloaded). Drag in INV to equip or swap ammo. Trade with Bram in the Outer Courtyard.</p>'+
+  '<p>Right-click to cycle Move / Command / Attack cursors. Hold on targets for the Fallout 2 Action Menu. Double-click or Shift to run (blocked if Overloaded). Drag in INV to equip or load. Hold a loaded weapon and select Unload to switch ammunition. Trade with Bram in the Outer Courtyard.</p>'+
   '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; D · Cycle attack &nbsp; R · Reload<br>I · Inventory &nbsp; C · Character<br>G · Grid &nbsp; S · Skilldex &nbsp; X · Sneak &nbsp; Home · Center<br>Enter · End combat<br>P / L · Pip-Boy &nbsp; F6/F7 · Save/Load &nbsp; F1 · Help &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>','system');
   syncTrack();
 }
@@ -1336,7 +1337,7 @@ let yardMenuOpen16 = false;
 let suppressEnemyClick16 = false;
 let floats16 = [];
 let nextBark16 = 6.5;
-let poisonClock16 = 0;
+
 
 function hasWeaponOrFist20() {
   return unarmed(handAction(state)) || (typeof armed18 === 'function' && armed18());
@@ -1565,7 +1566,8 @@ function radResist2274(s = state) {
   const base = typeof hasTrait21 === 'function' && hasTrait21('fastMetabolism', s?.profile) ? 0 : 2 * en;
   const perkBonus = (typeof perkRank2274 === 'function' ? perkRank2274('radResistance', s) : 0) * 15;
   const chemBonus = typeof chemMod2274 === 'function' ? chemMod2274('radRes', s) : 0;
-  return Math.min(95, Math.max(0, base + perkBonus + chemBonus));
+  const armorBonus = typeof goods === 'object' ? goods[s?.armor]?.radRes || 0 : 0;
+  return Math.min(95, Math.max(0, base + perkBonus + chemBonus + armorBonus));
 }
 window.healingRate2274 = healingRate2274;
 window.poisonResist2274 = poisonResist2274;
@@ -1574,7 +1576,7 @@ window.radResist2274 = radResist2274;
 function applyRadiation2274(rawRads, source = '', s = state) {
   if (!s || !(rawRads > 0)) return 0;
   const radRes = radResist2274(s);
-  const gained = Math.max(0, Math.round(rawRads * (1 - radRes / 100)));
+  const gained = rawRads - Math.floor(rawRads * radRes / 100);
   if (!gained) return 0;
   const prevTier = radiationStage2274(s).tier;
   s.rads = Math.max(0, (s.rads || 0) + gained);
@@ -1609,9 +1611,12 @@ function tickRadiation2274(minutes = 0, s = state) {
       if (typeof renderStatus16 === 'function') renderStatus16();
     }
   }
+  if ((s.rads || 0) < 1000) s.radiationMinutes = 0;
   // Lethal radiation progressive damage (>= 1000 rem)
   if ((s.rads || 0) >= 1000 && minutes > 0 && s.hp > 0) {
-    const hrs = Math.max(1, Math.floor(minutes / 60));
+    const elapsed = (s.radiationMinutes || 0) + minutes;
+    s.radiationMinutes = elapsed % 60;
+    const hrs = Math.floor(elapsed / 60);
     const dmg = Math.min(s.hp, hrs * 10);
     if (dmg > 0) {
       s.hp = Math.max(0, s.hp - dmg);
@@ -1626,16 +1631,17 @@ window.radMod2274 = radMod2274;
 window.applyRadiation2274 = applyRadiation2274;
 window.tickRadiation2274 = tickRadiation2274;
 
-// Authentic Fallout 2 Super Stimpak delayed backlash (−3 HP after 1 min / 2 combat turns, −6 HP after 2 min / 4 combat turns)
+// MASTER.DAT item 144. Minutes and combat rounds count toward the same two delays.
 function queueSuperStimpak2274(target = state, s = state) {
   if (!s) return;
-  const nowMin = s.clockMin || 0;
   s.superBacklash ||= [];
   const isPlayer = target === s || target === player || !target;
-  const tKey = isPlayer ? 'player' : (target === s.companion ? 'companion' : (target.key || target.id || 'npc'));
+  const member = !isPlayer && allCompanions2274(s).includes(target);
+  const tKey = isPlayer ? 'player' : member ? 'party:' + target.id : (target.key || target.id || 'npc');
+  const delay = isPlayer && hasTrait21('chemResistant', s.profile) ? 30 : 60;
   s.superBacklash.push(
-    { targetKey: tKey, zoneId: isPlayer ? null : (target.zoneId || window.ACTIVE_ZONE_ID), atMin: nowMin + 1, turns: 2, dmg: 3 },
-    { targetKey: tKey, zoneId: isPlayer ? null : (target.zoneId || window.ACTIVE_ZONE_ID), atMin: nowMin + 2, turns: 4, dmg: 6 }
+    { targetKey: tKey, zoneId: isPlayer ? null : (target.zoneId || window.ACTIVE_ZONE_ID), seconds: delay, dmg: 3 },
+    { targetKey: tKey, zoneId: isPlayer ? null : (target.zoneId || window.ACTIVE_ZONE_ID), seconds: delay * 2, dmg: 6 }
   );
 }
 function tickSuperStimpak2274(minutes = 0, combatTurn = false, s = state) {
@@ -1643,9 +1649,10 @@ function tickSuperStimpak2274(minutes = 0, combatTurn = false, s = state) {
   const nowMin = s.clockMin || 0;
   const keep = [];
   for (const ev of s.superBacklash) {
-    if (combatTurn) ev.turns = (ev.turns ?? 1) - 1;
-    const due = combatTurn ? ev.turns <= 0 : (minutes > 0 && nowMin >= ev.atMin);
-    if (!due) { keep.push(ev); continue; }
+    // Upgrade old minute deadlines without replaying expired events.
+    if (ev.seconds == null) ev.seconds = Math.max(0, (ev.atMin - nowMin + minutes) * 60);
+    ev.seconds -= combatTurn ? 5 : minutes * 60;
+    if (ev.seconds > 0) { keep.push(ev); continue; }
     if (ev.targetKey === 'player') {
       if (s.hp > 0) {
         s.hp = Math.max(0, s.hp - ev.dmg);
@@ -1656,8 +1663,8 @@ function tickSuperStimpak2274(minutes = 0, combatTurn = false, s = state) {
           state.combat.faceDown = true; nextAction('down', .67); audio.play('defeat');
         }
       }
-    } else if (ev.targetKey === 'companion') {
-      const cp = s.companion;
+    } else if (ev.targetKey === 'companion' || ev.targetKey.startsWith('party:')) {
+      const cp = ev.targetKey === 'companion' ? s.companion : allCompanions2274(s).find(m => 'party:' + m.id === ev.targetKey);
       if (cp && !cp.dead && cp.hp > 0) {
         cp.hp = Math.max(0, cp.hp - ev.dmg);
         if (typeof spawnFloat16 === 'function') spawnFloat16(cp, '−' + ev.dmg + ' STIM', 'fumble');
@@ -2064,34 +2071,59 @@ function paintFloats16() {
 }
 
 // === 5. Poison & Stealth Mechanics ===
+// CE critter.cc uses elapsed game seconds, including five seconds per
+// completed combat round. A dose changes the delay of the next event.
+function poisonDelay2274(level) {
+  return Math.max(1, 505 - 5 * level);
+}
+function adjustPoison2274(s, amount) {
+  const before = s.poison || 0;
+  s.poison = Math.max(0, Math.min(9999, before + amount));
+  s.poisonSeconds = s.poison ? poisonDelay2274(s.poison) : 0;
+  return s.poison - before;
+}
 function applyPoison16(amount) {
-  const resist = poisonResist2274(state);
-  if (die16(100) <= resist) {
-    update('You resist the radscorpion’s venom.');
-    return false;
-  }
-  state.poison = Math.min(10, (state.poison || 0) + amount);
+  const dose = amount - Math.floor(amount * poisonResist2274(state) / 100);
+  if (dose <= 0 || !adjustPoison2274(state, dose)) return false;
   audio.play('poison');
   spawnFloat16(player, 'POISONED', 'poison');
   renderStatus16();
   return true;
 }
 
-function tickPoison16(inCombatTurn = true) {
-  if (!state.poison || state.hp <= 0 || state.ending) return;
-  const dmg = Math.max(1, Math.ceil(state.poison / 2));
-  const minHP = inCombatTurn ? 0 : 1;
-  const actual = Math.min(state.hp - minHP, dmg);
-  state.poison = Math.max(0, state.poison - 1);
+// Keep pending antidote doses on the same clock. A cure that lands
+// before a venom event cancels or reschedules that event.
+function advanceVenom2274(s, seconds, combat = false) {
+  const doses = Array.isArray(s.antidoteSeconds) ? s.antidoteSeconds : [];
+  let damage = 0;
+  while (seconds > 0 && s.hp > 0 && (s.poison > 0 || doses.length)) {
+    const due = s.poison > 0 ? s.poisonSeconds || poisonDelay2274(s.poison) : Infinity;
+    const step = Math.min(seconds, due, doses[0] ?? Infinity);
+    seconds -= step;
+    if (s.poison > 0) s.poisonSeconds = due - step;
+    for (let i = 0; i < doses.length; ++i) doses[i] -= step;
+    if (doses[0] === 0) {
+      doses.shift();
+      adjustPoison2274(s, -25);
+    } else if (due === step) {
+      adjustPoison2274(s, -2);
+      // The campaign provides a defeat screen only in battle.
+      if (combat || s.hp > 1) { s.hp--; damage++; }
+    }
+  }
+  return damage;
+}
+function tickPoison16(inCombatTurn = true, seconds = 5) {
+  if ((!state.poison && !state.antidoteSeconds?.length) || state.hp <= 0 || state.ending) return;
+  const before = state.poison;
+  const actual = advanceVenom2274(state, seconds, inCombatTurn);
   if (actual > 0) {
-    state.hp -= actual;
     audio.play('poison');
     spawnFloat16(player, 'POISON −' + actual, 'poison');
     update('You suffer ' + actual + ' hit point' + (actual === 1 ? '' : 's') + ' of poison damage.' + (!state.poison ? ' The poison wears off.' : ''));
-  } else if (!state.poison) {
-    update('The poison has worn off.');
   }
-  renderVitals();
+  if (before !== state.poison) renderVitals();
+  return actual;
   if (inCombatTurn && state.hp <= 0 && inBattle()) {
     state.combat.faceDown = true;
     nextAction('down', .67);
@@ -2397,7 +2429,7 @@ function examineTarget16(id) {
     let gearTxt = '';
     if (aware) {
       const wObj = ct.weapon && goods[ct.weapon];
-      const wCap = wObj?.weapon?.capacity || 0;
+      const wCap = magazineCapacity18(wObj?.weapon);
       const wName = wObj ? (wObj.name + (wCap > 0 && ct.rounds != null ? ' (' + ct.rounds + '/' + wCap + ')' : '')) : 'Unarmed';
       const armName = ct.armor && goods[ct.armor] ? goods[ct.armor].name : (ct.skin && ['Combat','Metal','Leather','Jacket','T51b','Enclave'].includes(ct.skin) ? ct.skin + ' Armor' : 'No armor');
       gearTxt = ' [HP ' + ct.hp + '/' + ct.maxHP + ' · ' + wName + ' · ' + armName + ' · AC ' + (ct.ac ?? 8) + ']';
@@ -2526,11 +2558,11 @@ function openYardMenu16(id, clientX, clientY, propMeta = null, fromHold = false)
   } else {
     acts.push({ icon: 'look', label: 'Look', fn: () => examineTarget16(id) });
   }
-  const fastShotRanged = hasTrait21('fastShot') && (firearm18() || (armed18() && !!mode18(handAction(state))?.throwing));
+  const canAim = canAimAttack2274(handAction(state));
   if (isEnemy) {
     if (state.combat.foe.hp > 0) {
       acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), state.combat.foe).name : 'Attack', fn: () => attackTarget(false, state.combat.foe) });
-      if (!fastShotRanged) acts.push({ icon: 'aim', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, state.combat.foe) });
+      if (canAim) acts.push({ icon: 'aim', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, state.combat.foe) });
     } else {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
     }
@@ -2551,7 +2583,7 @@ function openYardMenu16(id, clientX, clientY, propMeta = null, fromHold = false)
       if (!ct.isWild && !ct.isRat && !inBattle() && !ct.hostile) acts.push({ icon: ct.isDog?'use':'talk', label: ct.isDog?'Approach':'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
       if (hasWeaponOrFist20()) {
         acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), ct).name : 'Attack', fn: () => attackTarget(false, ct) });
-        if (!fastShotRanged) acts.push({ icon: 'aim', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, ct) });
+        if (canAim) acts.push({ icon: 'aim', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, ct) });
       }
       if (!ct.isWild && !ct.isRat && !ct.isDog && ct.skin !== 'Radscorpion' && !inBattle() && !ct.hostile) {
         acts.push({ icon: 'skill', label: 'Steal', fn: () => approachSkill('steal',id,{actor:ct}) });
@@ -3228,18 +3260,18 @@ function wireYardControls16() {
 // Build 21 · Authentic Fallout 2 Systems Layer (verified against alexbatalov/fallout2-ce)
 // Zero non-Fallout-2 inventions (no bullet tracers, no flying casings, no modern sparks).
 
-// === 1. Authentic Fallout 2 Ammo Types (Fixed AP vs JHP Armor Penetration), Traits & Metadata ===
+// 10mm prototypes 29 and 30. CE applies the multiplier before armor and modifies DR only.
 const AMMO21 = {
-  ammo:   { id: 'ammo',   short: '10mm JHP', acMod: 0, drMod: 25,  dmgMult: 1.5,  dtDelta: 2 },
-  ammoAP: { id: 'ammoAP', short: '10mm AP',  acMod: 0, drMod: -35, dmgMult: 0.85, dtDelta: -6 }
+  ammo:   { id: 'ammo',   short: '10mm JHP', acMod: 0, drMod: 25,  dmgMult: 2 },
+  ammoAP: { id: 'ammoAP', short: '10mm AP',  acMod: 0, drMod: -25, dmgMult: 0.5 }
 };
 
 const TRAITS21 = [
   { id: 'gifted',        name: 'Gifted',          artIdx: 34, icon: 'art/vaultboy/thumbs_up.webp',   desc: '+1 to all seven S.P.E.C.I.A.L. stats (max 10), but −10% to all starting skills and −5 Skill Points per level.' },
   { id: 'goodNatured',   name: 'Good Natured',    artIdx: 21, icon: 'art/vaultboy/charisma.webp',    desc: '+15% to First Aid, Doctor, Speech, and Barter; −10% to all six combat skills.' },
-  { id: 'smallFrame',    name: 'Small Frame',     artIdx: 23, icon: 'art/vaultboy/agility.webp',     desc: '+1 Agility (max 10), but Carry Weight is reduced to 25 + 15 × ST.' },
+  { id: 'smallFrame',    name: 'Small Frame',     artIdx: 23, icon: 'art/vaultboy/agility.webp',     desc: '+1 Agility (max 10). Carry Weight drops by 10 pounds per point of unmodified Strength.' },
   { id: 'skilled',       name: 'Skilled',         artIdx: 22, icon: 'art/vaultboy/intelligence.webp',desc: '+5 extra Skill Points on every level-up, but you gain a Perk every 4 levels instead of every 3.' },
-  { id: 'fastShot',      name: 'Fast Shot',       artIdx: 33, icon: 'art/vaultboy/range.webp',       desc: 'Ranged attacks cost 1 less AP, but you cannot make aimed ranged shots.' },
+  { id: 'fastShot',      name: 'Fast Shot',       artIdx: 33, icon: 'art/vaultboy/range.webp',       desc: 'Attacks with a range above 2 hexes cost 1 less AP. You cannot make aimed attacks.' },
   { id: 'heavyHanded',   name: 'Heavy Handed',    artIdx: 3,  icon: 'art/vaultboy/unarmed.webp',     desc: '+4 melee & unarmed damage, but −30 penalty to critical hit severity.' },
   { id: 'finesse',       name: 'Finesse',         artIdx: 0,  icon: 'art/vaultboy/small_guns.webp',  desc: '+10% Critical Chance, but targets gain +30% DR (bypassed on armor-piercing crits).' },
   { id: 'oneHander',     name: 'One Hander',      artIdx: 5,  icon: 'art/vaultboy/throwing.webp',    desc: '+20% to hit with one-handed weapons (10mm pistol, knives), −40% with two-handed weapons.' },
@@ -3254,8 +3286,8 @@ const TRAITS21 = [
 ];
 
 const ITEM_VALUES21 = {
-  metal: 1100, power: 4500, combat: 2500, leather: 700, jacket: 250,
-  pistol: 250, ammo: 3, ammoAP: 5, shot: 175, super: 400, soda: 25,
+  metal: 1100, power: 12500, combat: 6500, leather: 700, jacket: 250,
+  pistol: 250, ammo: 75/24, ammoAP: 100/24, shot: 175, super: 350, soda: 25,
   wrench: 65, radio: 150, tail: 50, key: 0, tag: 0
 };
 
@@ -3412,21 +3444,36 @@ function hasTrait21(id, profile = state?.profile) {
   return !!(state?.traits?.includes(id) || profile?.[id]);
 }
 
-function stackWeight(id, count) {
-  return Math.ceil(count / (goods[id]?.box || 1)) * (weights16[id] ?? goods[id]?.weight ?? 0);
+function stackWeight(id, count, owner = null) {
+  const item = goods[id];
+  const weight = weights16[id] ?? item?.weight ?? 0;
+  // CE itemGetWeight halves each power suit separately. Loose ammo and
+  // loaded ammo each count in boxes, including their own partial box.
+  const base = Math.ceil(count / (item?.box || 1)) * (id === 'power' ? Math.floor(weight / 2) : weight);
+  if (!count || !item?.weapon || !owner) return base;
+  const mag = id === 'pistol' && owner.rounds != null ? owner : owner.weapons?.[id];
+  if (!mag?.rounds || !item.weapon.ammo?.includes(mag.ammoType)) return base;
+  // The campaign stores one magazine per weapon type, even for a stack.
+  return base + stackWeight(mag.ammoType, mag.rounds);
 }
 function totalWeight21(s = state) {
   if (!s?.bag) return 0;
-  return order(s).reduce((n, k) => n + stackWeight(k, s.bag[k] || 0), 0);
+  return order(s).reduce((n, k) => n + stackWeight(k, s.bag[k] || 0, s), 0);
 }
 
+// CE trait.cc subtracts raw Strength, before traits, chems or armor.
+function smallFramePenalty2274(naturalSt, traits) {
+  if (!traits.includes('smallFrame')) return 0;
+  return 10 * Math.max(1, naturalSt - traitStatBonus2274('strength', traits));
+}
 function carryWeight21(s = state) {
   const st = typeof effectiveStat2274 === 'function'
     ? effectiveStat2274('strength', s)
     : Math.max(1, Math.min(10, (s?.profile?.strength ?? s?.baseStrength ?? 5) + (typeof chemMod2274 === 'function' ? chemMod2274('st', s) : 0)));
   const perkBonus = (typeof perkRank2274 === 'function' ? perkRank2274('strongBack', s) : 0) * 50
     + (typeof hasPerk2274 === 'function' && hasPerk2274('packRat', s) ? 50 : 0);
-  return 25 + (hasTrait21('smallFrame', s?.profile) ? 15 : 25) * st + perkBonus;
+  const traits = s?.traits ?? ['smallFrame', 'gifted', 'bruiser'].filter(id => s?.profile?.[id]);
+  return 25 + 25 * st - smallFramePenalty2274(baseStrength2274(s), traits) + perkBonus;
 }
 
 function isOverloaded21(s = state) {
@@ -3491,7 +3538,7 @@ function syncTraitsToProfile21() {
 function awardXP21(amount, reason = '') {
   if (!state || !amount) return;
   const swiftRanks = typeof perkRank2274 === 'function' ? perkRank2274('swiftLearner', state) : 0;
-  const awarded = swiftRanks > 0 ? Math.max(1, Math.round(amount * (1 + 0.05 * swiftRanks))) : amount;
+  const awarded = amount + Math.trunc(amount * swiftRanks * 5 / 100);
   state.xpEarned = (state.xpEarned || 0) + awarded;
   spawnFloat16(player, '+' + awarded + ' XP', 'heal');
   if (reason) update('You gain ' + awarded + ' experience points' + (reason ? ' for ' + reason : '') + '.');
@@ -3504,14 +3551,20 @@ function awardXP21(amount, reason = '') {
     const newLevel = curLevel + 1;
     const eduBonus = (typeof perkRank2274 === 'function' ? perkRank2274('educated') : 0) * 2;
     const traitSkillMod = (hasTrait21('skilled') ? 5 : 0) - (hasTrait21('gifted') ? 5 : 0);
-    const gainPts = Math.max(1, 5 + 2 * (state.profile?.intelligence ?? 5) + eduBonus + traitSkillMod);
+    // character_editor.cc caps unspent training at each level. Leave any
+    // excess already awarded under an older save's rules available to spend.
+    const held = state.profile?.skillPoints ?? 0;
+    const gainPts = Math.min(Math.max(0, 99 - held), 5 + 2 * (state.profile?.intelligence ?? 5) + eduBonus + traitSkillMod);
+    const offer = newLevel % (hasTrait21('skilled') ? 4 : 3) === 0;
     state.levelUps = (state.levelUps || 0) + 1;
     state.xpEarned = totalXP - CharacterStats.xpForLevel(newLevel);
     state.profile = {
       ...state.profile,
       level: newLevel,
       xp: CharacterStats.xpForLevel(newLevel),
-      skillPoints: (state.profile?.skillPoints ?? 0) + gainPts
+      skillPoints: held + gainPts,
+      // CE has one pending selection. Carry forward any larger legacy balance.
+      ...(offer ? { pendingPerks: Math.max(1, availablePerks2274()) } : {})
     };
     const lifeBonus = (typeof perkRank2274 === 'function' ? perkRank2274('lifegiver') : 0) * 4;
     const hpBonus = Math.floor((state.profile?.endurance ?? 5) / 2) + 2 + lifeBonus;
@@ -3594,7 +3647,6 @@ function rangedChance21(mode, part, profile, penaltyMap, target = null) {
   let toHit = skill + (mode.thrust ? 0 : distMod);
   if (!mode.thrust) toHit -= 10 * crittersInLineOfFire21(tgt) + window.coverAC2274(player,tgt);
   if (spec.perk === 'Accurate') toHit += 20;
-  if (spec.aoe) toHit += 15;
   if (hasTrait21('oneHander', profile)) toHit += spec.twoHanded ? -40 : 20;
   const handlingBonus = typeof hasPerk2274 === 'function' && hasPerk2274('weaponHandling') ? 3 : 0;
   toHit -= 20 * Math.max(0, (item.minST || 0) - st - handlingBonus);
@@ -3633,19 +3685,15 @@ function isMechanicalTarget2274(target) {
   const id = String(target.id || '');
   return /robot|turret|eyebot|mrhandy|sentry|robobrain/i.test(skin + ' ' + id);
 }
-function isPoweredTarget2274(target) {
-  if (!target) return false;
-  if (target === state) return !!(goods?.[state?.armor]?.powerArmor || state?.armor === 'power');
-  return !!(target.powerArmor || target.armor === 'power' || target.skin === 'T51b' || target.skin === 'Enclave');
-}
 function defenseForType2274(target, dmgType = 'normal', fallbackDT = null, fallbackDR = null) {
   const type = dmgType === 'explode' ? 'explosive' : (dmgType || 'normal');
-  // Authentic Fallout 2 EMP damage: 100% DR on organic humans & creatures; robots/turrets take full EMP (0/0), Power Armor takes heavy electronics shock (0/20).
+  // The original armor records include EMP protection. A suit does not
+  // turn the human wearing it into a robot.
   if (type === 'emp') {
-    if (target?.resist?.emp) return { dt: target.resist.emp[0], dr: target.resist.emp[1] };
-    if (isMechanicalTarget2274(target)) return { dt: 0, dr: 0 };
-    if (isPoweredTarget2274(target)) return { dt: 0, dr: 20 };
-    return { dt: 0, dr: 100 };
+    const override = target?.resist?.emp;
+    if (override) return {dt: override[0], dr: Math.min(100, override[1])};
+    if (isMechanicalTarget2274(target)) return {dt: 0, dr: 0};
+    return {dt: target?.armor === 'power' ? 15 : 0, dr: 100};
   }
   if (target === state) {
     const a = goods?.[state?.armor];
@@ -3679,45 +3727,31 @@ function defenseForType2274(target, dmgType = 'normal', fallbackDT = null, fallb
 }
 window.defenseForType2274 = defenseForType2274;
 
-function applyAmmoAndTraitsDamage21(mode, rawDamage, baseDT, bypass, profile, target = null) {
+function applyAmmoAndTraitsDamage21(mode, rawDamage, baseDT, bypass, profile, target = null, multiplier = 1) {
   let raw = rawDamage;
   const isRanged = mode.id === 'pistol' || !!mode.throwing;
   if (!isRanged && !mode._heavyApplied && hasTrait21('heavyHanded', profile)) raw += 4;
   if (!isRanged && !mode._hthDmgApplied && typeof perkRank2274 === 'function') {
     raw += perkRank2274('bonusHthDmg', state) * 2;
   }
-  if (isRanged && typeof perkRank2274 === 'function') {
+  if (mode.id === 'pistol' && typeof perkRank2274 === 'function') {
     raw += perkRank2274('bonusRangedDmg', state) * 2;
   }
   const dmgType = mode.energy || 'normal';
-  const perkFlatBonus =
+  const perkFlatBonus = mode._flatBonusApplied ? 0 :
     (dmgType === 'fire' && typeof hasPerk2274 === 'function' && hasPerk2274('pyromaniac', state) ? 5 : 0) +
     ((dmgType === 'explode' || dmgType === 'explosive') && typeof hasPerk2274 === 'function' && hasPerk2274('demolitionExpert', state) ? 10 : 0) +
-    (typeof hasPerk2274 === 'function' && hasPerk2274('livingAnatomy', state) && !isMechanicalTarget2274(target) ? 5 : 0);
+    (typeof hasPerk2274 === 'function' && hasPerk2274('livingAnatomy', state) && !isMechanicalTarget2274(target) && !target?.isAlien && target?.skin !== 'Alien' ? 5 : 0);
   const def = dmgType === 'normal'
     ? { dt: baseDT, dr: target?.isNpc ? (target.dr ?? 10) : 20 }
     : defenseForType2274(target, dmgType, baseDT, target?.isNpc ? (target.dr ?? 10) : 20);
   if (dmgType === 'emp' && def.dr >= 100) return 0;
-  const typedDT = def.dt;
-  const baseDR = def.dr;
-  const finesseDR = hasTrait21('finesse', profile) ? 30 : 0;
-  const pierce = !!(bypass || mode.penetrating);
-  if (mode.id === 'pistol') {
-    const ammo = AMMO21[mode.ammoType || 'ammo'] || { acMod: 0, drMod: 0, dmgMult: 1, dtDelta: 0 };
-    raw = Math.max(1, Math.round(raw * (ammo.dmgMult ?? 1))) + perkFlatBonus;
-    const dtAdj = ammo.dtDelta > 0 ? (typedDT > 0 ? ammo.dtDelta : 0) : (ammo.dtDelta || 0);
-    const effDT = pierce ? Math.floor(typedDT / 5) : Math.max(0, typedDT + dtAdj);
-    const rawDR = Math.max(0, Math.min(90, baseDR + (ammo.drMod || 0) + finesseDR));
-    const effDR = pierce ? Math.floor(rawDR * 0.20) : rawDR;
-    const afterDT = Math.max(0, raw - effDT);
-    return Math.max(0, afterDT - Math.floor(afterDT * effDR / 100));
-  }
-  raw += perkFlatBonus;
-  const effDT = pierce ? Math.floor(typedDT / 5) : typedDT;
-  const rawDR = Math.max(0, Math.min(90, baseDR + finesseDR));
-  const effDR = pierce ? Math.floor(rawDR * 0.20) : rawDR;
-  const afterDT = Math.max(0, raw - effDT);
-  return Math.max(0, afterDT - Math.floor(afterDT * effDR / 100));
+  const ammo = mode.id === 'pistol' ? AMMO21[mode.ammoType] : null;
+  const damage = Rules.normalDamage(raw, def, {
+    ammo, multiplier, penetrating: mode.penetrating,
+    bypass: bypass && dmgType !== 'emp', finesse: hasTrait21('finesse', profile)
+  });
+  return damage + perkFlatBonus;
 }
 
 // === 5. Wasteland Clock, Sky Tint & Authentic Fallout 2 Pip-Boy 2000 ===
@@ -4094,7 +4128,9 @@ function advanceClock21(minutes) {
   if (!state || !minutes) return;
   if(minutes>=10)timePassage21();
   state.clockMin = (state.clockMin ?? 360) + minutes;
+  let poisonDamage = 0;
   if (minutes > 0) {
+    poisonDamage = tickPoison16(false, minutes * 60) || 0;
     if (typeof tickRadiation2274 === 'function') tickRadiation2274(minutes);
     if (typeof tickSuperStimpak2274 === 'function') tickSuperStimpak2274(minutes, false);
     if (typeof tickFlares2274 === 'function') tickFlares2274(minutes);
@@ -4102,6 +4138,7 @@ function advanceClock21(minutes) {
   }
   if (state.story?.districtLife && minutes>0) window.notifyDistrictLife?.('clock',minutes);
   syncSky21();
+  return poisonDamage;
 }
 
 let pipTab21 = 'status';
@@ -4116,48 +4153,73 @@ function canRest21() {
   return { ok: true };
 }
 
+// pipboy.cc accumulates minutes for the current Pip-Boy session. The
+// party heals on complete three-hour boundaries, using individual rates.
+let pipRestMinutes2274 = 0;
+function restElapsed2274(minutes, advance, {until = '', carry = 0} = {}) {
+  const s = state, start = s.clockMin ?? 360;
+  const members = allCompanions2274(s).filter(m => !m.dead && !m.downed && m.hp > 0);
+  const needsCare = () => s.hp < s.maxHP || (until === 'party' && members.some(m => m.hp < m.maxHP));
+  let elapsed = 0, healed = 0, poisonDmg = 0, interrupted = false;
+  while (elapsed < minutes && s.hp > 0 && (!until || needsCare())) {
+    let step = Math.min(minutes - elapsed, 180 - carry);
+    // Integer-minute campaign clock. Wake on the first poison event
+    // taking the player to five HP or less, before awarding recovery.
+    if (s.poison > 0 && s.hp <= 5 + Math.ceil(s.poison / 2)) {
+      step = Math.min(step, Math.ceil((s.poisonSeconds || poisonDelay2274(s.poison)) / 60));
+    }
+    const damage = advance(step) || 0;
+    poisonDmg += damage;
+    elapsed += step;
+    carry += step;
+    if (s.hp <= 0 || (damage > 0 && s.hp <= 5)) {
+      interrupted = true;
+      carry = 0;
+      break;
+    }
+    if (carry < 180) continue;
+    carry = 0;
+    const rate = healingRate2274(s);
+    const gain = Math.min(Math.max(0, s.maxHP - s.hp), rate);
+    s.hp += gain;
+    healed += gain;
+    for (const m of members) {
+      if (m.dead || m.downed || m.hp <= 0 || m.hp >= m.maxHP) continue;
+      const en = m.endurance ?? m.profile?.endurance;
+      // Original campaign companions without an authored stat retain
+      // the established shared rate until they have their own sheet.
+      const ownRate = m.healingRate ?? (en == null ? rate : Math.max(1, Math.floor(en / 3)));
+      m.hp = Math.min(m.maxHP, m.hp + ownRate);
+    }
+  }
+  if (Math.floor(s.clockMin / 1440) > Math.floor(start / 1440) || elapsed >= 360) {
+    s.firstAidUses = 3;
+    s.doctorUses = 2;
+  }
+  return {elapsed, carry, healed, poisonDmg, interrupted};
+}
+
+function restAlarm2274(minutes, until = '') {
+  // Keep the campaign's one-day limit so summons and deadlines can run.
+  const report = restElapsed2274(until ? 1440 : minutes, n => {
+    const damage = advanceClock21(n);
+    tickChems2274();
+    return damage;
+  }, {until, carry: pipRestMinutes2274});
+  pipRestMinutes2274 = report.carry;
+  return report;
+}
+
 function restPipBoy21(minutes, untilHealed = false) {
   const gate = canRest21();
   if (!gate.ok) { audio.play('denied'); update(gate.why); openPipBoy21('rest'); return; }
-  const healRate = healingRate2274(state);
-  let totalMin = 0, healed = 0, poisonDmg = 0;
-  const targetMin = untilHealed ? 24 * 60 : minutes;
-  // Step in 30-minute ticks (authentic Fallout 2 healing every 3 hours = 180 min)
-  let bucket = 0;
-  while (totalMin < targetMin) {
-    if (untilHealed && state.hp >= state.maxHP && !state.poison) break;
-    const step = Math.min(30, targetMin - totalMin);
-    totalMin += step;
-    bucket += step;
-    if (state.poison > 0) {
-      const dmg = Math.min(state.hp - 1, Math.max(1, Math.ceil(state.poison / 2)));
-      state.poison = Math.max(0, state.poison - 1);
-      if (dmg > 0) { state.hp -= dmg; poisonDmg += dmg; }
-    }
-    if (bucket >= 180) {
-      bucket -= 180;
-      const gain = Math.min(state.maxHP - state.hp, healRate);
-      state.hp += gain;
-      healed += gain;
-    }
-  }
-  if (totalMin > 0) {
-    const prevDay = Math.floor((state.clockMin ?? 360) / 1440);
-    advanceClock21(totalMin);
-    if (typeof tickChems2274 === 'function') tickChems2274();
-    const cp = state.companion;
-    if (cp && !cp.dead && !cp.downed && cp.hp < cp.maxHP && totalMin >= 60) {
-      cp.hp = Math.min(cp.maxHP, cp.hp + Math.max(healed, Math.floor(totalMin / 60) * 3));
-    }
-    if (Math.floor(state.clockMin / 1440) > prevDay || totalMin >= 360) {
-      state.firstAidUses = 3;
-      state.doctorUses = 2;
-    }
-    audio.play('skillOk');
-    const hrs = totalMin >= 60 ? (totalMin / 60).toFixed(totalMin % 60 ? 1 : 0) + ' hr' + (totalMin === 60 ? '' : 's') : totalMin + ' min';
-    update('Rested ' + hrs + '.' + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison damage.' : ''));
+  const {elapsed, healed, poisonDmg, interrupted} = restAlarm2274(minutes, untilHealed ? 'self' : '');
+  if (elapsed) {
+    audio.play(interrupted ? 'denied' : 'skillOk');
+    update('Rested ' + elapsed + ' min.' + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison damage.' : ''));
     renderVitals();
   }
+  if (interrupted) return hide();
   openPipBoy21('rest');
 }
 
@@ -4192,7 +4254,7 @@ function openPipBoy21(tab = pipTab21) {
       (state.tag ? '<div class="pip21-archive"><b>HOLODISK · RAIN-TANK TELEMETRY (6 BAR)</b>Recovered setpoint: engage the 2 bar and 4 bar regulator valves simultaneously to equalize reserve flow to 6 bar.</div>' : '');
   } else {
     const restGate = canRest21();
-    const hr = Math.max(1, Math.floor(effectiveStat2274('endurance') / 3));
+    const hr = healingRate2274(state);
     body = '<h4>Alarm Clock · Rest</h4>' +
       '<p class="pip21-log">Healing Rate: ' + hr + ' HP per 3 hours rested.' + (state.poison ? ' Poison severity: ' + state.poison + '.' : '') + '</p>' +
       (!restGate.ok ? '<p class="pip21-log" style="color:#ff7e5e">! ' + restGate.why + '</p>' : '') +
@@ -4655,7 +4717,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     const allyStatsHtml = isAlly && cpSummary ? `
       <div class="b21-ally-card">
         <div><strong>HP</strong> ${cpSummary.hp}/${cpSummary.maxHP} &nbsp; <strong>AC</strong> ${cpSummary.ac} (${cpSummary.dt}/${cpSummary.dr}%)</div>
-        <div><strong>WEP</strong> ${cpSummary.weaponName}${cpSummary.weapon && goods[cpSummary.weapon]?.weapon?.capacity > 0 ? ' [' + cpSummary.ammoLoaded + '+' + cpSummary.ammoReserve + ']' : ''}</div>
+        <div><strong>WEP</strong> ${cpSummary.weaponName}${magazineCapacity18(goods[cpSummary.weapon]?.weapon) ? ' [' + cpSummary.ammoLoaded + '+' + cpSummary.ammoReserve + ']' : ''}</div>
         <div><strong>ARM</strong> ${cpSummary.armorName} &nbsp; <strong>WT</strong> ${cpSummary.weight}/${cpSummary.carryMax} LB</div>
       </div>` : '';
 
@@ -5429,7 +5491,7 @@ function openTraits21(backFn = () => character()) {
           </div>
         </article>`).join('') + '</div>'
     : '<div class="tr22-empty"><img class="tr22-vb" src="art/vaultboy/thumbs_up.webp" alt="Vault Boy"><p>No optional Traits were selected for this character.</p></div>';
-  const html = '<div class="tr22-shell"><p class="tr22-sub">In Fallout 2, Optional Traits (up to 2) are chosen permanently during Character Creation. Start a New Character from Options to build a different trait combination.</p>' + body + '</div>';
+  const html = '<div class="tr22-shell"><p class="tr22-sub">Choose up to two Traits during Character Creation. The Mutate! perk lets you change one.</p>' + body + '</div>';
   show('Character   /   Traits', 'Active Traits (' + chosen.length + '/2)', '', [
     ['Return to Character.', () => backFn ? backFn() : hide(), 'gold']
   ], html, 'traits22', () => backFn ? backFn() : hide());
@@ -5442,13 +5504,13 @@ const PERKS2274 = [
     icon: 'art/vaultboy/perk_awareness.webp', artIdx: 19,
     effectShort: 'Exact enemy HP, weapon & AC on hover',
     desc: 'Hovering any enemy reveals exact hit points, equipped weapon, and Armor Class.' },
-  { id: 'bonusMove',       name: 'Bonus Move',         maxRank: 2, minLevel: 3, reqText: 'AG 5',
+  { id: 'bonusMove',       name: 'Bonus Move',         maxRank: 2, minLevel: 6, reqText: 'AG 5',
     req: s => (s.profile?.agility ?? 10) >= 5,
     icon: 'art/vaultboy/perk_bonus_move.webp', artIdx: 35,
     effectShort: '+2 free movement AP / rank each turn',
     desc: 'For each rank, gain +2 free movement-only Action Points at the start of every combat round.' },
-  { id: 'toughness',       name: 'Toughness',          maxRank: 3, minLevel: 3, reqText: 'EN 5, LK 5',
-    req: s => (s.profile?.endurance ?? 5) >= 5 && (s.profile?.luck ?? 5) >= 5,
+  { id: 'toughness',       name: 'Toughness',          maxRank: 3, minLevel: 3, reqText: 'EN 6, LK 6',
+    req: s => (s.profile?.endurance ?? 5) >= 6 && (s.profile?.luck ?? 5) >= 6,
     icon: 'art/vaultboy/perk_toughness.webp', artIdx: 31,
     effectShort: '+10% Normal DR per rank (up to +30%)',
     desc: 'Permanently adds +10% Normal Damage Resistance per rank, stacking cleanly with armor.' },
@@ -5457,8 +5519,8 @@ const PERKS2274 = [
     icon: 'art/vaultboy/perk_quick_pockets.webp', artIdx: 10,
     effectShort: 'Inventory in combat costs 2 AP (was 4)',
     desc: 'Opening Inventory during combat costs 2 Action Points instead of 4 Action Points.' },
-  { id: 'ghost',           name: 'Ghost',              maxRank: 1, minLevel: 3, reqText: 'Sneak 30%',
-    req: () => skillVal16('sneak') >= 30,
+  { id: 'ghost',           name: 'Ghost',              maxRank: 1, minLevel: 6, reqText: 'Sneak 60%',
+    req: () => skillVal16('sneak') >= 60,
     icon: 'art/vaultboy/perk_ghost.webp', artIdx: 8,
     effectShort: '+20% Sneak during night hours',
     desc: 'Move like a shadow in the dark: +20% Sneak bonus during night hours (20:00–06:00).' },
@@ -5467,13 +5529,13 @@ const PERKS2274 = [
     icon: 'art/vaultboy/perk_smooth_talker.webp', artIdx: 14,
     effectShort: '+2 dialogue IN per rank',
     desc: 'Counts as +2 Intelligence per rank for dialogue checks and Vault City deduction options.' },
-  { id: 'educated',        name: 'Educated',           maxRank: 3, minLevel: 3, reqText: 'IN 5',
-    req: s => (s.profile?.intelligence ?? 5) >= 5,
+  { id: 'educated',        name: 'Educated',           maxRank: 3, minLevel: 6, reqText: 'IN 6',
+    req: s => (s.profile?.intelligence ?? 5) >= 6,
     icon: 'art/vaultboy/perk_educated.webp', artIdx: 22,
     effectShort: '+2 Skill Points / level per rank',
-    desc: 'Gain +2 extra Skill Points per rank on every future level-up.' },
-  { id: 'strongBack',      name: 'Strong Back',        maxRank: 3, minLevel: 3, reqText: 'ST 5, EN 5',
-    req: s => baseStrength2274(s) >= 5 && (s.profile?.endurance ?? 5) >= 5,
+    desc: 'Gain two Skill Points now and two more per rank on every future level-up.' },
+  { id: 'strongBack',      name: 'Strong Back',        maxRank: 3, minLevel: 3, reqText: 'ST 6, EN 6',
+    req: s => baseStrength2274(s) >= 6 && (s.profile?.endurance ?? 5) >= 6,
     icon: 'art/vaultboy/perk_strong_back.webp', artIdx: 25,
     effectShort: '+50 lbs Carry Weight per rank',
     desc: 'Permanently increases Carry Weight by +50 lbs per rank (up to +150 lbs).' },
@@ -5492,12 +5554,12 @@ const PERKS2274 = [
     icon: 'art/vaultboy/perk_empathy.webp', artIdx: 21,
     effectShort: 'Highlights NPC dialogue reaction tones',
     desc: 'Read a listener’s reaction before speaking. Blue signals approval, green is neutral and red warns of anger.' },
-  { id: 'actionBoy',       name: 'Action Boy',         maxRank: 2, minLevel: 6, reqText: 'AG 5',
+  { id: 'actionBoy',       name: 'Action Boy',         maxRank: 2, minLevel: 12, reqText: 'AG 5',
     req: s => (s.profile?.agility ?? 5) >= 5,
     icon: 'art/vaultboy/perk_action_boy.webp', artIdx: 20,
     effectShort: '+1 permanent Max AP per rank',
     desc: 'Permanently increases Maximum Action Points by +1 per rank for every combat turn.' },
-  { id: 'lifegiver',       name: 'Lifegiver',          maxRank: 2, minLevel: 6, reqText: 'EN 4',
+  { id: 'lifegiver',       name: 'Lifegiver',          maxRank: 2, minLevel: 12, reqText: 'EN 4',
     req: s => (s.profile?.endurance ?? 5) >= 4,
     icon: 'art/vaultboy/perk_lifegiver.webp', artIdx: 29,
     effectShort: '+4 Max HP now & +4 HP / rank on level-up',
@@ -5507,23 +5569,23 @@ const PERKS2274 = [
     icon: 'art/vaultboy/perk_more_criticals.webp', artIdx: 24,
     effectShort: '+5% Critical Chance per rank',
     desc: 'Permanently increases your base Critical Hit Chance by +5% per rank (up to +15%).' },
-  { id: 'dodger',          name: 'Dodger',             maxRank: 1, minLevel: 6, reqText: 'AG 6',
+  { id: 'dodger',          name: 'Dodger',             maxRank: 1, minLevel: 9, reqText: 'AG 6',
     req: s => (s.profile?.agility ?? 5) >= 6,
     icon: 'art/vaultboy/perk_dodger.webp', artIdx: 23,
     effectShort: '+5 permanent Armor Class',
     desc: 'Harder to pin down in a firefight: permanently adds +5 to your Armor Class.' },
-  { id: 'sharpshooter',    name: 'Sharpshooter',       maxRank: 1, minLevel: 6, reqText: 'PE 7, IN 6',
+  { id: 'sharpshooter',    name: 'Sharpshooter',       maxRank: 1, minLevel: 9, reqText: 'PE 7, IN 6',
     req: s => (s.profile?.perception ?? 5) >= 7 && (s.profile?.intelligence ?? 5) >= 6,
     icon: 'art/vaultboy/perk_sharpshooter.webp', artIdx: 0,
     effectShort: '+2 effective PE for ranged accuracy',
     desc: 'Better distance sighting adds +2 effective Perception when computing ranged hit chance (+8% at range).' },
-  { id: 'weaponHandling',  name: 'Weapon Handling',    maxRank: 1, minLevel: 6, reqText: 'AG 5, ST ≤ 6',
+  { id: 'weaponHandling',  name: 'Weapon Handling',    maxRank: 1, minLevel: 12, reqText: 'AG 5, ST ≤ 6',
     req: s => (s.profile?.agility ?? 5) >= 5 && baseStrength2274(s) <= 6,
     icon: 'art/vaultboy/perk_strong_back.webp', artIdx: 25,
     effectShort: '+3 effective ST for weapon Min ST checks',
     desc: 'You can handle heavier firearms and melee weapons with ease: +3 effective Strength when checking weapon minimum Strength requirements.' },
-  { id: 'masterTrader',    name: 'Master Trader',      maxRank: 1, minLevel: 6, reqText: 'CH 7, Barter 60%',
-    req: s => (s.profile?.charisma ?? 5) >= 7 && skillVal16('barter') >= 60,
+  { id: 'masterTrader',    name: 'Master Trader',      maxRank: 1, minLevel: 12, reqText: 'CH 7, Barter 75%',
+    req: s => (s.profile?.charisma ?? 5) >= 7 && skillVal16('barter') >= 75,
     icon: 'art/vaultboy/perk_master_trader.webp', artIdx: 15,
     effectShort: '25% discount when buying from merchants',
     desc: 'Sharp wasteland haggling slashes merchant asking prices by 25% across every barter table.' },
@@ -5532,12 +5594,12 @@ const PERKS2274 = [
     icon: 'art/vaultboy/perk_better_criticals.webp', artIdx: 32,
     effectShort: '+20 bonus on critical hit severity table',
     desc: 'Your critical hits strike deadlier vitals: +20% shift on the Fallout 2 critical severity table.' },
-  { id: 'bonusRof',        name: 'Bonus Rate of Fire', maxRank: 1, minLevel: 9, reqText: 'AG 7, IN 6, PE 6',
+  { id: 'bonusRof',        name: 'Bonus Rate of Fire', maxRank: 1, minLevel: 15, reqText: 'AG 7, IN 6, PE 6',
     req: s => (s.profile?.agility ?? 5) >= 7 && (s.profile?.intelligence ?? 5) >= 6 && (s.profile?.perception ?? 5) >= 6,
     icon: 'art/vaultboy/perk_bonus_rof.webp', artIdx: 33,
     effectShort: '−1 AP cost on all ranged firearm/energy attacks',
     desc: 'Faster trigger discipline reduces the AP cost of all firearm and energy weapon attacks by 1 AP (min 2).' },
-  { id: 'bonusHth',        name: 'Bonus HtH Attacks',  maxRank: 1, minLevel: 9, reqText: 'AG 6',
+  { id: 'bonusHth',        name: 'Bonus HtH Attacks',  maxRank: 1, minLevel: 15, reqText: 'AG 6',
     req: s => (s.profile?.agility ?? 5) >= 6,
     icon: 'art/vaultboy/perk_bonus_hth.webp', artIdx: 3,
     effectShort: '−1 AP cost on melee & unarmed attacks',
@@ -5552,13 +5614,13 @@ const PERKS2274 = [
     req: s => (s.profile?.agility ?? 5) >= 6 && (s.profile?.luck ?? 5) >= 6,
     icon: 'art/vaultboy/small_guns.webp', artIdx: 0,
     effectShort: '+2 damage per shot on ranged weapons / rank',
-    desc: 'Superior trigger control adds +2 damage per rank to every bullet, beam, or thrown projectile that lands.' },
+    desc: 'Each rank adds 2 damage to every bullet or beam that hits.' },
   { id: 'fasterHealing',   name: 'Faster Healing',     maxRank: 3, minLevel: 3, reqText: 'EN 6',
     req: s => (s.profile?.endurance ?? 5) >= 6,
     icon: 'art/vaultboy/perk_healer.webp', artIdx: 29,
     effectShort: '+2 Healing Rate per rank when resting',
     desc: 'Your body mends wounds far more rapidly: +2 permanent Healing Rate per rank whenever you rest.' },
-  { id: 'quickRecovery',   name: 'Quick Recovery',     maxRank: 1, minLevel: 3, reqText: 'AG 5',
+  { id: 'quickRecovery',   name: 'Quick Recovery',     maxRank: 1, minLevel: 6, reqText: 'AG 5',
     req: s => (s.profile?.agility ?? 5) >= 5,
     icon: 'art/vaultboy/walking.webp', artIdx: 35,
     effectShort: 'Stand up from knockdown for 1 AP (was 2)',
@@ -5603,13 +5665,13 @@ const PERKS2274 = [
     icon: 'art/vaultboy/medical.webp', artIdx: 29,
     effectShort: '+25% permanent Poison Res. per rank',
     desc: 'Hardened against wasteland venoms: permanently adds +25% Poison Resistance per rank.' },
-  { id: 'magneticPersonality', name: 'Magnetic Personality', maxRank: 1, minLevel: 6, reqText: 'CH 1',
-    req: () => true,
+  { id: 'magneticPersonality', name: 'Magnetic Personality', maxRank: 1, minLevel: 6, reqText: 'CH ≤ 9',
+    req: s => (s.profile?.charisma ?? 5) < 10,
     icon: 'art/vaultboy/charisma.webp', artIdx: 21,
     effectShort: '+1 active companion party slot (max 5)',
     desc: 'People naturally rally behind you: increases your maximum active companion limit by +1 (up to 5).' },
-  { id: 'packRat',         name: 'Pack Rat',           maxRank: 1, minLevel: 6, reqText: 'IN 5',
-    req: s => (s.profile?.intelligence ?? 5) >= 5,
+  { id: 'packRat',         name: 'Pack Rat',           maxRank: 1, minLevel: 6, reqText: 'Any',
+    req: () => true,
     icon: 'art/vaultboy/carry_weight.webp', artIdx: 25,
     effectShort: '+50 lbs permanent Carry Weight',
     desc: 'Methodical packing lets you haul an extra +50 lbs of salvage, ammo, and rations without slowing down.' },
@@ -5643,11 +5705,11 @@ const PERKS2274 = [
     icon: 'art/vaultboy/perk_dodger.webp', artIdx: 31,
     effectShort: '+2 AC per unused AP when both hands unarmed',
     desc: 'When both active item slots are empty at turn end, every unspent Action Point grants +2 Armor Class instead of +1.' },
-  { id: 'tagPerk',         name: 'Tag!',               maxRank: 1, minLevel: 12, reqText: 'IN 1',
+  { id: 'tagPerk',         name: 'Tag!',               maxRank: 1, minLevel: 12, reqText: 'Three tagged skills',
     req: s => (s.profile?.tags?.length || 3) < 4,
     icon: 'art/vaultboy/thumbs_up.webp', artIdx: 28,
-    effectShort: 'Add a 4th permanent Tag Skill (+20%, 2× growth)',
-    desc: 'Select one additional Tag Skill: it immediately gains +20% and advances at +2% per Skill Point thereafter.' },
+    effectShort: 'Tag a fourth skill (2× training)',
+    desc: 'Double past and future training in one more skill. Its starting rating stays the same.' },
   { id: 'pickpocket',      name: 'Pickpocket',         maxRank: 1, minLevel: 15, reqText: 'AG 8, Steal 80%',
     req: s => (s.profile?.agility ?? 5) >= 8 && skillVal16('steal') >= 80,
     icon: 'art/vaultboy/steal.webp', artIdx: 10,
@@ -5662,7 +5724,7 @@ const PERKS2274 = [
     req: s => (s.profile?.agility ?? 5) >= 8 && (s.profile?.perception ?? 5) >= 8 && skillVal16('smallGuns') >= 80,
     icon: 'art/vaultboy/perk_sharpshooter.webp', artIdx: 0,
     effectShort: 'Ranged hits upgrade to Criticals on Luck roll',
-    desc: 'Master marksman: any successful ranged weapon hit upgrades to a Critical Hit whenever you pass a Luck check (d10 ≤ LK).' },
+    desc: 'A hit with a firearm or energy weapon becomes a critical hit on a successful Luck check (d10 ≤ LK).' },
   { id: 'slayer',          name: 'Slayer',             maxRank: 1, minLevel: 24, reqText: 'AG 8, ST 8, Unarmed 80%',
     req: s => (s.profile?.agility ?? 5) >= 8 && baseStrength2274(s) >= 8 && skillVal16('unarmed') >= 80,
     icon: 'art/vaultboy/melee_weapons.webp', artIdx: 4,
@@ -5681,6 +5743,9 @@ function hasPerk2274(id, s = state) {
   return perkRank2274(id, s) > 0;
 }
 function availablePerks2274(s = state) {
+  const pending = s?.profile?.pendingPerks;
+  if (Number.isInteger(pending) && pending >= 0 && pending <= 33) return pending;
+  // Legacy saves only recorded the current level and the perks already taken.
   const lv = s?.profile?.level || 1;
   const step = hasTrait21('skilled', s?.profile) ? 4 : 3;
   return Math.max(0, Math.floor(lv / step) - (s?.perks?.length || 0));
@@ -5697,14 +5762,23 @@ function canTakePerk2274(pkOrId, s = state) {
   if (availablePerks2274(s) <= 0) return { ok: false, reason: 'No perk points available.' };
   return { ok: true, reason: 'Requirements met.' };
 }
+function learnPerk2274(id) {
+  // Spend before changing traits. Skilled changes future offers only.
+  const pendingPerks = availablePerks2274() - 1;
+  state.profile = { ...state.profile, pendingPerks };
+  state.perks ||= [];
+  state.perks.push(id);
+}
 function applyPerkSelection2274(id) {
   if (!state) return false;
   state.perks ||= [];
   const pk = PERKS2274.find(x => x.id === id);
   const chk = canTakePerk2274(pk, state);
   if (!chk.ok) { audio.play('denied'); return false; }
-  state.perks.push(id);
+  if (id === 'tagPerk' || id === 'mutatePerk') return false;
+  learnPerk2274(id);
   const rank = perkRank2274(id, state);
+  if (id === 'educated') state.profile.skillPoints = (state.profile.skillPoints ?? 0) + 2;
   if (id === 'lifegiver') {
     state.maxHP = (state.maxHP || 40) + 4;
     state.hp = Math.min(state.maxHP, (state.hp || 0) + 4);
@@ -5722,6 +5796,23 @@ function applyPerkSelection2274(id) {
   renderSlot();
   return true;
 }
+// Saves hold permanent ratings. Separate their SPECIAL/trait and perk
+// contributions from training before changing a tag or a trait. Using
+// skillVal16 here would permanently capture situational bonuses (e.g. night).
+function permanentSkillBases2274(profile, traits) {
+  const tags = profile.tags ?? ['repair', 'speech', 'outdoorsman'];
+  const base = computeInitialSkills2274(profile, tags.slice(0, 3), traits);
+  if (hasPerk2274('livingAnatomy')) base.doctor += 10;
+  return base;
+}
+function tagPreview2274() {
+  // CE skill.cc doubles trained increases for the fourth tag. Only the
+  // original three get the +20 starting bonus.
+  const base = permanentSkillBases2274(state.profile, state.traits);
+  return Object.fromEntries(CharacterStats.open(state).skills.map(({id, value}) => [
+    id, [value, Math.min(300, value + Math.max(0, value - base[id]))]
+  ]));
+}
 function applyTagPerkChoice2274(skillId) {
   if (!state?.profile || !skillId) return false;
   const chk = canTakePerk2274('tagPerk', state);
@@ -5730,10 +5821,8 @@ function applyTagPerkChoice2274(skillId) {
   if (curTags.includes(skillId) || curTags.length >= 4) { audio.play('denied'); return false; }
   const meta = SKILL_META_2274.find(r => r[0] === skillId);
   if (!meta) return false;
-  const curVal = skillVal16(skillId);
-  const nextVal = Math.min(300, curVal + 20);
-  state.perks ||= [];
-  state.perks.push('tagPerk');
+  const [curVal, nextVal] = tagPreview2274()[skillId];
+  learnPerk2274('tagPerk');
   state.profile = {
     ...state.profile,
     tags: [...curTags, skillId],
@@ -5741,7 +5830,7 @@ function applyTagPerkChoice2274(skillId) {
     ...(skillId === 'unarmed' ? { unarmed: nextVal } : {})
   };
   audio.play('skillOk');
-  update('Perk gained: Tag! ' + meta[1] + ' is now a Tag Skill (+20%: ' + curVal + '% → ' + nextVal + '%).');
+  update('Perk gained: Tag! ' + meta[1] + ' is now a Tag Skill (' + curVal + '% → ' + nextVal + '%).');
   renderVitals(); renderSlot();
   return true;
 }
@@ -5754,34 +5843,30 @@ function applyMutatePerkChoice2274(oldTraitId, newTraitId) {
   const cur = Array.isArray(state.traits) ? state.traits.slice() : [];
   if (cur.includes(newTraitId)) { audio.play('denied'); return false; }
   if (oldTraitId && !cur.includes(oldTraitId)) { audio.play('denied'); return false; }
-  if (!oldTraitId && cur.length >= 2) { audio.play('denied'); return false; }
+  if (!oldTraitId && cur.length) { audio.play('denied'); return false; }
   const nextTraits = oldTraitId ? cur.map(id => id === oldTraitId ? newTraitId : id) : [...cur, newTraitId];
-  // Adjust static creation-time skill modifiers cleanly when mutating into/out of Gifted or Good Natured
-  const combatSet = new Set(['smallGuns', 'bigGuns', 'energyWeapons', 'unarmed', 'meleeWeapons', 'throwing']);
-  const socialSet = new Set(['firstAid', 'doctor', 'speech', 'barter']);
-  const nextSkills = { ...(state.profile.skills || {}) };
-  const hadGifted = cur.includes('gifted'), nowGifted = nextTraits.includes('gifted');
-  const hadGood = cur.includes('goodNatured'), nowGood = nextTraits.includes('goodNatured');
-  if (hadGifted !== nowGifted || hadGood !== nowGood) {
-    for (const [sid] of SKILL_META_2274) {
-      let v = skillVal16(sid);
-      if (hadGifted && !nowGifted) v += 10;
-      if (!hadGifted && nowGifted) v -= 10;
-      if (hadGood && !nowGood) v += socialSet.has(sid) ? -15 : combatSet.has(sid) ? 10 : 0;
-      if (!hadGood && nowGood) v += socialSet.has(sid) ? 15 : combatSet.has(sid) ? -10 : 0;
-      nextSkills[sid] = Math.max(0, Math.min(300, v));
-    }
-    state.profile = { ...state.profile, skills: nextSkills, unarmed: nextSkills.unarmed };
+  // Apply the net stat change once. A capped attribute can otherwise lose
+  // a point when swapping between two traits which both raise it.
+  const before = CharacterStats.open(state).profile;
+  const raw = Object.fromEntries(SPECIAL_META_2274.map(([id]) =>
+    [id, Math.max(1, before[id] - traitStatBonus2274(id, cur))]));
+  const next = effectiveSpecial2274(raw, nextTraits);
+  const oldBase = permanentSkillBases2274(before, cur);
+  const newBase = permanentSkillBases2274({ ...before, ...next }, nextTraits);
+  const skills = { ...before.skills };
+  for (const [id] of SKILL_META_2274) {
+    skills[id] = Math.max(0, Math.min(300, skills[id] + newBase[id] - oldBase[id]));
   }
-  if (hadGifted !== nowGifted) {
-    const delta = nowGifted ? 1 : -1;
-    const upd = { ...state.profile };
-    for (const [statId] of SPECIAL_META_2274) upd[statId] = Math.max(1, Math.min(10, (upd[statId] ?? 5) + delta));
-    if (Number.isFinite(state.baseStrength)) state.baseStrength = Math.max(1, Math.min(10, state.baseStrength + delta));
-    state.profile = upd;
-  }
-  state.perks ||= [];
-  state.perks.push('mutatePerk');
+  learnPerk2274('mutatePerk');
+  state.maxHP += next.strength - before.strength + 2 * (next.endurance - before.endurance);
+  state.hp = Math.min(state.hp, state.maxHP);
+  state.baseStrength = next.strength;
+  state.profile = {
+    ...state.profile, ...next, skills, unarmed: skills.unarmed,
+    meleeDamage: Math.max(1, next.strength - 5),
+    // Already included in next, so sync must not apply these bonuses again.
+    smallFrame: nextTraits.includes('smallFrame'), bruiser: nextTraits.includes('bruiser')
+  };
   state.traits = nextTraits;
   syncTraitsToProfile21();
   const oldName = oldTraitId ? (TRAITS21.find(t => t.id === oldTraitId)?.name || oldTraitId) : 'Empty Slot';
@@ -5792,13 +5877,14 @@ function applyMutatePerkChoice2274(oldTraitId, newTraitId) {
 function openTagPerkModal2274(backFn) {
   const curTags = Array.isArray(state.profile?.tags) ? state.profile.tags : ['repair', 'speech', 'outdoorsman'];
   const opts = SKILL_META_2274.filter(([id]) => !curTags.includes(id));
+  const preview = tagPreview2274();
   const choices = opts.map(([id, lbl]) => [
-    lbl + ' (' + skillVal16(id) + '% → ' + Math.min(300, skillVal16(id) + 20) + '%)',
+    lbl + ' (' + preview[id][0] + '% → ' + preview[id][1] + '%)',
     () => { if (applyTagPerkChoice2274(id)) backFn(); }
   ]);
   choices.push(['Cancel.', backFn, 'gold']);
   show('Perk   /   Tag!', 'Choose a 4th Permanent Tag Skill',
-    'Select any untagged skill to receive +20% immediately and advance twice as fast (+2% per Skill Point).',
+    'Double the training already invested in one skill. Each future purchase adds two percentage points.',
     choices, '', 'perks22', backFn);
 }
 function openMutatePerkModal2274(backFn) {
@@ -5820,10 +5906,9 @@ function openMutatePerkModal2274(backFn) {
       'Replace ' + (TRAITS21.find(t => t.id === tid)?.name || tid),
       () => { selectedOld = tid; pickNew(); }
     ]);
-    if (cur.length < 2) step1.push(['Fill empty 2nd Trait slot', () => { selectedOld = ''; pickNew(); }]);
     step1.push(['Cancel.', backFn, 'gold']);
     show('Perk   /   Mutate!', 'Choose Which Trait Slot to Mutate',
-      'Select an active Trait to replace permanently' + (cur.length < 2 ? ' (or fill your open slot).' : '.'),
+      'Select an active Trait to replace permanently.',
       step1, '', 'perks22', backFn);
   } else {
     pickNew();
@@ -6107,7 +6192,11 @@ function chemMod2274(stat, s = state) {
     const spec = goods[id]?.chem || goods[id]?.haze;
     if (!spec) continue;
     const active = (ch.active?.[id] || 0) > nowMin;
-    if (active && spec[stat]) total += spec[stat];
+    if (id === 'radX' && stat === 'radRes' && Array.isArray(ch.radXDoses)) {
+      for (const dose of ch.radXDoses) {
+        if (nowMin < dose.end) total += nowMin < dose.half ? 50 : 25;
+      }
+    } else if (active && spec[stat]) total += spec[stat];
     else if (!active && ch.addicted?.[id] && spec.withdraw?.[stat]) total += spec.withdraw[stat];
   }
   return total;
@@ -6124,6 +6213,7 @@ function tickChems2274() {
   if (!state?.chems) return;
   const nowMin = state.clockMin || 0;
   let expired = false;
+  if (Array.isArray(state.chems.radXDoses)) state.chems.radXDoses = state.chems.radXDoses.filter(d => d.end > nowMin);
   if (state.chems.active) {
     for (const [id, until] of Object.entries(state.chems.active)) {
       if (until <= nowMin) {
@@ -6190,14 +6280,16 @@ function useChem2274(id) {
     state.bag[id] -= 1;
     if (!state.bag[id]) delete state.bag[id];
     syncHand();
-    const hadPoison = state.poison > 0;
-    state.poison = 0;
-    state.hp = Math.min(state.maxHP, state.hp + 5);
+    const cured = -adjustPoison2274(state, -25);
+    const delay = hasTrait21('chemResistant') ? 30 : 60;
+    state.antidoteSeconds ??= [];
+    state.antidoteSeconds.push(delay, 2 * delay);
+    state.antidoteSeconds.sort((a, b) => a - b);
     audio.play('stimpak');
-    spawnFloat16(player, hadPoison ? 'ANTIDOTE' : '+5 HP', 'heal');
+    spawnFloat16(player, 'ANTIDOTE', 'heal');
     renderVitals(); renderSlot(); renderStatus16();
     if (!fromPack) hide();
-    update('Used Radscorpion Antidote' + (hadPoison ? ' — all venom purged (+5 HP)!' : ' (+5 HP).'));
+    update('Used Radscorpion Antidote. Poison reduced by ' + cured + '. Two more doses will take effect shortly.');
     return true;
   }
   if (goods[id]?.jetCure) {
@@ -6221,14 +6313,13 @@ function useChem2274(id) {
     syncHand();
     state.chems ??= { active: {}, addicted: {} };
     const prevRads = state.rads || 0;
-    // Authentic Fallout 2 RadAway: immediate initial flush (−10 rem) + delayed 2h (−25 rem) & 4h (−40 rem) purge + 10% addiction chance
-    const imm = Math.min(prevRads, 10);
-    state.rads = Math.max(0, prevRads - imm);
-    if (state.rads > 0) {
-      const nowMin = state.clockMin || 0;
-      state.radFlush ||= [];
-      state.radFlush.push({ at: nowMin + 120, amount: 25 }, { at: nowMin + 240, amount: 40 });
-    }
+    // MASTER.DAT item 48. Both delays start at injection time.
+    const imm = Math.min(prevRads, 25);
+    state.rads = prevRads - imm;
+    const nowMin = state.clockMin || 0;
+    const delay = hasTrait21('chemResistant') ? 60 : 120;
+    state.radFlush ||= [];
+    state.radFlush.push({ at: nowMin + delay, amount: 50 }, { at: nowMin + 2 * delay, amount: 75 });
     let radAddict = false;
     const radAddictChance = Math.min(0.95, 0.10 * (hasTrait21('chemReliant') ? 2 : 1) * (hasTrait21('chemResistant') ? 0.5 : 1));
     if (prevRads > 0 && !state.chems.addicted.radAway && Math.random() < radAddictChance) {
@@ -6243,7 +6334,7 @@ function useChem2274(id) {
     renderVitals(); renderSlot(); renderStatus16();
     if (!fromPack) hide();
     update(prevRads > 0
-      ? 'Used RadAway IV — flushed ' + imm + ' rem immediately; another 65 rem will clear over the next 4 hours (' + state.rads + ' rem currently).' + (radAddict ? ' You feel dependent on RadAway!' : '')
+      ? 'Used RadAway IV — flushed ' + imm + ' rem immediately. Up to 125 more over ' + (delay / 30) + ' hours (' + state.rads + ' rem currently).' + (radAddict ? ' You feel dependent on RadAway!' : '')
       : 'Used RadAway IV pack. Radiation level nominal (0 rem).');
     return true;
   }
@@ -6254,7 +6345,12 @@ function useChem2274(id) {
   if (!state.bag[id]) delete state.bag[id];
   syncHand();
   const effDur = Math.max(10, Math.round(spec.duration * (hasTrait21('chemResistant') ? 0.5 : 1)));
-  state.chems.active[id] = (state.clockMin || 0) + effDur;
+  const end = (state.clockMin || 0) + effDur;
+  if (id === 'radX') {
+    const doses = state.chems.radXDoses ??= [];
+    doses.push({half: end - effDur / 2, end});
+    state.chems.active[id] = Math.max(state.chems.active[id] || 0, end);
+  } else state.chems.active[id] = end;
   if (spec.tempHP) {
     state.chems.tempHP ||= {};
     const prevTemp = state.chems.tempHP[id] || 0;
@@ -6401,7 +6497,7 @@ function computeDerivedPreview2274(effSpecial, traits = []) {
   const hp = 15 + effSpecial.strength + 2 * effSpecial.endurance;
   const ap = Math.max(2, 5 + Math.floor(effSpecial.agility / 2) - (traits.includes('bruiser') ? 2 : 0));
   const ac = traits.includes('kamikaze') ? 0 : effSpecial.agility;
-  const cw = 25 + (traits.includes('smallFrame') ? 15 : 25) * effSpecial.strength;
+  const cw = 25 + 25 * effSpecial.strength - smallFramePenalty2274(effSpecial.strength, traits);
   const melee = Math.max(1, effSpecial.strength - 5) + (traits.includes('heavyHanded') ? 4 : 0);
   const seq = 2 * effSpecial.perception + (traits.includes('kamikaze') ? 5 : 0);
   const crit = effSpecial.luck + (traits.includes('finesse') ? 10 : 0);
@@ -8406,7 +8502,7 @@ async function expandAudioInputs22(fileList) {
     } else if (bar.children.length !== SEGMENTS) {
       bar.innerHTML = '<i></i>'.repeat(SEGMENTS);
     }
-    const capacity = !isUnarmed ? (goods[id]?.weapon?.capacity || 0) : 0;
+    const capacity = !isUnarmed ? magazineCapacity18(goods[id]?.weapon) : 0;
     slot.classList.toggle('has-ammo-gauge', capacity > 0);
     const loaded = capacity > 0 ? (weaponState(id).rounds || 0) : 0;
     const lit = capacity > 0 && loaded > 0 ? Math.max(1, Math.round(SEGMENTS * loaded / capacity)) : 0;

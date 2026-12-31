@@ -84,7 +84,7 @@ function setup(){
    state.bag[item]=1;state.active=0;
    if(!equip(state,item,0))throw Error('Inventory');
    mag=weaponState(item);
-   mag.gunMode=0;mag.rounds=goods[item].weapon.capacity;
+   mag.gunMode=0;mag.rounds=magazineCapacity18(goods[item].weapon);
   }
   renderSlot();Math.random=()=>seed;
   const out={actor,d,hz,motion:[],state:[],impact:[],cues:[],delays:[],start:[player.x,player.y,t.x,t.y,mag.rounds,t.hp]};

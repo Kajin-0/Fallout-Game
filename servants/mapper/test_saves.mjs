@@ -65,6 +65,14 @@ legal('paid, merchant bought shotgun shells',v=>{v.hero.caps=15;v.shops.engineer
 legal('arm injury and poisoning',v=>Object.assign(v.hero,{poison:12,crippled:'arm'}))
 assert.equal(decode(snapshot({...s,api:{...s.api,state:{...state,rads:73}}},12)).hero.rads,73)
 legal('radiation left after one treatment',v=>v.hero.rads=23)
+const timers={poison:4,poisonSeconds:15,antidoteSeconds:[45,105],radiationMinutes:30,
+  radFlush:[{at:1000,amount:50}],superBacklash:[{targetKey:'player',seconds:55,dmg:3}]}
+const queued=decode(snapshot({...s,api:{...s.api,state:{...state,...timers}}},12))
+for(const [k,v] of Object.entries(timers))assert.deepEqual(queued.hero[k],v)
+legal('legacy delayed doses',v=>Object.assign(v.hero,{radFlush:[{at:1000,amount:40}],superBacklash:[{targetKey:'player',atMin:961,turns:2,dmg:3}]}))
+refuse('out-of-order antidote',v=>v.hero.antidoteSeconds=[120,60])
+refuse('invalid future dose',v=>v.hero.superBacklash=[{targetKey:'player',seconds:0,dmg:3}])
+refuse('negative venom delay',v=>v.hero.poisonSeconds=-1)
 refuse('negative radiation exposure',v=>v.hero.rads=-10)
 legal('stowed rifle and alternate ammo',v=>{v.hero.bag.huntingRifle=1;v.hero.weapons={huntingRifle:{rounds:5,gunMode:1,ammoType:'fmj223'}}})
 legal('worn leather and empty hand',v=>{v.hero.bag.leather=1;Object.assign(v.hero,{armor:'leather',ac:25,dt:2,dr:25,active:1})})

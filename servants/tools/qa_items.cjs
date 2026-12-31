@@ -85,6 +85,15 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
   console.log('PASS four progression caches and separate weapon fixture, Take All, no restock, all 13 inventory images decoded');
   await drag('.inv-pack [data-loot="smg10"]','[data-hand="0"]');
   await drag('.inv-pack [data-loot="ammoAP"]','[data-hand="0"]');
+  assert.deepEqual(await ev(() => [weaponState().rounds,weaponState().ammoType,state.bag.ammo,state.bag.ammoAP]),[30,'ammo',23,8]);
+  const hand = await p.locator('[data-hand="0"]').boundingBox();
+  await p.mouse.move(hand.x + hand.width/2, hand.y + hand.height/2);
+  await p.mouse.down();
+  const unload = await p.locator('.popup16 button[aria-label="Unload"]').boundingBox();
+  await p.mouse.move(unload.x + unload.width/2, unload.y + unload.height/2);
+  await p.mouse.up();
+  assert.deepEqual(await ev(() => [weaponState().rounds,state.bag.ammo]),[0,53]);
+  await drag('.inv-pack [data-loot="ammoAP"]','[data-hand="0"]');
   assert.deepEqual(await ev(() => [handAction(state),weaponState().rounds,weaponState().ammoType,state.bag.ammo]),['smg10',8,'ammoAP',53]);
   await key('i');
   await p.waitForFunction(() => !modal.open && !gate18);
@@ -153,7 +162,11 @@ browser(file, '.', async ({ p, ev, drag, key }) => {
     check(mode18().shots===3,'partial burst');
     const reserve=state.bag.ammo;
     reload18();
-    check(c.ap===8&&smg.rounds===30&&state.bag.ammo===reserve-30&&state.bag.ammoAP===3,'2 AP reload');
+    check(c.ap===10&&smg.rounds===3&&smg.ammoType==='ammoAP'&&state.bag.ammo===reserve,'partial magazine cannot switch on reload');
+    check(unload18('smg10')&&state.bag.ammoAP===3,'return partial magazine');
+    // Those three AP rounds are still preferred, even with a larger JHP stack.
+    reload18();
+    check(c.ap===8&&smg.rounds===3&&state.bag.ammo===reserve&&!state.bag.ammoAP,'2 AP reload');
     c.action=null;
     restoreDuel();
     check(!state.drops.length&&state.bag.throwingSpear===1&&weaponState('smg10').rounds===8,'retry');
