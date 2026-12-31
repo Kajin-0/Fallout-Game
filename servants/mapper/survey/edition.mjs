@@ -1,3 +1,4 @@
+import {shaftCrew} from './shaft-crew.mjs'
 import {rails} from './perimeters.mjs'
 import {works} from './works.mjs'
 import {fieldStock} from '../frontier/districts/livestock.mjs'
@@ -59,7 +60,8 @@ export function edition(stock,reg,patch,document){
     for(const site of Object.values(patch.stops||{}))visited.add(site.map)
     for(const id of visited)for(const e of byId.get(id)?.exits||[])visited.add(e.to)
     for(const id of extensions)ensure(visited.has(id),'Unconnected passage '+id)
-    root=validate({...stock,dialogues:geckoLines(stock.dialogues),maps:maps.map(m=>rememberStreet(m,fieldStock(rails(works(m,reg),reg)))),routes,m01:1},reg)
+    const streets=maps.map(m=>rememberStreet(m,fieldStock(rails(works(m,reg),reg))))
+    root=validate({...stock,...shaftCrew(streets,geckoLines(stock.dialogues)),routes,m01:1},reg)
   }
   ensure(root.m01===1&&root.id===stock.id&&root.charter===1,'Open the matching campaign in World Mapper.')
   baseline.set(root,stock)
