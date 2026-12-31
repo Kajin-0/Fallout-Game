@@ -23,6 +23,7 @@ boot(async({p,pass,assert})=>{
     const before=await d.ev(({target})=>{
       const z=SERVANTS_ZONES.vcCouncil
       const item=z.zoneProps[target]
+      state.story.origin='raided'
       state.story.conduitOpened=target==='chamberHatch'
       state.story.bellRelayReported=target==='chamberRelay'
       travelToZone('vcCouncil',item.anchor,true)
@@ -31,9 +32,9 @@ boot(async({p,pass,assert})=>{
     await d.frames(12)
     await d.visit(target)
     await d.pick(choice)
-    await d.wait(()=>modal.open)
-    assert.deepEqual(await d.ev(()=>[ACTIVE_ZONE_ID,state.story.act1Outcome,state.story.heat]),
-      ['vcCouncil',target==='chamberHatch'?'gate':'bell',before+heat])
+    await d.wait(()=>window.mapperSession?.visit?.here==='scales'&&!modal.open&&mapperSession.api.free())
+    assert.deepEqual(await d.ev(()=>[state.story.act1Outcome,state.story.heat,!!state.story.plazaCalled,mapperSession.visit.tokens.cylinder]),
+      [target==='chamberHatch'?'gate':'bell',before+heat,false,1])
     pass(target+' retains its own action and cost',heat)
   }
   await d.ev(()=>{

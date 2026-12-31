@@ -6,30 +6,18 @@ import {docket,announce} from './almanac.mjs'
 import {apply} from '../ledger.mjs'
 
 export const rulings={
-  reformist:['Marsh','Reformist bond','Two plainclothes fixers',
-    'Marsh buys out your labor contract for six hundred caps. She presses the bond into your hand, still warm from her pocket — though the tracking collar stays on.','Follow the water main.'],
-  charter:['The estate','Article IV release','Guild title hunters',
-    'Swanson slashes through the auction price, blows the ink dry on your Article IV release, and bills the estate for his trouble. A Guild courier beats you out the south gate.','Follow the southern feeder.'],
-  citizenExam:['Mercer','Courtesy badge','A watch officer',
-    'A Vault City guard actually salutes you. A woman waiting in the intake line asks what names you gave them to earn that badge — you don’t even know who she is.','Show the badge on the service road.'],
-  mainframe:['Vault 8','Local exemption','Technical recovery crew',
-    'A stamped brass plate drops into the Vault 8 tray. On radio channel 88.4, a voice orders SUB-ADMINISTRATOR 13 to report home — and nobody will say whose home.','Cut across the scrub.'],
-  scandal:['The witness detail','Indictment stub','A frightened creditor',
-    'Halvorsen is marched home under guard for Guthrie’s murder while the witness detail escorts you to the water main. Word’s already out: a New Reno bank called the estate loan five days early.','Walk between the witnesses.'],
-  ncr:['Castellano','Republic escort badge','City militia',
-    'Deputy Castellano pins a Republic escort badge on your chest and counts out eighteen caps in travel wages. Vault City militia count every head on the westbound wagon twice.','Ride to the weigh station.'],
-  forged:['The back room','Backdated release','A city investigator',
-    'Your forged release is backdated to before you were ever sold. The gate sergeant laughs and waves you through anyway — while a furious city investigator rips the carbon copy off the desk behind you.','Take the Modoc trail.'],
-  gate:['Sneed','Tunnel map','Acquisition Rangers',
-    'Sneed’s escape tunnel reeks of lye. When you climb out on the other side, Vault City has already slapped a five-hundred-cap bounty on your head. The chalk lines on Sneed’s map rub off on your fingers.','Climb out beside the main.'],
-  bell:['The Bell','Blackout countersign','Stark’s night patrol',
-    'The Bell kills the yard lights. Hands pull you through the blackout toward the fence while runners relay the countersign backwards to throw Stark’s night patrol off your trail.','Follow the blackout northeast.'],
-  chiefServant:['Halvorsen','Inner pass','A Council witness',
-    'Lindner slips you an inner pass and the radio frequency of a man named Kellerman. Nobody around the servant cookfire will meet your eye as you walk out.','Take the supervisor’s walk.'],
-  outlaw:['Nobody','Smuggler’s directions','City and Den hunters',
-    'A smuggler lends you a bypass map sketched on the back of a cigarette pack — and tells you he wants it back. Vault City is already selling your description to Den bounty hunters.','Take the southern bypass.'],
-  indentured:['Corrections','Tracking collar','Work-gang escort',
-    'Four hundred caps change hands and Corrections takes your collar. The last clerk threads an iron chain through a work cart’s axle and asks which of you knows how to grease a bearing.','Walk with the cart.']
+  reformist:['Marsh','Reformist bond','Two plainclothes fixers'],
+  charter:['The estate','Article IV release','Guild title hunters'],
+  citizenExam:['Mercer','Courtesy badge','A watch officer'],
+  mainframe:['Vault 8','Local exemption','Technical recovery crew'],
+  scandal:['The witness detail','Indictment stub','A frightened creditor'],
+  ncr:['Castellano','Republic escort badge','City militia'],
+  forged:['The back room','Backdated release','A city investigator'],
+  gate:['Sneed','Tunnel map','Acquisition Rangers'],
+  bell:['The Bell','Blackout countersign','Stark’s night patrol'],
+  chiefServant:['Halvorsen','Inner pass','A Council witness'],
+  outlaw:['Nobody','Smuggler’s directions','City and Den hunters'],
+  indentured:['Corrections','Tracking collar','Work-gang escort']
 }
 const lines={
   voluntary:'I walked out of my own town and left my key on the table. Figured somebody would hear me leave.',
@@ -43,46 +31,69 @@ const plain=['I left home quiet. Left my key on the table.','Bad men jumped us w
   'Slavers sold me three times before here.','Born outside. Ma stitched my big sleeves short.',
   'My town kicked me out and slammed the door.','Just blue clothes spinning in water. Can’t remember past that.']
 const dead=(s,id,z='processingGate')=>!!s.npcCombat?.[z+':'+id]?.dead
+const destination=s=>s.act1Outcome==='indentured'?'chain':'scales'
 const knownOrigin=s=>s.origin&&s.origin!=='unverified'
 export function ruling(s){
-  const [who,paper,tail,body,road]=rulings[s.act1Outcome]
-  return {body,road,tail,who,paper}
+  const [who,paper,tail]=rulings[s.act1Outcome]
+  return {tail,who,paper}
 }
 export function createAppeal(app){
   const live=()=>app.live
   const story=()=>live().state.story
   const book=()=>app.active.road
   const back=()=>live().hide()
-  async function leave(){
-    back()
-    if(!app.free()||app.field||!story().act1Outcome||story().imprisoned)return
-    try{
-      const pen=story().act1Outcome==='indentured'
-      await app.enter(pen?'chain':'scales','city')
-      app.flash(pen?'Corrections detail · Inspect the work cart to break free. Press L for the field log.':
-        'At the scales · The death wire has gone out. Read the south board, talk to Fitch, or take the gallery.')
-    }catch(e){app.flash(e.message)}
+  // A pending crossing belongs to one district instance. Loading a different
+  // record must never dispatch the previous character or run an old reply.
+  let pending
+  function eligible(owner){
+    return owner===live()&&app.active&&!app.field&&book().filed==null&&!!story()?.act1Outcome
   }
-  function offer(){
-    if(app.field||!story().act1Outcome)return false
-    const s=story(),ticket=ruling(s)
-    if(book().filed!=null){back();app.road();return true}
-    app.prepareRoad(s.act1Outcome==='indentured'?'chain':'scales')
-    const carry=()=>{
-      if(knownOrigin(s))return leave()
-      const opts=Object.keys(lines).map((key,i)=>[
-        live().stat('intelligence')<4?plain[i]:lines[key],()=>{
-          s.origin=key
-          leave()
-        }])
-      live().show('Estate cabin  /  final count','What do you remember?',
-        'A laundry woman carefully unpicks the estate lot number from your bag. “Funny — I washed this every week for two years, and I never once asked where you came from.”',
-        [...opts,['Let her keep working.',leave],['I need a minute.',back]])
+  async function leave(line){
+    const id=destination(story())
+    // A cold restart during loading resumes the decision, not the bid.
+    app.checkpoint()
+    app.auto()
+    try{
+      await app.enter(id,'city')
+      if(line)app.flash(line)
+    }catch(error){
+      // enter restores the pre-crossing snapshot in a fresh engine on failure.
+      const owner=live()
+      if(!eligible(owner))return app.flash(error.message)
+      owner.show('South road','Crossing interrupted','Your ruling stands. The crossing could not be loaded.',
+        [['Try again.',()=>{if(eligible(owner)){back();offer(line)}}],['Stay here for now.',back]])
     }
-    live().show('Estate cabin  /  Lot 09',ticket.paper,ticket.body+
-      '\n\nEvery road out of Vault City passes the pipeline scales. Sewn inside your laundry bag is a five-socket brass cylinder — it clicks when you shake it.',
-      [[ticket.road,carry],['Stay a moment. I’ll leave with F2.',back]])
+  }
+  function offer(line){
+    if(!eligible(live()))return false
+    pending={owner:live(),line}
+    continueJourney()
     return true
+  }
+  function continueJourney(){
+    if(!pending)return
+    const {owner,line}=pending
+    if(!eligible(owner)){pending=null;return}
+    const s=story()
+    if(s.imprisoned||app.slotsOpen()||!app.free())return
+    pending=null
+    if(knownOrigin(s)||s.declinedLaundryQuestion)return leave(line)
+    app.prepareRoad(destination(s))
+    let answered=false
+    const reply=key=>()=>{
+      if(answered||!eligible(owner))return
+      answered=true
+      if(key)s.origin=key
+      else s.declinedLaundryQuestion=true
+      back()
+      offer(line)
+    }
+    const opts=Object.keys(lines).map((key,i)=>[
+      owner.stat('intelligence')<4?plain[i]:lines[key],reply(key)])
+    const silence=reply()
+    owner.show('Laundry detail','“Where did you come from?”',
+      'A laundry woman picks the lot number off your bag. “Two years I washed this for you. Never thought to ask.”',
+      [...opts,['Let her keep working.',silence]],'',silence)
   }
   function townActions(){
     if(app.field?.map.id!=='scales'||app.locked()||!book().events.crossed)return ''
@@ -92,7 +103,7 @@ export function createAppeal(app){
     const entry=document.getElementById('returnCity')
     if(entry)entry.onclick=()=>act(()=>app.home('outerCourtyard'))
   }
-  return {offer,townActions,bindTown}
+  return {offer,continueJourney,townActions,bindTown}
 }
 export function leavesCity(session,r){
   const {visit:v,api}=session,s=api.state,h=s.story,id=h.act1Outcome
@@ -101,6 +112,7 @@ export function leavesCity(session,r){
   if(r.filed!=null||!id)return
   if(v.here==='chain'){
     if(id!=='indentured'||v.rewards['work-cart'])return
+    delete h.plazaCalled
     apply(session,{once:'work-cart',tokens:{chain:1},quest:{id:'work-detail',state:'open'},note:'The cart wheel drags hard. Inspect the axle to see how to break the chain.'})
     const trix=s.companion?.id==='bex'
     Object.assign(v.flags,{'hand-pin':!!(trix&&!s.companion.dead&&!s.companion.downed&&!s.companion.waitingZone),
@@ -109,7 +121,8 @@ export function leavesCity(session,r){
     return
   }
   if(v.here!=='scales'||id==='indentured'&&!v.flags['chain-free'])return
-  const {body,tail,paper,who}=ruling(h)
+  delete h.plazaCalled
+  const {tail,paper,who}=ruling(h)
   take('crossed')
   r.events.tail=tail
   r.events.bond=paper
@@ -151,9 +164,7 @@ export function leavesCity(session,r){
   // Local rights and credentials don't confer a District identity.
   docket(r,s)
   reconcileHandoff(r,s,v)
-  announce(r,s.clockMin,who+' · '+body)
-  announce(r,s.clockMin,'On your trail · '+tail+'. Their scanner tracks your brass collar plate.')
-  if(knownOrigin(h))announce(r,s.clockMin,'At the cabin · '+lines[h.origin])
+  announce(r,s.clockMin,who+' · '+paper)
   if(r.events.blood)announce(r,s.clockMin,'Blood spilled on the Council floor. Vault City’s alarm followed you out.')
   v.flags['road-signature']=id==='chiefServant'?'council':'estate'
 }

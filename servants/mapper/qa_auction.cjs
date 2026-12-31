@@ -52,20 +52,33 @@ boot(async({engine,p,snap,assert,pass,file})=>{
       const body=await d.f.locator('.choices').innerText()
       assert(!/Bell Blackout|Reformist Bid|NCR Bid/.test(body))
     }
+    const minute=await d.ev(()=>state.clockMin)
     await d.pick(answer)
-    if(id==='reformist'){
-      await d.pick('Leave later')
-      await d.visit(podium)
-      await d.pick('Leave with the road')
-    }else await d.pick('estate cabin')
-    await d.pick(/(?:Follow the (?:water main|southern feeder|blackout)|Show the badge|Cut across|Walk between|Ride to|Take the (?:Modoc trail|supervisor|southern bypass)|Climb out|Walk with the cart)/i)
     if(choose)await d.pick(replies[i])
-    const io=await controls(p,engine,snap)
+    // No travel command, summary page or confirmation between the verdict
+    // (or the player's one origin reply) and a controllable field.
+    await p.waitForFunction(()=>frontierTrial.field&&frontierTrial.free())
+    let io=await controls(p,engine,snap)
     await io.idle()
+    assert(!await d.ev(()=>modal.open||state.story.plazaCalled))
+    assert.equal((await io.read()).minute,minute)
     if(id==='indentured'){
       const pen=await current()
       assert.equal(pen.field.visit.here,'chain')
       assert.equal(pen.road.filed,undefined)
+      assert.equal(pen.field.visit.tokens.chain,1)
+      assert(!pen.field.visit.tokens.cylinder)
+      await p.evaluate(async()=>{
+        frontierTrial.write('one')
+        await frontierTrial.resume(frontierTrial.repo.read('one').record)
+      })
+      d=await district(p)
+      io=await controls(p,engine,snap)
+      await io.idle()
+      const cart=await current()
+      assert.equal(cart.road.filed,undefined)
+      assert.equal(cart.field.visit.tokens.chain,1)
+      assert.equal(cart.state.clockMin,minute)
       await snap('cart')
       await io.click('way-east');await io.idle()
       assert.equal((await io.read()).id,'chain')
@@ -82,6 +95,8 @@ boot(async({engine,p,snap,assert,pass,file})=>{
     assert.equal(r.road.base,id==='scandal'?55:60)
     assert.equal(r.road.filed,s.clockMin)
     assert.equal(s.story.act1Outcome,id)
+    assert.equal(await d.ev(()=>frontierExit.standing()),
+      ['outlaw','gate','bell','indentured'].includes(id)?'Wanted':'Marked Dead')
     assert.equal(s.story.origin,origins[i])
     assert.equal(v.tokens.cylinder,1)
     assert.equal(v.tokens['pass-'+id.toLowerCase()],1)
@@ -128,6 +143,20 @@ boot(async({engine,p,snap,assert,pass,file})=>{
       assert.equal(returned.road.filed,r.road.filed)
       assert.equal(returned.field.visit.tokens.cylinder,1)
       await snap('return')
+      await p.evaluate(r=>frontierTrial.resume(r),returned)
+      assert.equal(await p.evaluate(()=>frontierTrial.offer()),false)
+      const again=await current()
+      assert.equal(again.location,'city')
+      assert.equal(again.road.filed,r.road.filed)
+      assert.equal(again.field.visit.tokens.cylinder,1)
+    }
+    if(!['bell','charter','mainframe'].includes(id)){
+      const at=(await io.read()).at
+      await io.use('part-gallery')
+      await io.pick('Stay on this side')
+      await io.idle()
+      assert.notDeepEqual((await io.read()).at,at)
+      assert.equal((await current()).road.filed,r.road.filed)
     }
     pass('Ruling · '+id,coverage.at(-1))
   }

@@ -4,7 +4,7 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**VC03 · P11A R1 awaits manual review.** [Courtroom and crossings](docs/locations/vault-city/p11a-r1.md) · Follow the north street, observe the water and servant sittings, then call the clerk at the original podium. 44 home identities, four conditional visitors. The old chamber remains readable. Stop here for review.
+**VC03 · P11A R1 awaits manual review.** [Courtroom and crossings](docs/locations/vault-city/p11a-r1.md) · Follow the north street, observe the water and servant sittings, then call the clerk at the original podium. 44 home identities, four conditional visitors. The final ruling leads straight to the pipeline scales or the playable work cart. Old chamber saves still work. Stop here for review.
 
 **VC03 · P10D.** [Integrated Downtown play](docs/locations/vault-city/p10d.md) · Enter the signed Maintenance shop for Valerie, tools, orders and the security log. In Cell B compare serving four hours at no charge with the paid and dangerous alternatives. The six independent journeys stop here.
 

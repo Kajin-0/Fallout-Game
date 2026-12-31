@@ -1,6 +1,6 @@
 # I · The Second Auction · Revision 15
 
-**Playable today** means the thirteen Vault City maps, including the slides and continued local exploration. Check [dialogue and gates](../../servants/data/dialogs.js), [places](../../servants/data/zones.js), [yard cast](../../servants/data/npcs.js), [inventory transcripts](../../servants/data/items.js) and [party and death handling](../../servants/engine/modules.js). The scenes marked **proposed** and everything after leaving the perimeter belong to the campaign design. No road clock is running behind a player exploring the slice.
+**Playable today.** In M01 the last choice at court continues directly into the [work cart or pipeline scales](../../servants/mapper/frontier/README.md#leaving-the-hearing). The city-only slice keeps local play. Check [dialogue and gates](../../servants/data/dialogs.js), [places](../../servants/data/zones.js), [yard cast](../../servants/data/npcs.js), [inventory transcripts](../../servants/data/items.js) and [party and death handling](../../servants/engine/modules.js). Scenes marked **proposed** remain design. The road clock starts at the scales.
 
 ## Before anybody needs a hero
 
@@ -48,7 +48,7 @@ Day two, ask a rescued Toma why he missed count. He was walking a friend to the 
 
 * Processing Gate and Processing Annex are separate. Use Vance's leave, his card, an opened conduit from below or the dead guard route. In the Outer Courtyard try Lin, Bram, the Field Post, the bounty board, the old Auto-Doc or the Spittoon. Bram's day-two stock and a rumor about Guthrie are clock beats. Cass can already have met you at the bar. She remembers an outside-born story. Any memory of shaking down her father here in the old days belongs to Stark.
 * From Stacks Tenements take the cellar into Maintenance Tunnels. Discover the Overflow Cistern through its bulkhead and the Perimeter Ridge up the Courtyard trail. Prison confines you to Corrections in Inner Downtown until Barkus or the relay lets you out. A revoked Downtown pass can turn you away at Stark's crossing. Clearing the inner gate isn't clearance for Vault 8. Its guarded Level 1 needs medical authority, Marsh's writ, citizen access or a bypass of the guard. Phyllis gives an index code, no elevator privileges.
-* Downtown has the hedge, Drawer 09 and access to Valerie in Maintenance. The Council Plaza and Central Council Chamber are separate rooms. The lectern or Swanson can convene proceedings early. Day three at 18:00 brings a summons when free and out of combat. Report directly or incur one Heat to finish business. Resolution sets day three. The game doesn't automatically sell you at six. A player returning to the city after the slides may still change local facts. Snapshot at actual departure, keep the chosen outcome, then reconcile deaths, sold people and broken equipment before issuing invitations.
+* Downtown has the hedge, Drawer 09 and access to Valerie in Maintenance. The hearing sits in the west gallery of Council Plaza. The former chamber still accepts older saves. The lectern or Swanson can convene proceedings early. Day three at 18:00 brings a summons when free and out of combat. Report directly or incur one Heat to finish business. Resolution keeps the actual day. The game doesn't automatically sell you at six. A player returning from the scales may still change local facts. Snapshot at actual departure, keep the chosen outcome, then reconcile deaths, sold people and broken equipment before issuing invitations.
 
 ## Six answers to Toma or Lindner
 
@@ -63,7 +63,7 @@ Day two, ask a rescued Toma why he missed count. He was walking a friend to the 
 | `expelled` | “I held the door for the man who shut it on me.” | `kessExpelled`, `troyExpelled` |
 | `dontRemember` | “I remember blue going round in a washer. That's as far as I get.” | `linAmnesia` and `originPayoffUsed.autoDocMemory` at the Vault 8 Auto-Doc |
 
-An unanswered `unverified` stays open. Offer the six replies again at the cabin. The memory scan (`autoDocMemory` inside the payoff record) recalls Halvorsen's instruction to hold the bloodline. In the proposed handoff you can ask the machine for a dated print to take to Mercer, or clear the spool to keep your intake private. It doesn't show a murder. Keep low-IN answers as concrete as the rest. “I shut it soft. Didn't want to wake them” still means voluntary.
+An unanswered `unverified` stays open. At departure a laundry worker offers the six replies. Silence leaves the origin unknown. The memory scan (`autoDocMemory` inside the payoff record) recalls Halvorsen's instruction to hold the bloodline. In the proposed handoff you can ask the machine for a dated print to take to Mercer, or clear the spool to keep your intake private. It doesn't show a murder. Keep low-IN answers as concrete as the rest. “I shut it soft. Didn't want to wake them” still means voluntary.
 
 ## Two deaths
 

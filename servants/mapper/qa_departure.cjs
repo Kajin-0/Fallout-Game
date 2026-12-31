@@ -1,6 +1,6 @@
 'use strict'
 // Resume an ordinary Council export (qa_north / qa_frontier). Compare the
-// same slide-reading cadence with or without prefetch. No injected flags.
+// same floor-reading cadence with or without prefetch. No injected flags.
 const fs=require('node:fs')
 const {north}=require('./north_driver.cjs')
 const {boot}=require('./checks.cjs')
@@ -18,26 +18,50 @@ boot(async ctx=>{
   assert.equal(await d.ev(()=>ACTIVE_ZONE_ID),gallery?'vcCouncil':'vcCouncilChamber')
   const here=()=>d.ev(()=>[ACTIVE_ZONE_ID,!!window.mapperSession,state.clockMin,state.profile.name])
   if(gallery){
+    // An export made on the public street has two real doors between
+    // the player and the podium. Its marker stays hidden under the roof.
+    const inside=()=>d.ev(()=>!document.querySelector('[data-zone-prop="auctionPodium"]').hidden)
+    if(!await inside()){
+      const walk=async(col,row)=>{
+        const pt=await d.ev(([x,y])=>{
+          const c=SERVANTS_ZONES.vcCouncil.mapper.scene.byHex.get(x+','+y)
+          return [c.x,c.y]
+        },[col,row])
+        await d.click(pt)
+        await d.still()
+      }
+      const open=async id=>{
+        if(await d.ev(k=>!SERVANTS_ZONES.vcCouncil.mapper.scene.ids.get(k).o.door.open,id)){
+          await d.visit('part-'+id)
+          await d.still()
+        }
+      }
+      if(await d.ev(()=>player.cell.row>=155)){
+        await walk(111,158)
+        await open('dome-2')
+      }
+      await walk(109,143)
+      await walk(104,146)
+      await open('survey-97644')
+      await walk(99,152)
+      await d.wait(()=>!document.querySelector('[data-zone-prop="auctionPodium"]').hidden)
+    }
     await d.visit('auctionPodium')
     await d.pick('Call the clerk')
     await d.still()
     await d.visit('auctionPodium')
   }else await d.visit('auctionLectern')
   await d.pick('Step forward')
-  await d.pick('Reformist Bid')
   const at=await here()
   const before=await p.evaluate(()=>Object.keys(localStorage).length)
-  for(let i=0;i<3;i++){
-    await d.frames(45)
-    await d.pick('Next Slide')
-    assert.deepEqual(await here(),at)
-  }
-  await n.show('ruling')
-  await d.pick('Collect the laundry')
-  await d.frames(45)
+  await d.frames(180)
   assert.deepEqual(await here(),at)
   assert.equal(await p.evaluate(()=>Object.keys(localStorage).length),before)
-  await d.pick('Follow the water main')
+  await n.show('floor')
+  const unknown=await d.ev(()=>!state.story.origin||state.story.origin==='unverified')
+  await d.pick('Reformist Bid')
+  if(unknown)await d.pick('Let her keep working')
+  await d.wait(()=>window.mapperSession?.visit?.here==='scales'&&!modal.open)
   const io=await n.field()
   await io.idle()
   const q=await n.quick('scales')
@@ -56,5 +80,5 @@ boot(async ctx=>{
   assert.deepEqual(profile.active.errors,[])
   if(ready)assert(profile.active.cache.plates.hits>0)
   await n.show('arrival')
-  pass('Reading a ruling does not cross, duplicate a visit, reveal stops or file early',v)
-},'frontier.html?profile=1'+(local?'&prefetch=local':''))
+  pass('Reading the bids does not cross. Acceptance crosses once without filing early or revealing stops',v)
+},'frontier.html?profile=1'+(process.env.GATE_M01_TEST==='1'?'&m01=1':'')+(local?'&prefetch=local':''))
