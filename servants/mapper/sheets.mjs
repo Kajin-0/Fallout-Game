@@ -269,9 +269,21 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
     const b=box(t)
     return b&&x>=t.x+b.left&&x<t.x+b.left+b.w&&y>=t.y+b.top&&y<t.y+b.top+b.h
   }
+  // Off-field panels fit the selected source rectangle, not the world hit
+  // box. Keep the original facing and reuse the normal restored/native order.
+  function panel109(skin,dir,name,g,cx,cy,width,height){
+    if(skin!=='SuperMutant'||profiles[skin]?.id!==109)return false
+    const subject={skin,dir}
+    const fit={drawImage(image,x,y,w,h){
+      const k=Math.min(width/w,height/h)
+      g.drawImage(image,x,y,w,h,cx-w*k/2,cy-h*k/2,w*k,h*k)
+    }}
+    return draw(subject,0,0,fit,['Body',name,0])
+  }
   function aim(t){
     const scan=document.createElement('canvas')
     scan.width=scan.height=400
+    if(panel109(t.skin,0,'Idle',scan.getContext('2d'),200,200,350,350))return scan
     const f=sample({...t,dir:0},['Body','Idle',0])
     if(f){
       const k=350/Math.max(f.w,f.h),g=scan.getContext('2d')
@@ -280,6 +292,6 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
     }
     return scan
   }
-  return {prepare,has,uses,sample,draw,fallCounts,box,marker,contains,aim,load,profile:skin=>has(skin)?profiles[skin]:null,
+  return {prepare,has,uses,sample,draw,fallCounts,box,marker,contains,aim,panel109,load,profile:skin=>has(skin)?profiles[skin]:null,
     stats:()=>({bytes,groups:[...cache.keys()],active:[...pins]})}
 }
