@@ -69,8 +69,17 @@ async function check(){
      await window.actorTakes?.prepare(actor,id);
      const step=1000/hz,swap=Math.round(2.64*hz),start=(brow?7245:11270)*3-360;
      const t=window.checkpoint={actor,id,d,hz,step,swap,base:start,paints:[],sound:[]};
+     // Exercise the real scheduler with one eligible actor before sampling.
+     // Advance past its maximum cooldown between independent fixtures.
+     if(live&&!drawing&&id==='smg10'&&window.fieldFidgets){
+      const clock=window.fieldFidgets;
+      const time=t.base=window.smgFixtureTime=(window.smgFixtureTime||start)+20000;
+      clock.begin(time,state,window.ACTIVE_ZONE_ID,true,{left:0,top:0,right:100,bottom:100});
+      clock.see(player,50,90,80);
+      if(clock.finish()!==player)throw Error('Missing inspection cue');
+     }
      t.before=statusSnapshot();
-     previous=start-step;now=previous*.001;
+     previous=t.base-step;now=previous*.001;
      const r=ctx.canvas.getBoundingClientRect();
      return {swap,frames:swap+Math.round(1.2*hz),clip:{
        x:Math.round(Math.max(0,Math.min(896,r.x+player.x*r.width/ctx.canvas.width-310))),

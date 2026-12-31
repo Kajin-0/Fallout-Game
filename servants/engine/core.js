@@ -8353,7 +8353,7 @@ async function expandAudioInputs22(fileList) {
     function see(t, x, y, h) {
       if (!collecting || !t || candidates.size >= 100 || t.hidden || t.dead || t.hp <= 0 ||
           t.prone || t.downed || t.ko || t.resting || t.moving || t.movingPose || t.attackPose ||
-          t.hitT > 0 || t.step || t.escape?.seg || t.clip === 'run' || t.clip === 'walk') return;
+          t.hitT > 0 || (t.step && t.step !== -1) || t.escape?.seg || t.clip === 'run' || t.clip === 'walk') return;
       if (x + h/2 >= view.left && x - h/2 <= view.right && y >= view.top && y - h <= view.bottom)
         candidates.add(t);
     }
