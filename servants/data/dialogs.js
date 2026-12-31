@@ -5240,7 +5240,10 @@ window.initServantsModule = function initServantsModule() {
         const corvusClues = findings(s);
         const corvusOpts = [];
         if (s.murderStage === 1 && corvusClues >= 2 && !s.murderOutcome) {
-          corvusOpts.push(['“I know your aide opened Citizen’s Walk with Pass #04 at 02:15 to silence Guthrie. Two hundred caps and a clean Security file keep my mouth shut.”', () => {
+          const charge = s.murderClues.doorLog
+            ? 'I know your aide opened Citizen’s Walk with Pass #04 at 02:15 to silence Guthrie.'
+            : 'Your man bought the knife. Troy says Guthrie was dead before it went in.';
+          corvusOpts.push(['“' + charge + ' Two hundred caps and a clean Security file keep my mouth shut.”', () => {
             s.murderStage = 2;
             s.murderOutcome = 'blackmailed';
             addKarma2274(-25);
