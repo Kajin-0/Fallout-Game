@@ -18,8 +18,6 @@ const stock=read('charter-'+kit.charterHash)
 const picked=stock.maps.filter(m=>m.district==='processingGate')
 assert.equal(picked.length,1)
 assert(!stock.maps.some(m=>m.district==='stacksTenements'))
-// The four connected door graphs and all posts are checked on the actual same-map plan.
-await import('../test-court-buildings.mjs')
 for(const original of picked){
   const id=original.district
   const map=serviceWard(original,reg)
@@ -98,3 +96,5 @@ for(const original of picked){
   assert.deepEqual(record,twin)
   console.log(id,doors.map(e=>e.o.id),'access, shot lines, patrols, door separation and migration passed')
 }
+// Last because the connected-plan fixture replaces the global zone table.
+await import('../test-court-buildings.mjs')

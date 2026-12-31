@@ -12,7 +12,7 @@ function audit(registered=false){
  const blit=ctx.drawImage;
  const select=a=>a.skin in women;
  const data=Object.values(SERVANTS_ZONES);
- ok(JSON.stringify(data.map(x=>x.id).sort())===JSON.stringify(["maintenanceTunnels", "outerCourtyard", "processingAnnex", "processingGate", "stacksTenements", "vcCouncil", "vcCouncilChamber", "vcDowntown", "vcMaintenance", "vcOverflowCistern", "vcPerimeterRidge", "vcSpittoon", "vcVault8"]),'areas');
+ ok(JSON.stringify(data.map(x=>x.id).sort())===JSON.stringify(["maintenanceTunnels", "outerCourtyard", "processingAnnex", "processingGate", "vcCouncil", "vcCouncilChamber", "vcDowntown", "vcMaintenance", "vcOverflowCistern", "vcPerimeterRidge", "vcSpittoon", "vcVault8"]),'areas');
  const population=data.flatMap(z=>(z.id==='processingGate'?crew:z.zoneActors||[]).filter(select));
  ok(population.length>=8,'women in districts');
  ok(population.filter(a=>a.fixedTargetHeight).map(a=>a.id).sort().join()==='chamberMarsh,councilorMarsh','two fixed targets');
@@ -20,7 +20,7 @@ function audit(registered=false){
   window._userScaleOverride=manual;
   if(manual)setSize(manual);
   for(const z of data){
-   state.story.joraFreed=z.id==='stacksTenements';
+   state.story.joraFreed=z.id==='outerCourtyard';
    travelToZone(z.id,null,true); // Restore a legal visit to sample every district.
    const size=manual||197;
    ok(ACTIVE_ZONE_ID===z.id&&armorSize===size,'size '+z.id);
