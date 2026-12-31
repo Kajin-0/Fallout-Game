@@ -21,8 +21,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       const dx = Math.abs(x-u)/HEX_W, dy = Math.abs(y-v)/HEX_H;
       return dx <= .5 && dx + 1.5*dy <= 1;
     });
-    return (ex.poly?.length >= 3 && ptInPoly(x, y, ex.poly)) ||
-      Math.hypot(x - ex.x, y - ex.y) <= (ex.radius || 58);
+    if (ex.poly?.length >= 3) return ptInPoly(x, y, ex.poly);
+    return Math.hypot(x - ex.x, y - ex.y) <= (ex.radius || 58);
   }
   window.exitAtPoint2274 = function exitAtPoint2274(pt) {
     if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return null;
@@ -727,121 +727,111 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }, true);
 
   // 3. Draw Authentic Fallout 2 Hex-Tiled Exit Grids (object.cc:442-447 EXITG green / EXITB brown hex tiles)
-  // Translucent shaded hexagonal floor tiles aligned to the map hex grid: muted green for local/town exits,
-  // warm russet-brown for World Map exits. Static (no neon strobe), visible in combat for tactical escape.
+  // Authentic Fallout 2 MASTER.DAT exit grids (EXITGRD1-8.FRM green town exits, EXT2GRD1-8.FRM brown World Map exits):
+  // Flat, seamless 50% checkerboard-dithered floor carpets using exact VGA palette colors (#26421c / #4d2400) with
+  // zero individual hex bevels, zero radial gradients, zero pulsing, and zero floating ground text.
   window.EXIT_GRID_STYLE_2274 = Object.freeze({
     pulsing: false,
     permanentText: false,
     townPalette: 'olive-moss',
     worldPalette: 'umber-brown',
     hexTiled: true,
+    dithered: true,
+    masterDatPal: Object.freeze({ town: '#26421c', world: '#4d2400' }),
     combatEscape: true
   });
-  function exitHexPoints2274(ex) {
-    if (ex.hexes?.length) return ex.hexes;
-    const grid = typeof activeGrid === 'function' ? activeGrid() : cells;
-    const pts = [];
-    if (grid?.length) {
-      for (const c of grid) {
-        if (onExitPt(ex, c.x, c.y)) pts.push([c.x, c.y]);
-      }
+  const exitStippleCache = new Map();
+  function getExitStipplePattern(g, isWorld) {
+    // Authentic Fallout 2 1-pixel 50% checkerboard stipple (#.#.#.#.) matching EXITGRD1-8.FRM & EXT2GRD1-8.FRM
+    // rendered 1:1 in canvas backing pixels for zero moiré banding at any viewport zoom or DPR.
+    const key = isWorld ? 'world' : 'town';
+    let tile = exitStippleCache.get(key);
+    if (!tile) {
+      tile = document.createElement('canvas');
+      tile.width = 2; tile.height = 2;
+      const tg = tile.getContext('2d');
+      // MASTER.DAT color.pal index 75 (EXITGRD olive-green) & index 154 (EXT2GRD burnt umber brown)
+      tg.fillStyle = isWorld ? '#4d2400' : '#26421c';
+      tg.fillRect(0, 0, 1, 1);
+      tg.fillRect(1, 1, 1, 1);
+      exitStippleCache.set(key, tile);
     }
-    if (pts.length >= 2) return pts;
-    // Synthesize regular Fallout 2 hex-grid cluster inside ex.poly or around ex.x/ex.y
-    const stepX = HEX_W || 84, stepY = HEX_H || 32;
-    let minX = ex.x - (ex.radius || 64), maxX = ex.x + (ex.radius || 64);
-    let minY = ex.y - (ex.radius || 48), maxY = ex.y + (ex.radius || 48);
-    if (ex.poly?.length >= 3) {
-      const xs = ex.poly.map(p => p[0]), ys = ex.poly.map(p => p[1]);
-      minX = Math.min(...xs); maxX = Math.max(...xs);
-      minY = Math.min(...ys); maxY = Math.max(...ys);
-    }
-    const r0 = Math.floor(minY / stepY), r1 = Math.ceil(maxY / stepY);
-    const c0 = Math.floor(minX / stepX) - 1, c1 = Math.ceil(maxX / stepX) + 1;
-    for (let row = r0; row <= r1; row++) {
-      const y = row * stepY;
-      const ox = (row & 1) ? stepX * 0.5 : 0;
-      for (let col = c0; col <= c1; col++) {
-        const x = col * stepX + ox;
-        if (onExitPt(ex, x, y)) pts.push([x, y]);
-      }
-    }
-    return pts.length ? pts : [[ex.x - 42, ex.y], [ex.x, ex.y - 16], [ex.x + 42, ex.y], [ex.x, ex.y + 16]];
+    return g.createPattern(tile, 'repeat');
   }
-  function renderExitCarpetCache(ex, hovered) {
+  function renderExitCarpetCache(ex, pxScale) {
     const isWorld = ex.kind === 'world';
-    const pts = exitHexPoints2274(ex);
-    const hs = ex.hexes ? 1 : Math.min(1, (typeof armorSize === 'number' ? armorSize : 148) / 148);
-    const rx = ex.hexes ? HEX_W/Math.sqrt(3) : HEX_RX*hs*.96, ry = ex.hexes ? HEX_H*2/3 : HEX_RY*hs*.96;
-    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-    const bx0 = Math.floor(Math.min(...xs) - rx) - 6;
-    const by0 = Math.floor(Math.min(...ys) - ry) - 6;
-    const bx1 = Math.ceil(Math.max(...xs) + rx) + 6;
-    const by1 = Math.ceil(Math.max(...ys) + ry) + 6;
-    const cv = document.createElement('canvas');
-    cv.width = Math.max(1, bx1 - bx0); cv.height = Math.max(1, by1 - by0);
-    const g = cv.getContext('2d');
-    g.translate(-bx0, -by0);
-
-    // Authentic Fallout 2 EXITG (green local) / EXITB (brown world map) translucent shaded hex tiles
-    const coreRgb = isWorld ? '152, 84, 40' : '64, 152, 56';
-    const edgeRgb = isWorld ? '84, 42, 18' : '28, 76, 24';
-    const rimCol = isWorld
-      ? `rgba(182, 114, 62, ${hovered ? 0.56 : 0.36})`
-      : `rgba(118, 206, 98, ${hovered ? 0.56 : 0.36})`;
-    const darkRim = isWorld
-      ? `rgba(38, 16, 6, ${hovered ? 0.52 : 0.38})`
-      : `rgba(12, 34, 10, ${hovered ? 0.52 : 0.38})`;
-    const coreAlpha = hovered ? 0.50 : 0.38;
-    const edgeAlpha = hovered ? 0.24 : 0.16;
-
-    for (const [hx, hy] of pts) {
-      g.save();
-      g.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const a = Math.PI * (0.5 + i / 3);
-        const px = hx + rx * Math.cos(a), py = hy + ry * Math.sin(a);
-        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
-      }
-      g.closePath();
-      const rg = g.createRadialGradient(hx, hy - ry * 0.12, rx * 0.12, hx, hy, rx * 1.05);
-      rg.addColorStop(0, `rgba(${coreRgb}, ${coreAlpha.toFixed(3)})`);
-      rg.addColorStop(0.72, `rgba(${edgeRgb}, ${(coreAlpha * 0.72).toFixed(3)})`);
-      rg.addColorStop(1, `rgba(${edgeRgb}, ${edgeAlpha.toFixed(3)})`);
-      g.fillStyle = rg;
-      g.fill();
-      g.lineWidth = hovered ? 1.5 : 1.1;
-      g.strokeStyle = darkRim;
-      g.stroke();
-      // Subtle Fallout 2 inner translucent bevel highlight on top half of each exit hex
-      g.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const a = Math.PI * (0.5 + i / 3);
-        const px = hx + rx * 0.84 * Math.cos(a), py = hy + ry * 0.84 * Math.sin(a);
-        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
-      }
-      g.closePath();
-      g.lineWidth = 0.9;
-      g.strokeStyle = rimCol;
-      g.stroke();
-      g.restore();
+    const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
+    let bx0, by0, bx1, by1;
+    const usePoly = !ex.hexes?.length && ex.poly?.length >= 3;
+    const rx = HEX_W / Math.sqrt(3) + 0.75, ry = HEX_H * 2 / 3 + 0.75;
+    if (usePoly) {
+      const xs = ex.poly.map(p => p[0]), ys = ex.poly.map(p => p[1]);
+      bx0 = Math.max(0, Math.floor(Math.min(...xs)));
+      by0 = Math.max(0, Math.floor(Math.min(...ys)));
+      bx1 = Math.min(W, Math.ceil(Math.max(...xs)));
+      by1 = Math.min(H, Math.ceil(Math.max(...ys)));
+    } else {
+      const pts = ex.hexes?.length ? ex.hexes : [[ex.x, ex.y]];
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      bx0 = Math.max(0, Math.floor(Math.min(...xs) - rx - 2));
+      by0 = Math.max(0, Math.floor(Math.min(...ys) - ry - 2));
+      bx1 = Math.min(W, Math.ceil(Math.max(...xs) + rx + 2));
+      by1 = Math.min(H, Math.ceil(Math.max(...ys) + ry + 2));
     }
-    return { cv, x: bx0, y: by0, w: window.WORLD_W, h: window.WORLD_H, n: pts.length };
+    const cw = Math.max(1, Math.ceil((bx1 - bx0) * pxScale));
+    const ch = Math.max(1, Math.ceil((by1 - by0) * pxScale));
+    const cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    // Build one seamless silhouette mask (zero internal hex seams/bevels), then composite native 1px checkerboard
+    g.save();
+    g.scale(pxScale, pxScale);
+    g.translate(-bx0, -by0);
+    g.fillStyle = '#000';
+    if (usePoly) {
+      g.beginPath();
+      ex.poly.forEach(([px, py], i) => { if (i === 0) g.moveTo(px, py); else g.lineTo(px, py); });
+      g.closePath();
+      g.fill();
+    } else {
+      const pts = ex.hexes?.length ? ex.hexes : [[ex.x, ex.y]];
+      for (const [hx, hy] of pts) {
+        g.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = Math.PI * (0.5 + i / 3);
+          const px = hx + rx * Math.cos(a), py = hy + ry * Math.sin(a);
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.fill();
+      }
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = getExitStipplePattern(g, isWorld);
+    g.fillRect(0, 0, cw, ch);
+    g.restore();
+    return { cv, x: bx0, y: by0, w: W, h: H, scaleKey: Math.round(pxScale * 1000), n: ex.hexes?.length || ex.poly?.length || 1 };
   }
   function drawExitGrids(z) {
     if (!z?.exits?.length) return;
-    const hoverPt = !modal.open && worldMouse16;
+    const tm = ctx.getTransform();
+    const pxScale = Math.max(0.25, Math.hypot(tm.a, tm.b));
+    const scaleKey = Math.round(pxScale * 1000);
+    const gridLen = (typeof activeGrid === 'function' ? activeGrid()?.length : cells?.length) || 0;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     for (const ex of z.exits) {
-      const hovered = !!(hoverPt && onExitPt(ex, hoverPt.x, hoverPt.y));
-      const slot = hovered ? '_cache1' : '_cache0';
-      let c = ex[slot];
-      const gridLen = (typeof activeGrid === 'function' ? activeGrid()?.length : cells?.length) || 0;
-      if (!c || c.w !== window.WORLD_W || c.h !== window.WORLD_H || c.gridLen !== gridLen) {
-        c = ex[slot] = renderExitCarpetCache(ex, hovered);
+      let c = ex._cache0;
+      if (!c || c.w !== window.WORLD_W || c.h !== window.WORLD_H || c.gridLen !== gridLen || c.scaleKey !== scaleKey) {
+        c = ex._cache0 = renderExitCarpetCache(ex, pxScale);
         c.gridLen = gridLen;
       }
-      ctx.drawImage(c.cv, c.x, c.y);
+      ctx.drawImage(c.cv, Math.round(tm.e + c.x * tm.a + c.y * tm.c), Math.round(tm.f + c.x * tm.b + c.y * tm.d));
     }
+    ctx.restore();
   }
 
   // Draw photorealistic textured building overlay (`roofImg` + `roofRect`) when supplied, falling back cleanly if omitted

@@ -22,8 +22,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
     walkPoly: [
       [255, 420], [545, 345], [935, 445], [1075, 328],
       [1235, 365], [1135, 475], [1165, 588], [1390, 650],
-      [1555, 578], [1615, 645], [1610, 902], [105, 902],
-      [85, 620], [260, 560]
+      [1555, 578], [1615, 645], [1610, 916], [58, 916],
+      [58, 620], [260, 560]
     ],
     checkEdges: true,
     blockedPolys: [
@@ -39,14 +39,14 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
       { x1: 1355, y1: 465, x2: 1430, y2: 545, name: 'Concrete Guard Booth' },
       { x1: 540, y1: 318, x2: 955, y2: 420, name: 'Perimeter Razor-Wire Fence' }
     ],
-    // Authentic Fallout 2 continuous GREEN in-town exit grid carpets (aligned to road edges)
+    // Authentic Fallout 2 continuous GREEN in-town exit grid carpets (flush to road margins & corners)
     exits: [
       {
         id: 'toCourtyard',
         kind: 'town',
         label: 'OUTER COURTYARD',
-        x: 660, y: 882, radius: 74,
-        poly: [[568, 822], [856, 894], [768, 960], [480, 888]],
+        x: 560, y: 904, radius: 74,
+        poly: [[385, 862], [835, 966], [780, 1028], [330, 924]],
         to: 'outerCourtyard',
         spawn: [265, 715]
       },
@@ -54,8 +54,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'toStacks',
         kind: 'town',
         label: 'THE STACKS',
-        x: 195, y: 745, radius: 70,
-        poly: [[60, 721], [190, 689], [306, 775], [176, 807]],
+        x: 90, y: 742, radius: 70,
+        poly: [[-20, 646], [148, 690], [64, 822], [-104, 778]],
         to: 'stacksTenements',
         spawn: [1370, 740]
       }
@@ -172,7 +172,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
       [1587,498,.8], [1461,594,1.4], [1293,466,1.1], [957,466,2.6]],
     walkPoly: [
       [35, 35], [2010, 35], [2010, 545], [1515, 675],
-      [1890, 1095], [1615, 1118], [1225, 795],
+      [2015, 1065], [2015, 1118], [1565, 1118], [1225, 795],
       [35, 1045]
     ],
     // Keep walkable hexes off the trade stall, interior cots/counter, and perimeter turret pedestals
@@ -484,8 +484,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         kind: 'town',
         label: 'INNER DOWNTOWN',
         requireAccess: 'downtown',
-        x: 355, y: 82, radius: 78,
-        poly: [[206, 71], [408, 21], [504, 93], [302, 143]],
+        x: 345, y: 62, radius: 78,
+        poly: [[115, 22], [435, -58], [525, 42], [205, 122]],
         pushBack: [535, 195],
         to: 'vcDowntown' // Use the district start, clear of the south exit carpet.
       },
@@ -493,8 +493,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'toProcessingGate',
         kind: 'town',
         label: 'PROCESSING GATE',
-        x: 145, y: 745, radius: 72,
-        poly: [[30, 726], [164, 692], [260, 764], [126, 798]],
+        x: 96, y: 742, radius: 72,
+        poly: [[-35, 680], [140, 636], [210, 768], [35, 812]],
         to: 'processingGate',
         spawn: [755, 775]
       },
@@ -502,8 +502,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'toStacksFromYard',
         kind: 'town',
         label: 'THE STACKS',
-        x: 165, y: 940, radius: 72,
-        poly: [[50, 921], [184, 887], [280, 959], [146, 993]],
+        x: 92, y: 932, radius: 72,
+        poly: [[-35, 882], [145, 838], [198, 952], [18, 996]],
         to: 'stacksTenements',
         spawn: [615, 785]
       },
@@ -511,8 +511,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'toWorldMap',
         kind: 'world',
         label: 'WORLD MAP',
-        x: 1715, y: 1015, radius: 85,
-        poly: [[1560, 999], [1762, 949], [1870, 1031], [1668, 1081]],
+        x: 1815, y: 1068, radius: 85,
+        poly: [[1465, 1112], [1985, 982], [2170, 1152], [1650, 1282]],
         pushBack: [1445, 845]
       }
     ]
@@ -530,8 +530,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
     start: [1320, 680],
     walkPoly: [
       [285, 485], [450, 260], [685, 255], [870, 320],
-      [1135, 365], [1485, 515], [1595, 625], [1590, 895],
-      [115, 895], [125, 595]
+      [1135, 365], [1485, 515], [1615, 625], [1615, 914],
+      [115, 914], [125, 595]
     ],
     blockedPolys: [
       [[555, 290], [835, 290], [835, 455], [555, 455]] // Communal picnic table & cookfire barrel
@@ -662,8 +662,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'toGateFromStacks',
         kind: 'town',
         label: 'PROCESSING GATE',
-        x: 1495, y: 745, radius: 70,
-        poly: [[1379, 716], [1495, 688], [1611, 774], [1495, 802]],
+        x: 1585, y: 742, radius: 70,
+        poly: [[1515, 650], [1740, 594], [1820, 815], [1595, 871]],
         to: 'processingGate',
         spawn: [315, 725]
       },
@@ -671,8 +671,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'toCourtyardFromStacks',
         kind: 'town',
         label: 'OUTER COURTYARD',
-        x: 560, y: 880, radius: 72,
-        poly: [[464, 830], [720, 894], [632, 960], [376, 896]],
+        x: 415, y: 902, radius: 72,
+        poly: [[215, 845], [665, 948], [610, 1020], [160, 917]],
         to: 'outerCourtyard',
         spawn: [265, 925]
       }
@@ -1010,8 +1010,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'toCourtyardFromDowntown',
         kind: 'town',
         label: 'OUTER COURTYARD',
-        x: 250, y: 1005, radius: 75,
-        poly: [[85, 1015], [325, 915], [415, 995], [175, 1095]],
+        x: 215, y: 1068, radius: 75,
+        poly: [[-20, 1048], [240, 944], [470, 1135], [210, 1239]],
         to: 'outerCourtyard',
         spawn: [485, 175]
       },
@@ -1019,8 +1019,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'toCouncilPlaza',
         kind: 'town',
         label: 'CENTRAL COUNCIL',
-        x: 575, y: 78, radius: 75,
-        poly: [[420, 72], [655, 18], [735, 82], [500, 136]],
+        x: 515, y: 58, radius: 75,
+        poly: [[265, 16], [655, -82], [735, 22], [345, 120]],
         to: 'vcCouncil',
         spawn: [790, 785]
       }
@@ -1160,8 +1160,8 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'toDowntownFromCouncil',
         kind: 'town',
         label: 'INNER DOWNTOWN',
-        x: 775, y: 892, radius: 74,
-        poly: [[540, 872], [990, 872], [1035, 945], [495, 945]],
+        x: 815, y: 902, radius: 74,
+        poly: [[460, 874], [1170, 874], [1170, 950], [460, 950]],
         to: 'vcDowntown',
         spawn: [545, 165]
       }
