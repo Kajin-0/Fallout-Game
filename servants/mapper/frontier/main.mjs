@@ -506,11 +506,13 @@ async function start(){
   kit={...base,reg:X.registry(base.reg,root)}
   if(survey){
     const {loadDesert}=await import('./desert.mjs')
-    await loadDesert(root,async name=>{
+    const {loadHighlands}=await import('./highlands.mjs')
+    const read=async name=>{
       const res=await fetch(new URL('../kit/survey/sites/survey-'+name+'.json',import.meta.url))
       if(!res.ok)throw Error('Missing encounter survey '+name)
       return res.json()
-    })
+    }
+    await Promise.all([loadDesert(root,read),loadHighlands(root,read)])
   }
   outdoors(root,kit.reg)
   if(survey)outdoors((await import('../survey/edition.mjs')).earlier(root),kit.reg)

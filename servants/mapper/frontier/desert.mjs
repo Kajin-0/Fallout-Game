@@ -63,10 +63,14 @@ export function desertField(root,id,address,company,reg){
   const ordered=[...edges.values()].sort((a,b)=>a.x-b.x)
   m.perimeter=ordered.map(cell)
   m.trailEnds=[cell(ordered[0]),cell(ordered.at(-1))]
+  return placeCompany(m,scene,edges,company,address.east)
+}
+export function placeCompany(m,scene,edges,company,east){
+  const {id}=m
   // Transfer the booked formation relative to the incoming player, not
   // the procedural terrain. Translate as a unit if a wall or a rock
   // occupies a home. Preserve every internal offset and initial bearing.
-  const from=hex(company,...company.trailEnds[Number(address.east)])
+  const from=hex(company,...company.trailEnds[Number(east)])
   const to=scene.start,open=new Set(scene.cells)
   const gap=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.32)
   const near=scene.cells.filter(p=>gap(p,to)<1100).sort((p,q)=>gap(p,to)-gap(q,to))
