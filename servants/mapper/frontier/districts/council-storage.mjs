@@ -34,8 +34,8 @@ unit(216600,'7-60','Parlor stock',right,'cnHost','beer')
 unit(216960,'58-132','Bottle locker',right,'cnHost','whiskey',{lid:true,locked:true})
 unit(223840,'102-187','Accounts desk',[[-84,0],[-42,32]],'cnHost')
 unit(228488,'7-60','Watch bookcase',right,'cnSergeant')
-unit(237096,'60-134','First watch locker',left,'cnSergeant','rubberBoots',{locked:true})
-unit(238348,'60-134','Relief locker',left,'cnRelief','meatJerky',{locked:true})
+unit(237096,'60-134','First watch locker',left,'cnSergeant','rubberBoots',{locked:true,lid:true})
+unit(238348,'60-134','Relief locker',left,'cnRelief','meatJerky',{locked:true,lid:true})
 
 // Original COMP3 terminals. The machine is on the wall. Its screen,
 // not the neighboring shelf, owns the action. No inventory or loot key.

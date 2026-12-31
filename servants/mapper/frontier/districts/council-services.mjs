@@ -32,7 +32,7 @@ export function readCouncil(m,item){
   const f=state.story,n=notice(state,id=>present(m,id))
   const title=item.name,quit=['Disconnect.',hide]
   const screen=(text,choices=[])=>show('Council District',title,'',[...choices,quit],
-    '<div class="tube">'+text+'</div>')
+    '<div class="tube">'+text+'</div>','system')
   const detail=(label,text)=>[label,()=>screen(text,[['Back to index.',index]])]
   const index=()=>screen('PUBLIC INDEX &nbsp; / &nbsp; DAY '+f.day+'<br>'+n.session,[
     detail('Gallery and petitions.','WEST GALLERY<br>08:30–11:00 &nbsp; Water allocations<br>14:15–16:35 &nbsp; Servant petitions<br>'+n.petitions),
