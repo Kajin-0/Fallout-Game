@@ -217,3 +217,21 @@ if(process.env.FALLOUT2_CE_SRC)test('all implemented perk gates against CE perk.
   }
   t.diagnostic(g.window.PERKS2274.length+' perks, '+trials+' comparisons')
 })
+
+test('P11.02 every creation skill trains and gets exactly one applicable game difficulty modifier',()=>{
+  const combat=['smallGuns','bigGuns','energyWeapons','unarmed','meleeWeapons','throwing']
+  const noncombat=['firstAid','doctor','sneak','lockpick','steal','traps','science','repair','speech','barter','gambling','outdoorsman']
+  const g=game(5),s=g.state
+  assert.deepEqual([...g.sheet.open(s).skills].map(t=>t.id).sort(),[...combat,...noncombat].sort())
+  for(const id of [...combat,...noncombat]){
+    s.profile.skillPoints=20
+    const before=s.profile.skills[id],draft=g.sheet.open(s)
+    assert(draft.change(id,1)&&draft.commit(),id)
+    const trained=before+(s.profile.tags.includes(id)?2:1)
+    assert.equal(s.profile.skills[id],trained)
+    for(const [d,mod] of [20,0,-10].entries()){
+      s.gameDifficulty=d
+      assert.equal(g.skillVal16(id),trained+(combat.includes(id)?0:mod),id+' '+d)
+    }
+  }
+})

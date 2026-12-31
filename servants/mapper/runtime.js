@@ -390,9 +390,11 @@
       if(s.visit.walked>=5){s.visit.walked-=5;s.api.time(1)}
     };
     const use=window.applyFieldSkill;
-    window.applyFieldSkill=(skill,id,meta)=>s.useSkill(skill,id)||use(skill,id,meta);
+    window.applyFieldSkill=(skill,id,meta)=>inBattle()?warn('That skill is unavailable in combat.'):
+      s.useSkill(skill,id)||use(skill,id,meta);
     const useItemOn=window.applyFieldItem2274;
     window.applyFieldItem2274=(item,id,meta)=>{
+      if(inBattle()||!state.bag[item])return warn('That item is unavailable.');
       const tool=goods[item];
       if(tool?.lockBonus&&state.bag[item]>0&&s.useSkill('lockpick',id,tool.lockBonus))return;
       if(tool?.repairBonus&&state.bag[item]>0&&s.useSkill('repair',id,tool.repairBonus))return;

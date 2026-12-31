@@ -2017,7 +2017,7 @@ function rocketFire(a,source,target,hit,ammoType,wall){
 }
 function rocketRelease(a){
   const mine=a.kind==='pistol',c=state.combat;
-  if(mine&&state.sneak){state.sneak=false;renderStatus16();}
+  if(mine&&state.sneak)stopSneak2274();
   const source=mine?player:a.attacker,target=mine?a.target||activeTarget()||c.foe:a.mark||player;
   if(!source||source.dead||source.downed||!target||target.dead||
      a.mark&&!window.mapperSession?.sides?.legal(source,target,goods.rocketLauncher.weapon)){
@@ -2857,8 +2857,21 @@ const Rules = (() => {
 
   }
 
+  function surprise(mode,tgt) {
+    if(!state.sneak||!state.sneakSuccess||!tgt||mode.id==='pistol'||mode.throwing||
+      typeof hasPerk2274!=='function'||!hasPerk2274('silentDeath'))return false;
+    const id=combatId2274(tgt);
+    const unseen=!(tgt.hostile&&!tgt.watch||tgt.engaged||tgt.lastDamage?.source==='@player'||
+      state.combat.damageBy?.[id]==='@player'||state.combat.victims?.includes(id));
+    if(!unseen||window.traceChannel(player,tgt,'interact'))return false;
+    // actions.cc 1512. Compare the attack facing with the victim's
+    // facing, independent of visibility flags such as blindness.
+    const diff=Math.abs(toward(tgt.x-player.x,tgt.y-player.y)-(tgt.dir??2));
+    return diff===0||diff===1||diff===5;
+  }
   function strike(mode, part = 'body', profile = {}, rng = Math.random, target = null) {
     const tgt = target || (typeof activeTarget === 'function' ? activeTarget() : null);
+    const concealed=surprise(mode,tgt);
     const accuracy = chance(mode, part, profile, tgt);
     if (!accuracy) return miss();
     const technique = mode.id === 'punch' || mode.id === 'kick';
@@ -2877,10 +2890,10 @@ const Rules = (() => {
     if(!result.hit)return result;
     const {bypass,instantDeath}=result;
     let multiplier=result.multiplier||1;
-    // Authentic Fallout 2 Silent Death: 2× melee/unarmed damage when sneaking from behind a target
-    const silentBackstab = !isRangedAtk && !!state?.sneak && tgt && typeof hasPerk2274 === 'function' && hasPerk2274('silentDeath')
-      && (typeof window.fo2CanSee2274 === 'function' ? !window.fo2CanSee2274(tgt, player) : true);
-    if (silentBackstab) multiplier *= 2;
+    // Keep the original normal-hit bonus separate from the optional
+    // extension which doubles the critical multiplier as well.
+    const silentBackstab=concealed&&!result.critical;
+    if(silentBackstab)multiplier*=2;
     // Authentic Fallout 2: Heavy Handed raises max Melee Damage by +4 BEFORE critical multiplier
     const heavyMelee = !isRangedAtk && hasTrait21('heavyHanded', profile);
     const maxDmg = mode.maxDamage + (heavyMelee ? 4 : 0);
@@ -4422,7 +4435,7 @@ function checkHostileRange(){
   return startCombat(true,foe);
 }
 const retryFields2274=['clockTick','eventSerial','events2274','flares','loadVersion','handLoad','extraLoads','attachment',
-  'loadQuarantine','containerLoads','sneak','sneakCheck','playerKO','loseTurn','koUntil','killCounts','playerBlind','lastDamage','exposure','effects'];
+  'loadQuarantine','containerLoads','sneak','sneakSuccess','sneakDue','sneakCheck','playerKO','loseTurn','koUntil','killCounts','playerBlind','lastDamage','exposure','effects'];
 function duelSnapshot(){
   const c=state.combat;
   const npcSnap={};
@@ -4527,7 +4540,8 @@ function startCombat(detected=false,initialTarget=null,observing=false,initiator
     return true;
   }
   startAudio();hint('');closeYardMenu16();
-  state.sneak=false;
+  // Choosing combat does not consume concealment. Detection does.
+  if(detected&&state.sneak)stopSneak2274();
   c.checkpoint=duelSnapshot();
   clearFieldSkill();
   const sides=window.mapperSession?.sides,plot=observing?sides.queue():[];
@@ -7056,8 +7070,12 @@ function makeImpact(a){
     }
   }
   if(mine&&f.roadDog)window.fieldMotion?.approach(a,f);
-  if(mine&&state.sneak){state.sneak=false;renderStatus16();}
-  if(mine)engageTarget(f);
+  if(mine&&state.sneak)stopSneak2274();
+  if(mine){
+    const id=combatId2274(f);
+    if(id&&!(c.victims??=[]).includes(id))c.victims.push(id);
+    engageTarget(f);
+  }
   const hit=a.pending||(mine?weaponStrike(a.mode,a.part,state.profile,Math.random,f):rollCounter(a.kind));
   if(mine&&a.mode?.throwing&&!hit.fumble){
     if(f.dead||f.hp<=0||a.aimCell&&a.aimCell!==f.cell)Object.assign(hit,{hit:false,damage:0,mask:0,critical:false});
@@ -7872,7 +7890,7 @@ function breachNearbyLocks2274(tr){
 function detonateTrapAt2274(tr,triggerActor=null){
   if(!tr||!tr.armed)return false;
   tr.armed=false;
-  if(state.sneak&&!tr.silentPocket){state.sneak=false;renderStatus16();}
+  if(state.sneak&&!tr.silentPocket)stopSneak2274();
   const c=state.combat;
   if(c){
     c.blasts||=[];
@@ -9545,7 +9563,8 @@ function clearFieldSkill(){
 }
 function chooseFieldSkill(id){
   if(id==='sneak')return toggleSneak16();
-  if(inBattle()||!canManage())return;
+  if(inBattle())return warn('That skill is unavailable in combat.');
+  if(!fieldSkills.includes(id)||!canManage())return;
   hide();closeYardMenu16();setYardMode16('move',true);
   fieldItem2274=null;
   fieldSkill={id,owner:state,zone:ACTIVE_ZONE_ID};
@@ -9744,7 +9763,7 @@ function skill16(directTarget=null){
     return [label,()=>{
       hide();
       if(!i)return toggleSneak16();
-      if(combat)return id==='doctor'?useDoctor16():useFirstAid16();
+      if(combat||inBattle())return warn('That skill is unavailable in combat.');
       if(directTarget)return window.useSkillOnTarget2274(id,directTarget.id,directTarget);
       chooseFieldSkill(id);
     }];
@@ -9755,7 +9774,7 @@ function skill16(directTarget=null){
   buttons.forEach((button,i)=>{
     const id=fieldSkills[i],val=skillVal16(id);
     button.dataset.skill=id;
-    button.disabled=combat&&i!==0&&i!==4&&i!==5;
+    button.disabled=combat&&i!==0;
     if(id==='sneak'){
       button.setAttribute('aria-pressed',state.sneak?'true':'false');
       if(state.sneak)button.classList.add('is-active');
@@ -10977,7 +10996,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
     const aid=stealActor?.id||id;
     state.story.caughtBy??={};state.story.caughtBy[aid]=true;
     if(typeof modNpcReaction2274==='function')modNpcReaction2274(stealActor||aid,-35);
-    state.sneak=false;audio.play('denied');close();
+    stopSneak2274();audio.play('denied');close();
     const who=stealActor||(id==='keeper'?npc:person22(id));
     const isGuard=stealActor?.faction==='vcSecurity'||aid==='keeper';
     const fightsBack=isGuard||['enclave','bos','slaver','scavenger','stacksBell'].includes(stealActor?.faction)||!!stealActor?.weapon||!!stealActor?.brawler;

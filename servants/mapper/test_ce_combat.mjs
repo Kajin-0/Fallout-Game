@@ -229,3 +229,28 @@ test('P06.06 damage channels, unarmored/armored/robot, caps and zero floor',()=>
   assert.equal(w.Rules.normalDamage(4,{dt:5,dr:10}),0)
   assert.equal(w.Rules.normalDamage(20,{dt:0,dr:90},{ammo:{drMod:200}}),0)
 })
+
+test('P11.07 first rear hit, front, prior attacker, alerted, failed sneak, repeat and original critical override',()=>{
+  const w=bench(),s=w.state,t=w.target
+  Object.assign(w,{toward:()=>2,combatId2274:()=>t.id})
+  Object.assign(s,{clockMin:360,sneak:true,sneakSuccess:true})
+  Object.assign(t,{dir:2,id:'post',hp:90,x:84})
+  const mode={id:'punch',minDamage:8,maxDamage:8}
+  const hit=()=>w.Rules.strike(mode,'torso',s.profile,()=>.15,t)
+  const plain=hit();assert(plain.hit&&!plain.critical)
+  s.perks=['silentDeath']
+  for(const d of [1,2,3,0,4,5]){
+    t.dir=d
+    const r=hit(),rear=[1,2,3].includes(d)
+    assert.equal(r.silentDeath,rear);assert.equal(r.damage,plain.damage*(rear?2:1))
+  }
+  t.dir=2
+  for(const [obj,k,v] of [[s,'sneakSuccess',false],[t,'lastDamage',{source:'@player'}],[t,'hostile',true],
+    [s.combat,'victims',[t.id]],[s.combat,'damageBy',{post:'@player'}]]){
+    const prior=obj[k];obj[k]=v;assert.equal(hit().silentDeath,false,k);obj[k]=prior
+  }
+  s.perks.push('slayer')
+  const critical=hit()
+  assert(critical.critical&&!critical.silentDeath)
+  s.sneak=false;assert.equal(hit().damage,critical.damage)
+})

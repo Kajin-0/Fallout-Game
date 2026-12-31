@@ -11,7 +11,7 @@ export const format='servants.journey',version=2,limit=2000000
 export const journals=['one','two','three']
 export const slots=['auto','quick',...journals]
 const fields=s=>s.split(' ')
-const playerKeys=fields('combatDifficulty gameDifficulty party playerProne playerStun playerKO loseTurn koUntil killCounts playerBlind lastDamage sneakCheck effects exposure loadVersion handLoad attachment extraLoads loadQuarantine containerLoads clockTick events2274 eventSerial flares bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison poisonSeconds antidoteSeconds rads radiationMinutes radFlush superBacklash firstAidUses doctorUses chems traps drops companion')
+const playerKeys=fields('combatDifficulty gameDifficulty party playerProne playerStun playerKO loseTurn koUntil killCounts playerBlind lastDamage sneakSuccess sneakDue sneakCheck effects exposure loadVersion handLoad attachment extraLoads loadQuarantine containerLoads clockTick events2274 eventSerial flares bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison poisonSeconds antidoteSeconds rads radiationMinutes radFlush superBacklash firstAidUses doctorUses chems traps drops companion')
 const actorKeys=fields('formerMember maxHP natural training partyDoses grudge accidents armor customArmor defaultSkin powerArmorTrained attackWho weaponPref burstPref runAway chemPref distance tactic skill skills apMax strength ac dt dr guard flee escape shaken investigate lostSince proneSince band side team lastAttacker lastDamage lastTarget damageBy effects koUntil killRecorded loseTurn tail claws armedDynamite armedExplosiveId weapons extraLoads attachment x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm aided withdrawn breaking')
 // Old visits and stalls that haven't ticked yet have no restock cycle.
 const restockKeys=['_baseCaps','_baseBag','_lastRestockMin']
@@ -87,7 +87,8 @@ export function hydrate(s,save){
   const hero=structuredClone(save.hero)
   // A save from before timed effects cannot inherit a queue from the
   // playthrough it replaces.
-  if(hero)Object.assign(api.state,{party:[],playerProne:false,playerStun:0,koUntil:0,killCounts:{},playerKO:false,weapons:{},extraLoads:{},handLoad:[0,0],attachment:false,loadVersion:0,loadQuarantine:[],containerLoads:{},clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
+  if(hero)Object.assign(api.state,{party:[],sneakSuccess:false,sneakDue:undefined,sneakCheck:undefined,playerProne:false,playerStun:0,koUntil:0,killCounts:{},playerKO:false,weapons:{},extraLoads:{},handLoad:[0,0],attachment:false,loadVersion:0,loadQuarantine:[],containerLoads:{},clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
+  if(hero)globalThis.resumeSneak2274?.(api.state)
   for(const a of s.root.maps.flatMap(m=>m.actors||[])){
     const shop=save.shops[a.id]
     if(a.shop&&shop)api.state.merchants['stall-'+a.id]={...structuredClone(shop),barter:a.shop.barter??30,name:a.name}
@@ -127,7 +128,10 @@ export function validTreatmentTimers(s){
   const list=(v,fn)=>v===undefined||(array(v,4096)&&v.every(fn))
   const deadline=v=>integer(v,0,11000000)
   const ids=new Set()
-  return integer(s.combatDifficulty??1,0,2)&&integer(s.gameDifficulty??1,0,2)&&integer(s.clockTick??0,0,599)&&integer(s.eventSerial??0,0,1e9)&&
+  return (s.sneakSuccess==null||typeof s.sneakSuccess==='boolean')&&
+    (s.sneakDue==null||integer(s.sneakDue,0,7e9))&&
+    (s.sneakCheck==null||object(s.sneakCheck)&&integer(s.sneakCheck.roll,1,100)&&integer(s.sneakCheck.skill,-500,300))&&
+    integer(s.combatDifficulty??1,0,2)&&integer(s.gameDifficulty??1,0,2)&&integer(s.clockTick??0,0,599)&&integer(s.eventSerial??0,0,1e9)&&
     list(s.events2274,(e,i,a)=>object(e)&&integer(e.id,1,s.eventSerial)&&!ids.has(e.id)&&ids.add(e.id)&&
       integer(e.due,0,7e9)&&(!i||a[i-1].due<e.due||a[i-1].due===e.due&&a[i-1].id<e.id)&&
       ['fuse','recover','chem','withdrawal','radiation'].includes(e.kind)&&typeof e.owner==='string'&&object(e.data))&&

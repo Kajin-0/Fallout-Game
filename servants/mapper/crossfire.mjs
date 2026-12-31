@@ -28,7 +28,8 @@ export function fieldSides(session){
     // approach in Sneak still applies individually to every observer.
     for(const u of roster()){
       if(u!==t&&u.hostile&&u.watch&&spec(u).side===spec(t).side&&
-        near(u,t,7)&&sees(u,api.player)&&!api.state.sneak)u.watch=false
+        near(u,t,7)&&sees(u,api.player)&&(!api.state.sneak||
+          globalThis.fo2WithinPerception2274?.(u,api.player)))u.watch=false
     }
   }
   function queue(){

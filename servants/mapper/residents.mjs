@@ -126,25 +126,20 @@ export function residents(session){
       if(m.hidden(t)||m.trace(t,api.player,'sight'))continue
       if(a.ai==='guard'&&!t.hostile){
         const h=api.player
-        if(distance<=2)t.dir=api.facing(h.x-t.x,h.y-t.y)
+        if(distance<=2&&(!api.state.sneak||globalThis.fo2WithinPerception2274?.(t,h)||
+          h.moving&&globalThis.fo2Heard2274?.(t,h)))t.dir=api.facing(h.x-t.x,h.y-t.y)
       }
       if(!t.hostile)continue
-      // Authentic Fallout 2 facing cone + Perception + Sneak radius (respecting authored reach floor)
-      const face=Number.isFinite(t.dir)?t.dir:2
-      const toPlayer=api.facing(api.player.x-t.x,api.player.y-t.y)
-      const diff=Math.abs(face-toPlayer)
-      const inFront=diff===0||diff===1||diff===5
-      const pe=Math.max(1,t.perception??(t.isRat?2:t.skin==='Radscorpion'?4:5))
       const authored=a.reach??(t.skin==='Radscorpion'?6:4)
-      let maxDist=inFront?Math.max(authored,Math.min(pe*3,t.isRat?4:10)):Math.min(authored,Math.max(2,pe))
-      if(api.state.sneak){
-        const sn=typeof skillVal16==='function'?skillVal16('sneak'):(api.state.profile?.skills?.sneak??25)
-        maxDist=sn>=pe*10?Math.max(1,Math.floor(maxDist/4)-(sn>120?1:0)):Math.max(1,Math.floor(maxDist*2/3))
-      }
-      // Outdoor night darkness shrinks enemy detection radius by 25% unless target is lit by a Flare
-      const litByFlare=typeof window!=='undefined'&&typeof window.isLitByFlare2274==='function'&&window.isLitByFlare2274(api.player)
-      if(!m.indoor&&typeof window!=='undefined'&&typeof window.isNight2274==='function'&&window.isNight2274()&&!litByFlare){
-        maxDist=Math.max(1,Math.floor(maxDist*0.75))
+      const pe=Math.max(1,t.perception??(t.isRat?2:t.skin==='Radscorpion'?4:5))
+      const frontCap=Math.max(authored,Math.min(pe*3,t.isRat?4:10))
+      const backCap=Math.min(authored,Math.max(2,pe))
+      const facing=Math.abs((t.dir??2)-api.facing(api.player.x-t.x,api.player.y-t.y))
+      const front=facing===0||facing===1||facing===5
+      let maxDist=globalThis.fo2PerceptionRadius2274?.(t,api.player,{frontCap,backCap})
+      if(maxDist==null){
+        maxDist=front?frontCap:backCap
+        if(api.state.sneak)maxDist=api.state.sneakSuccess?Math.floor(maxDist/4):Math.floor(maxDist*2/3)
       }
       // Ordinary camps have a territorial boundary as well as facing
       // and Sneak checks. Neither exit starts inside the defended ground.

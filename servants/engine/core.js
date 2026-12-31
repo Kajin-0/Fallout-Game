@@ -809,13 +809,12 @@ window.addEventListener('keydown',e=>{
  if(k==='escape'&&(selectedSkill()||window.selectedFieldItem2274?.())){clearFieldSkill();update('Cancelled.');return}
  if(k==='escape'||k==='o'){e.preventDefault();menu();return}
  if(k==='1'){toggleSneak16();return}
- if(k==='2'&&!inBattle())return chooseFieldSkill('lockpick');
- if(k==='3'&&!inBattle()){pick22();return}
- if(k==='4'&&!inBattle())return chooseFieldSkill('traps');
- if(k==='5')return inBattle()?useFirstAid16():chooseFieldSkill('firstAid');
- if(k==='6')return inBattle()?useDoctor16():chooseFieldSkill('doctor');
- if(k==='7'&&!inBattle())return chooseFieldSkill('science');
- if(k==='8'&&!inBattle())return chooseFieldSkill('repair');
+ if(/^[2-8]$/.test(k)){
+   const skill=fieldSkills[Number(k)-1];
+   if(inBattle())return warn('That skill is unavailable in combat.');
+   if(skill==='steal')return pick22();
+   return chooseFieldSkill(skill);
+ }
  if(k==='g')toggleGrid(); if(k==='s')skill16();
  if(k==='a'){if(inBattle()){setYardMode16('attack');update('Attack cursor ready — click a target.');}else startCombat();return}
  if(k==='z'&&!inBattle()){openPipBoy21('rest');return}
@@ -1726,15 +1725,12 @@ function generalSkillMod2274(id,s=state) {
 function skillVal16(id) {
   try {
     const row = CharacterStats.open(state).skills.find(s => s.id === id);
-    let val = Math.max(0,Math.min(300,(row?.value??0)+generalSkillMod2274(id)));
-    if (id === 'sneak' && typeof window.isNight2274 === 'function' && window.isNight2274()) {
-      const indoor = !!(state?.room || window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor);
-      if (!indoor) val = Math.min(300, val + 15);
-      if (typeof hasPerk2274 === 'function' && hasPerk2274('ghost')) {
-        val = Math.min(300, val + 20);
-      }
-    }
-    return val;
+    let val = (row?.value??0)+generalSkillMod2274(id);
+    // perk.cc checks the light on this tile, before Night Vision. The
+    // direction of the strict comparison in the supplied CE is unusual.
+    if (id==='sneak' && typeof hasPerk2274==='function' && hasPerk2274('ghost') &&
+        typeof targetLight2274==='function' && targetLight2274(player,{ambient:true})>45875) val+=20;
+    return Math.min(300,val);
   } catch { return 0; }
 }
 function die16(faces = 100, rng = Math.random) {
@@ -1778,47 +1774,36 @@ function playerSequence16() {
 }
 // Authentic Fallout 2 perception & facing arc (fallout2-ce/src/combat_ai.cc:3499 isWithinPerception + actions.cc:1523 _can_see)
 window.fo2CanSee2274 = function fo2CanSee2274(observer, target) {
-  if (!observer || !target || observer.blind) return false;
+  if (!observer || !target || observer.blind || observer.ko || observer.stun || observer.dead) return false;
   if (typeof window.traceChannel === 'function' && window.traceChannel(observer, target, 'sight')) return false;
   const face = Number.isFinite(observer.dir) ? observer.dir : (observer.isFoe ? 4 : 2);
   const toTarget = toward(target.x - observer.x, target.y - observer.y);
   const diff = Math.abs(face - toTarget);
   return diff === 0 || diff === 1 || diff === 5;
 };
+function sneakRadius2274(radius, s=state) {
+  if (!s.sneak) return radius;
+  if (!s.sneakSuccess) return Math.floor(radius*2/3);
+  return Math.max(0, Math.floor(radius/4)-(skillVal16('sneak')>120?1:0));
+}
 window.fo2PerceptionRadius2274 = function fo2PerceptionRadius2274(observer, target = player, opts = null) {
-  if (!observer || !target || observer.blind) return 0;
-  const pe = Math.max(1, observer.perception ?? (observer.isFoe ? 2 : observer.isRat ? 2 : observer.skin === 'Radscorpion' ? 4 : 5));
-  const inFront = window.fo2CanSee2274(observer, target);
+  if (!observer || !target || observer.blind || observer.ko || observer.stun) return 0;
+  const pe = Math.max(1, observer.perception ?? (observer.isFoe || observer.isRat ? 2 : observer.skin === 'Radscorpion' ? 4 : 5));
+  const front = !opts?.hearing && window.fo2CanSee2274(observer, target);
   const combat = opts?.inCombat ?? inBattle();
-  let maxDist;
-  if (inFront) {
-    maxDist = pe * 5;
-    if (opts?.frontCap != null) maxDist = Math.min(maxDist, opts.frontCap);
-  } else {
-    maxDist = combat ? pe * 2 : pe;
-    if (opts?.backCap != null) maxDist = Math.min(maxDist, opts.backCap);
-  }
-  if (target === player && state?.sneak) {
-    const sneak = skillVal16('sneak');
-    // Authentic Fallout 2 sneak scaling: effective sneak slashes perception to 1/4 (-1 if > 120), poor sneak to 2/3
-    const stealthGood = sneak >= (pe * 10);
-    if (stealthGood) {
-      maxDist = Math.floor(maxDist / 4) - (sneak > 120 ? 1 : 0);
-    } else {
-      maxDist = Math.floor((maxDist * 2) / 3);
-    }
-    maxDist = Math.max(1, maxDist);
-  }
-  // Outdoor night darkness reduces visual detection distance by 25% (unless illuminated by active flare)
-  const indoor = !!(state?.room || window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.indoor);
-  if (!indoor && typeof window.isNight2274 === 'function' && window.isNight2274() &&
-      !(typeof window.isLitByFlare2274 === 'function' && window.isLitByFlare2274(target))) {
-    maxDist = Math.max(1, Math.floor(maxDist * 0.75));
-  }
-  return Math.max(0, maxDist);
+  let radius = front ? Math.min(pe*5,opts?.frontCap??Infinity) : Math.min(combat?pe*2:pe,opts?.backCap??Infinity);
+  if (front && target.glass) radius=Math.floor(radius/2);
+  return target===player ? sneakRadius2274(radius) : radius;
+};
+window.fo2Heard2274 = function fo2Heard2274(observer, target = player, combat = inBattle()) {
+  if (!observer || observer.ko || observer.stun || observer.dead || !target) return false;
+  const pe = Math.max(1,observer.perception??5);
+  const radius = target===player ? sneakRadius2274(pe*(combat?2:1)) : pe*(combat?2:1);
+  const muffled = window.traceChannel?.(observer,target,'sound')?.opacity||0;
+  return soundRange2274(observer,target)<=radius*(1-muffled);
 };
 window.fo2WithinPerception2274 = function fo2WithinPerception2274(observer, target = player, opts = null) {
-  if (!observer || !target || observer.blind) return false;
+  if (!observer || !target || observer.blind || observer.ko || observer.stun || observer.dead) return false;
   if (typeof window.traceChannel === 'function' && window.traceChannel(observer, target, 'sight')) return false;
   const distHex = typeof localRange === 'function'
     ? localRange(observer, target)
@@ -1826,30 +1811,37 @@ window.fo2WithinPerception2274 = function fo2WithinPerception2274(observer, targ
   return distHex <= window.fo2PerceptionRadius2274(observer, target, opts);
 };
 function sneakRange16(observer = null) {
-  if (observer) return window.fo2PerceptionRadius2274(observer, player, { frontCap: 6, backCap: 2 });
-  if (!state.sneak) return 6;
-  const sneak = skillVal16('sneak');
-  return Math.max(1, sneak >= 40 ? Math.floor(6 / 4) + (sneak > 120 ? 0 : 1) : 4);
+  return observer ? window.fo2PerceptionRadius2274(observer, player, {frontCap:6,backCap:2}) : sneakRadius2274(6);
 }
-function skillRoll16(id, mod = 0, rng = Math.random) {
-  const toolMod = (id === 'lockpick' || id === 'repair') ? toolSkillBonus2274(id) : 0;
-  const val = Math.max(5, Math.min(95, skillVal16(id) + mod + toolMod));
-  const roll = die16(100, rng);
-  return { ok: roll <= val, val, roll };
+// skill.cc 452 and random.cc 85. Ordinary skill checks use the signed
+// margin. A second percentage is drawn only after the first day.
+function percentRoll2274(chance, criticalChance, rng=Math.random, s=state, channel='skill') {
+  const dice=typeof combatDice2274==='function'?combatDice2274(channel,rng):rng;
+  const roll=die16(100,dice), margin=chance-roll, ok=margin>=0;
+  const criticalRoll=(s.clockMin??360)>=1440?die16(100,dice):null;
+  const critical=criticalRoll!=null&&criticalRoll<=Math.floor(Math.abs(margin)/10)+(ok?criticalChance:0);
+  return {ok,chance,val:chance,roll,margin,critical,criticalRoll};
 }
-// Authentic Fallout 2 roll_vs_skill: subtracts penalty from UN-CAPPED skill BEFORE applying the 95% cap
-// (so 130% Speech vs a -35 penalty still reaches 95% max chance).
-function attemptSkill2274(id, penalty = 0, rng = Math.random, target = null) {
-  const own = skillVal16(id);
-  const helper = target && typeof specialist2274 === 'function' ? specialist2274(id, own, target) : null;
-  const raw = helper ? helper.skills[id] : own;
-  if (helper) update(helper.name + ' lends a hand (' + id + ' ' + raw + '%).');
-  const toolMod = (id === 'lockpick' || id === 'repair') ? toolSkillBonus2274(id) : 0;
-  const chance = Math.max(5, Math.min(95, raw + toolMod + penalty));
-  const roll = die16(100, rng);
-  const margin = chance - roll;
-  const critical = margin >= 0 ? (roll <= Math.max(5, Math.floor(chance / 10))) : (roll >= 96);
-  return { ok: margin >= 0, chance, val: chance, roll, margin, critical, skill: raw, ...(helper ? { performer: helper.id } : {}) };
+function skillCritical2274(s=state) {
+  return (typeof effectiveStat2274==='function'?effectiveStat2274('luck',s):s.profile?.luck??5)+
+    (typeof hasTrait21==='function'&&hasTrait21('finesse',s.profile)?10:0)+
+    (typeof perkRank2274==='function'?perkRank2274('moreCriticals',s)*5:0)+
+    (typeof chemMod2274==='function'?chemMod2274('crit',s):0);
+}
+function skillRoll16(id,mod=0,rng=Math.random,target=null,opts={}) {
+  const own=skillVal16(id);
+  const helper=target&&typeof specialist2274==='function'?specialist2274(id,own,target):null;
+  const raw=helper?helper.skills[id]:own;
+  const tool=opts.tool??(['lockpick','repair'].includes(id)?toolSkillBonus2274(id,0,state,opts):0);
+  let chance=raw+mod+tool;
+  if(id==='steal')chance=Math.min(95,chance+(state.sneak&&state.sneakSuccess?30:0));
+  const chanceCrit=helper?helper.luck??5:skillCritical2274();
+  const result=percentRoll2274(chance,chanceCrit,rng,state,'skill/'+id);
+  if(helper)update(helper.name+' lends a hand ('+id+' '+raw+'%).');
+  return {...result,skill:raw,tool,...(helper?{performer:helper.id}:{})};
+}
+function attemptSkill2274(id,penalty=0,rng=Math.random,target=null,opts={}) {
+  return skillRoll16(id,penalty,rng,target,opts);
 }
 window.attemptSkill2274 = attemptSkill2274;
 
@@ -1934,7 +1926,7 @@ function renderStatus16() {
     pills.push('<button type="button" class="pill16 over21" data-status="over" title="Overloaded (' + totalWeight21() + '/' + carryWeight21() + ' lb) — running disabled. Click to manage Inventory (I)."><i></i>OVERLOADED</button>');
   }
   if (state.sneak) {
-    pills.push('<button type="button" class="pill16 sneak" data-status="sneak" title="Sneak active (X) · Detection range ' + sneakRange16() + ' hexes. Click or press X to stand up."><i></i>SNEAK</button>');
+    pills.push('<button type="button" class="pill16 sneak" data-status="sneak" title="Sneak active. Click or press X to stand up."><i></i>SNEAK</button>');
   }
   const availPk = typeof availablePerks2274 === 'function' ? availablePerks2274() : 0;
   if (((state.levelUps || 0) > 0 && (state.profile?.skillPoints || 0) > 0) || availPk > 0) {
@@ -2159,28 +2151,39 @@ function tickPoison16(inCombatTurn = true, seconds = 5) {
   return actual;
 }
 
+function sneakInterval2274(skill,success) {
+  return success?600:skill>250?100:skill>200?120:skill>170?150:skill>135?200:skill>100?300:skill>80?400:600;
+}
+function checkSneak2274(rng=Math.random) {
+  if(!state.sneak)return;
+  const {ok,skill,roll}=skillRoll16('sneak',0,rng);
+  state.sneakSuccess=ok;
+  state.sneakDue=gameTicks2274()+sneakInterval2274(skill,ok);
+  state.sneakCheck={skill,roll};
+  return ok;
+}
+function resumeSneak2274(s=state) {
+  delete s.sneakNextCheck;
+  if(!s.sneak){s.sneakSuccess=false;delete s.sneakDue;delete s.sneakCheck;return;}
+  if(!Number.isSafeInteger(s.sneakDue)){
+    // Old wall-clock deadlines have no in-game epoch. Retain the last
+    // result, then schedule one check without a free reroll on load.
+    s.sneakSuccess=!!s.sneakSuccess;
+    s.sneakDue=gameTicks2274(s)+sneakInterval2274(skillVal16('sneak'),s.sneakSuccess);
+  }
+}
+function stopSneak2274(){
+  state.sneak=false;resumeSneak2274();renderStatus16();
+}
 function toggleSneak16() {
-  if (!ready || modal.open || state.ending || gate18) return;
-  if (inBattle()) {
-    if (!canManage()) return;
-    if (!state.sneak && !spend(2)) return;
-  }
-  startAudio();
-  state.sneak = !state.sneak;
-  audio.play('tick');
-  renderStatus16();
+  if (!ready || modal.open || state.ending || gate18 || inBattle()&&!canManage()) return;
+  startAudio();audio.play('tick');
   if (state.sneak) {
-    const roll = skillRoll16('sneak');
-    state.sneakSuccess = roll.ok;
-    state.sneakNextCheck = Date.now() + (roll.ok ? 60000 : 20000);
-    spawnFloat16(player, 'SNEAK', 'heal');
-    update('Sneak active (' + skillVal16('sneak') + '%). ' +
-      (roll.ok ? 'You blend into the shadows. ' : 'Your footing scrapes slightly — keep clear of direct sight. ') +
-      'Detection radius: ' + sneakRange16() + ' hexes.');
-  } else {
-    state.sneakSuccess = false;
-    update('You step out of Sneak.');
+    stopSneak2274();update('You step out of Sneak.');return;
   }
+  state.sneak=true;checkSneak2274();
+  renderStatus16();spawnFloat16(player,'SNEAK','heal');
+  update('Sneak active ('+skillVal16('sneak')+'%). Stay out of sight.');
 }
 
 // === 6. Knockback Hex Vector & Fallout 2 Prose Combat Formatting ===
@@ -2873,6 +2876,7 @@ function updateCursorVisual16(e, hit) {
 
 // === 8. Real Skilldex Skill Actions ===
 function useFirstAid16(target='auto') {
+  if (inBattle()) return warn('That skill is unavailable in combat. Use a medical item.');
   if (!canManage()) return;
   const cp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
   const healComp = cp && target!=='self' && (cp.downed || (target==='companion'&&cp.hp<cp.maxHP) || target==='auto'&& (state.hp >= state.maxHP && cp.hp < cp.maxHP));
@@ -2883,7 +2887,6 @@ function useFirstAid16(target='auto') {
   }
   if (!healComp && state.hp >= state.maxHP) { hide(); return update('You are already at full health.'); }
   if ((state.firstAidUses ?? 3) <= 0) { hide(); return warn('You are too fatigued for more First Aid this shift — rest to recover.'); }
-  if (inBattle() && !spend(4)) return;
   state.firstAidUses = (state.firstAidUses ?? 3) - 1;
   if (!inBattle() && typeof advanceClock21 === 'function') advanceClock21(30);
   const faKitBonus = (state.bag?.fieldMedicKit > 0) ? 40 : (state.bag?.firstAidKit > 0) ? 20 : 0;
@@ -2915,6 +2918,7 @@ function useFirstAid16(target='auto') {
 }
 
 function useDoctor16(target='auto') {
+  if (inBattle()) return warn('That skill is unavailable in combat. Use a medical item.');
   if (!canManage()) return;
   const cp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
   const anyCrippled = hasCrippledLimb2274();
@@ -2926,7 +2930,6 @@ function useDoctor16(target='auto') {
   }
   if (!healComp && state.hp >= state.maxHP && !state.poison && !anyCrippled) { hide(); return update('No wounds, venom, or crippled limbs to treat.'); }
   if ((state.doctorUses ?? 2) <= 0) { hide(); return warn('Doctor skill exhausted for this shift — rest to recover.'); }
-  if (inBattle() && !spend(4)) return;
   state.doctorUses = (state.doctorUses ?? 2) - 1;
   if (!inBattle() && typeof advanceClock21 === 'function') advanceClock21(60);
   const docBagBonus = (state.bag?.doctorsBag > 0) ? 20 : 0;
@@ -3065,8 +3068,7 @@ function wantsRun16(explicitRun) {
   if (explicitRun && isOverloaded21()) update('You are overloaded.');
   const wantRun = rawRun && !isOverloaded21() && !isLimbCrippled2274('leg');
   if (wantRun && state.sneak && !(typeof hasPerk2274 === 'function' && hasPerk2274('silentRunning'))) {
-    state.sneak = false;
-    renderStatus16();
+    stopSneak2274();
     update('Running broke your Sneak.');
   }
   return wantRun;
@@ -3703,7 +3705,7 @@ function targetLight2274(t,w={}) {
   const z=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
   const ambient=t?.lightIntensity ?? (t && z?.mapper?.targetLight?.(t)) ??
     (state.room || z?.indoor ? 65536 : window.isNight2274?.() ? 16384 : 65536);
-  const vision=typeof perkRank2274==='function' ? perkRank2274('nightVision') : 0;
+  const vision=!w.ambient&&typeof perkRank2274==='function' ? perkRank2274('nightVision') : 0;
   return Math.min(65536,ambient+vision*13107);
 }
 function combatSettings2274(attacker,s=state) {
@@ -5608,6 +5610,7 @@ function loadSlot21(slotIdx = 0) {
   player.dir = data.player.dir; player.row = data.player.row;
   floats16 = [];
   const c = state.combat;
+  resumeSneak2274();
   if (c.active) resumeTurn2274(s.combat, [s.companion, ...(s.party || [])].filter(Boolean));
   stopPan26();cameraY22=player.y-armorSize*.49;pan=(window.WORLD_W/2-player.x)*sceneScale;fit();
   positionFoe(); syncDose20(); renderDrops21(); syncSky21(); syncMusicZone16();
@@ -5688,8 +5691,8 @@ const PERKS2274 = [
   { id: 'ghost',           name: 'Ghost',              maxRank: 1, minLevel: 6, reqText: 'Sneak 60%',
     req: () => skillVal16('sneak') >= 60,
     icon: 'art/vaultboy/perk_ghost.webp', artIdx: 8,
-    effectShort: '+20% Sneak during night hours',
-    desc: 'Move like a shadow in the dark: +20% Sneak bonus during night hours (20:00–06:00).' },
+    effectShort: '+20% Sneak on bright tiles',
+    desc: 'Gain 20 points of Sneak above 70% local light.' },
   { id: 'smoothTalker',    name: 'Smooth Talker',      maxRank: 3, minLevel: 3, reqText: 'IN 4',
     req: s => (s.profile?.intelligence ?? 5) >= 4,
     icon: 'art/vaultboy/perk_smooth_talker.webp', artIdx: 14,
@@ -5885,7 +5888,7 @@ const PERKS2274 = [
     req: s => (s.profile?.agility ?? 5) >= 10 && skillVal16('sneak') >= 80 && skillVal16('unarmed') >= 80,
     icon: 'art/vaultboy/sneak.webp', artIdx: 8,
     effectShort: '2× melee/unarmed damage sneaking from behind',
-    desc: 'Strike from the shadows: melee and unarmed attacks made while sneaking behind a target inflict double damage.' },
+    desc: 'An undetected first melee or unarmed strike from behind doubles normal damage. Critical hits use their own multiplier.' },
   { id: 'sniper',          name: 'Sniper',             maxRank: 1, minLevel: 24, reqText: 'AG 8, PE 8, Small Guns 80%',
     req: s => (s.profile?.agility ?? 5) >= 8 && (s.profile?.perception ?? 5) >= 8 && skillVal16('smallGuns') >= 80,
     icon: 'art/vaultboy/perk_sharpshooter.webp', artIdx: 0,
