@@ -14,6 +14,8 @@ from scipy.spatial import cKDTree
 
 
 class Field:
+    compliance = 1.0
+
     def __init__(self, rig, rest, faces, shells, local, base, spacing=0.034, radius=0.24, spread=0.048):
         if not np.array_equal(shells == 0, np.arange(len(rest)) < np.sum(shells == 0)):
             raise ValueError("Expected contiguous body before hand shells")
@@ -341,7 +343,7 @@ class Field:
         b = self.er @ R.transpose(0, 2, 1).reshape(-1, 3) - self.lap @ target
         grid = target + self.system.solve(b)
         if response and bend > 0:
-            grid += bend * (
+            grid += self.compliance * bend * (
                 target
                 + self.flex.solve(self.e2 @ R.transpose(0, 2, 1).reshape(-1, 3) - self.l2 @ target)
                 - grid
