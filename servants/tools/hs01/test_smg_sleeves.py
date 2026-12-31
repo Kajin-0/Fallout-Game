@@ -9,6 +9,7 @@ from scipy.spatial.transform import Rotation
 
 from smg_adapter import register
 from smg_sleeves import Sleeves, rotations, split
+from smg_strain import Tension
 
 
 def synthetic():
@@ -77,6 +78,21 @@ class Arms(unittest.TestCase):
             self.assertTrue((q.v[ix, 0] * (1 if k == 14 else -1) > 0).all())
         np.testing.assert_allclose(op.delta(q.v, q.g.points, q.g.A), 0, atol=1e-10)
 
+    def test_strain_relief(self):
+        q = synthetic()
+        op = Sleeves(q)
+        solver = Tension(op)
+        np.testing.assert_allclose(solver.propose(q.v), 0, atol=1.0e-10)
+        v = q.v.copy()
+        v[op.index, 2] += 0.012 * np.sin(55 * v[op.index, 2])
+        goal = v.copy()
+        goal[op.index] += solver.propose(v)
+        err = lambda x: np.mean(
+            abs(np.linalg.norm(x[solver.i] - x[solver.j], axis=1) - solver.length)
+        )
+        self.assertLess(err(goal), err(v))
+        np.testing.assert_array_equal(goal[q.head], q.v[q.head])
+
     def test_reject_contact(self):
         q = synthetic()
         op = Sleeves(q)
@@ -91,6 +107,10 @@ class Arms(unittest.TestCase):
         q.pairs = lambda *args: np.array([[0, 1]])
         result = op.fit(q.v, q.g.points, q.g.A, object(), clean)
         self.assertEqual(result.attempts, 10)
+        value, audit, n = Tension(op).fit(q.v, q.g.points, q.g.A, object(), clean)
+        self.assertEqual(n, 5)
+        self.assertIs(audit, clean)
+        np.testing.assert_array_equal(value, q.v)
         np.testing.assert_array_equal(result.v, q.v)
 
     def test_source_guard(self):
