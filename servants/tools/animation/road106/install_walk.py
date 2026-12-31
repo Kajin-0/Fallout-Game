@@ -84,6 +84,8 @@ def compile_walk(donor, assets, dest):
         WALK: module.encode(), 'servants/art/restored/' + data['page']: raw['atlas.webp'],
         CAST: (ROOT / CAST).read_text().replace(slot, json.dumps(banks, separators=(',', ':'))).encode(),
     }
+    from field_idle import overlays
+    payload.update(overlays(donor, "7f3a2a3"))
     # Unchanged files are shared read-only. No old inode is opened for writing.
     dest.mkdir(mode=0o700)
     for name in sorted(set(files) | set(payload)):

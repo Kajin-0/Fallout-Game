@@ -1410,7 +1410,7 @@ function pose18(p,c,plain){
  if(plain>=200&&plain<=212&&plain!==204&&playerSkin()==='Combat'&&maleMotion.authored(id))return maleMotion.recoil(id,plain);
  if(plain)return plain;
  if(maleMotion.authored(id))return maleMotion.restPose(id);
- const phase=Math.floor(now/.105)%69;
+ const phase=Math.floor((window.fieldFidgets?.phase(player,1.155)||0)*11);
  return gunPose18('Idle',reduced||phase>10?0:phase);
 }
 function flashPoint18(a){
@@ -3720,6 +3720,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
     castFrame(g,skin,fall.row,fall.pose,0,0,h,id);
     g.restore();return;
   }
+  if(g===ctx&&!useLocalOrigin)window.fieldFidgets?.see(t,x,y,h);
   if(window.sheetCast?.uses(t)&&sheetCast.draw(t,gx,gy,g))return;
   if(t.isWild)return roadFauna.draw(t,gx,gy,g);
   if(t.isRat)return rats.draw(t,gx,gy,g);
@@ -3827,7 +3828,7 @@ function drawHumanCombatant(t,x,y,h,isHovered=false,useLocalOrigin=false,g=ctx,r
   else if(t===state.companion&&t.id==='bex'&&t.weapon==='pistol'&&has3D){
     pose=t.attackPose||(t.movingPose?(skin==='Peasant'||skin==='T51b'?t.movingPose:2*t.movingPose-1):0);
   }else if(t===state.companion&&has3D&&maleMotion.authored(t.weapon)){
-    pose=t.movingPose?maleMotion.walk(t.weapon,t.movingPose-1):maleMotion.idle(t.weapon);
+    pose=t.movingPose?maleMotion.walk(t.weapon,t.movingPose-1):maleMotion.idle(t.weapon,Math.max(0,window.fieldFidgets?.age(t)??0));
   }else if(skin==='Combat'||has3D&&maleMotion.equipped(t))pose=maleMotion.guardPose(t,state.combat.action);
   else if(t.attackPose){
     if(has3D&&typeof t.attackPose==='string')pose=t.attackPose;
@@ -6952,6 +6953,7 @@ function unit(p,n){
   const skin=c.death?.skin??playerSkin();
   const fall=window.impactMotion.human(player);
   if(fall&&state.hp>0)return drawCast(skin,fall.row,fall.pose,x,y,h*(skin==='T51b'?1:.94),true);
+  if(!motion20)window.fieldFidgets?.see(player,x,y,h);
   const lab=maleMotion.sample();
   if(lab)return maleMotion.stage(lab,x,y,h);
   const pose=pose18(p,c,p.moving&&skin!=='T51b'?1+Math.min(15,Math.floor(p.phase*16)):playerCell(skin,index));
@@ -7160,6 +7162,7 @@ function scorpion(){
   const c=state.combat,f=c.foe,p=adultPose31(c),z=adultScale31();
   const [sx,sy,w,h,px,py]=p.frame;
   if(p.row!==targetRow31)positionFoe();
+  window.fieldFidgets?.see(f,p.x,p.y,h*z);
   if(f.hp&&gridOn)drawHex(f);
   ctx.save();ctx.translate(p.x,p.y);
   ctx.save();ctx.translate(0,adultGround31*z);ctx.scale(1,.32);window.actorGround2274(ctx,()=>glow(0,-8,96*z,'#140b03',.78));ctx.restore();
@@ -8585,9 +8588,10 @@ function frame(ms){
  battleTick((state.combat.action?.kind==='kick'||state.combat.action?.reaction==='dodge')?Math.min(dt,1/16):dt,walkDt);
  if(!state.room&&window.ACTIVE_ZONE_ID==='processingGate')workShift(dt);
  tickFloats16(dt);
- if(typeof tickIdleFidget32==='function')tickIdleFidget32(dt);
+ window.beginFidgets?.(ms);
  if(!inBattle()&&state.poison>0){poisonClock16+=dt;if(poisonClock16>=14){poisonClock16=0;tickPoison16(false)}}else poisonClock16=0;
  renderScene16(dt);
+ window.tickIdleFidget32?.();
  requestAnimationFrame(frame);
 }
 

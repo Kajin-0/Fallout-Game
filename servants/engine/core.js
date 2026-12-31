@@ -8053,24 +8053,62 @@ async function expandAudioInputs22(fileList) {
     return wb;
   };
 
-  // Classic Fallout 2 rare idle fidgets (animation.cc L3045-3115): subtle HMXXXXAA shift or distant MASCRPAA chitter
-  let idleTimer32 = 14;
-  window.tickIdleFidget32 = function tickIdleFidget32(dt) {
-    if (!dt || !ready || state?.room || inBattle() || modal.open || state?.ending || player?.moving || motion20 || gate18) return;
-    if (!audio?.enabled || !audio?.ctx || document.hidden) return;
-    idleTimer32 -= dt;
-    if (idleTimer32 > 0) return;
-    idleTimer32 = 13 + Math.random() * 10;
-    const f = state?.combat?.foe;
-    const pe = state?.profile?.perception ?? 5;
-    // In a non-gate save the gate creature has no cell on this district's graph.
-    const foeDist = window.ACTIVE_ZONE_ID === 'processingGate' && foeAlive() && f.cell ? findPath(player.cell, f.cell).length : Infinity;
-    if (f && f.hp > 0 && foeDist <= pe * 2 && Math.random() < .5 && audio.bank?.clips.has('scuttle')) {
-      audio.play('scuttle');
-    } else {
-      window.actorTakes?.humanIdle?.();
-      window.playExtra32('idleHuman', .65);
+  // CE e97087b animation.cc _dude_fidget. Collect only actual field draws.
+  // No random draws from sample(), hit tests, portraits or editor previews.
+  function fieldFidgets(random = Math.random) {
+    let due = 0, at = 0, owner, zone, collecting = false, view;
+    const candidates = new Set(), starts = new Map();
+    function begin(ms, session, place, enabled, bounds) {
+      candidates.clear();
+      if (session !== owner || zone !== place || ms < at || !enabled) starts.clear();
+      owner = session; zone = place; at = ms; view = bounds; collecting = enabled;
     }
+    function see(t, x, y, h) {
+      if (!collecting || !t || candidates.size >= 100 || t.hidden || t.dead || t.hp <= 0 ||
+          t.prone || t.downed || t.ko || t.resting || t.moving || t.movingPose || t.attackPose ||
+          t.hitT > 0 || t.step || t.escape?.seg || t.clip === 'run' || t.clip === 'walk') return;
+      if (x + h/2 >= view.left && x - h/2 <= view.right && y >= view.top && y - h <= view.bottom)
+        candidates.add(t);
+    }
+    function finish() {
+      if (!collecting) return;
+      collecting = false;
+      for (const [t,start] of starts)
+        if (!candidates.has(t) || at - start >= 5000) starts.delete(t);
+      if (at <= due) return;
+      const n = candidates.size;
+      const pick = n ? [...candidates][Math.floor(random()*n)] : null;
+      const seconds = n ? Math.max(1, Math.min(7, Math.floor(20/n))) : 7;
+      due = at + seconds*1000 + Math.floor(random()*3001);
+      if (pick) starts.set(pick,at);
+      return pick;
+    }
+    function age(t) {
+      return starts.has(t) ? (at-starts.get(t))/1000 : -1;
+    }
+    function phase(t, seconds) {
+      const elapsed = age(t);
+      return elapsed >= 0 && elapsed < seconds ? elapsed/seconds : 0;
+    }
+    return {begin,see,finish,age,phase};
+  }
+  const fidgets = window.fieldFidgets = fieldFidgets();
+  window.beginFidgets = function(ms) {
+    const z = sceneScale || 1, left = -offsetX/z, top = -offsetY/z;
+    fidgets.begin(ms,state,window.ACTIVE_ZONE_ID,ready && !reduced && !inBattle() &&
+      !modal.open && !document.hidden && !state.ending && !player.hidden && state.hp > 0,
+      {left,top,right:left+(lastWidth||canvas.width)/z,bottom:top+(lastHeight||canvas.height)/z});
+  };
+  window.tickIdleFidget32 = function() {
+    const t = fidgets.finish();
+    if (!t) return;
+    if (t === player) {
+      window.actorTakes?.humanIdle?.();
+      if (audio?.enabled && audio.ctx) window.playExtra32('idleHuman', .65);
+    } else if (t === state.combat.foe && audio?.enabled && audio.ctx &&
+        window.ACTIVE_ZONE_ID === 'processingGate' && foeAlive() && t.cell &&
+        findPath(player.cell,t.cell).length < (state.profile?.perception ?? 5)*2 &&
+        audio.bank?.clips.has('scuttle')) audio.play('scuttle');
   };
 
   // Classic Fallout 2 12-segment vertical Ammo Bar renderer (unarmed #slot stays clean text-only)

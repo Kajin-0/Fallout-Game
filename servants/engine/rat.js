@@ -21,7 +21,7 @@ const rats = (() => {
         return ['walk',key%5,limit(key/steps,0,1)-u];
       }
     }
-    return ['idle',reduced?0:Math.floor(now/.245+(t.id==='scrapRat'?3:0))%8];
+    return ['idle',reduced?0:Math.floor((window.fieldFidgets?.phase(t,1.96)||0)*8)];
   }
   function native(clip,key,d){
     const frames=ratAtlas.frames;
@@ -285,7 +285,7 @@ const roadFauna=(()=>{
       }else if(a?.attacker===t&&a.kind==='npcMove'){
         name='walk';phase=a.t/a.span;
       }else if(t.movingPose){name='walk';phase=(t.movingPose-1)/8}
-      else phase=(now/1.9)%1;
+      else phase=window.fieldFidgets?.phase(t,1.9)||0;
     }
     // Additional view strips are presentation only. The original C01
     // sample still controls hover, aim, projectile and silhouette bounds.

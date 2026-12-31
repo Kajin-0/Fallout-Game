@@ -22,11 +22,11 @@ The restored cast uses four body pages with the private registration. The rest b
 
 ## Private rebuild
 
-First verify the P08 delivery inventory. Work in a new independent copy of the complete delivery. Set W to this checkout, A to a private output directory and T and TMPDIR to the same empty private scratch directory. Use the approved Blender 4.3.2 distribution on PATH, g++ with OpenMP, and a Python environment with NumPy, OpenCV and Pillow per the delivery. Run in the copy with autoexec disabled.
+First verify the P08 source inventory. After preview retirement, keep the original delivery manifest and use the retained source-only checksum list for the working copy. Work in a new independent copy of the complete delivery. Set W to this checkout, A to a private output directory and T and TMPDIR to the same empty private scratch directory. Use the approved Blender 4.3.2 distribution on PATH, g++ with OpenMP, and a Python environment with NumPy, OpenCV and Pillow per the delivery. Run in the copy with autoexec disabled.
 
 ```sh
 tool="$W/servants/tools/animation/road106"
-sha256sum -c --quiet delivery.sha256
+sha256sum -c --quiet "$P08_SOURCE_SHA256"
 lib=$(dirname "$(command -v blender)")/lib
 g++ -O3 -std=c++17 -fPIC -shared -fopenmp scripts/movie.cpp "$lib/libembree4.so.4" -Wl,-rpath,"$lib" -o "$T/movie.so"
 blender -b --factory-startup -Y -t 3 master.blend --python-exit-code 1 -P "$tool/extract.py"
@@ -51,3 +51,9 @@ node servants/mapper/qa_road106.cjs http://127.0.0.1:8175/mapper/
 ```
 
 The installed qualification covered 648 model and 648 native draws. Bounds, contact selection, six distinct directions, split shadows and the inherited targeting box passed. Test-only orders on the existing ford exercised walking, direct transitions, striking and being hit. The Passenger remains a civilian. No encounter condition or action cost changed. Normal depth order can place the player in front of part of a strike. The short shuffling stride has modest residual shoe motion under load. Keep the native fallback for rollback and beyond the four reviewed actions.
+
+## Field idle cadence
+
+The field clock follows [Fallout 2 CE animation.cc](https://github.com/alexbatalov/fallout2-ce/blob/e97087b9582f37075db347a89898887320753f8b/src/animation.cc#L3020-L3110). On each opportunity, choose one of up to 100 visible standing actors. Wait `clamp(floor(20/N),1,7)` seconds plus 0–3000 ms. With no candidates use seven seconds plus jitter. The initial opportunity can occur immediately. Body clips play once on their authored clocks, then hold frame zero. The renderer estimates visibility from the actor’s world position and height. Scripted work, dialogue portraits and editor previews keep their own clocks.
+
+Private stages must preserve packed takes when updating engine files. Use `install_walk.py` from this revision for a fresh stage. It also migrates the private weapon, civilian and survey timers. Do not overlay a public male.js onto a packed game. Test with `node --test servants/mapper/test_field_fidgets.mjs` and a private field run.
