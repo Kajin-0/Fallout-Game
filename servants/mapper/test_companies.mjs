@@ -61,7 +61,10 @@ for(const link of root.routes.links){
       if(!c?.company)continue
       const m=roadCard(root,JSON.parse(JSON.stringify(c)))
       assert(m&&m.original===c.id&&(!m.routes.length||m.routes.includes(route)))
-      seeds[m.map]??={route,seed}
+      const old=roadCard(root,{...c,approach:undefined})
+      assert.equal(m.map.split('-z')[0],old.map)
+      if(c.approach!==undefined&&!seeds[old.map])assert(terrainFor(m.map,reg).formation)
+      seeds[old.map]??={route,seed}
     }
   }
 }

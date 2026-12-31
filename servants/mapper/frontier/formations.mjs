@@ -2,27 +2,35 @@
 // fights keep their authored seats. A map key freezes the incoming side and
 // effective PE even if stats change in the field or the scene is evicted.
 import {hash,mix} from './author.mjs'
-import {compile,neighbors} from '../world.mjs'
+import {sections,fieldEdges} from '../borders.mjs'
+import {compilePlay,neighbors} from '../world.mjs'
 
 const roles={
   shake:'surrounding',pincer:'surrounding',wreckers:'surrounding',
   stakes:'straight_line',cordon:'double_line',patrol:'double_line',
   rush:'wedge',gang:'cone',larder:'cone',scrap:'huddle',claim:'huddle',overlook:'straight_line'
 }
+// Costume-only variants use their original role. Other companies have
+// their own formation and allegiance, even on the same family of card.
+const costumes=new Set(['reserve','flank','hedge','ridge','yard','bends'])
+const role=c=>(!c.company||costumes.has(c.company))&&roles[c.family]
 export function reserveApproach(ticket,s){
-  const kind=roles[ticket.family]
-  if(kind&&!ticket.company){
+  const kind=role(ticket)
+  if(kind){
     const pe=Math.max(1,Math.min(10,Math.trunc(s.profile?.perception??5)))
     ticket.approach=kind==='surrounding'?pe+(s.perks?.includes('cautiousNature')?3:0):0
   }
 }
 export function approach(card,c){
   if(!card||c.approach===undefined)return card
-  const n=c.approach,kind=roles[c.family]
-  if(!kind||c.company||!Number.isInteger(n)||(kind==='surrounding'?n<1||n>13:n!==0))return
-  return {...card,map:card.map+'-z'+(c.east?'e':'w')+n}
+  const n=c.approach,kind=role(c)
+  if(!kind||!Number.isInteger(n)||(kind==='surrounding'?n<1||n>13:n!==0))return
+  // Six repeatable approaches per ambush. The roll is independent of
+  // notice, terrain and the order of loading the outdoor map cache.
+  const turn=n?'t'+hash('flank/'+c.stamp)%6:''
+  return {...card,map:card.map+'-z'+(c.east?'e':'w')+n+turn}
 }
-export const suffix=/-z([ew])(1[0-3]|[0-9])$/
+export const suffix=/-z([ew])(1[0-3]|[0-9])(?:t([0-5]))?$/
 export function separation(a,b){
   const y=a.row-b.row,x=a.col-b.col-Math.floor(a.row/2)+Math.floor(b.row/2)
   return Math.max(Math.abs(x),Math.abs(y),Math.abs(x+y))
@@ -60,13 +68,18 @@ export function candidates(m,kind,home,player,pe,rng,spacing=2){
 
 export function deploy(m,reg,id,tag){
   const kind=roles[m?.range],pe=Number(tag[2]),east=tag[1]==='e'
-  if(!kind||(kind==='surrounding')!==(pe>0)||m.actors.some(a=>a.ai!=='hostile'||a.opposed))return
+  if(!kind||(kind==='surrounding')!==(pe>0)||(pe>0)!==!!tag[3]||m.actors.some(a=>a.ai!=='hostile'||a.opposed))return
   m.id=id
   for(const e of m.exits||[])if(e.to?.startsWith('trail-range-'))e.to+=tag[0]
   if(!m.actors.length)return m // linked cave floor
-  const scene=compile(m,reg),at=p=>scene.byHex.get(p.join(','))
+  const scene=compilePlay(m,reg),at=p=>scene.byHex.get(p.join(','))
   const player=m.perimeter?scene.start:at(m.trailEnds[+east])
   const gates=new Set([...(m.perimeter||[]),...(m.exits||[]).flatMap(e=>e.grid||[])].map(at))
+  // On unsurveyed fields the trail strip is computed from the original
+  // homes. Keep its entire footprint and one-cell reservation ring free.
+  if(!m.perimeter)for(const e of sections(scene,fieldEdges({m01:1},m))){
+    for(const q of e.tiles)gates.add(q)
+  }
   const ends=m.trailEnds.map(at)
   const keep=new Set([...(m.landings||[]).map(at),...ends,player])
   const occupied=new Set()
@@ -77,12 +90,12 @@ export function deploy(m,reg,id,tag){
   }
   const room=flood()
   const anchor=scene.at(m.actors[0])
-  const rng=mix(hash('formation/'+m.id.slice(0,-tag[2].length)))
+  const rng=mix(hash('formation/'+m.id.slice(0,tag.index+3)) + Number(tag[3]||0))
   const next=candidates(m,kind,anchor,player,pe,rng)
   const homes=[]
   function feasible(p){
     if(!room.has(p)||p.near.length<2||occupied.has(p)||keep.has(p)||
-       separation(p,player)<2||!m.perimeter&&ends.some(e=>separation(p,e)<3))return false
+       separation(p,player)<2||!m.perimeter&&(p.near.some(q=>gates.has(q))||ends.some(e=>separation(p,e)<3)))return false
     occupied.add(p)
     const open=flood()
     const ok=[...occupied].every(v=>v.near.some(q=>open.has(q)))&&
