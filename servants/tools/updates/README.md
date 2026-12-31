@@ -235,6 +235,8 @@ python3 "$REPO/servants/tools/updates/hybrid109.py" "$J11" "$SELECTED" "$OUT" --
 node "$REPO/servants/mapper/qa_hybrid109.cjs" "$INSTALLED"
 ```
 
+Use the integrated revision with the five verified Downtown runtime files.
+The cumulative update also accepts the parallel P10D installation directly.
 The compiler checks donor and source digests, round-trips the decoded
 exposures with signed registration, and preserves previous update paths
 for rollback. Keep the generated overlay, inventory and cumulative ZIP
