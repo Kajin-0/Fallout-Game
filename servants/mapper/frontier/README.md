@@ -101,3 +101,23 @@ From this directory run `node test_modoc.mjs KIT`. For an isolated raid or vote 
 [South depot](redding/DESIGN.md) appears on reaching Modoc with the expanded kit. A pre-extension journey with a Modoc visit gains that connection when loaded. Walk west two days or use a previously earned stock road pass. Visit the assay siding, the camp and Split Hoof. Ask at the receiving table and inspect the lift bell. This is the scouting visit before the soup line. The later meeting and freight yard remain off stage. Try `node test_redding.mjs KIT` and `node qa_redding.cjs URL after-vote.frontier.json` with the actual export from the regional driver.
 
 For an optional different intake on the original district scripts open the [apron pilot](APRON.md). Its local saves have a separate prefix and it can also be edited in Mapper.
+
+### SM01 • Broken Hills and road battles
+
+The original ore trade carried mixed companies, including heavily armed guards. On the depleted branch in 2274, the surviving [surface crews](../../../docs/locations/broken-hills/README.md) salvage equipment. Roadside occupations belong to passing companies. Race does not establish hostility or membership in a town faction.
+
+* A booked leg still has a single ordinary slot. The service trench retains its duration curve. Longer exposure counts more on freight ruts and more again on the other roads. The existing cap, ticket clock and dispatch priority remain in force. A cross-country watch gives terrain more weight before applying the existing modifiers. The watch clock and cooldown are unchanged.
+* On foot a share of ordinary encounters can become an existing local skirmish. Exposure, detection and voluntary intervention are separate decisions. Seeing rivals trade blows starts initiative. It does not make the observer an enemy. The two markers still allow withdrawal.
+* Broken Hills to Vault City or New Reno in either direction can draw an ore party. The Den–Redding and Redding–New Reno links get one third the weight. The roll requires an ordinary stop on a booked walk. It excludes the last pincer family and uses a saved company key. Unlocked weight replaces part of the quiet company pool as the character advances.
+
+| Earliest level | Situation | Equipment of the ordinary mutant |
+| --- | --- | --- |
+| 1 | A farrier, driver and hauler at a lame pack animal | Unarmed |
+| 6 | Robbers guarding a toll rope | Unarmed with a pistol-armed accomplice |
+| 8 | A caravan under attack | M60 with three rounds left |
+| 10 | A patrol covering the road | Vindicator with four rounds left |
+| 12 | A raider firing on a freight guard and driver | One explosive rocket |
+
+The three big guns cost six AP to fire. These crews carry no reloads and no high-value weapons in their loot bags. The launcher checks backwash, bystanders, allies and the firing lane again at attack time. A miss or fumble remains dangerous. Players can help a side, attack or keep moving. Nearby witnesses use the existing field rules. No armed role gets a permanent home or a quest flag.
+
+Run `node test_sm01.mjs /path/to/kit` from the mapper directory with the installed M01 catalog. Use `test_companies.mjs` for both approaches, `test_detection_legs.mjs` for the fixed 120,000-leg detection census and `test_mileage.mjs` for paid travel, reload and free movement.
