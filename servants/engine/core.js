@@ -184,33 +184,33 @@ function drawDialogueWorld2274(actor) {
   out.dataset.actor = actor?.id || '';
 }
 
-function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, focus}) {
+function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, focus}, content) {
   const stage = pane.querySelector('.th-stage');
-  const frame = thMedia?.frame || window.SERVANTS_TALKING_HEADS?.halvorsen?.frame ||
-    document.querySelector('meta[name="dialogue-frame"]')?.content;
-  if (frame) stage.querySelector('.th-frame').src = frame;
-  else {
+  // The shell is independent of portrait availability. A broken optional
+  // manifest URL must not downgrade a conversation to a system window.
+  const frames = [...new Set([thMedia?.frame, window.SERVANTS_TALKING_HEADS?.halvorsen?.frame,
+    document.querySelector('meta[name="dialogue-frame"]')?.content].filter(Boolean))];
+  const plate = stage.querySelector('.th-frame');
+  const loadFrame = () => {
+    if (frames.length) { plate.src = frames.shift(); return; }
+    plate.hidden = true;
     stage.classList.add('unframed');
     stage.querySelector('.th-review').textContent = 'REVIEW';
     stage.querySelector('.th-barter').textContent = 'BARTER';
-  }
+  };
+  plate.onerror = loadFrame;
+  loadFrame();
   const npcBox = stage.querySelector('.th-npc');
   if (interaction) {
     // An object has a title and a view of its working face, never a
     // speaker, voice, reputation or person-specific refusal to trade.
-    const source = pane.querySelector('.interaction-copy');
     const title = document.createElement('strong');
     title.innerHTML = name;
     npcBox.append(title);
-    if (source.hasChildNodes()) npcBox.append(' — ', ...source.childNodes);
-    drawDialogueWorld2274(focus);
+    if (content) npcBox.insertAdjacentHTML('beforeend', ' — ' + content);
   } else if (thId) npcBox.textContent = npcText;
-  else {
-    const source = pane.querySelector('.talkrow p') || pane.querySelector('.body > p');
-    if (source) npcBox.replaceChildren(...source.childNodes);
-    drawDialogueWorld2274(Object.values(targets).find(t => t.name === name) ||
-      (state.companion?.name === name ? state.companion : null));
-  }
+  else npcBox.innerHTML = content;
+  if (!thId) drawDialogueWorld2274(focus);
   npcBox.scrollTop = 0;
   const choicesEl = pane.querySelector('.choices');
   if (choicesEl) {
@@ -336,25 +336,19 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
   const kind = (type || '').trim().split(/\s+/)[0];
   const interaction = kind !== 'dialogue' && !dedicatedPanels2274.has(kind);
   if (interaction) {
-    type = 'dialogue interaction';
+    type = kind === 'terminal' ? 'system terminal dialogue interaction' : 'dialogue interaction';
     head = {...head, interaction:true};
-    extra = '<div class="interaction-copy">' + copy + extra + '</div>';
-    copy = '';
   }
   releaseLid2274();
   const dialogue = type.split(' ').includes('dialogue');
-  if (dialogue) {
-    type += ' talkhead2274';
-    extra = dialogueFrame2274(title, head) + '<div hidden>' +
-      (copy ? '<div class="talkrow"><p>' + copy + '</p></div>' : '') + extra + '</div>';
-    copy = '';
-  }
+  if (dialogue) type += ' talkhead2274';
   hint('');window.clearHexCursor2274?.();
   window.stopPipBoyIdle2274?.();
   delete modal.dataset.plate;
   modal.className='metal '+type;onExit=back;
-  pane.innerHTML='<div class="cap"><div><small>'+eyebrow+'</small><h2>'+title+'</h2></div>'+(state.ending?'':'<button class="close" title="Close (Esc)" aria-label="Close"><svg><use href="#i-close"/></svg></button>')+'</div><div class="body">'+(copy?'<p>'+copy+'</p>':'')+extra+'</div><div class="choices"></div>';
-  if($('.close'))$('.close').onclick=leave;
+  pane.innerHTML=dialogue ? dialogueFrame2274(title, head) + '<div class="choices"></div>' :
+    '<div class="cap"><div><small>'+eyebrow+'</small><h2>'+title+'</h2></div>'+(state.ending?'':'<button class="close" title="Close (Esc)" aria-label="Close"><svg><use href="#i-close"/></svg></button>')+'</div><div class="body">'+(copy?'<p>'+copy+'</p>':'')+extra+'</div><div class="choices"></div>';
+  if(!dialogue && pane.querySelector('.close'))pane.querySelector('.close').onclick=leave;
   choices.forEach(([label,action,style],i)=>{
     const b=document.createElement('button');b.className=style||'';
     if(type.split(' ').includes('dialogue') && style?.startsWith('empathy-')){
@@ -373,7 +367,7 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
       try { action(); } finally { replyHistory2274 = null; window.inDialogueReply2274 = false; }
     };$('.choices').append(b);
   });
-  if (dialogue) mountDialogue2274(title, choices, head);
+  if (dialogue) mountDialogue2274(title, choices, head, (copy || '') + extra);
   if(motion20?.contact){motion20.present=present20;return}
   present20();
 }
@@ -431,11 +425,8 @@ function shiftTalk(id){
    opts.push(['Barter for medical supplies.',()=>openBarter21('clerk',()=>shiftTalk('clerk')),'','barter']);
     if(!state.antidote)opts.push(state.bag.tail?['Trade the scorpion tail for two Stimpaks.',()=>{state.bag.tail--;state.bag.shot=(state.bag.shot||0)+2;state.antidote=true;hide();audio.play('pickup');update('Venom delivered. +2 Stimpaks.')},'gold']:['Need anything else?',()=>{state.venom=true;hide();update('Mercy needs venom. Search the dead scorpion.')}]);
  }
-  show(title,t.name,'',[...opts,['Leave.',hide]],
-   '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“'+line+'”</p></div>','dialogue');
   const ct=state?.npcCombat?.[typeof npcKey==='function'?npcKey(window.ACTIVE_ZONE_ID,id):('processingGate:'+id)];
-  speakerPortrait(t.skin,t.appearance,ct||{});
-  drawDialogueWorld2274(ct||t);
+  show(title,t.name,'“'+line+'”',[...opts,['Leave.',hide]],'','dialogue',null,{focus:ct||t});
 }
 function renderNpcPortrait2274(canvasOrCtx, target, opts = {}) {
   const isCanvas = canvasOrCtx && typeof canvasOrCtx.getContext === 'function';
@@ -620,24 +611,6 @@ function renderNpcPortrait2274(canvasOrCtx, target, opts = {}) {
 }
 window.renderNpcPortrait2274 = renderNpcPortrait2274;
 
-function speakerPortrait(skin,identity='',opts={}){
- const cv=$('#speaker');
- if(!cv)return;
- const actor=opts&&typeof opts==='object'?opts:{};
- const isDead=!!(actor.dead||(typeof actor.hp==='number'&&actor.hp<=0));
- const isDowned=!isDead&&!!(actor.downed||actor.prone||actor.ko>0);
- if(isDead||isDowned){
-   return renderNpcPortrait2274(cv,{...actor,skin:actor.skin||skin,portrait:skin,appearance:identity},{mode:'head',dead:isDead,downed:isDowned});
- }
- const g=cv.getContext('2d');g.imageSmoothingQuality='high';
- cv.dataset.portraitState='alive';
- cv.dataset.portraitSkin=skin;
- if(cityCast.has(skin))return cityCast.portrait(g,skin);
- const alt=skin==='Vault'?['A','B','C'].indexOf(identity):-1;
- const col=alt>=0?4+alt:['Enclave','Vault','Vest','Skirt'].indexOf(skin);
- if(col>=0&&art?.faces)return g.drawImage(art.faces,col*480,0,480,528,0,0,400,440);
- return renderNpcPortrait2274(cv,{skin,appearance:identity},{mode:'full'});
-}
 function interact(id){
   if(state.room)return houseAction(id);
   if(['cook','fitter','clerk'].includes(id)){audio.play('talk');return shiftTalk(id)}
@@ -645,11 +618,8 @@ function interact(id){
   ({cache:inspectCache,keeper:talk,pump:inspectPump,hatch:inspectHatch,console:terminal})[id]();
 }
 function keeper(lines,choices){
-  show('Station keeper   /   Pump 07','Ma Tibbett','',choices,
-    '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>“'+lines+'”</p></div>','dialogue');
   const ct=state?.npcCombat?.[typeof npcKey==='function'?npcKey('processingGate','keeper'):'processingGate:keeper'];
-  speakerPortrait('Enclave','',ct||{});
-  drawDialogueWorld2274(ct||targets.keeper);
+  show('Station keeper   /   Pump 07','Ma Tibbett','“'+lines+'”',choices,'','dialogue',null,{focus:ct||targets.keeper});
 }
 function takeKey(){
   state.key=true;state.bag.key=1;hide();audio.play('pickup');update('Got the key. Find the red wheel.');
@@ -5186,14 +5156,14 @@ function talkWalker21() {
   show('Station yard   /   Drifter', 'Dusty', '', [
     ['Ask about the radscorpion.', () => {
       show('Station yard   /   Drifter', 'Dusty', '', [['Back.', talkWalker21], ['Leave.', hide]],
-        '<div class="talkrow"><p>“Came up out of the dry creek at dawn. If you’ve got 10mm AP or a heavy boot, aim for the tail or eyes once you’re close enough.”</p></div>', 'dialogue');
+        '“Came up out of the dry creek at dawn. If you’ve got 10mm AP or a heavy boot, aim for the tail or eyes once you’re close enough.”', 'dialogue', null, {focus:walker19});
     }],
     ['Ask about the spare armor.', () => {
       show('Station yard   /   Drifter', 'Dusty', '', [['Back.', talkWalker21], ['Leave.', hide]],
-        '<div class="talkrow"><p>“You’re hauling a whole armory on your back, courier. Ma Tibbett will buy extra armor if you barter with her—or drop what slows you down.”</p></div>', 'dialogue');
+        '“You’re hauling a whole armory on your back, courier. Ma Tibbett will buy extra armor if you barter with her—or drop what slows you down.”', 'dialogue', null, {focus:walker19});
     }],
     ['Leave.', hide, 'gold']
-  ], '<div class="talkrow"><p>“' + line + '”</p></div>', 'dialogue');
+  ], '“' + line + '”', 'dialogue', null, {focus:walker19});
 }
 
 function pushWalker21() {

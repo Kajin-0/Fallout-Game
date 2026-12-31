@@ -157,7 +157,7 @@ async function main(){
           await ev(id=>{
             state.story.manifoldStatus='sabotaged';
             triggerZoneActorClick(id);
-            expectCity(modal.open && $('#speaker') && pane.querySelectorAll('.choices button').length===2,'Vex relay choice');
+            expectCity(modal.open && $('.th-stage .th-world') && pane.querySelectorAll('.choices button').length===2,'Vex relay choice');
           },id);
           await snap('vex-relay');
           const relay=await ev(id=>{
@@ -581,7 +581,7 @@ async function footage({p,ev},roles){
       if(id==='vexStacks'){
         await ev(()=>{state.story.manifoldStatus='sabotaged'});
         await mark.click({timeout:3500});
-        await ev(()=>expectCity(modal.open&&$('#speaker'),'relay'));
+        await ev(()=>expectCity(modal.open&&$('.th-stage .th-world'),'relay'));
         await p.waitForTimeout(140);await capture(37);
       }
     }

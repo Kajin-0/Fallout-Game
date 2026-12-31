@@ -45,9 +45,8 @@ dialog::backdrop{background:#15140e88;backdrop-filter:blur(2px)}
 .cap small{text-transform:uppercase;color:var(--green-hi);text-shadow:var(--phosphor);letter-spacing:.035em;font-size:calc(var(--copy) - 2px)}
 h2{font:normal clamp(28px,4vw,41px)/1.08 Panel;text-transform:uppercase;letter-spacing:.03em;text-shadow:0 2px 0 #151710}
 .close{flex:none;width:40px;font-size:22px}
-.body>p,.body .talkrow p,.keys,.outcome,.item p,.body p.note{color:var(--green);text-shadow:var(--phosphor)}
+.body>p,.keys,.outcome,.item p,.body p.note{color:var(--green);text-shadow:var(--phosphor)}
 /* The chart, inventory and paper inserts paint their own backgrounds. */
-.body .talkrow p{color:var(--green-hi)}
 .effects label{display:block;color:var(--green);margin-top:1em}
 .effects select{width:100%;min-height:42px;margin-top:6px;padding:7px;color:var(--green-hi);font:inherit;background:#0c1b0b;border:1px solid #628752;border-radius:3px}
 .choices{display:grid;gap:8px;margin-top:18px}
@@ -60,12 +59,8 @@ h2{font:normal clamp(28px,4vw,41px)/1.08 Panel;text-transform:uppercase;letter-s
 .number{color:#4eb842;font:inherit}
 .gold .number,.choices button:hover .number,.choices button:focus-visible .number{color:#c9ff8a}
 .valves button[aria-pressed=true],.sizes button[aria-pressed=true]{color:#211e15;background:linear-gradient(#ffce78,#dda649);text-shadow:0 1px #fff3;box-shadow:inset 0 2px #ffdf9f,inset 0 -2px #87581a,0 1px 2px #1115}
-.tube,.radio,.suits{border-radius:6px;background:#101d14;color:var(--green);padding:16px;position:relative;border:2px solid #161711;box-shadow:0 1px #ffffff40,inset 0 2px 9px #020a03;font-family:var(--terminal);text-shadow:var(--phosphor)}
+.tube,.suits{border-radius:6px;background:#101d14;color:var(--green);padding:16px;position:relative;border:2px solid #161711;box-shadow:0 1px #ffffff40,inset 0 2px 9px #020a03;font-family:var(--terminal);text-shadow:var(--phosphor)}
 .keys,.outcome,.body p.sub{color:var(--green);margin-top:14px;text-shadow:var(--phosphor)}
-.dialogue{width:min(655px,94vw)}
-.talkrow{display:flex;align-items:center;gap:20px}
-.radio{width:32%;flex:none;overflow:hidden;padding:0;align-self:stretch;display:flex;align-items:flex-end;background:linear-gradient(35deg,#282d23,#8a7b5a)}
-.radio canvas{width:100%;display:block}
 .item,.note{padding:10px 0;border-bottom:1px solid #ffffff29}
 .item b{color:var(--green-hi);font-weight:400}
 .item p,.body p.note{font-size:var(--copy)}
@@ -79,9 +74,9 @@ h2{font:normal clamp(28px,4vw,41px)/1.08 Panel;text-transform:uppercase;letter-s
 .suits figcaption{font:22px Panel;letter-spacing:.04em}
 @media(min-width:1600px){dialog{zoom:1.12}}
 @media(max-width:620px) and (orientation:portrait){
-.talkrow{display:block}.radio{float:left;margin:0 14px 5px 0}.choices{clear:both}nav{gap:4px}
+.choices{clear:both}nav{gap:4px}
 }
-@media(max-height:460px){.cap{padding-bottom:9px;margin-bottom:7px}.dialogue{width:min(740px,94vw)}.talkrow .radio{width:17%}.choices{gap:5px;margin-top:10px}.choices button{padding:7px 10px}dialog{max-height:96dvh;padding:12px 18px}}
+@media(max-height:460px){.cap{padding-bottom:9px;margin-bottom:7px}.choices{gap:5px;margin-top:10px}.choices button{padding:7px 10px}dialog{max-height:96dvh;padding:12px 18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #world{will-change:transform}
 #scene{transform:translateZ(0)}
@@ -1078,14 +1073,12 @@ dialog.wardrobe{width:min(674px,95vw)}
 .lookPlate small{color:var(--green-hi);font:16px var(--terminal)}
 .caseFace{flex:none;width:clamp(98px,20vw,167px);aspect-ratio:1;background-size:642.85714% 457.14286%;background-position:50% 0;background-color:#595744;border:3px inset #544b39;box-shadow:inset 0 0 14px #000b}
 dialog.case{width:min(658px,95vw)}
-.case .talkrow{margin-bottom:16px}
-.case .talkrow p{margin:0}
 .case .note{margin:12px 0 0}
 .case .tube strong{font-weight:400;color:var(--green-hi)}
 .claimSlip{position:relative;margin:4px auto 16px;background:linear-gradient(92deg,#b69051,#efda9f 43%,#e6c383 46%,#f2d9a1 69%,#b79965);border:1px solid #211710;padding:13px 17px;color:#3c2d1c;box-shadow:0 3px 6px #000a,inset 0 0 16px #6b421979;font:clamp(14px,2vw,17px)/1.4 CRT,monospace}
 .claimSlip b{display:block;letter-spacing:.06em;border-bottom:2px solid #594528;margin-bottom:6px}
 .claimSlip em{display:inline-block;font:23px Panel;color:#852d1b;border:2px solid #852d1bc9;transform:rotate(-6deg);padding:3px 8px;float:right;margin:6px 1px}
-@media(max-width:640px){.caseFace{float:left;margin:0 12px 5px 0}.case .talkrow{display:flow-root}.compare .choices,.wardrobe .choices{grid-template-columns:1fr}.rack button{padding:7px;font-size:16px}.wardrobe .cap{margin-bottom:8px}.wardrobe .lookPlate small{font-size:14px}.case .tube{padding:11px}}
+@media(max-width:640px){.caseFace{float:left;margin:0 12px 5px 0}.compare .choices,.wardrobe .choices{grid-template-columns:1fr}.rack button{padding:7px;font-size:16px}.wardrobe .cap{margin-bottom:8px}.wardrobe .lookPlate small{font-size:14px}.case .tube{padding:11px}}
 @media(max-width:430px){.claimSlip em{float:none;display:block;margin:6px 0;width:fit-content;font-size:18px;transform:rotate(-2deg)}}
 .effects select,#training{appearance:none;padding-right:29px;background-image:linear-gradient(45deg,transparent 50%,#9ee976 50%),linear-gradient(135deg,#9ee976 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 10px) 50%;background-size:6px 6px;background-repeat:no-repeat}
 @media(forced-colors:active){.effects select,#training{appearance:auto}}
@@ -2771,11 +2764,9 @@ dialog.metal.dialogue.talkhead2274{
   background:#0c0d0b;box-shadow:0 18px 56px #000e,0 0 0 2px #090a07;color:#4bf436
 }
 dialog.metal.dialogue.talkhead2274:before{content:none}
-dialog.metal.dialogue.talkhead2274 .cap{display:none}
 #modal.opening2274{opacity:0;pointer-events:none}
 #modal.opening2274::backdrop{background:transparent;backdrop-filter:none}
-dialog.metal.dialogue.talkhead2274 #window,
-dialog.metal.dialogue.talkhead2274 .body{width:100%;height:100%;padding:0;margin:0;overflow:hidden;display:block}
+dialog.metal.dialogue.talkhead2274 #window{width:100%;height:100%;padding:0;margin:0;overflow:hidden;display:block}
 dialog.metal.dialogue.talkhead2274 .th-stage{
   position:relative;width:100%;height:100%;isolation:isolate;
   container-type:inline-size;overflow:hidden;background:#0a0b09;user-select:none
@@ -3115,3 +3106,7 @@ dialog.metal.dialogue.talkhead2274 .th-stage .th-world{height:100%;width:100%}
 
 .loot22.field-stock .well:not(.right) button{cursor:default}
 .loot22.field-stock .stock-label{font:1.15cqw var(--readout);line-height:1.05;color:#9dec7a;max-width:95%;overflow-wrap:anywhere;text-align:center}
+
+dialog.talkhead2274 .th-stage [hidden]{display:none}
+dialog.terminal.talkhead2274 .th-npc .tube{display:inline;color:inherit;font:inherit;text-shadow:inherit;
+  padding:0;border:0;box-shadow:none;background:none}

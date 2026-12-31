@@ -60,16 +60,16 @@ async function withPage(file, out, fn) {
         const fb = await ev(() => ({
           open: modal.open,
           talkhead: modal.classList.contains('talkhead2274'),
-          hasCanvas: !!modal.querySelector('canvas#speaker'),
+          hasCanvas: !!modal.querySelector('canvas.th-world'),
           hasStage: !!modal.querySelector('.th-stage'),
           hasVideo: !!modal.querySelector('video[data-th-video]'),
           text: pane.textContent,
           choices: [...pane.querySelectorAll('.choices button')].map(b => b.textContent.trim())
         }));
         assert.equal(fb.open, true, 'Fallback modal must open');
-        assert.equal(fb.talkhead, false, 'Fallback must not apply talkhead2274 class');
-        assert.equal(fb.hasCanvas, true, 'Fallback must render standard portrait canvas');
-        assert.equal(fb.hasStage, false, 'Fallback must not render .th-stage');
+        assert.equal(fb.talkhead, true, 'Fallback must apply talkhead2274 class');
+        assert.equal(fb.hasCanvas, true, 'Fallback must render live scene canvas');
+        assert.equal(fb.hasStage, true, 'Fallback must render .th-stage');
         assert.equal(fb.hasVideo, false, 'Fallback must not mount video');
         assert(fb.text.includes('Lindner speaks highly of your pragmatism, Thirteen. Step up to the lectern — Vault City rewards servants who understand order.'), 'Exact chiefServant text preserved in fallback');
         assert(fb.choices.some(c => c.includes('Save your speech for the gavel.')), 'Exact choices preserved in fallback');
@@ -311,9 +311,9 @@ async function withPage(file, out, fn) {
       assert.deepEqual(await ev(() => ({
         open: modal.open,
         talkhead: modal.classList.contains('talkhead2274'),
-        hasCanvas: !!modal.querySelector('canvas#speaker'),
+        hasCanvas: !!modal.querySelector('canvas.th-world'),
         hasStage: !!modal.querySelector('.th-stage')
-      })), { open: true, talkhead: false, hasCanvas: true, hasStage: false }, 'chamberMarsh stays normal dialogue');
+      })), { open: true, talkhead: true, hasCanvas: true, hasStage: true }, 'chamberMarsh stays normal dialogue');
       await key('Escape');
 
       await key('s');

@@ -69,6 +69,6 @@ boot(async ctx=>{
   assert.doesNotMatch(await more(),/silence the|spool|looping/i)
   assert(await d.ev(()=>state.bag.enclaveHolodisk===1 && state.story.relaySilenced))
   await go('vcPerimeterRidge','haldenBos')
-  assert.match(await d.f.locator('.talkrow').innerText(),/nearly saluted/)
+  assert.match(await d.f.locator('.th-stage .th-npc').innerText(),/nearly saluted/)
   pass('Corporal stands down. Live machine is silent. Knight recognizes the order.')
 },entry)

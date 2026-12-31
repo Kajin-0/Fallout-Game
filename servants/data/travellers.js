@@ -219,8 +219,7 @@ window.Travellers=(()=>{
   }
   function address(cp,line,choices){
     show('Travelling together',cp.name,'',choices,
-      '<div class="talkrow"><div class="radio"><canvas id="speaker" width="240" height="240"></canvas></div><p>“'+line+'”</p></div>','dialogue')
-    renderNpcPortrait2274($('#speaker'),cp,{mode:'full'})
+      '“'+line+'”','dialogue',null,{focus:cp})
   }
   function part(cp,line){
     const s=state.story

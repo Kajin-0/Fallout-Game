@@ -203,10 +203,9 @@
         choices.map(([label,...rest])=>[escape(label),...rest]),actor);
     }
     if(kind==='dialogue'&&!actor&&route?.id)kind='interaction';
-    const head=kind==='interaction'?{focus:current?.scene?.ids.get(route?.id)?.o}:{};
+    const head=kind==='interaction'?{focus:current?.scene?.ids.get(route?.id)?.o}:{focus:actor};
     show(escape(heading),escape(title),escape(copy).replaceAll('\n','<br>'),
       choices.map(([label,...rest])=>[escape(label),...rest]),'',kind,back,head);
-    if (kind === 'dialogue' && actor) drawDialogueWorld2274(actor);
   }
   function storage(fixture,name,stock,tokens,take){
     const room=current;

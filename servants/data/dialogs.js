@@ -618,9 +618,18 @@ window.initServantsModule = function initServantsModule() {
         : action;
       return [label, wrapped, empathy ? 'empathy-' + tone : '', role];
     });
+    const pSkin = opts?.narration || cityCast.has(portraitSkin) || ['Enclave', 'Vault', 'Vest', 'Skirt'].includes(portraitSkin) ? portraitSkin : 'LongHairJacket';
+    const zoneActor = window.SERVANTS_ZONES[ACTIVE_ZONE_ID]?.zoneActors?.find(a => (a.dialogueName || a.name) === name) ||
+      (conversationActor?.zone === ACTIVE_ZONE_ID && conversationActor.actor) ||
+      window.SERVANTS_ZONES[ACTIVE_ZONE_ID]?.zoneActors?.find(a => a.name?.split(' (')[0] === name) ||
+      window.SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => (a.dialogueName || a.name) === name);
+    const stationActor = N.stations.find(a => a.name === name);
+    const actor = opts?.actor || (pSkin === 'Vault' ? (stationActor || zoneActor) : (zoneActor || stationActor));
+    const ct = opts?.actor || (actor?.id ? (state?.npcCombat?.[npcKey(ACTIVE_ZONE_ID, actor.id)] || state?.npcCombat?.[npcKey('outerCourtyard', actor.id)] || state?.npcCombat?.[npcKey('processingGate', actor.id)]) : null);
+    const focus = Number.isFinite(ct?.x) ? ct : actor;
     const thId = opts?.dead ? '' : (opts?.talkingHead || (['vcCouncil','vcCouncilChamber'].includes(ACTIVE_ZONE_ID) && name === 'Councilor Halvorsen' ? 'halvorsen' : ''));
     const thMedia = thId && window.SERVANTS_TALKING_HEADS?.[thId];
-    if (thMedia && thMedia.frame && thMedia.lit) {
+    if (thMedia?.lit) {
       const npcText = opts?.narration ? String(lines ?? '') : '“' + String(lines ?? '') + '”';
       const matched = opts?.fieldLine || matchTalkingHeadLine(thId, thMedia, npcText, opts);
       const voiced = !!(matched && matched.voice);
@@ -631,7 +640,23 @@ window.initServantsModule = function initServantsModule() {
       audio.silenceScore(true);
       const vid = stage.querySelector('video[data-th-video]');
       const still = stage.querySelector('img[data-th-still]');
-      if (still) still.src = thMedia.lit;
+      // Some installs have the manifest but only part of the media.
+      // Keep the current line, controls and history alive on decode errors.
+      const scene = () => {
+        if (!stage.isConnected || !modal.open) return;
+        const aperture = stage.querySelector('.th-aperture');
+        if (aperture.querySelector('canvas')) return;
+        const world = document.createElement('canvas');
+        world.className = 'th-world';
+        world.width = 944;
+        world.height = 484;
+        aperture.prepend(world);
+        if (vid?.error) vid.hidden = true;
+        if (still) still.hidden = true;
+        drawDialogueWorld2274(focus);
+      };
+      if (still) { still.onerror = scene; still.src = thMedia.lit; }
+      vid?.addEventListener('error', scene, {once:true});
       const idle = thMedia.idle && document.createElement('video');
       if (idle) {
         idle.className = 'th-media';
@@ -697,21 +722,7 @@ window.initServantsModule = function initServantsModule() {
       }
       return;
     }
-    show(eyebrow, name, '', replies,
-      '<div class="talkrow"><div class="radio"><canvas id="speaker" width="400" height="440"></canvas></div><p>' + (opts?.narration ? lines : '“'+lines+'”') + '</p></div>', 'dialogue');
-    const pSkin = opts?.narration || cityCast.has(portraitSkin) || ['Enclave', 'Vault', 'Vest', 'Skirt'].includes(portraitSkin) ? portraitSkin : 'LongHairJacket';
-    const zoneActor = window.SERVANTS_ZONES[ACTIVE_ZONE_ID]?.zoneActors?.find(a => (a.dialogueName || a.name) === name) ||
-      (conversationActor?.zone === ACTIVE_ZONE_ID && conversationActor.actor) ||
-      window.SERVANTS_ZONES[ACTIVE_ZONE_ID]?.zoneActors?.find(a => a.name?.split(' (')[0] === name) ||
-      window.SERVANTS_ZONES.outerCourtyard.zoneActors.find(a => (a.dialogueName || a.name) === name);
-    const stationActor = N.stations.find(a => a.name === name);
-    const actor = opts?.actor || (pSkin === 'Vault' ? (stationActor || zoneActor) : (zoneActor || stationActor));
-    const ct = opts?.actor || (actor?.id ? (state?.npcCombat?.[npcKey(ACTIVE_ZONE_ID, actor.id)] || state?.npcCombat?.[npcKey('outerCourtyard', actor.id)] || state?.npcCombat?.[npcKey('processingGate', actor.id)]) : null);
-    const deadOpts = opts?.dead || ct?.dead || (typeof ct?.hp === 'number' && ct.hp <= 0)
-      ? { ...(ct || actor || {}), dead: true, skin: ct?.skin || actor?.skin || pSkin }
-      : ct ? { ...ct, skin: ct.skin || actor?.skin || pSkin } : (opts || {});
-    speakerPortrait(pSkin, actor?.appearance, deadOpts);
-    drawDialogueWorld2274(Number.isFinite(ct?.x) ? ct : actor);
+    show(eyebrow, name, opts?.narration ? lines : '“'+lines+'”', replies, '', 'dialogue', null, {focus});
   }
   // Only a local witness remembers an incident. Talking spends the immediate
   // warning, leaving theft, faction standing and quest outcomes intact.

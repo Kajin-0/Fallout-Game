@@ -5140,8 +5140,7 @@ function openCompanionControl2274(backFn=hide,targetCp=null){
     opts.push(['Search '+cp.name.split(' (')[0]+'’s remains.',()=>{hide();loot22('companion',cp.name,cp.bag,false,cp);}]);
     opts.push(['Close.',backFn]);
     show('Party   /   Fallen Companion',cp.name,'',opts,
-      '<div class="talkrow"><div class="radio"><canvas id="speaker" width="240" height="240"></canvas></div><p>'+cp.name+' has fallen (0/'+cp.maxHP+' HP). You can inspect and recover their gear.</p></div>','dialogue');
-    renderNpcPortrait2274($('#speaker'),cp,{mode:'full',dead:true});
+      cp.name+' has fallen (0/'+cp.maxHP+' HP). You can inspect and recover their gear.','dialogue',null,{focus:cp});
     return;
   }
   opts.push(['Trade / Manage Inventory (Barter Screen)…',()=>{
@@ -5259,13 +5258,13 @@ function openCompanionControl2274(backFn=hide,targetCp=null){
   opts.push(['“Let’s part ways for now — head back to your post.”',()=>{dismissCompanion2274(cp);backFn();}]);
   opts.push(['“Stay ready.”',backFn]);
   const partyNow=allCompanions2274().length,partyCap=partyLimit2274();
-  const copyHtml='<div class="talkrow"><div class="radio"><canvas id="speaker" width="240" height="240"></canvas></div><p>'+
+  const copyHtml=
     'HP: '+cp.hp+'/'+cp.maxHP+(cp.downed?' (DOWNED — NEEDS REVIVE)':'')+' &nbsp;·&nbsp; AC: '+(cp.ac??10)+' ('+(cp.dt??0)+'/'+(cp.dr??0)+'%) &nbsp;·&nbsp; Party: '+partyNow+'/'+partyCap+'<br>'+
     'Weapon: '+wName+ammoTxt+' &nbsp;·&nbsp; Pref: '+wepPrefLabels[cp.weaponPref]+'<br>'+
     'Armor: '+aName+' &nbsp;·&nbsp; Carry: '+info.weight+'/'+info.carryMax+' lb<br>'+
     'Distance: '+distLabels[cp.distance]+' &nbsp;·&nbsp; Tactics: '+tacLabels[cp.tactic]+'<br>'+
-    'Target: '+attackWhoLabels[cp.attackWho]+' &nbsp;·&nbsp; Burst: '+burstLabels[cp.burstPref]+' &nbsp;·&nbsp; Morale: '+runLabels[cp.runAway]+'</p></div>';
-  show('Party   /   Companion Combat Control',cp.name,'',opts,copyHtml,'dialogue');
+    'Target: '+attackWhoLabels[cp.attackWho]+' &nbsp;·&nbsp; Burst: '+burstLabels[cp.burstPref]+' &nbsp;·&nbsp; Morale: '+runLabels[cp.runAway];
+  show('Party   /   Companion Combat Control',cp.name,'',opts,copyHtml,'dialogue',null,{focus:cp});
   const loading=window.mapperBanks?.ensure(state,window.mapperSession?.map.actors,false,true);
   if(loading){
     const buttons=[...pane.querySelectorAll('.choices button')].filter((_,i)=>
@@ -5273,7 +5272,6 @@ function openCompanionControl2274(backFn=hide,targetCp=null){
     for(const b of buttons)b.disabled=true;
     loading.then(()=>{for(const b of buttons)b.disabled=false;},e=>warn(e.message));
   }
-  renderNpcPortrait2274($('#speaker'),cp,{mode:'full',weapon:cp.weapon,dir:3});
 }
 window.openCompanionControl2274=openCompanionControl2274;
 

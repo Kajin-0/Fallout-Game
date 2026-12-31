@@ -155,7 +155,7 @@ async function run(){
     const save=await cmd('save');
     if(previous)saves[id]=save;
     const portrait=await cmd('talk');
-    const box=await p.locator('#speaker').boundingBox();
+    const box=await p.locator('.th-stage .th-world').boundingBox();
     assert(box&&box.width>0&&box.height>0);await snap('dialogue');
     assert.equal(await cmd('swap'),'D');
     const again=await read('D');
