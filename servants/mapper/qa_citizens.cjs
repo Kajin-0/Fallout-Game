@@ -62,16 +62,19 @@ boot(async ctx=>{
   assert.equal(await check('vcVault8'),false)
   await d.ev(()=>{state.bag.vault8Pass=1})
   assert.equal(await check('vcVault8'),true)
-  for(const id of ['vcAmenities','vcAllocation'])assert.equal(await check(id),false)
+  for(const id of ['vcAmenities','vcAllocation','vcMaintenance'])assert.equal(await check(id),false)
   assert.equal(await check('vcGarden'),true)
   await d.ev(()=>{state.story.heat=0})
   const result=await d.ev(()=>{
     const z=SERVANTS_ZONES.vcDowntown,m=z.mapper
+    if(z.zoneActors.filter(a=>a.id==='valerieMech').length!==1 ||
+      z.zoneProps.maintenanceDoor || !z.zoneProps.maintTerminal || !z.zoneProps.weaponBench ||
+      m.scene.entries.some(e=>e.o.counter==='maintenanceDoor'))throw Error('D07 frontage or mechanic binding')
     const props=Object.values(z.zoneProps).filter(p=>p.courtyard)
     return {units:props.length,roster:z.zoneActors.length,orders:z.zoneActors.filter(a=>m.workday.has(a.id)).length,
       links:z.exits.map(e=>e.to).sort(),surfaces:['box','watering','serve-cold'].map(id=>m.scene.ids.get(id).o.action.apply.once)}
   })
-  assert.deepEqual(result,{units:31,roster:52,orders:29,links:['outerCourtyard','vcCouncil','vcGarden'],
+  assert.deepEqual(result,{units:31,roster:53,orders:29,links:['outerCourtyard','vcCouncil','vcGarden'],
     surfaces:['assignments-box','gardens-watering','shops-serve-cold']})
   pass('Medical check, working floor and distinct terrace',result)
   for(const minute of [540,720,990,1200,120]){

@@ -168,10 +168,10 @@ window.initServantsModule = function initServantsModule() {
       update('Day 3 — Auction Day! Central Council’s bell echoes across Vault City as Lot #09 is called to the block.');
     }
   }
-  function checkDay3Summons2274() {
+  function checkDay3Summons2274(alreadyDue = false) {
     const s = st();
     if (s.day < 3 || s.act1Outcome || s.day3Summoned || inBattle() || s.imprisoned) return false;
-    if ((state.clockMin % 1440) < 18 * 60) return false;
+    if (!alreadyDue && (state.clockMin % 1440) < 18 * 60) return false;
     s.day3Summoned = true;
     show('Day 3   /   18:00 — Auction Eve Summons', 'The Central Council Bell Tolls for Lot #09',
       'Bronze chimes carry across every courtyard and alley in Vault City. A Council messenger flags your Vault 13 collar plate: Senior Auction Clerk Swanson is convening Estate Liquidation Lot #09 inside Central Council Chamber right now.',
@@ -219,6 +219,8 @@ window.initServantsModule = function initServantsModule() {
       [[caption, () => {
         if (state.story !== s || !s.imprisoned || inBattle() || state.ending) return;
         hide();
+        // A late shift can run past midnight with the summons still due.
+        const owed = s.day >= 3 && state.clockMin % 1440 >= 18 * 60;
         workMinutes(240);
         s.imprisoned = false;
         s.passRevoked = true;
@@ -231,7 +233,7 @@ window.initServantsModule = function initServantsModule() {
         window.refreshZoneMarkers?.();
         audio.play('skillOk');
         update('Four hours served. Pick up your property outside Cell B. Your pass is still revoked.');
-        checkDay3Summons2274();
+        checkDay3Summons2274(owed);
       }], ['Keep my place in the cell.', hide]]);
   }
   const waitForBooking = () => [isLowInt() ? 'I can wait? No money?' : 'Wait for processing. Four hours, no charge.', serveBooking];

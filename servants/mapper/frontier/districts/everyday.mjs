@@ -148,7 +148,7 @@ export function options(ctx){
       ask('Why’s the path wet?',timer?'You got the ring out. My shoes and I thank you.':
         'See the short pipe between the trees? The timer’s stuck open. Pull the brass ring free before the roots drown.')
       if(timer)ask('The water’s off. What now?',note.repair==='beds'?'That new spindle clicks like a clock. I can put my bucket away.':
-        'The timer needs a spindle. Ask Valerie down the hatch at Maintenance. Tell her I’ve been working nights with a bucket.')
+        'The timer needs a spindle. Ask Valerie at the Maintenance bench. Tell her I’ve been working nights with a bucket.')
       break
     case 'gardens-canal':
       ask('Municipal History. Was it always this tidy?',
