@@ -1,3 +1,4 @@
+import {beltGuns} from './content.mjs'
 // Regional fire teams. No damage rolls or AP live here. The active engine
 // still pays for each step, reload and strike and tests contact again.
 import * as W from './world.mjs'
@@ -24,7 +25,7 @@ export function refill(e,w){
 }
 export function expend(e,w){
   if(!w?.capacity)return
-  const shots=Math.min(e.rounds,e.weapon==='smg10'?3:1)
+  const shots=Math.min(e.rounds,e.weapon==='smg10'?3:beltGuns.includes(e.weapon)?w.burst:1)
   if(!(shots>0))throw Error('Empty magazine')
   e.rounds-=shots
   return {shots,ammoType:e.fieldAmmo||w.ammo[0]}

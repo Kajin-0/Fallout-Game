@@ -14,6 +14,8 @@ export const skills=['smallGuns','bigGuns','energyWeapons','unarmed','meleeWeapo
 // Sneak is a toggle. Only these seven entries arm a targeting cursor.
 // Other skills can still be tested by a condition (e.g. a Speech check).
 export const targetSkills=['lockpick','steal','traps','firstAid','doctor','science','repair']
+export const beltGuns=['m60','vindicatorMinigun']
+export const oreWeapons=[...beltGuns,'rocketLauncher']
 export const weapons=['pistol','pistol223','huntingRifle','smg10','spear','combatShotgun','laserRifle','plasmaPistol']
 export const suits=['jacket','leather','metal','combat','power']
 export const supplies=[...weapons,...suits,'ammo','ammoAP','fmj223','shells12','smallCell','fusionCell','throwingSpear','tail',

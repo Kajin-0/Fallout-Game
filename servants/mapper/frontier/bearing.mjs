@@ -152,7 +152,7 @@ export function course(routes,a,b,minute,known=0){
   return {points,pieces,length,minutes,road,via:[...via],risk:Math.round(weighted/(elapsed-minute))}
 }
 export function exposure(c,minute){
-  return Math.max(2,c.risk+(darkness(minute)?6:0)+(c.area?.risk||0)-(c.road?3:0))
+  return Math.max(2,Math.round(c.risk*1.65)+(darkness(minute)?6:0)+(c.area?.risk||0)-(c.road?3:0))
 }
 // Historic tickets use the same distance fraction as the F04 marker, even
 // over bends. A free walk stores only the endpoints and departure basis.

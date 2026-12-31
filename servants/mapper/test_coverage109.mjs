@@ -112,7 +112,13 @@ if(dir)test('installed road identities and actual offers on both Broken Hills li
   const cards=families.flatMap(f=>f.variants.flatMap(v=>[v,...companies(v)]))
   const maps=cards.map(c=>terrainFor(c.map,reg))
   const expected=['dig-0-relief','dig-2-relief'].map(id=>'trail-range-'+id)
+  const loads={carriers:null,claimers:null,escort:'m60',outrider:'vindicatorMinigun',salvo:'rocketLauncher'}
   for(const m of maps){
+    const job=/^trail-range-pincer-[012]-(carriers|claimers|escort|outrider|salvo)$/.exec(m.id)
+    if(job){
+      assert.deepEqual(m.actors.filter(a=>a.skin===skin).map(a=>a.weapon),[loads[job[1]]])
+      continue
+    }
     const members=m.actors.filter(a=>a.skin===skin)
     assert.equal(members.length,Number(expected.includes(m.id)),m.id)
     for(const t of members)assert(t.name==='Scrap digger'&&!t.weapon)

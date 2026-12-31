@@ -1,3 +1,4 @@
+import {oreWeapons} from './content.mjs'
 // Costs and dice belong to the shared engine. A plan recommends at most
 // one legal action. No precomputed shot survives movement or a casualty.
 export const profiles={
@@ -29,7 +30,7 @@ export function decide(ctx){
   const score=t=>distance(a,t)+(charge?distance(charge,t)*2:0)+(p.focus?(t.weapon?-4:0)+
     (t.hp!=null&&t.hp<t.maxHP*.5?-3:0):0)
   const ranked=[...visible].sort((t,u)=>score(t)-score(u))
-  const cost=w?5:3,move=a.slow?2:1
+  const cost=w?(oreWeapons.includes(a.weapon)?w.ap:5):3,move=a.slow?2:1
   const shot=ranked.find(t=>legal(a,t))
   const target=shot||ranked[0],gap=distance(a,target)
   const range=w?.capacity?p.range:w?Math.min(w.range,2):1

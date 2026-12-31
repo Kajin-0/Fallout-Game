@@ -1,3 +1,4 @@
+import {beltGuns} from './content.mjs'
 // Allegiance belongs to this group of travellers, never the outfit or
 // global faction. The player's red targets remain distinct from initiative.
 import {originalRoster} from './original_roster.mjs'
@@ -95,7 +96,18 @@ export function fieldSides(session){
     if(Math.max(1,Math.round(dx/HEX.dx))>w.range)return false
     if(!w.capacity)return true
     const other=party||[...roster(),api.player,api.partner()]
-    return !other.some(t=>t&&t!==a&&t!==b&&!t.dead&&!t.downed&&inLane(from,b,t,a.weapon==='smg10'?72:32,a.weapon==='smg10'?96:0))
+    // The launcher uses the same odd-row rings as rocketHex. Reject
+    // backwash and bystanders even if a nearby wall might shield them.
+    if(a.weapon==='rocketLauncher'){
+      const threatened=p=>{
+        const r=Math.round((p.y-b.y)/HEX.dy),q=Math.round((p.x-b.x)/HEX.dx-r/2)
+        return Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))<=w.aoe
+      }
+      if(threatened(from)||other.some(t=>t&&t!==a&&!t.dead&&!enemy(a,t)&&
+        (threatened(t)||inLane(from,b,t,HEX.dx*1.5,HEX.dx*3))))return false
+    }
+    const wide=a.weapon==='smg10'||beltGuns.includes(a.weapon)
+    return !other.some(t=>t&&t!==a&&t!==b&&!t.dead&&!t.downed&&inLane(from,b,t,wide?72:32,wide?96:0))
   }
   const last=new WeakMap()
   function choose(a,w,ap,attacks){

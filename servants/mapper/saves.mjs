@@ -1,3 +1,4 @@
+import {oreWeapons} from './content.mjs'
 // Closed action, player at rest, current edge graph. Never serialize a live
 // cell, script, canvas, pose, path or project. An invalid save never replaces
 // a running game. A write only rotates a previously readable slot.
@@ -164,7 +165,8 @@ function checkedRegion(region,map,tokens,save,stock){
     const a=map.actors?.find(a=>a.id===k)
     check(a&&matchKeys(d,actorKeys)&&pointIn(map,d)&&integer(d.hp,0,999)&&integer(d.dir,0,5)&&
       typeof d.dead==='boolean'&&d.dead===(d.hp===0)&&typeof d.hostile==='boolean'&&counts(d.loot,stock)&&integer(d.caps)&&
-      (!d.weapon||weapons.includes(d.weapon))&&(!d.fieldAmmo||stock.includes(d.fieldAmmo))&&(!d.dead||save.visit.deaths[k]),'Invalid saved person '+k)
+      (!d.weapon||weapons.includes(d.weapon)||
+        a.skin==='SuperMutant'&&d.weapon===a.weapon&&oreWeapons.includes(d.weapon))&&(!d.fieldAmmo||stock.includes(d.fieldAmmo))&&(!d.dead||save.visit.deaths[k]),'Invalid saved person '+k)
   }
 }
 export function validateSave(save,root,reg,{campaign=false,stock=supplies}={}){

@@ -1,3 +1,4 @@
+import {oreWeapons} from './content.mjs'
 // Reproduce every new roadside company and stand on the actual map grid.
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
@@ -28,7 +29,8 @@ for(const f of families)for(const v of f.variants){
     assert(W.route(...ends,{occupied:slots}),map.id)
     for(const actor of map.actors){
       assert(skins.includes(actor.skin),actor.skin)
-      assert(!actor.weapon||weapons.includes(actor.weapon))
+      assert(!actor.weapon||weapons.includes(actor.weapon)||
+        actor.skin==='SuperMutant'&&oreWeapons.includes(actor.weapon))
       const p=originalRoster[actor.skin]
       if(p&&!p.overlay&&actor.weapon){
         assert(original[p.id][2][weaponClass(actor.weapon)+'/Idle'],actor.skin+' '+actor.weapon)
@@ -55,7 +57,7 @@ for(const f of families)for(const v of f.variants){
 for(const link of root.routes.links){
   for(const route of [link.a+'/'+link.b,link.b+'/'+link.a]){
     for(let seed=227400;seed<229400;seed++){
-      const c=ordinary({seed,events:{}},link.kind,1,route,false,'foot',40,false)
+      const c=ordinary({seed,events:{}},link.kind,1,route,false,'foot',40,false,{profile:{level:14}})
       if(!c?.company)continue
       const m=roadCard(root,JSON.parse(JSON.stringify(c)))
       assert(m&&m.original===c.id&&(!m.routes.length||m.routes.includes(route)))
