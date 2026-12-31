@@ -90,3 +90,39 @@ def fair_neck(arm, mesh):
     solved = mesh.copy()
     solved[mask] -= factor.solve(lap@mesh)
     return solved
+
+
+class Seam:
+    """Diffuse sharp curvature across the actual cage/exterior weld.
+
+    The cuff of the panel and its adjoining support share the same vertices.
+    Build the stencil once in material space. Nothing reaches the elbow hinge.
+    """
+    def __init__(self, rig, j, rest, triangles):
+        from scipy.sparse import csr_matrix, diags
+        from scipy.sparse.linalg import splu
+        self.rig, self.j = rig, j
+        rel = rest - rig.points[j]
+        s = rel @ rig.A[j,:,1]
+        d = norm(rel-s[:,None]*rig.A[j,:,1])
+        w = smooth((s-.199)/.034)*smooth((.296-s)/.039)
+        # Use only the connected upper sleeve, well outside the torso.
+        self.ids = ids = np.flatnonzero((w>.002) & (d<.101))
+        f = triangles[np.isin(triangles,ids).any(axis=1)]
+        i,k,h = f.T
+        i,k,h = np.r_[i,k,h], np.r_[k,h,i], np.r_[h,i,k]
+        a,b = rest[i]-rest[h], rest[k]-rest[h]
+        area2 = norm(np.cross(a,b)).clip(1.e-12)
+        weight = .5*(a*b).sum(1)/area2
+        op = csr_matrix((weight,(i,k)),shape=(len(s),)*2)
+        op += op.T
+        op.data = op.data.clip(.002)
+        lap = (diags(op.sum(1).A1)-op).tocsr()[ids]
+        self.lap = lap
+        mass = np.bincount(h, area2/6,minlength=len(s))[ids]
+        self.factor = splu((lap[:,ids]+diags(mass/(w[ids]*.013)**2)).tocsc())
+
+    def apply(self, cloth, a):
+        strength = lift(self.rig,self.j,a)
+        if strength:
+            cloth[self.ids] -= strength*self.factor.solve(self.lap @ cloth)

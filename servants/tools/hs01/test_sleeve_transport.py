@@ -42,3 +42,15 @@ class SleeveTest(unittest.TestCase):
         b = section_frame(rig,14)
         np.testing.assert_allclose(b.T @ b,np.eye(3),atol=1e-14)
         self.assertLess(b[0,2],0)
+
+
+class SurfaceTest(unittest.TestCase):
+    def test_fixed_material(self):
+        from sleeve_sections import radial_samples
+        v = np.array([[x,y,z] for x in [.050,.061] for y,z in [(0,-.08),(.3,-.08),(.15,.08)]])
+        f = np.arange(6).reshape(-1,3)
+        j,w,d,h = radial_samples(v,f,[.15],np.array([0.,np.pi]))
+        self.assertEqual(h.tolist(),[[2,0]])
+        np.testing.assert_allclose(d[0,0],.05)
+        np.testing.assert_allclose(w[0,0] @ v[f[j[0,0]]],[.05,.15,0],atol=1e-12)
+        self.assertTrue(np.isnan(d[0,1]))
