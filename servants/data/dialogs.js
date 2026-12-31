@@ -176,16 +176,17 @@ window.initServantsModule = function initServantsModule() {
       addHeat(1, 'Missed Day 1 roll call — Clerk Lindner flagged collar Lot #09 (+1 Heat). Check in at Intake.');
     }
     if (newDay >= 3 && prevDay < 3 && !s.act1Outcome) {
-      update('Day 3 — Auction Day! Central Council’s bell echoes across Vault City as Lot #09 is called to the block.');
+      update('Day 3 — Lot #09 is listed for 18:00 at Central Council.');
     }
   }
   function checkDay3Summons2274(alreadyDue = false) {
     const s = st();
     if (s.day < 3 || s.act1Outcome || s.day3Summoned || inBattle() || s.imprisoned) return false;
-    if (!alreadyDue && (state.clockMin % 1440) < 18 * 60) return false;
+    // A fight or a booking can run past midnight. Day is capped at three.
+    if (!alreadyDue && state.clockMin < 3 * 1440 && state.clockMin % 1440 < 18 * 60) return false;
     s.day3Summoned = true;
     show('Day 3   /   18:00 — Auction Eve Summons', 'The Central Council Bell Tolls for Lot #09',
-      'Bronze chimes carry across every courtyard and alley in Vault City. A Council messenger flags your Vault 13 collar plate: Senior Auction Clerk Swanson is convening Estate Liquidation Lot #09 inside Central Council Chamber right now.',
+      'A runner catches up with you. “Nine? Swanson wants you at Central Council. West gallery, brass bell. You can still talk to people before you take the floor. Just tell me what to put down for the delay.”',
       [
         ['Report immediately to Central Council Chamber for the Second Auction.', () => {
           s.downtownCleared = true;
@@ -196,10 +197,12 @@ window.initServantsModule = function initServantsModule() {
           } else window.travelToZone('vcCouncilChamber', [940, 530]);
         }],
         ['Finish my last errand first (+1 Heat for keeping the Council waiting).', () => {
+          if (s.lotDelayed) return;
+          s.lotDelayed = true;
           addHeat(1, 'You keep the Central Council waiting (+1 Heat).');
           hide();
         }]
-      ]);
+      ], '', '', () => update('Choose whether to report or keep the Council waiting.'));
     return true;
   }
   function daysLeftText() {
@@ -1882,6 +1885,35 @@ window.initServantsModule = function initServantsModule() {
   };
 
   // 10. Crew Dialogues: Marta Kowalski (`cook`), Old Sneed (`fitter`), Clerk Lindner (`clerk`)
+  // The 2268 recording belongs to the three listeners. It neither files
+  // the Annex entries nor identifies a seller. Keep their refusal gates.
+  function playback(id) {
+    const s = st();
+    const [heard, side, name, body, title] = {
+      cook: ['martaHeardTape', 'ledger', 'Marta Kowalski', 'Skirt', 'The Ledger'],
+      fitter: ['pellHeardTape', 'gate', 'Old Sneed', 'LongHairJacket', 'The Gate'],
+      walker21: ['kessHeardTape', 'bell', 'Roxy', 'Vest', 'The Bell']
+    }[id];
+    if (!state.bag.connarHolotape || s[heard]) return [];
+    return [['Play Connar’s Final Holodisk (2268) from the Overflow Cistern.', () => {
+      if (st() !== s || s[heard] || !state.bag.connarHolotape || isNpcDead(id, 'processingGate')) return;
+      s[heard] = true;
+      addSolidarity(side, 2);
+      audio.play('skillOk');
+      awardXP21(40, 'sharing Connar’s Final Holodisk with ' + name);
+      const reply = id === 'cook'
+        ? s.kess_lock ? 'Six years I blamed Sneed’s boys. A laundry punch. Christ. Come help me take them a meal.'
+          : (s.raidLedgerDelivered ? 'Put the copies down. Turn that up. ' : '') +
+            'That’s his voice. He clears all three of us. Six years I’ve been counting spoons after Sneed’s boys eat here.'
+        : id === 'fitter'
+          ? (s.conduitReported ? 'Wait. Let me shut that fan off. ' : '') +
+            'Connar. I blamed Roxy for six years. Even made her go round the long way when we had room in the tunnel.'
+          : 'Marta looked at me like I got him killed. Play the end again. Do you hear him name anybody?';
+      speakAs(title + '   /   ' + name, name, body, reply,
+        [[id === 'walker21' ? '“No. He clears you. That’s all.”' : '“I thought you ought to hear it.”', hide]]);
+    }, 'good']];
+  }
+
   shiftTalk = function (id) {
     if (window.checkHostileDialogueLockout2274('processingGate', id)) return;
     const s = st();
@@ -2046,7 +2078,7 @@ window.initServantsModule = function initServantsModule() {
           : state.bag.notarySeal
             ? 'You lifted the Courtyard Notary Seal? Hand it over — Tessa and I will stamp every page of the master petition.'
             : 'Tessa is copying your Raid Ledger pages inside The Stacks. Without Vault City’s brass Notary Seal from the Outer Courtyard Field Post, the Council will laugh the petition off the floor.') + frictionNote;
-        const followChoices = [];
+        const followChoices = playback('cook');
         if (state.bag.notarySeal && !s.sealDelivered) {
           followChoices.push(['Hand over the Vault City Notary Seal.', () => {
             s.sealDelivered = true;
@@ -2110,18 +2142,7 @@ window.initServantsModule = function initServantsModule() {
       choices.push(['“Tell me about Old Sneed and Roxy.”', () => speakAs('The Ledger   /   Marta Kowalski', 'Marta Kowalski', 'Skirt',
         'Old Sneed wants to smuggle families out through the old Gecko service tunnels. Roxy wants to cut Vault City’s power and burn the guard barracks. Both have nerve — neither thinks about what happens the morning after.',
         [['“Back.”', () => shiftTalk('cook')], ['“Understood.”', hide]])]);
-      if (state.bag.connarHolotape && !s.martaHeardTape) {
-        choices.push(['Play Connar’s Final Holodisk (2268) from the Overflow Cistern.', () => {
-          s.martaHeardTape = true;
-          addSolidarity('ledger', 2);
-          audio.play('skillOk');
-          awardXP21(40, 'sharing Connar’s Final Holodisk with Marta Kowalski');
-          speakAs('The Ledger   /   Marta Kowalski', 'Marta Kowalski', 'Skirt',
-            window.frontierExit?.charter?(s.kess_lock?'Six years I blamed Sneed’s boys. A laundry punch. Christ. Come help me take them a meal.':'That’s his voice. He clears the three of us. I’d have said someone in the Courtyard, but I didn’t see a sale either.'):
-            'That’s… Connar’s voice. Six years I wondered if Sneed’s tunnel boys tipped Security off to save their own skins — and it was an outside Courtyard informant the whole time. Thank you, Thirteen. We needed to hear that.',
-            [['“Keep the Stacks together.”', hide, 'good']]);
-        }, 'good']);
-      }
+      choices.push(...playback('cook'));
       if (s.origin === 'voluntary' && !(s.originPayoffUsed || {}).martaVoluntary) {
         choices.unshift(['“I left New Arroyo as a free traveler in my family’s Vault 13 suit — Section 9 doesn’t even legally cover me, Marta.”', () => {
           s.originPayoffUsed ||= {};
@@ -2177,6 +2198,7 @@ window.initServantsModule = function initServantsModule() {
             ? 'Trix sent word the bypass culvert turns clean. When Lot #09 opens inside Central Council, watch for my chalk mark on the rear floor hatch.'
             : 'The Annex shaft is unbolted. Get down into the Maintenance Tunnels and oil the bypass culvert valve — and don’t let Roxy talk you into wiring it to blow.') + pellNight,
           [
+            ...playback('fitter'),
             ...(state.bag.tunnelMap ? [['“I found Connar’s Chalk Tunnel Map down below.”', () => speakAs('The Gate   /   Old Sneed', 'Old Sneed', 'LongHairJacket',
               'Hold onto that canvas. It traces every riser clear past the outer turrets.',
               [['“Good to know.”', hide]]), 'good']] : []),
@@ -2229,17 +2251,7 @@ window.initServantsModule = function initServantsModule() {
           'Lazy, proud, and hates filing paperwork. Lindner runs his Intake desk until twenty hundred sharp — know the routine if you try talking past him, because Vance only falls for a bluff once.',
           [['“Thanks, Sneed.”', hide]]);
       }]);
-      if (state.bag.connarHolotape && !s.pellHeardTape) {
-        choices.push(['Play Connar’s Final Holodisk (2268) from the Overflow Cistern.', () => {
-          s.pellHeardTape = true;
-          addSolidarity('gate', 2);
-          audio.play('skillOk');
-          awardXP21(40, 'sharing Connar’s Final Holodisk with Old Sneed');
-          speakAs('The Gate   /   Old Sneed', 'Old Sneed', 'LongHairJacket',
-            'Old Connar… died down in the overflow basin holding off Security so the rest of us could bolt. I blamed Roxy’s loud mouth for six straight years. Appreciate you bringing his voice back up to the light, kid.',
-            [['“Rest easy, Sneed.”', hide]]);
-        }, 'good']);
-      }
+      choices.push(...playback('fitter'));
       if (s.origin === 'raided' && !(s.originPayoffUsed || {}).pellRaided) {
         choices.unshift(['“An Acquisition patrol took me off the flats before dawn, Sneed — same way they take your neighbors.”', () => {
           s.originPayoffUsed ||= {};
@@ -2346,18 +2358,7 @@ window.initServantsModule = function initServantsModule() {
         'Head west past the tarps into the Stacks. Vex is staging conduit fuses beside the salvage shed, and Rico’s cellar hatch drops straight down to the Gecko power pipes.',
         [['“Got it.”', hide]])]);
     }
-    if (state.bag.connarHolotape && !s.kessHeardTape) {
-      choices.push(['Play Connar’s Final Holodisk (2268) from the Overflow Cistern.', () => {
-        s.kessHeardTape = true;
-        addSolidarity('bell', 2);
-        audio.play('skillOk');
-        awardXP21(40, 'sharing Connar’s Final Holodisk with Roxy');
-        speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
-          window.frontierExit?.charter?'Marta looked at me like I got him killed. I’d have put money on a Courtyard rat. Listen again. Does he give a name?':
-          '…Huh. Six years Marta looked at me like I got Connar killed — and it was some Courtyard rat trading schedules for a day pass. You actually crawled through the Cistern brood for this? Respect, Thirteen.',
-          [['“Connar didn’t want you three tearing each other apart.”', hide]]);
-      }, 'good']);
-    }
+    choices.push(...playback('walker21'));
     if ((s.bellRelayReported || s.manifoldStatus === 'sabotaged') && state.companion?.id !== 'kess') {
       choices.push(['“Watch my back through Vault City — join my party, Roxy.” (Companion)', () => {
         const lost=Travellers.lost(s,'kess');
@@ -4826,12 +4827,12 @@ window.initServantsModule = function initServantsModule() {
 
       const openFloorChoices = () => {
         const ncrReason = s.raidLedgerCopied && willingWitness(s)
-          ? 'Present both the Acquisition Raid Ledger and Della’s Modoc testimony for Deputy Commissioner Castellano’s NCR Bid.'
+          ? 'Cite the copied raid entries and Della’s Modoc testimony for Deputy Commissioner Castellano’s NCR Bid.'
           : s.rookBriefed && !s.raidLedgerCopied && !willingWitness(s)
             ? 'Have Deputy Commissioner Castellano read the depositions already on file and accept the NCR Bid.'
           : willingWitness(s) && !s.raidLedgerCopied
             ? 'Put Della’s Modoc testimony in front of the Council and accept Deputy Commissioner Castellano’s NCR Bid.'
-            : 'Present the Acquisition Raid Ledger and accept Deputy Commissioner Castellano’s NCR Bid.';
+            : 'Cite the copied raid entries and accept Deputy Commissioner Castellano’s NCR Bid.';
         const floorIntro =
           'Councilor Halvorsen slams his palm onto the rail: “Four hundred caps from Municipal Maintenance — assign Subject 13 permanently to outer-wall scrub detail!”' +
           (canMarsh
@@ -4903,7 +4904,9 @@ window.initServantsModule = function initServantsModule() {
       };
 
       return localTalk('auctionClerk', 'Central Council Chamber   /   Lot #09 Convened', 'Auction Clerk Swanson', 'Vault',
-        'Order in the Chamber! Under Vault City Charter Section 9, we convene Estate Liquidation Lot #09 — Subject tagged Vault 13, former patron Citizen Calloway, deceased. Manner of Acquisition: UNVERIFIED. Floor is now open for Council bids!',
+        (s.lotDelayed ? 'Nine. I wore a hole in your page waiting for you. ' : 'Lot Nine. Citizen Calloway, deceased. Acquisition unverified. ') +
+          (isLowInt() ? 'Come here to listen. Want time? Go on. I’ll keep your place.' :
+            'One foot more and they’ll start naming prices. Hear them out or step back. When you give me an answer, I write it in ink.'),
         [
           ...(isLowInt() ? [['“WAIT! ME NOT FOR SALE! ME GOT NICE BLUE PANTS!”', () => speakAs('Central Council Chamber   /   Order!', 'Auction Clerk Swanson', 'Vault',
             '*Gavel bangs frantically.* Silence! Councilor Halvorsen, please stop clutching your chest — yes, Subject 13’s verbal aptitude is… visibly below Citizen norms. Step under the skylight anyway, Lot #09.',
@@ -5080,12 +5083,17 @@ window.initServantsModule = function initServantsModule() {
       if (id === 'auctionPodium') {
         if (!gallery) return enterChamber();
         if (!s.plazaCalled && !s.act1Outcome) return show('Council gallery   /   Public docket', 'Call Lot #09?',
-          'A brass bell, a docket and a pencil tied to the desk. Ring for the auction party or keep your place in the book.',
+          'A brass bell. A pencil on a string. The figure beside your name has already been rubbed out twice. Ring to gather the parties. You can still walk away.',
           [['Call the clerk for the Second Auction.', () => {
             s.plazaCalled = true;
             hide();
             window.refreshZoneMarkers(true);
             update('The clerk has been called. Speak to Swanson or use the podium again when you’re ready.');
+          }], [isLowInt() ? 'Before I ring. Me sold?' : 'Before I ring, what am I agreeing to?', () => {
+            s.lotInstructions = true;
+            show('Council gallery   /   Public docket', 'Lot #09   /   Order of business',
+              'Bell summons Clerk Swanson and bidders. No papers required. You may consult the parties, leave and return. Step forward to hear bids. Only your answer from the floor binds you.',
+              [['Leave the bell alone.', hide]]);
           }], ['Leave the bell alone.', hide]]);
         id = 'auctionLectern';
       }
@@ -5116,6 +5124,12 @@ window.initServantsModule = function initServantsModule() {
             ? 'If Acquisition took you in an unlogged raid, Castellano’s Republic will have a field day with Halvorsen. '
             : '';
         const chMarshBtns = [];
+        const {q, d} = life.current();
+        const withdrew = q.sponsor === 'withdraw' && !d.callIt;
+        if (!withdrew) chMarshBtns.push(['“Of that six hundred, how much do I get?”', () =>
+          speakAs('Reformist Caucus', 'Councilor Adeline Marsh', 'Skirt',
+            'None. It goes to the estate. You get travel papers and I get a pair of eyes outside these walls. I could tell you I was doing it for your sake.',
+            [['“I prefer the figures.”', hide]])]);
         // The same woman now works on both sides of the door. Calling
         // Swanson must not remove access to an unclaimed archive writ.
         if (gallery) chMarshBtns.push(['Before we begin, about my papers…', marshOffice]);
@@ -5137,6 +5151,7 @@ window.initServantsModule = function initServantsModule() {
         chMarshBtns.push(['“Let’s begin Lot #09 now.”', runLiveSecondAuction]);
         chMarshBtns.push(['“Give me a moment to look around the Chamber.”', hide]);
         return localTalk('chamberMarsh', 'Central Council Chamber   /   Dais', 'Councilor Adeline Marsh', 'Skirt',
+          withdrew ? 'You asked me to keep my hand down. Look. Both of them, flat on the desk. Whatever you say to Swanson, say it clearly.' :
           marshOrigin + (s.murderOutcome === 'exposed'
             ? 'We have Halvorsen dead to rights over Guthrie’s murder! Step up to Auction Clerk Swanson and lay the indictment on the floor.'
             : s.patronCharterFound
@@ -5232,9 +5247,12 @@ window.initServantsModule = function initServantsModule() {
         const rOpts = [];
         if (!s.chiefServant) {
           rOpts.push(['“Do we actually have enough to beat Halvorsen when Lot #09 is called?”', () => speakAs('Central Council Chamber   /   NCR Observer Rail', 'Deputy Commissioner Castellano', 'LongHairJacket',
-            readyNCR
-              ? 'More than enough. Halvorsen’s entire hardline bloc depends on pretending Section 9 is “voluntary debt labor.” The moment I enter what you brought me into the Council record in front of the gallery, he can’t outbid the Republic without triggering an immediate NCR trade embargo.'
-              : 'Not yet, Thirteen. Right now it’s Halvorsen’s word against an unverified servant’s. Bring me the Acquisition Raid Ledger from the Processing Annex, free Della from Corrections to testify, or find leverage of your own before you step under that skylight.',
+            s.rookBriefed ? 'I have the statement on file. If the witness can’t stand here, I can still read it into the record.' :
+            s.raidLedgerCopied ? 'You copied the Acquisition entries. I can read those dates into the record. The Senate will want to know why they match raids.' :
+            willingWitness(s) ? 'Della can speak for Modoc. Let her tell it once, in her own words. Then ask me to bid.' :
+            s.joraFreed ? 'I can’t put Della on the stand. Bring me a copy of the raid entries or make your case another way.' :
+            state.bag.connarHolotape ? 'That recording might settle a quarrel. It won’t put a patrol in Modoc. For that I need the Annex raid entries or a witness.' :
+            'I need the Acquisition raid entries from the Annex or a witness from Modoc. Until then I get a good seat and no say.',
             [['“Good to know.”', hide]])]);
           rOpts.push(['“What happens to Vault City — and to me — if the Republic takes Lot #09?”', () => speakAs('Central Council Chamber   /   NCR Observer Rail', 'Deputy Commissioner Castellano', 'LongHairJacket',
             'You walk out of Vault City’s bond with an NCR census badge and real pay — no collar, no Halvorsen. Won’t lie to you, though: the Senate will bolt your sworn testimony straight onto the annexation docket. The Republic wants Vault 8’s Auto-Docs by treaty, not by siege.',
@@ -5248,7 +5266,7 @@ window.initServantsModule = function initServantsModule() {
             ? 'You sold out the Stacks to Lindner — don’t look at the NCR bench for charity.'
             : readyNCR
               ? 'My pouch is open and the record is ready. Step up to Clerk Swanson and put your leverage on the floor — the moment you nod, I’ll outbid Halvorsen for the Republic.'
-              : 'Without hard proof of Vault City’s village raids — either the Annex Raid Ledger or a live witness like Della from Corrections — my hands are tied. I’ll be watching the floor either way.',
+              : 'They gave me a chair. To get a bid out of me you’ll have to give me something I can use.',
           rOpts);
       }
       if (id === 'chamberHatch') {
@@ -6880,7 +6898,9 @@ window.initServantsModule = function initServantsModule() {
       ...(s.registryKnown || s.patronCharterFound || s.metMarsh ? [{ title: "The Late Patron's Papers", done: !!s.patronCharterFound, note: s.patronCharterFound?'Calloway’s charter is in hand.':(isJammed('drawer09')?'Latch jammed. The weave scanner or Annex card still works. ':'')+'Drawer 09 is inside the Commission building. Use the separate Estate Registry kiosk.' }] : []),
       ...(s.vault8Access || s.vault8ComputerHacked || s.vault8ImplantDone ? [{ title: 'Vault 8 — Medical & Central Mainframe', done: !!(s.vault8ComputerHacked || s.vault8ImplantDone), note: s.vault8ComputerHacked ? 'Rewrote Lot #09 directly inside Vault 8’s Central Computer!' : 'Inside Vault 8: visit Dr. Troy’s Auto-Doc or slice into the Central Mainframe.' }] : []),
       ...(s.metValerie ? [{ title: "Valerie's Maintenance Center", done: Object.values(s.weaponMods || {}).some(Boolean), note: 'Vic’s daughter Valerie tunes 10mm Pistols, Hunting Rifles, and Combat Shotguns.' }] : []),
-      ...(s.connarLastStandLooted || s.cisternCleared || s.bexCisternAlly ? [{ title: "Connar's 2268 Last Stand (Overflow Cistern)", done: !!s.connarLastStandLooted, note: s.tapeOnly ? 'The heavy supplies went under. I can play Connar’s voice for the three cell leaders.' : s.connarLastStandLooted ? 'Recovered Connar’s Final Holodisk & Guns and Bullets from the Cistern.' : 'Clear the 3-Radscorpion brood past the southwest Maintenance Tunnel bulkhead.' }] : []),
+      ...(s.connarLastStandLooted || s.cisternCleared || s.bexCisternAlly ? [{ title: "Connar's 2268 Last Stand (Overflow Cistern)", done: !!s.connarLastStandLooted, note: s.martaHeardTape || s.pellHeardTape || s.kessHeardTape ?
+        'Heard Connar’s recording: ' + [s.martaHeardTape && 'Marta', s.pellHeardTape && 'Sneed', s.kessHeardTape && 'Roxy'].filter(Boolean).join(', ') + '.' :
+        s.tapeOnly ? 'The heavy supplies went under. I can play Connar’s voice for the three cell leaders.' : s.connarLastStandLooted ? 'Recovered Connar’s Final Holodisk & Guns and Bullets from the Cistern.' : 'Clear the 3-Radscorpion brood past the southwest Maintenance Tunnel bulkhead.' }] : []),
       ...(s.metHalden || s.haleOutcome || s.relaySilenced || state.bag.enclaveHolodisk ? [{ title: 'Relay 04 — Ghosts of Navarro', done: !!(s.relaySilenced || s.bosRecognized || s.rookGotEnclaveDisk || s.haleOutcome === 'corvusSold'), note: s.districtLife?.acts.redact ? 'Torrence has the frequencies. I kept the names.' : s.districtLife?.acts.squelch ? 'The reel is sealed inside the bunker.' : s.relaySilenced ? 'I stopped the call for relief at Relay 04.' : s.bosRecognized ? 'Delivered Relay 04 Patrol Log to Knight Torrence (Brotherhood).' : 'Brotherhood Knight Torrence and Enclave Corporal McAllister hold a tense standoff on the Northern Perimeter Ridge.' }] : []),
       ...(s.joraFreed || s.dornResolved ? [{ title: 'The Bounty on Della (The Spittoon)', done: !!s.dornResolved, failed: s.dornResolved === 'soldJora'||dellaLost, note: dellaLost?'Della died after leaving Cell B. Her cousins will need to know.':s.dornResolved === 'withdrawn' ? 'Butch walked away from the warrant. Della can come out now.' : s.dornResolved === 'duel' ? 'Defeated Den bounty hunter Butch in The Spittoon.' : s.dornResolved === 'tricked' ? 'Talked Den bounty hunter Butch off Della’s trail.' : s.dornResolved === 'joraHidden' ? 'Hid Della underground via Old Sneed’s tunnel.' : s.dornResolved === 'soldJora' ? 'Sold Della back to the Den.' : 'Den bounty hunter Butch is asking after Della inside The Spittoon.' }] : []),
       ...(s.murderStage > 0 ? [{ title: "Murder on Citizen's Walk (Probate Clerk Guthrie)", done: s.murderStage >= 2, note: s.murderOutcome === 'exposed' ? 'Exposed Councilor Halvorsen’s murder of Guthrie to Councilor Marsh!' : s.murderOutcome === 'blackmailed' ? s.districtLife?.acts.wardPardon ? 'I bought Hollis a reprieve with my silence.' : 'Blackmailed Councilor Halvorsen over Guthrie’s death.' : s.murderOutcome==='pouch' ? 'I kept the case out of open session. The Commission has my statement.' : s.murderOutcome === 'framedHollis' ? 'Framed Dr. Hollis for Guthrie’s murder.' : proofCount+'/3 confirmed. '+(proofCount>=2?'Take the case to Marsh or confront Halvorsen. ':'')+leads.join('. ') }] : []),
@@ -6896,7 +6916,11 @@ window.initServantsModule = function initServantsModule() {
       ...(s.pitRank > 0 ? [{ title: 'The Spittoon Night Fighting Pit', done: s.pitRank >= 3, note: s.pitRank >= 3 ? 'Courtyard Pit Champion — defeated “Iron-Jaw” Garrick bare-handed!' : 'Back-alley bare-knuckle rank: Tier ' + s.pitRank + '/3 (20:00–06:00).' }] : []),
       ...(s.heat >= 4 || s.loyaltyTestDone ? [{ title: 'The Loyalty Test', done: !!s.loyaltyTestDone, note: 'Acquisition Inspector Krell is sweeping the Outer Courtyard.' }] : []),
       ...life.journal(),
-      { title: 'Lot #09 — The Second Auction', done: !!s.act1Outcome, failed: s.act1Outcome === 'indentured', note: verdicts[s.act1Outcome] || 'Central Council convenes ' + daysLeftText() + '.' }
+      { title: 'Lot #09 — The Second Auction', done: !!s.act1Outcome, failed: s.act1Outcome === 'indentured', note: verdicts[s.act1Outcome] ||
+          (s.plazaCalled ? 'Parties called. Return to the west podium to hear the bids.' :
+            s.day3Summoned ? (s.lotDelayed ? 'I kept the Council waiting. ' : 'Summons served. ') + 'Report to the west podium in Central Council.' :
+            s.lotInstructions ? 'Central Council, west gallery. Ring for Swanson any time. I can still leave before answering.' :
+            'Central Council convenes ' + daysLeftText() + '.') }
     ];
     const papers = ['bondReceipt', 'connarKey', 'connarLedger', 'connarHolotape', 'raidLedger', 'annexCard', 'notarySeal', 'tunnelMap', 'downtownPass', 'skeevBadPass', 'patronCharter', 'citizenshipHash', 'waterChipRelic', 'reddingWaybill', 'autoDocMeds', 'cellKey', 'vault8Pass', 'enclaveFragment', 'enclaveHolodisk', 'probateBadge']
       .filter(k => state.bag[k]).map(k => goods[k].name);
@@ -7254,6 +7278,11 @@ window.initServantsModule = function initServantsModule() {
   // 15b. Zone-aware Servants of the Gate ambient barks (zero leftover Pump Station lines!)
   tickFloats16 = function (dt) {
     if (!dt) return;
+    // Walking advances the clock too. Never interrupt a conversation or
+    // an approach, and retry deferred service on the first free frame.
+    if (state.story?.day >= 3 && !state.story.day3Summoned && !state.story.act1Outcome &&
+        ready && !state.room && !state.ending && !modal.open && !gate18 && !motion20 &&
+        !player.moving && window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID] && checkDay3Summons2274()) return;
     floats16 = floats16.filter(fl => (fl.age += dt) < fl.span &&
       (fl.kind !== 'bark' || (!fl.who.dead && (!fl.who.zoneId || fl.who.zoneId === window.ACTIVE_ZONE_ID))));
     if (!ready || state.room || inBattle() || modal.open || state.ending || reduced || gate18) {

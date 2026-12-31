@@ -7,9 +7,9 @@ export function notice(s,available){
   const counter=available('proconsulExam')
   const exam=globalThis.DistrictLife.examination(s,counter).line
   const schedule=f.act1Outcome?'Decision entered. No further call.':
-    called?'Clerk called. Return to the west podium to proceed.':
-    f.day3Summoned?'Summons served. Report at the west podium.':
-    'Day 3, 18:00. For an earlier hearing, ring for the clerk at the west podium.'
+    called?'Clerk called. Consult the parties or return to the west podium. No decision filed.':
+    f.day3Summoned?'Summons served. '+(f.lotDelayed?'Delay noted. ':'')+'Report at the west podium.':
+    'Day 3, 18:00. To be heard now, ring for Clerk Swanson at the west podium. No papers required.'
   const caseFile=schedule+(f.act1Outcome?'':f.citizenshipPassed?' Exam hash admissible.':
     f.citizenshipAttempted?' Failed examination. Other evidence accepted.':
     f.citizenshipPaper?' Examination unfinished.':'')
@@ -34,11 +34,14 @@ export function readCouncil(m,item){
   const title=item.name,quit=['Disconnect.',hide]
   const screen=(text,choices=[])=>show('Council District',title,'',[...choices,quit],
     '<div class="tube">'+text+'</div>','terminal',null,{focus:item})
-  const detail=(label,text)=>[label,()=>screen(text,[['Back to index.',index]])]
+  const detail=(label,text,docket=false)=>[label,()=>{
+    if(docket&&!f.act1Outcome)f.lotInstructions=true
+    screen(text,[['Back to index.',index]])
+  }]
   const index=()=>screen('PUBLIC INDEX &nbsp; / &nbsp; DAY '+f.day+'<br>'+n.session,[
     detail('Gallery and petitions.','WEST GALLERY<br>08:30–11:00 &nbsp; Water allocations<br>14:15–16:35 &nbsp; Servant petitions<br>'+n.petitions),
     detail('Examination appointments.',n.exam+'<br>ASSISTANT 07:30–12:57 / 13:44–17:11<br>Reader available at all hours.'),
-    detail('My docket and entry status.','LOT 09<br>'+n.caseFile+'<br>'+n.pass),
+    detail('My docket and entry status.','LOT 09<br>'+n.caseFile+'<br>'+n.pass,true),
     detail('Staff files.',f.chiefServant?'SUPERVISOR COPY<br>Return the signed hours to Labor. Pay records remain sealed.':
       'Restricted to staff. Public forms are in the labor office. A gate pass does not authorize payroll access.')])
   switch(item.councilReader){
@@ -47,7 +50,7 @@ export function readCouncil(m,item){
       (f.citizenshipPassed?'<br>Citizen copy available.': '<br>Citizen copy requires a passing certificate.'),
       f.citizenshipPassed?[detail('Read the abridged minutes.','Public hearings are entered in the book by subject. Private submissions are indexed by number only.')]:[])
     case 'parlor':return screen('HOUSE NOTICES<br>Counter 06:30–23:30. Settle at the bar.<br>One party to a stall. Please return the chairs.',[
-      detail('Council notices.',n.session+'<br>'+n.petitions),detail('Appointments.',n.exam),detail('Check my docket.',n.caseFile+'<br>'+n.pass)])
+      detail('Council notices.',n.session+'<br>'+n.petitions),detail('Appointments.',n.exam),detail('Check my docket.',n.caseFile+'<br>'+n.pass,true)])
     case 'house':return screen('KITCHEN<br>Leave the parcel on the table. If he says he ate at the parlor, put his share away. He means peanuts.')
     case 'engineer':return screen('HOUSE CIRCUIT<br>Please stop reporting a knocking in the pipes at six. That one is me. I can hear you knocking back.')
     case 'watch':return screen('DUTY BOARD<br>'+(f.vcLockdown?'Alarm in effect. Report to the post.':'Relief by the long walk. Check both gates.')+
@@ -108,6 +111,11 @@ export function councilOptions(m,ctx,book){
     ask('Can I see the originals?', 'I can let you read the index. Last time I lent a man his file, he improved it.')]
   if(id==='cnLegal')return [ask('Can I just watch?',n.session+' Leave the bell alone and take a place in the gallery.'),
     ask('Who takes a petition?',n.petitions),
+    ...(!f.act1Outcome?[[low?'Me go now?':'Do I need a petition to get heard?',()=>{
+      f.lotInstructions=true
+      say(low?'No paper. Ring the bell out west. Swanson waits for your answer. You can go and come back.':
+        'For Lot Nine? No. Ring the bell in the west gallery. Swanson calls the parties. You can talk to them, even go out for air. Mind what you agree to on the floor.',[done])
+    }]]:[]),
     ...(!f.act1Outcome&&(f.citizenshipPassed||f.citizenshipAttempted)?
       [ask('Where does my score leave me?',f.citizenshipPassed?
         'The stay is on the grant, not the score. Ask Swanson for the floor and put the hash on his lectern.':
