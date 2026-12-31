@@ -68,13 +68,23 @@ export function perimeterField(source,id,address,company,reg){
   m.trailEnds=[cell(ordered[0]),cell(ordered.at(-1))]
   return placeCompany(m,scene,edges,company,address.east)
 }
+// The old city perimeter sometimes cuts across a continuous road.
+// A seat on the far side can be connected in the editor but unreachable
+// in play, where intermediate exit cells cannot be traversed.
+function interior(start,edges){
+  const open=new Set([start])
+  for(const p of open)for(const q of p.near){
+    if(!open.has(q)&&!edges.has(key(q)))open.add(q)
+  }
+  return open
+}
 export function placeCompany(m,scene,edges,company,east){
   const {id}=m
   // Transfer the booked formation relative to the incoming player, not
   // the procedural terrain. Translate as a unit if a wall or a rock
   // occupies a home. Preserve every internal offset and initial bearing.
   const from=hex(company,...company.trailEnds[Number(east)])
-  const to=scene.start,open=new Set(scene.cells)
+  const to=scene.start,open=m.ruin?interior(to,edges):new Set(scene.cells)
   const gap=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.32)
   const near=scene.cells.filter(p=>gap(p,to)<1100).sort((p,q)=>gap(p,to)-gap(q,to))
   for(const origin of near){
