@@ -452,6 +452,7 @@ function renderNpcPortrait2274(canvasOrCtx, target, opts = {}) {
   if (cv) {
     cv.dataset.portraitState = portraitState;
     cv.dataset.portraitSkin = skin;
+    if (cv.dataset.portraitSheet === '109') delete cv.dataset.portraitSheet;
   }
 
   // Dark Fallout 2 recessed CRT backdrop
@@ -504,7 +505,10 @@ function renderNpcPortrait2274(canvasOrCtx, target, opts = {}) {
     }
     const hasCity = typeof cityCast === 'object' && cityCast.has(skin);
     const has3D = typeof humanFrames === 'object' && !!humanFrames[skin];
-    if (hasCity && typeof cityFrames === 'object' && cityFrames[skin]?.fall?.[9]) {
+    if (skin === 'SuperMutant' && window.sheetCast?.panel109?.(skin, row, actor.faceDown ? 'DownFront' : 'Down',
+        g, W * .5, H * .56, W * .90, H * .66)) {
+      cv.dataset.portraitSheet = '109';
+    } else if (hasCity && typeof cityFrames === 'object' && cityFrames[skin]?.fall?.[9]) {
       const frameRec = cityFrames[skin].fall[9][row]?.[0];
       if (frameRec) {
         const [, , fw, fh, ox, oy] = frameRec;
@@ -564,6 +568,10 @@ function renderNpcPortrait2274(canvasOrCtx, target, opts = {}) {
       const col = alt >= 0 ? 4 + alt : ['Enclave', 'Vault', 'Vest', 'Skirt'].indexOf(headSkin);
       const sc = Math.max(W / 480, H / 528);
       g.drawImage(art.faces, col * 480, 0, 480, 528, (W - 480 * sc) / 2, (H - 528 * sc) / 2, 480 * sc, 528 * sc);
+    } else if (skin === 'SuperMutant' && window.sheetCast?.profile(skin)?.id === 109) {
+      // No legacy cast atlas exists for this actor during a bank change.
+      if (sheetCast.panel109(skin, row, 'Idle', g, W * .5, H * .5, W * .90, H * .84))
+        cv.dataset.portraitSheet = '109';
     } else if (skin === 'Ghoul' && window.sheetCast?.profile(skin)) {
       // Gecko merchants use the active sheet 105 bank. They have no
       // legacy cast atlas. Keep the field's restored / original priority.
