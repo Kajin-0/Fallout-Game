@@ -830,6 +830,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
     for (const ex of z.exits) {
+      if (ex.apron) {
+        ex.apron(ctx, tm, getExitStipplePattern(ctx, true));
+        continue;
+      }
       let c = ex._cache0;
       if (!c || c.w !== window.WORLD_W || c.h !== window.WORLD_H || c.gridLen !== gridLen || c.scaleKey !== scaleKey) {
         c = ex._cache0 = renderExitCarpetCache(ex, pxScale);

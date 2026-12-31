@@ -12,6 +12,7 @@ import re
 
 from archive import Archive, Reader, KINDS
 from frames import FrameBank, SX, SY
+from encounters import encounter_metadata
 from passages import link_sites
 from pack import pack
 
@@ -269,6 +270,7 @@ class Converter:
                             3*(point(c)[1]-point((i,j))[1])**2)[:8]
         meta=dict(source=Path(key).stem,index=data['map'],level=level,entry=data['entry'],
                   pins=pinmask,opaque=sorted(opaque),scroll=sorted(scroll),ports=ports)
+        meta.update(encounter_metadata(self.dat,key,floor,tiling))
         lamps = cave_lights(key, floor)
         if lamps:
             meta['lightPins'] = lamps
