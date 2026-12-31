@@ -5,6 +5,8 @@
 
 **P07 and [P08](p08.md).** The connected version now has 19 public or owned storage identities including the shared locker. The separate 04F quest cache is excluded. P07 seeds eleven stocked and eight empty. P08 copies writing from the shop shelf, tavern desk and shared locker into Archives without inserting inventory or changing custody. The original worksheet below predates the connected version.
 
+[P11B](p11b.md) binds all 20 Council units, including the east office shelf. The table below records the original survey before repairs. See the object register above for current access.
+
 ## Diagnosis
 
 [Archive reader](../../../servants/mapper/survey/archive.py) reads nested inventory for parsing. [Conversion](../../../servants/mapper/survey/convert.py) marks container prototypes. [Campaign weaving](../../../servants/mapper/survey/weave.mjs) removes the flag on bound districts to avoid inventing stock. This explains why a recognizable cabinet can survive conversion yet only support examination. [Field behavior](../../../servants/mapper/field.mjs) and [municipal bindings](../../../servants/mapper/frontier/districts/municipal.mjs) must also be checked for separate actions.

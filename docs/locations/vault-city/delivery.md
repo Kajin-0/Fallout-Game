@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P11A R1 public court, crossings and continuous play](p11a-r1.md) awaits manual review. The last choice at court now starts the journey. [P11A](p11a.md) records the baseline. [P10D](p10d.md) records the integrated Downtown routes. [P10C](p10c.md) covers investigations. [P10B](p10b.md) covers services. [P10A](p10a.md) records the original district pass. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
+**Current state** · [P11B Council services and search](p11b.md) awaits manual review. [P11A R1](p11a-r1.md) covers public court, crossings and continuous play. The last choice at court now starts the journey. [P11A](p11a.md) records the baseline. [P10D](p10d.md) records the integrated Downtown routes. [P10C](p10c.md) covers investigations. [P10B](p10b.md) covers services. [P10A](p10a.md) records the original district pass. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
 
 ## Ordered work
 
@@ -22,8 +22,9 @@
 | P08 | Connect clinic, trade, rail, board and Spittoon to visible activity. | Demonstrate a purchase, care, rumor, wager or refusal and return after a clock change. Test approved skill alternatives. |
 | P09 | Freeze expansion. Play from character creation through the first fifteen minutes. | Uncut cold run and two divergent replays. Resolve blockers and obtain a direct playability verdict before touching Downtown. |
 | P10 | Downtown only. Restore permit, Corrections, commerce, maintenance and evidence routes. Account for 41 source units. | Public, refused, imprisoned, released, revoked and covert approaches. Inspect Drawer 09 and legal return. |
-| P11A R1 | [Public court, same-floor auction and first contact](p11a-r1.md) | Review both sittings, visiting officials and civic gates. Stop here. |
-| P11A | [Council public floor, residents and workday](p11a.md) | Review the gallery, staff positions, parlor and both homes. Further Council work remains on hold. |
+| P11B | [Explore the Council District](p11b.md) | Check the computer, counter, homes and custody. Stop for manual review. |
+| P11A R1 | [Public court, same-floor auction and first contact](p11a-r1.md) | Review both sittings, visiting officials and civic gates. |
+| P11A | [Council public floor, residents and workday](p11a.md) | Review the gallery, staff positions, parlor and both homes. The service pass is recorded above. |
 | P11 | Council only. Public floor, examination, witnesses, summons and chamber. Account for 20 units. | Early and delayed hearing, denied exam, survival variants, all twelve outcomes and emergency exits. |
 | P12 | Accessible Vault only. Medical floor, authority, lab, terminal, archive and one comparable container. | Test each access mechanism, refusal and return. Index code never unlocks elevator. Hold deeper floors. |
 | P13 | Consolidate genuinely redundant underground routes and prove peripheral return paths. | Cellar, conduit, cistern, ridge, companion, battle, waybill and relay cases. No scenery teleport. |

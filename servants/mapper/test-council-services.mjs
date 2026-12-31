@@ -79,6 +79,20 @@ for(const [key,word] of [['day3Summoned','served'],['plazaCalled','called'],['ac
   assert(notice(state,()=>true).caseFile.includes(word))
   assert.deepEqual(state,copy)
 }
+const resident={id:'cnParent',hp:12,x:5,y:1}
+const shelf=councilFixtures.get('survey-194856')
+const family=()=>applyCourtyardWitness(z,m,shelf,shelf.key,{x:0,y:1})
+m.actors=()=>[resident]
+m.hidden=()=>true
+assert(!family())
+m.hidden=()=>false
+resident.dead=true
+assert(!family())
+resident.dead=false
+assert.equal(family(),resident)
+assert(!family())
+assert.equal(state.story.heat,1)
+state.story.heat=0
 const guard={id:'cnSergeant',hp:32,x:5,y:1,faction:'vcSecurity'}
 const item=councilFixtures.get('survey-238348')
 const take=()=>applyCourtyardWitness(z,m,item,item.key,{x:0,y:1})
@@ -89,5 +103,8 @@ assert(!take())
 m.trace=()=>false
 assert.equal(take(),guard)
 assert(!take())
+assert.equal(state.story.heat,2)
+guard.dead=true
+assert(!applyCourtyardWitness(z,m,item,'plaza/0/survey-237096',{}))
 assert.equal(state.story.heat,2)
 console.log('Council notices, service, custody and save keys passed')

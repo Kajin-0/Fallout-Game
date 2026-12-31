@@ -17,6 +17,13 @@ boot(async ctx=>{
   })
   assert.equal(ids.length,26)
   const report=[]
+  assert(await d.ev(()=>{
+    const z=SERVANTS_ZONES.vcCouncil
+    const surface=k=>DistrictDetails.entries.get(k).subject
+    return surface('washTub')==='survey-124676'&&surface('skirt')==='see-skirt'&&
+      surface('shroud')==='see-shroud'&&z.zoneProps.chamberRelay.subject==='survey-87344'&&
+      z.zoneProps['part-see-wash-tub'].courtyard==='plaza/0/survey-123288'
+  }))
   async function point(id){
     const xy=await d.ev(id=>{
       const e=document.querySelector('[data-zone-prop="'+id+'"]')
@@ -53,7 +60,7 @@ boot(async ctx=>{
     await d.wait(()=>modal.open&&!modal.classList.contains('opening2274'))
     const status=await d.ev(id=>{
       const z=SERVANTS_ZONES.vcCouncil,t=z.zoneProps[id]
-      return [z.mapper.closeTo(t,player),!player.moving,!!pane.querySelector('.tube'),
+      return [z.mapper.closeTo(t,player),!player.moving,!!pane.querySelector('.tube')&&modal.classList.contains('system'),
         modal.classList.contains('loot22'),Object.keys(state.story.courtyardStorage?.[t.courtyard]?.bag||{})]
     },key)
     assert.deepEqual(status.slice(0,4),[true,true,!!reader,!!stock])
