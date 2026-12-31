@@ -173,6 +173,21 @@ function component(tiles,point){
   return pick
 }
 
+// The four civic gates and the Courtyard road have real misc exit
+// objects. The brick floor continues beyond them. Negative destinations
+// have an address but no landing cell in the survey import.
+export function civicPins(map,spec){
+  const src=map.survey?.source
+  if(map.elevation!==0||!['vctyctyd','vctydwtn','vctycocl'].includes(src))return []
+  const dest=spec.kind==='world'&&src==='vctyctyd'?-2:spec.port
+  if(dest==null)return []
+  return map.survey.ports.filter(p=>p.kind==='edge'&&p.data[0]===dest).map(p=>{
+    if(p.cell)return p.cell
+    const row=Math.floor(p.at/200),x=199-p.at%200,u=x>>1
+    return [Math.floor((8+3*u+2*(x%2)+row)/2),112+row-u]
+  })
+}
+
 export function sections(s,specs){
   if(!specs.length)return []
   const m=s.map
@@ -214,7 +229,14 @@ export function sections(s,specs){
     const depth=side?world?3:2:1
     const span=axes[+v],{anchor,edge}=profile(s,spec,span)
     let tiles=[],best=-Infinity
-    if(!side)tiles=[at(s,spec.cell)].filter(Boolean)
+    const pins=civicPins(m,spec)
+    if(pins.length){
+      // Keep the connected, usable street front. Isolated back pins are
+      // inside the old scroll fence or behind the actual crossing.
+      const candidates=new Set(pins.map(p=>at(s,p)).filter(c=>c&&c.near.length&&
+        !reserved.has(c)&&!s.roofCells.has(W.roomAddress(m,c))))
+      tiles=component(candidates,home)
+    }else if(!side)tiles=[at(s,spec.cell)].filter(Boolean)
     else {
       const rows=[]
       for(const c of s.cells){

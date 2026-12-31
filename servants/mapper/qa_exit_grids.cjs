@@ -125,13 +125,22 @@ boot(async({p,pass,assert,snap,open,launchURL})=>{
     travelToZone(z.id,z.landingFrom('vcDowntown'),true)
   })
   await d.frames(7)
-  const pos=await d.ev(()=>{
-    const e=SERVANTS_ZONES[ACTIVE_ZONE_ID].exits.find(e=>e.to==='vcDowntown')
-    return [e.x,e.y]
+  // Click beyond the leading edge. Follow the ordinary movement graph,
+  // including the paid prefix of a combat route, up to FIRST contact.
+  const aim=await d.ev(()=>{
+    const z=SERVANTS_ZONES.outerCourtyard,e=z.exits.find(e=>e.to==='vcDowntown')
+    for(const tile of e.tiles){
+      const path=accessiblePath(player.cell,tile)
+      const i=path.findIndex(c=>e.tiles.includes(c))
+      if(i<1||i===path.length-1||Math.abs(tile.x-player.x)>550||Math.abs(tile.y-player.y)>315)continue
+      return {end:[tile.x,tile.y],first:[path[i].x,path[i].y],cost:i+1}
+    }
   })
-  await d.click(pos);await d.wait(()=>!player.moving);await d.frames(6)
+  assert(aim)
+  assert.notDeepEqual(aim.first,aim.end)
+  await d.click(aim.end);await d.wait(()=>!player.moving);await d.frames(6)
   const gate=await d.ev(()=>[ACTIVE_ZONE_ID,player.x,player.y,modal.open])
-  assert.deepEqual(gate,['outerCourtyard',...pos,true])
+  assert.deepEqual(gate,['outerCourtyard',...aim.first,true])
   pass('No papers, no transfer or free reposition',gate)
   // Stage the same approach on an ordinary player combat turn. There
   // must be exactly one charge for the walk and no search or arrest.
@@ -143,10 +152,10 @@ boot(async({p,pass,assert,snap,open,launchURL})=>{
     startCombat();setYardMode16('move',true)
     return {ap:state.combat.ap,steps:accessiblePath(player.cell,z.mapper.scene.at(e)).length}
   })
-  assert(start.steps>0&&start.steps<=start.ap)
-  await d.click(pos);await d.still();await d.frames(7)
+  assert(start.steps>0&&aim.cost<=start.ap)
+  await d.click(aim.end);await d.still();await d.frames(7)
   const blocked=await d.ev(()=>[ACTIVE_ZONE_ID,inBattle(),state.combat.turn,state.combat.ap,
     player.x,player.y,modal.open,state.story.imprisoned||false])
-  assert.deepEqual(blocked,['outerCourtyard',true,'player',start.ap-start.steps,...pos,false,false])
+  assert.deepEqual(blocked,['outerCourtyard',true,'player',start.ap-aim.cost,...aim.first,false,false])
   pass('Refused combat exit retained the player turn and charged only movement',blocked)
 },'frontier.html?m01=1',true)

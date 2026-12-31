@@ -55,8 +55,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     leaveBattle('Escaped via exit grid.');
   }
   window.armCrossing2274 = (path,ex,cell) => {
-    if (ex && (!path.length || path.at(-1)===cell))
-      crossings.set(path,{ex,cell,zone:currentZone(),combat:inBattle()});
+    if (!ex || !cell || !onExitPt(ex,cell.x,cell.y)) return;
+    // Only an explicit order to this crossing can leave. The walk may be
+    // AP-limited, or its first paid contact may precede the selected hex.
+    const first=path.length ? path.find(p=>onExitPt(ex,p.x,p.y)) : cell;
+    if (!first) return;
+    if (path.length) path.length=path.indexOf(first)+1;
+    crossings.set(path,{ex,cell:first,zone:currentZone(),combat:inBattle()});
   };
   window.finishCrossing2274 = path => {
     const order = crossings.get(path);

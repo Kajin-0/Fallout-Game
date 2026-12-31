@@ -7,7 +7,7 @@ import * as X from './project.mjs'
 import {cameraFence} from './survey/camera.mjs'
 import {edition} from './survey/edition.mjs'
 import {finishes} from './survey/finishes.mjs'
-import {fieldEdges,cityEdges,sections,inside} from './borders.mjs'
+import {civicPins,fieldEdges,cityEdges,sections,inside} from './borders.mjs'
 import {sectors,outdoors} from './frontier/camps.mjs'
 import {families} from './frontier/range.mjs'
 
@@ -113,7 +113,13 @@ function audit(map){
     // Distance from the painted approach, in hex units. On a surveyed
     // map measure to the original port or scroll run (the floor can go
     // on for screens past the fence). Also test native camera reach.
-    const pins=map.survey?.ports?.filter(p=>p.kind==='edge'&&p.cell&&p.data[0]===ex.port).map(p=>p.cell)
+    const actual=civicPins(map,ex)
+    if(actual.length){
+      const marked=new Set(actual.map(String))
+      check(tiles.every(c=>marked.has(String(coord(c)))),id,'trigger outside the source markers')
+      check(tiles.length>=24,id,'lost civic frontage')
+    }
+    const pins=actual.length?actual:map.survey?.ports?.filter(p=>p.kind==='edge'&&p.cell&&p.data[0]===ex.port).map(p=>p.cell)
     const rim=pins?.length?pins:map.survey?.scroll
     const kind=!ex.side?'interior':pins?.length?'port':rim?.length?'scroll':map.survey?'anchor':'floor'
     // A correct E/W label cannot excuse a grid at the opposite end of
