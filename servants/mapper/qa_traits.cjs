@@ -33,7 +33,7 @@ boot(async ctx=>{
     for(const k of ['name','strength','agility','intelligence','tags','skills','criticalChance'])assert.deepEqual(prof[k],made.profile[k],k)
     assert.equal(after.ac,traits.includes('kamikaze')?0:prof.agility)
     assert.equal(after.seq,2*prof.perception+(traits.includes('kamikaze')?5:0))
-    assert.equal(after.carry,25+(traits.includes('smallFrame')?15:25)*prof.strength)
+    assert.equal(after.carry,25+25*prof.strength-(traits.includes('smallFrame')?60:0))
     assert.equal(prof.criticalChance,prof.luck+(traits.includes('finesse')?10:0))
     pass('Creation and restored pair',traits)
   }
@@ -55,7 +55,7 @@ boot(async ctx=>{
         if(skills[k]!==Math.max(0,control[k]+bonus-(has('gifted')?10:0)))errors.push(k)
       }
       if(der.spLvl!==5+2*eff.intelligence+5*Number(has('skilled'))-5*Number(has('gifted')))errors.push('sp')
-      if(der.ac!==(has('kamikaze')?0:eff.agility)||der.cw!==25+eff.strength*(has('smallFrame')?15:25))errors.push('ac/cw')
+      if(der.ac!==(has('kamikaze')?0:eff.agility)||der.cw!==25+eff.strength*25-(has('smallFrame')?10*base.strength:0))errors.push('ac/cw')
       if(der.melee!==eff.strength-5+4*Number(has('heavyHanded'))||der.crit!==eff.luck+10*Number(has('finesse')))errors.push('offense')
     }
     const target={x:player.x+20,y:player.y,isNpc:true,dt:0,dr:0,ac:0}

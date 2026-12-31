@@ -206,11 +206,11 @@ window.SERVANTS_STORES = {
   corrections: { pistol223:1, fmj223:5, combatShotgun:1, shells12:3 }
 };
 
-// Fallout 2 item prototypes, cross-checked against the Fallout 2 Guide object database.
+// Ammunition follows the supplied MASTER.DAT item prototypes (CE proto.cc).
 // Inventory and reloads count individual rounds. Mass and price are specified per box.
-function ammunition(name, art, box, weight, price, acMod, drMod, description, dmgMult=1, dtDelta=0) {
+function ammunition(name, art, box, weight, price, acMod, drMod, description, dmgMult=1) {
   return {name, art, kind:'Ammo', equippable:false, box, weight, value:price/box,
-    modifiers:{short:name, acMod, drMod, dmgMult, dtDelta}, description};
+    modifiers:{short:name, acMod, drMod, dmgMult}, description};
 }
 function weapon(name, art, weight, value, minST, min, max, range, capacity, ammo, options={}) {
   const energy = !!options.energy;
@@ -226,7 +226,7 @@ function weapon(name, art, weight, value, minST, min, max, range, capacity, ammo
       (options.perk?' '+options.perk+'.':'')+(options.note?' '+options.note:'')};
 }
 Object.assign(window.SERVANTS_ITEMS, {
-  spear: weapon('Spear','art/items/Spear.webp',4,80,4,3,10,2,0,[],{twoHanded:true,throwable:false}),
+  spear: weapon('Spear','art/items/Spear.webp',4,80,4,3,10,2,0,[],{throwable:false}),
   throwingSpear: weapon('Throwing spear','art/items/Spear.webp',3,55,4,4,12,8,0,[],{throwOnly:true,ap:6,recoverable:true,spearFlight:true,note:'Balanced weighted throwing spear built for throwing. Recoverable after impact.'}),
   smg10: weapon('10mm SMG','art/items/10mm_SMG.webp',5,1000,4,5,12,25,30,['ammo','ammoAP'],{burst:10,burstRange:20}),
   huntingRifle: weapon('Hunting rifle','art/items/Hunting_Rifle.webp',9,1000,5,8,20,40,10,['fmj223'],{twoHanded:true,perk:'Long Range'}),
@@ -354,33 +354,33 @@ Object.assign(window.SERVANTS_ITEMS, {
     name: 'Big Book of Science',
     kind: 'Book',
     verb: 'READ',
-    skillBook: { skill: 'science', label: 'Science', bonus: 8 },
+    skillBook: { skill: 'science', label: 'Science' },
     weight: 2,
     value: 110,
     equippable: false,
-    description: 'Dog-eared pre-war engineering compendium issued to Brotherhood scribes. Permanently raises Science (diminishing returns up to 91%; takes 1 hour to study).',
+    description: 'Dog-eared pre-war engineering compendium issued to Brotherhood scribes. Permanently raises Science at ratings up to 90%. Reading uses this copy and takes 11 minus Intelligence hours.',
     art: 'art/items/bookScience.webp'
   },
   bookGuns: {
     name: 'Guns and Bullets',
     kind: 'Book',
     verb: 'READ',
-    skillBook: { skill: 'smallGuns', label: 'Small Guns', bonus: 8 },
+    skillBook: { skill: 'smallGuns', label: 'Small Guns' },
     weight: 1,
     value: 110,
     equippable: false,
-    description: 'Pre-war marksmanship & ballistics manual tucked inside Connar’s 2268 footlocker. Permanently raises Small Guns (diminishing returns up to 91%; takes 1 hour to study).',
+    description: 'Pre-war marksmanship & ballistics manual tucked inside Connar’s 2268 footlocker. Permanently raises Small Guns at ratings up to 90%. Reading uses this copy and takes 11 minus Intelligence hours.',
     art: 'art/items/bookGuns.webp'
   },
   bookFirstAid: {
     name: 'First Aid Book',
     kind: 'Book',
     verb: 'READ',
-    skillBook: { skill: 'firstAid', label: 'First Aid', bonus: 8 },
+    skillBook: { skill: 'firstAid', label: 'First Aid' },
     weight: 1,
     value: 95,
     equippable: false,
-    description: 'Clean Vault-Tec field triage handbook stamped with Guthrie’s initials. Permanently raises First Aid (diminishing returns up to 91%; takes 1 hour to study).',
+    description: 'Clean Vault-Tec field triage handbook stamped with Guthrie’s initials. Permanently raises First Aid at ratings up to 90%. Reading uses this copy and takes 11 minus Intelligence hours.',
     art: 'art/items/bookFirstAid.webp'
   },
   connarHolotape: {
@@ -421,10 +421,10 @@ Object.assign(window.SERVANTS_ITEMS, {
     kind: 'Throwing',
     verb: 'THROW',
     weight: 1,
-    value: 45,
+    value: 50,
     minST: 3,
-    weapon: { min: 8, max: 16, range: 10, capacity: 0, ammo: [], skill: 'throwing', throwOnly: true, aoe: 2, energy: 'fire' },
-    description: 'Dmg 8–16 fire (2-hex splash). Rng 10 / 5 AP. Crude wasteland incendiary bottle; shreds clustered Radscorpions.',
+    weapon: { min: 8, max: 20, range: 12, ap: 5, capacity: 0, ammo: [], skill: 'throwing', throwOnly: true, aoe: 2, energy: 'fire' },
+    description: 'Dmg 8–20 fire (2-hex splash). Rng 12 / 5 AP. Crude wasteland incendiary bottle; shreds clustered Radscorpions.',
     art: 'art/items/molotov.webp'
   },
   fragGrenade: {
@@ -432,10 +432,10 @@ Object.assign(window.SERVANTS_ITEMS, {
     kind: 'Throwing',
     verb: 'THROW',
     weight: 1,
-    value: 140,
+    value: 150,
     minST: 3,
-    weapon: { min: 18, max: 32, range: 12, capacity: 0, ammo: [], skill: 'throwing', throwOnly: true, aoe: 2, energy: 'explode' },
-    description: 'Dmg 18–32 explosive (2-hex splash). Rng 12 / 5 AP. Pre-war fragmentation grenade with lethal shrapnel radius.',
+    weapon: { min: 20, max: 35, range: 15, ap: 4, capacity: 0, ammo: [], skill: 'throwing', throwOnly: true, aoe: 2, energy: 'explode' },
+    description: 'Dmg 20–35 explosive (2-hex splash). Rng 15 / 4 AP. Pre-war fragmentation grenade with lethal shrapnel radius.',
     art: 'art/items/fragGrenade.webp'
   },
   jet: {
@@ -479,7 +479,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 50,
     equippable: false,
     antidoteChem: true,
-    description: 'Distilled wasteland antivenom brewed from Radscorpion venom sacs. Instantly purges active poison and restores 5 HP.',
+    description: 'Distilled wasteland antivenom brewed from Radscorpion venom sacs. Reduces poison by 25 immediately and twice more over the next two minutes.',
     art: 'art/items/antidote.webp'
   },
   mine: {
@@ -538,19 +538,19 @@ Object.assign(window.SERVANTS_ITEMS, {
 
   // === Canonical Fallout 2 Item Catalog (Batch incoming_20261225 — RPU v2.4.34 reference stats) ===
   // Ammunition (15)
-  ammo14mmAP: ammunition('14mm AP','art/items/14mm_AP.webp',30,1,150,0,-50,'14mm armor-piercing rounds for the 14mm pistol. Target DT −6, DR −50%, Dmg ×0.90.',0.9,-6),
-  ammo2mmEC: ammunition('2mm EC','art/items/2mm_EC.webp',50,1,400,-30,-20,'2mm electromagnetic cartridges for Gauss firearms. Target AC −30, DR −20%, Dmg ×1.5.',1.5,-2),
-  ammo44FMJ: ammunition('.44 Magnum FMJ','art/items/44_Magnum_FMJ.webp',20,2,50,0,-20,'Full metal jacket .44 Magnum rounds. Target DR −20%, DT −2.',1,-2),
-  ammo44JHP: ammunition('.44 Magnum JHP','art/items/44_Magnum_JHP.webp',20,1,50,0,20,'Jacketed hollow-point .44 Magnum rounds. Target DR +20%, Dmg ×1.5 (shreds unarmored targets).',1.5,2),
-  ammo45: ammunition('.45 Caliber','art/items/45_Caliber.webp',10,1,75,0,0,'Heavy .45 ACP cartridges for the M3A1 Grease Gun and Tommy Gun.',1,0),
-  ammo47mm: ammunition('4.7mm Caseless','art/items/47mm_Caseless.webp',50,1,600,-5,-10,'4.7mm caseless ammunition for the H&K G11 and Vindicator minigun. Target AC −5, DR −10%, Dmg ×1.5.',1.5,-1),
-  ammo5mmAP: ammunition('5mm AP','art/items/5mm_AP.webp',50,1,120,0,-35,'Armor-piercing 5mm rounds for assault rifles and miniguns. Target DT −6, DR −35%, Dmg ×0.85.',0.85,-6),
-  ammo5mmJHP: ammunition('5mm JHP','art/items/5mm_JHP.webp',50,1,100,0,35,'Jacketed hollow-point 5mm rounds. Target DR +35%, Dmg ×1.5 (shreds unarmored targets).',1.5,2),
-  ammo762: ammunition('7.62mm','art/items/762mm.webp',20,1,150,-5,-10,'Military 7.62mm cartridges for the FN FAL and M60. Target AC −5, DR −10%.',1,-1),
-  ammo9mm: ammunition('9mm','art/items/9mm.webp',20,1,100,0,10,'Standard 9mm parabellum cartridges. Target DR +10%, Dmg ×0.75.',0.75,0),
-  ammo9mmBall: ammunition('9mm ball','art/items/9mm_Ball.webp',20,2,100,0,0,'Antique 9mm ball ammunition.',1,0),
-  rocketExplosive: ammunition('Explosive Rocket','art/items/Explosive_Rocket.webp',1,3,200,0,-25,'High-explosive warhead for the Rockwell rocket launcher. Target DR −25%.',1,-2),
-  rocketAP: ammunition('Rocket AP','art/items/Explosive_Rocket_AP.webp',1,3,400,-15,-50,'Armor-piercing shaped-charge rocket. Target AC −15, DT −8, DR −50%.',1,-8),
+  ammo14mmAP: ammunition('14mm AP','art/items/14mm_AP.webp',30,1,150,0,-50,'14mm armor-piercing rounds for the 14mm pistol. Target DR −50%, Dmg ×0.5.',0.5),
+  ammo2mmEC: ammunition('2mm EC','art/items/2mm_EC.webp',50,1,400,-30,-20,'2mm electromagnetic cartridges for Gauss firearms. Target AC −30, DR −20%, Dmg ×1.5.',1.5),
+  ammo44FMJ: ammunition('.44 Magnum FMJ','art/items/44_Magnum_FMJ.webp',20,2,50,0,-20,'Full metal jacket .44 Magnum rounds. Target DR −20%.'),
+  ammo44JHP: ammunition('.44 Magnum JHP','art/items/44_Magnum_JHP.webp',20,1,50,0,20,'Jacketed hollow-point .44 Magnum rounds. Target DR +20%, Dmg ×2.',2),
+  ammo45: ammunition('.45 Caliber','art/items/45_Caliber.webp',10,1,75,0,0,'Heavy .45 ACP cartridges for the M3A1 Grease Gun and Tommy Gun.'),
+  ammo47mm: ammunition('4.7mm Caseless','art/items/47mm_Caseless.webp',50,1,600,-5,-10,'4.7mm caseless ammunition for the H&K G11 and Vindicator minigun. Target AC −5, DR −10%, Dmg ×1.5.',1.5),
+  ammo5mmAP: ammunition('5mm AP','art/items/5mm_AP.webp',50,1,120,0,-35,'Armor-piercing 5mm rounds for assault rifles and miniguns. Target DR −35%, Dmg ×0.5.',0.5),
+  ammo5mmJHP: ammunition('5mm JHP','art/items/5mm_JHP.webp',50,1,100,0,35,'Jacketed hollow-point 5mm rounds. Target DR +35%, Dmg ×2.',2),
+  ammo762: ammunition('7.62mm','art/items/762mm.webp',20,1,150,-5,-10,'Military 7.62mm cartridges for the FN FAL and M60. Target AC −5, DR −10%.'),
+  ammo9mm: ammunition('9mm','art/items/9mm.webp',20,1,100,0,10,'Standard 9mm parabellum cartridges. Target DR +10%, Dmg ×0.5.',0.5),
+  ammo9mmBall: ammunition('9mm ball','art/items/9mm_Ball.webp',20,2,100,0,0,'Antique 9mm ball ammunition.'),
+  rocketExplosive: ammunition('Explosive Rocket','art/items/Explosive_Rocket.webp',1,3,200,0,-25,'High-explosive warhead for the Rockwell rocket launcher. Target DR −25%.'),
+  rocketAP: ammunition('Rocket AP','art/items/Explosive_Rocket_AP.webp',1,3,400,-15,-50,'Armor-piercing shaped-charge rocket. Target AC −15, DR −50%.'),
   flamerFuel: ammunition('Flamethrower Fuel','art/items/Flamethrower_Fuel.webp',10,10,250,-20,25,'Pressurized incendiary cylinder for the Flambe 450 flamer. Target AC −20, DR +25%.',1),
   needlerCartridge: ammunition('HN Needler Cartridge','art/items/HN_Needler_Cartridge.webp',30,1,250,-10,0,'Hypodermic dart rounds for the Bringham needler pistol. Target AC −10.',1),
 
@@ -565,22 +565,22 @@ Object.assign(window.SERVANTS_ITEMS, {
   needlerPistol: weapon('Needler pistol','art/items/Needler_Pistol.webp',4,2200,3,12,24,24,10,['needlerCartridge'],{perk:'Penetrate'}),
   gaussPistol: weapon('PPK12 Gauss pistol','art/items/PPK12_Gauss_Pistol.webp',5,5250,4,22,32,50,12,['ammo2mmEC'],{ap:4,perk:'Accurate'}),
   gaussRifle: weapon('M72 Gauss rifle','art/items/Gauss_Rifle.webp',9,8250,6,32,43,50,20,['ammo2mmEC'],{twoHanded:true,perk:'Accurate'}),
-  bozar: weapon('Bozar','art/items/Bozar.webp',20,5250,6,25,35,35,30,['fmj223'],{skill:'bigGuns',twoHanded:true,ap:6,burst:15,burstRange:35}),
-  lightSupportWeapon: weapon('Light support weapon','art/items/Light_Support_Weapon.webp',20,4750,6,20,30,40,30,['fmj223'],{skill:'bigGuns',twoHanded:true,ap:6,burst:10,burstRange:40}),
-  m60: weapon('M60','art/items/M60.webp',23,3500,7,18,26,35,50,['ammo762'],{skill:'bigGuns',twoHanded:true,ap:6,burst:10,burstRange:35}),
-  vindicatorMinigun: weapon('Vindicator minigun','art/items/Vindicator_Minigun.webp',28,15250,7,14,19,30,100,['ammo47mm'],{skill:'bigGuns',twoHanded:true,ap:6,burst:25,burstRange:30}),
+  bozar: weapon('Bozar','art/items/Bozar.webp',20,5250,6,25,35,35,30,['fmj223'],{skill:'bigGuns',twoHanded:true,ap:6,burstOnly:true,burst:15,burstRange:35}),
+  lightSupportWeapon: weapon('Light support weapon','art/items/Light_Support_Weapon.webp',20,4750,6,20,30,40,30,['fmj223'],{skill:'bigGuns',twoHanded:true,ap:6,burstOnly:true,burst:10,burstRange:40}),
+  m60: weapon('M60','art/items/M60.webp',23,3500,7,18,26,35,50,['ammo762'],{skill:'bigGuns',twoHanded:true,ap:6,burstOnly:true,burst:10,burstRange:35}),
+  vindicatorMinigun: weapon('Vindicator minigun','art/items/Vindicator_Minigun.webp',28,15250,7,14,19,30,100,['ammo47mm'],{skill:'bigGuns',twoHanded:true,ap:6,burstOnly:true,burst:25,burstRange:30}),
   flamer: weapon('Flamer','art/items/Flamer.webp',18,2000,6,45,90,5,5,['flamerFuel'],{skill:'bigGuns',twoHanded:true,ap:6,aoe:2,cone:true,energy:'fire',note:'Projects a short cone of burning fuel that scorches targets in the flame arc.'}),
   rocketLauncher: weapon('Rocket launcher','art/items/Rocket_Launcher.webp',15,2300,6,35,100,40,1,['rocketExplosive','rocketAP'],{skill:'bigGuns',twoHanded:true,ap:6,aoe:3,energy:'explode',perk:'Long Range'}),
   laserRifleExt: weapon('Laser rifle (ext. cap.)','art/items/Laser_Rifle_Ext_Cap.webp',12,5000,6,25,50,45,24,['fusionCell'],{twoHanded:true,energy:'laser',perk:'Long Range'}),
   plasmaRifle: weapon('Plasma rifle','art/items/Plasma_Rifle.webp',12,4000,6,30,65,25,10,['fusionCell'],{twoHanded:true,energy:'plasma',perk:'Long Range'}),
-  gatlingLaser: weapon('Gatling laser','art/items/Gatling_Laser.webp',24,7500,6,20,40,40,30,['fusionCell'],{twoHanded:true,ap:6,burst:10,burstRange:40,energy:'laser',perk:'Long Range'}),
+  gatlingLaser: weapon('Gatling laser','art/items/Gatling_Laser.webp',24,7500,6,20,40,40,30,['fusionCell'],{twoHanded:true,ap:6,burstOnly:true,burst:10,burstRange:40,energy:'laser',perk:'Long Range'}),
   pulsePistol: weapon('YK32 pulse pistol','art/items/YK32_Pulse_Pistol.webp',5,12500,3,32,46,15,5,['smallCell'],{ap:4,energy:'electrical',perk:'Penetrate'}),
   pulseRifle: weapon('YK42B pulse rifle','art/items/YK42B_Pulse_Rifle.webp',9,17500,6,54,78,30,10,['fusionCell'],{twoHanded:true,energy:'electrical',perk:'Penetrate'}),
-  sharpenedSpear: weapon('Sharpened spear','art/items/Sharpened_Spear.webp',4,100,4,4,12,2,0,[],{twoHanded:true,throwable:false}),
-  ripper: weapon('Ripper','art/items/Ripper.webp',2,900,4,15,32,1,0,[],{throwable:false,perk:'Penetrate',note:'Motorized vibroblade (canonically draws Small Energy Cells, 30 charges).'}),
-  megaPowerFist: weapon('Mega power fist','art/items/Mega_Power_Fist.webp',7,2200,1,20,40,1,0,[],{skill:'unarmed',ap:3,throwable:false,perk:'Penetrate',note:'BeatCo "Big Frigger" servo-gauntlet (canonically 25 Small Energy Cell charges).'}),
+  sharpenedSpear: weapon('Sharpened spear','art/items/Sharpened_Spear.webp',4,100,4,4,12,2,0,[],{throwable:false}),
+  ripper: weapon('Ripper','art/items/Ripper.webp',2,900,4,15,32,1,0,['smallCell'],{chargeCapacity:30,chargeCost:1,throwable:false,perk:'Penetrate',note:'Motorized vibroblade. Holds 30 small energy cells and uses one per strike.'}),
+  megaPowerFist: weapon('Mega power fist','art/items/Mega_Power_Fist.webp',7,2200,1,20,40,1,0,['smallCell'],{chargeCapacity:25,chargeCost:2,skill:'unarmed',ap:3,throwable:false,perk:'Penetrate',note:'BeatCo servo-gauntlet. Holds 25 small energy cells and uses two per punch, or the last cell if only one remains.'}),
   plasmaGrenade: weapon('Plasma grenade','art/items/Plasma_Grenade.webp',1,300,4,40,90,15,0,[],{throwOnly:true,ap:4,aoe:2,energy:'plasma'}),
-  pulseGrenade: weapon('Pulse grenade','art/items/Pulse_Grenade.webp',1,250,4,100,150,15,0,[],{throwOnly:true,ap:4,aoe:2,energy:'emp',note:'Electromagnetic pulse charge: devastating to robots, turrets, and powered armor; harmless to unarmored organic targets.'}),
+  pulseGrenade: weapon('Pulse grenade','art/items/Pulse_Grenade.webp',1,250,4,100,150,15,0,[],{throwOnly:true,ap:4,aoe:2,energy:'emp',note:'An electromagnetic pulse disables electronics. Effective against robots and turrets. Power armor protects its wearer.'}),
   flare: weapon('Flare','art/items/Flare.webp',1,35,0,1,1,15,0,[],{throwOnly:true,ap:1,perk:'Accurate',note:'Chemical flare that illuminates dark areas when lit or thrown.'}),
 
   // Chems, Medical, Food & Drink (14 — including Beer matched to upgraded beer.webp)
@@ -646,9 +646,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 300,
     equippable: false,
-    chem: { id: 'radX', label: 'Rad-X', tag: 'RAD-X +50%', duration: 720, radRes: 50, addictChance: 0 },
+    chem: { id: 'radX', label: 'Rad-X', tag: 'RAD-X +50%', duration: 2880, radRes: 50, addictChance: 0 },
     art: 'art/items/Rad_X.webp',
-    description: 'Anti-radiation tablets. Temporarily boosts Radiation Resistance by +50% when taken before exposure.'
+    description: 'Anti-radiation tablets. Adds 50 points to radiation resistance. Half the protection wears off after one day and the rest after two.'
   },
   radAway: {
     name: 'RadAway',
@@ -745,23 +745,23 @@ Object.assign(window.SERVANTS_ITEMS, {
     name: "Dean's Electronics",
     kind: 'Book',
     verb: 'READ',
-    skillBook: { skill: 'repair', label: 'Repair', bonus: 8 },
+    skillBook: { skill: 'repair', label: 'Repair' },
     weight: 2,
     value: 130,
     equippable: false,
     art: 'art/items/Deans_Electronics.webp',
-    description: 'A study manual on electronics and circuit maintenance. Permanently raises Repair (diminishing returns up to 91%; takes 1 hour to study).'
+    description: 'A study manual on electronics and circuit maintenance. Permanently raises Repair at ratings up to 90%. Reading uses this copy and takes 11 minus Intelligence hours.'
   },
   bookOutdoorsman: {
     name: 'Scout Handbook',
     kind: 'Book',
     verb: 'READ',
-    skillBook: { skill: 'outdoorsman', label: 'Outdoorsman', bonus: 8 },
+    skillBook: { skill: 'outdoorsman', label: 'Outdoorsman' },
     weight: 3,
     value: 200,
     equippable: false,
     art: 'art/items/Scout_Handbook.webp',
-    description: 'A practical manual on fieldcraft, wilderness navigation, and tracking. Permanently raises Outdoorsman (diminishing returns up to 91%; takes 1 hour to study).'
+    description: 'A practical manual on fieldcraft, wilderness navigation, and tracking. Permanently raises Outdoorsman at ratings up to 90%. Reading uses this copy and takes 11 minus Intelligence hours.'
   },
 
   // Tools, Medical Kits, Keys & Misc Gear (19)

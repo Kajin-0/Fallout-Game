@@ -15,17 +15,27 @@ export function inLane(a,b,p,radius=32,extra=0){
   return u>39&&u<d+extra&&Math.abs(x*dy-y*dx)/d<radius
 }
 export function refill(e,w){
-  const stock=w.ammo?.find(id=>e.loot?.[id]>0)
+  const loaded=e.rounds||0
+  const capacity=w?.chargeCapacity||w?.capacity
+  if(!capacity||!w.ammo?.length||loaded>=capacity)return 0
+  const preferred=e.fieldAmmo||w.ammo[0]
+  const stock=w.ammo.includes(preferred)&&e.loot?.[preferred]>0?preferred:
+    !loaded&&w.ammo.find(id=>e.loot?.[id]>0)
   if(!stock)return 0
-  const n=Math.min(w.capacity,e.loot[stock])
-  e.rounds=n
+  const n=Math.min(capacity-loaded,e.loot[stock])
+  e.rounds=loaded+n
   e.fieldAmmo=stock
   if(!(e.loot[stock]-=n))delete e.loot[stock]
   return n
 }
 export function expend(e,w){
+  if(w?.chargeCapacity){
+    if(!(e.rounds>0))throw Error('Empty power cell')
+    e.rounds=Math.max(0,e.rounds-w.chargeCost)
+    return {shots:1,ammoType:w.ammo[0]}
+  }
   if(!w?.capacity)return
-  const shots=Math.min(e.rounds,e.weapon==='smg10'?3:beltGuns.includes(e.weapon)?w.burst:1)
+  const shots=Math.min(e.rounds,e.weapon==='smg10'?3:(w.burstOnly||beltGuns.includes(e.weapon))?w.burst:1)
   if(!(shots>0))throw Error('Empty magazine')
   e.rounds-=shots
   return {shots,ammoType:e.fieldAmmo||w.ammo[0]}

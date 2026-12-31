@@ -1,7 +1,7 @@
 'use strict';
 // End-to-end Playwright Chromium QA verifying Tier 0 fixes and Tier 1 classic Fallout 2 mechanics
 // (Tool bonuses, 14-AP overdrive pips, Toughness normal-only, EMP organic immunity, Fast Shot melee/unarmed,
-//  Spear 2H, weaponHandling, Power Armor base ST, Awareness in Examine, Radiation 6-tier + delayed RadAway,
+//  one-handed spears, weaponHandling, Power Armor base ST, Awareness in Examine, Radiation 6-tier + delayed RadAway,
 //  Super Stimpak backlash, multi-limb crippling, 3-cone burst, Flare illumination, player prone/stun,
 //  finite district ammo, Stealth night/break, Dynamite timer + door breaching, Universal NPC barter +
 //  Barter-scaled sell + 3-day restock, Universal Push, 6-axis Combat Control, and floor(CH/2) party limit).
@@ -118,20 +118,23 @@ function startServer() {
     });
     check(defRes.n2 === defRes.n0 + 20 && defRes.l2 === defRes.l0 &&
           defRes.empOrganic === 100 && defRes.empDmgOrganic === 0 &&
-          defRes.empRobot.dr === 0 && defRes.empPA === 20,
-      'Toughness applies to Normal DR only, and EMP deals 0 dmg to organics while shredding robots/PA: ' + JSON.stringify(defRes));
+          defRes.empRobot.dr === 0 && defRes.empPA === 100,
+      'Toughness applies to Normal DR only, and EMP deals 0 dmg to organics including power armor while affecting robots: ' + JSON.stringify(defRes));
 
-    // 4. Fast Shot melee/unarmed & Spear 2H + Weapon Handling + Power Armor natural ST
+    // 4. Fast Shot melee/unarmed & one-handed spears + Weapon Handling + Power Armor natural ST
     const traitPerkRes = await page.evaluate(() => {
       restart({ keepCharacter: false }); hide();
       state.traits = ['fastShot']; syncTraitsToProfile21();
       const pistolAim = modes18('pistol').includes(1);
       const spearAim = modes18('spear').includes(1);
-      const spear2H = !!goods.spear.weapon.twoHanded && !!goods.sharpenedSpear.weapon.twoHanded;
+      const emptyAim = ['punch','kick'].some(id=>Unarmed.modes(id,state.profile).some(m=>m.aimed));
+      const spear1H = !goods.spear.weapon.twoHanded && !goods.sharpenedSpear.weapon.twoHanded;
       state.crippled = null;
       crippleLimb2274('rightArm');
       const pistolLocked1 = armLocked('pistol');
       const spearLocked1 = armLocked('spear');
+      const smgLocked1 = armLocked('smg10');
+      const rifleLocked1 = armLocked('huntingRifle');
       crippleLimb2274('leftArm');
       const pistolLocked2 = armLocked('pistol');
       const punchChance2 = Rules.chance(Unarmed.modes('punch', state.profile)[0], 'body', state.profile);
@@ -142,31 +145,35 @@ function startServer() {
       const effStPA = effectiveStat2274('strength');
       const profileStPA = state.profile.strength;
       const canSB = canTakePerk2274('strongBack', state).ok;
+      const canWHEarly = canTakePerk2274('weaponHandling', state).ok;
+      state.profile.level = 12;
       const canWH = canTakePerk2274('weaponHandling', state).ok;
       wear(state, null);
-      return { pistolAim, spearAim, spear2H, pistolLocked1, spearLocked1, pistolLocked2, punchChance2, effStPA, profileStPA, canSB, canWH };
+      return { pistolAim, spearAim, emptyAim, spear1H, pistolLocked1, spearLocked1, smgLocked1, rifleLocked1, pistolLocked2, punchChance2, effStPA, profileStPA, canSB, canWHEarly, canWH };
     });
-    check(!traitPerkRes.pistolAim && traitPerkRes.spearAim && traitPerkRes.spear2H &&
-          !traitPerkRes.pistolLocked1 && traitPerkRes.spearLocked1 && traitPerkRes.pistolLocked2 && traitPerkRes.punchChance2 === 0 &&
-          traitPerkRes.effStPA === 7 && traitPerkRes.profileStPA === 4 && !traitPerkRes.canSB && traitPerkRes.canWH,
-      'Fast Shot melee, Spear 2H, multi-arm lock, Weapon Handling & Power Armor base ST verified: ' + JSON.stringify(traitPerkRes));
+    check(!traitPerkRes.pistolAim && !traitPerkRes.spearAim && !traitPerkRes.emptyAim && traitPerkRes.spear1H &&
+          !traitPerkRes.pistolLocked1 && !traitPerkRes.spearLocked1 && !traitPerkRes.smgLocked1 &&
+          traitPerkRes.rifleLocked1 && traitPerkRes.pistolLocked2 && traitPerkRes.punchChance2 === 0 &&
+          traitPerkRes.effStPA === 7 && traitPerkRes.profileStPA === 4 && !traitPerkRes.canSB && !traitPerkRes.canWHEarly && traitPerkRes.canWH,
+      'Fast Shot melee, one-handed spears, multi-arm lock, Weapon Handling & Power Armor base ST verified: ' + JSON.stringify(traitPerkRes));
 
-    // 5. Awareness in Look/Examine + NPC ranged -2 PE offset
+    // 5. Awareness in Look/Examine + NPC ranged Perception
     const awareNpcRes = await page.evaluate(() => {
       restart({ keepCharacter: false }); hide();
       state.perks = ['awareness'];
       examineTarget16('keeper');
       const logLine = state.history.at(-1) || '';
       const hasAwareStats = logLine.includes('HP ') && logLine.includes('AC ') && logLine.includes('10mm pistol');
-      // Verify NPC ranged accuracy uses peMult*(pe-2)
+      // CE combat.cc gives NPCs the full Perception multiplier.
       const shooter = { x: 200, y: 200, perception: 5, skill: 70, weapon: 'pistol', isNpc: true };
       const target = { x: 200 + 12 * HEX_DX, y: 200, ac: 0, dt: 0, dr: 0 };
-      // At dist 12, pe=5, peMult=2: dm = 12 - 2*(5-2) = +6 -> -24% -> odds = 46%. Roll=50 should miss!
-      const res50 = Rules.npcAttack(shooter, 0, target, () => 0.495); // die(rng)=50
-      return { logLine, hasAwareStats, res50Hit: res50.hit };
+      // At distance 12, PE 5 and a pistol give 70 - 4*(12 - 2*5) = 62%.
+      const res62 = Rules.npcAttack(shooter, 0, target, () => 0.615);
+      const res63 = Rules.npcAttack(shooter, 0, target, () => 0.625);
+      return { logLine, hasAwareStats, res62Hit: res62.hit, res63Hit: res63.hit };
     });
-    check(awareNpcRes.hasAwareStats && !awareNpcRes.res50Hit,
-      'Awareness shows full HP/weapon/armor/AC in Examine & NPC ranged uses peMult*(pe-2): ' + JSON.stringify(awareNpcRes));
+    check(awareNpcRes.hasAwareStats && awareNpcRes.res62Hit && !awareNpcRes.res63Hit,
+      'Awareness shows full HP/weapon/armor/AC in Examine & NPC ranged uses peMult*pe: ' + JSON.stringify(awareNpcRes));
 
     // 6. Radiation 6-tier sickness, Delayed RadAway, Buffout tempHP expiry, Super Stimpak backlash, HUD pills & Sheet
     const statusRes = await page.evaluate(() => {

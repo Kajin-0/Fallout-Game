@@ -238,7 +238,7 @@
     if(t.weapon){
       bag[t.weapon]??=1;
       const w=goods[t.weapon].weapon;
-      if(w.capacity)weapons[t.weapon]={rounds:t.rounds||0,ammoType:w.ammo.includes(t.fieldAmmo)?t.fieldAmmo:w.ammo[0]};
+      if(magazineCapacity18(w))weapons[t.weapon]={rounds:t.rounds||0,ammoType:w.ammo.includes(t.fieldAmmo)?t.fieldAmmo:w.ammo[0]};
     }
     const recruit={
       id:t.id,name:t.name,skin:t.skin,appearance:t.appearance,portrait:t.skin,scale:t.scale,
@@ -351,7 +351,7 @@
       if(h.weapon){
         equip(state,h.weapon);
         const w=goods[h.weapon].weapon;
-        if(w.capacity)weaponState(h.weapon).rounds=Math.min(w.capacity,h.rounds||0);
+        if(magazineCapacity18(w))weaponState(h.weapon).rounds=Math.min(magazineCapacity18(w),h.rounds||0);
       }
       if(h.armor)wear(state,h.armor);
     }else{
@@ -599,7 +599,7 @@
         for(const i of [0,1]){
           const w=state.hands[i],n=amount16(state,i)
           if(!w||!n||goods[w]?.kind==='Quest')continue
-          if(goods[w]?.weapon?.capacity)unload18(w)
+          if(magazineCapacity18(goods[w]?.weapon))unload18(w)
           if(unequip(state,i))take(w,n)
         }
         return hold
@@ -698,7 +698,8 @@
         if(inBattle())leaveBattle('The sled closes around you.');
         return true;
       },
-      time:n=>{advanceClock21(n);session.visit.minute=state.clockMin;tickChems2274();session.shift?.()},
+      time:n=>{const damage=advanceClock21(n);session.visit.minute=state.clockMin;tickChems2274();session.shift?.();return damage},
+      rest:n=>restElapsed2274(n,session.api.time),
       karma:n=>addKarma2274(n),skill:skillVal16,skillRoll:skillRoll16,stat:k=>effectiveStat2274(k),
       observe:()=>startCombat(false,null,true),
       fight:t=>{t.hostile=true;t.watch=false;session.sides?.alert(t);return startCombat(true,t)},

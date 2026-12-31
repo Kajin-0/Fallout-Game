@@ -103,7 +103,7 @@ async function run(){
       state.bag[id]=1;state.active=0;
       must(equip(state,id,0),'equip');must(handAction(state)===id,'hand');
       const mag=weaponState(id);
-      mag.rounds=goods[id].weapon.capacity;mag.gunMode=aimed?1:burst?3:0;
+      mag.rounds=magazineCapacity18(goods[id].weapon);mag.gunMode=aimed?1:burst?3:0;
       must(startCombat(false,c.foe)&&c.turn==='player','engage '+c.turn);
       const r=window.audit={actor,id,d,hz,op,poses:[],cues:[],events:[],where:[player.x,player.y,dest.x,dest.y],
        before:[c.ap,state.hp,c.foe.hp,mag.rounds],appearance:state.appearance};

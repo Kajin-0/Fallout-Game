@@ -106,7 +106,7 @@ export function fieldSides(session){
       if(threatened(from)||other.some(t=>t&&t!==a&&!t.dead&&!enemy(a,t)&&
         (threatened(t)||inLane(from,b,t,HEX.dx*1.5,HEX.dx*3))))return false
     }
-    const wide=a.weapon==='smg10'||beltGuns.includes(a.weapon)
+    const wide=a.weapon==='smg10'||w.burstOnly||beltGuns.includes(a.weapon)
     return !other.some(t=>t&&t!==a&&t!==b&&!t.dead&&!t.downed&&inLane(from,b,t,wide?72:32,wide?96:0))
   }
   const last=new WeakMap()

@@ -290,44 +290,10 @@ export function field(session){
     if(!api.canRest())return api.warn('No chance of sleep here.')
     const wait=h=>{
       back()
-      const mins=60*h
-      api.time(mins)
-      const s=api.state
-      const effEn=typeof window!=='undefined'&&typeof window.effectiveStat2274==='function'
-        ? window.effectiveStat2274('endurance',s) : (s.profile?.endurance??5)
-      const healRate=typeof window!=='undefined'&&typeof window.healingRate2274==='function'
-        ? window.healingRate2274(s) : Math.max(1,Math.floor(effEn/3))
-      const cycles=Math.max(1,Math.floor(mins/180)|| (h>=1&&s.hp<s.maxHP?0:0))
-      // Authentic Fallout 2 Healing Rate: healRate HP per 3 hours (min 1 HP on 1-2h rest if wounded only after 3h, or fractional carry)
-      let healed=0,poisonDmg=0
-      if(s.poison>0){
-        const ticks=Math.min(s.poison,Math.max(1,Math.floor(mins/30)))
-        for(let i=0;i<ticks;i++){
-          const dmg=Math.min(Math.max(0,s.hp-1),Math.max(1,Math.ceil(s.poison/2)))
-          s.poison=Math.max(0,s.poison-1)
-          if(dmg>0){s.hp-=dmg;poisonDmg+=dmg}
-        }
-      }
-      const restGain=Math.floor((mins/180)*healRate)
-      if(restGain>0&&s.hp<s.maxHP){
-        healed=Math.min(s.maxHP-s.hp,restGain)
-        s.hp+=healed
-      }
-      const party=typeof window!=='undefined'&&typeof window.allCompanions2274==='function'
-        ? window.allCompanions2274(s) : (s.companion?[s.companion]:[])
-      for(const cp of party){
-        if(cp&&!cp.dead&&!cp.downed&&cp.hp<cp.maxHP&&restGain>0){
-          cp.hp=Math.min(cp.maxHP,cp.hp+restGain)
-        }
-      }
-      if(mins>=360){s.firstAidUses=3;s.doctorUses=2}
-      if(typeof window!=='undefined'){
-        window.tickChems2274?.()
-        window.tickRadiation2274?.(mins)
-        window.tickSuperStimpak2274?.(mins)
-        window.renderVitals?.()
-      }
-      api.note('Rested '+h+'h.'+(healed?' Recovered '+healed+' HP.':'')+(poisonDmg?' Suffered '+poisonDmg+' poison dmg.':'')+' '+api.clock())
+      const {elapsed,healed,poisonDmg,interrupted}=api.rest(60*h)
+      if(typeof window!=='undefined')window.renderVitals?.()
+      if(interrupted)return api.warn('Your injuries interrupt your rest. '+api.clock())
+      api.note('Rested '+(elapsed/60)+'h.'+(healed?' Recovered '+healed+' HP.':'')+(poisonDmg?' Suffered '+poisonDmg+' poison dmg.':'')+' '+api.clock())
     }
     api.show('Rest  /  '+api.clock(),session.map.title,'Wait without leaving the area.',[
       ['One hour.',()=>wait(1)],['Four hours.',()=>wait(4)],['Eight hours.',()=>wait(8)],['Back.',journal]],'system',journal)

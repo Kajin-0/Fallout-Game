@@ -117,7 +117,7 @@ function harness({pixels,reference,privateSFX}){
   armed=false;mode=spec;Math.random=()=>.61;restart();setSize(214);
   if(spec.armor){state.bag[spec.armor]=1;wear(state,spec.armor)}
   else wear(state,null);
-  state.hp=spec.hp??(spec.id?65:1);state.poison=spec.poison?2:0;
+  state.hp=spec.hp??(spec.id?65:1);state.poison=spec.poison?2:0;state.poisonSeconds=spec.poison?5:0;
   if(spec.trait)state.traits=['bloodyMess'];
   const c=state.combat,id=spec.id;
   if(id){

@@ -79,7 +79,7 @@ function setup(){
    mag.rounds=0;
    for(const k of w.ammo)delete cp.bag[k];
    must(companionAmmoCount2274(cp,equipped).total===0,'empty pack');
-  }else if(!melee){mag.rounds=w.capacity;mag.ammoType=w.ammo[0]}
+  }else if(magazineCapacity18(w)){mag.rounds=magazineCapacity18(w);mag.ammoType=w.ammo[0]}
   const selectable=cells.filter(k=>k!==at&&k!==player.cell&&!window.traceWall(k,target)&&
     toward(at.x-k.x,at.y-k.y)===d&&freeGround(k,cp));
   const rank=k=>Math.abs(Math.hypot(k.x-at.x,(k.y-at.y)*2.31)-(melee?84:205));
@@ -158,7 +158,7 @@ async function main(){
    console.log(actor,armor,id,d,hz,row.strikes,poses.join(' '),row.initial-row.left,row.lights.length);
    assert.equal(row.strikes.length,1);
    const [k,w,dir,,shots]=row.strikes[0];
-   assert.equal(row.left,row.initial-shots);assert.equal(w,id==='empty'?null:id);assert.equal(dir,d);
+   assert.equal(row.left,row.initial-(id==='ripper'?1:id==='megaPowerFist'?2:shots));assert.equal(w,id==='empty'?null:id);assert.equal(dir,d);
    if(id==='empty'){
     assert.equal(shots,0);assert.equal(row.initial,0);assert.equal(row.lights.length,0);
     assert(row.cues.some(([step,cue])=>step===k&&cue==='punch'));
