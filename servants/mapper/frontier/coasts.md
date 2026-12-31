@@ -33,12 +33,34 @@ to the world exit art and uses a finite image. Extending its outward edge
 to the available ground margin is an adaptation for the wider viewport.
 Physical crossings still come only from the live cells of the current exit.
 
-The renderer clips a single anchored stipple to the union of outward
-footprints. Connected perpendicular runs share an outer corner. Bare floor
-beyond invisible movement fences remains visible ground. Exclude sea and
-solid scenery, keep the paint below occupants, and leave real gaps between
-runs. Never expand the hit list. Local passages, authored edges and older
-kits without a band retain the ordinary carpet path.
+## Ground and exit paint
+
+Exit paint is a visual layer. Only the original live cells in `sections`
+participate in targeting, entry, approach and travel. Old kits without a
+band and unsurveyed trail ends retain the ordinary carpet. Doors and
+scripted interaction targets do not become step exits.
+
+The survey painter clips a single anchored checkerboard to the union of
+outward footprints. Connected perpendicular runs share an outer corner.
+Only a registered, blocked marker between two live markers in an unbroken
+axial row may continue a strip. A missing mark still splits the row.
+Clip against the allocated floor diamonds, excluding empty and open-sea
+tiles. Occupancy is a pathfinding decision. A prop can block several
+cells while only its opaque pixels cover paint. A second paint pass above
+the actors would cover them too.
+
+For town streets and regional exits, carry each open part of the actual
+frontage outward on its declared side. Stop at a separate destination,
+a roofed room or the edge of the ground. The two return paths authored
+on marine tiles keep just their original cell footprints. Local and
+interior connections also keep only their footprints. The five older
+painted plates have their own explicit list of polygon openings. Detail
+already flattened into a plate cannot be independently depth sorted.
+
+Build geometry once per assembled scene. Zoom and pan transform the
+cached paths. Both inks use a common two-pixel screen pattern anchored to
+the rounded world origin. Render over paving and below the scenery and
+actor queue. The survey floor can be composited behind this stack last.
 
 ## Verification
 
@@ -48,3 +70,9 @@ test_coasts.mjs and test_survey_exits.mjs. Pass the kit directory as the
 first argument. The last test checks ground area, wet cells, unchanged
 crossings and coverage of every live world exit center. The art and all
 site-specific profiles belong to private staging.
+
+Run `node --test test_exit_floor.mjs` for independent shape, adjacency,
+water, marker, lane, local footprint and cache tests. Compare the NDJSON
+from `node test-exit-grids.mjs KIT OUTPUT` on both builds. Use the installed
+browser suites `qa_exit_grids.cjs` and `qa_exit_combat.cjs` for restores,
+access, followers, redirects and combat costs.
