@@ -1,4 +1,20 @@
-# J11 · RoadLocal
+# J16 · Passenger 106
+
+The private SFX game uses the approved J15-R01 walk on the A06 road Passenger. Keep J11 P08 Idle, Punch and front Hit, the native strips and the prior atlas. No additional encounter is needed. Resolve other actors and unsupported actions normally.
+
+Use the RE01-P04 cumulative installation with all reviewed environment overlays and the verified R01 private runtime directory. The latter supplies atlas.webp, 106-walk.json, support.json and displacement.mjs. Run from a checkout with Git history. Use a new sibling stage on the donor volume, outside this checkout.
+
+```sh
+python servants/tools/animation/road106/install_walk.py "$DONOR" "$APPROVED" "$NEW_STAGE"
+node --test servants/mapper/test_{passenger_ce,road106}.mjs
+```
+
+The compiler checks the donor and approved inputs, replaces just the Walk row in the packed cast, stages the matching public loader and engine, and verifies the installation. Treat unchanged linked files as read-only. Keep the private motion data out of Git. For the direct cumulative package see the [update procedure](../../updates/README.md#passenger-j16).
+
+Start the new stage and run the browser check below against that instance. Expect 606 modeled and 606 native draws and 810 support entries per heading. On the existing ford, check idle, five legal steps and return to idle in all six directions. Compare the logical trace to the actor’s original signed steps at 83 ms, carrying the remainder through legal consecutive steps. Contact and stop poses affect drawing only. Check AP and occupancy on each crossing, turns, interruption and missing-page fallback. Keep the existing impact times.
+
+## J11 · Historical P08 registration
+
 
 Use only the approved private SK01 P08 actor. The supplied Male_Junkie GIF matches the sheet 106 digest in originals.json. See A06 for the existing Passenger. J08 remains an earlier recovery point. The release keeps the native kit for gameplay, action clocks, unsupported actions and missing pages. No story hook or test spawn is installed.
 

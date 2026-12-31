@@ -8,7 +8,7 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 **VC03 · P10D.** [Integrated Downtown play](docs/locations/vault-city/p10d.md) · Enter the signed Maintenance shop for Valerie, tools, orders and the security log. In Cell B compare serving four hours at no charge with the paid and dangerous alternatives. The six independent journeys stop here.
 
-**J11 · Passenger.** [P08 registration and checks](servants/tools/animation/road106/README.md) · The private M01 game uses the approved actor on the existing 106 road ticket. Check the bowed idle, three steps and reciprocal blows in all six directions. Keep the original strips for uncovered actions and missing pages. No story or encounter changes.
+**J16 · Passenger.** [R01 walk and qualification](servants/tools/animation/road106/README.md) · The private game uses the approved walk, foot support and cumulative movement clock on the existing 106 road Passenger. Keep P08 idle and blows, the original fallback strips and the same encounters.
 
 **VC03 · P10C.** [Downtown investigations](docs/locations/vault-city/p10c.md) · Check Stark’s two-way crossing, custody across reload, Della and the Commission, Drawer 09, the walk to Maintenance and the medical delivery. Stop here for User review.
 

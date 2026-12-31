@@ -14,3 +14,34 @@ test('opaque black gear, matte-colored boots, mixed edges and light survive',()=
   ])
   assert.deepEqual([...groundPlane(strip,6,1)],[0,0,0,0,0,0])
 })
+
+test('a pinned walk reuses its readback for world tiles and frees it on eviction',async t=>{
+  const {joinedPage,paintJoined,releaseJoined}=await import('./actor_layers.mjs')
+  const ground=(_,paint)=>paint()
+  ground.world=()=>true
+  const draws=[],surfaces=[]
+  const context={
+    drawImage:source=>draws.push(source),
+    getImageData:()=>({data:new Uint8ClampedArray(4)}),
+    createImageData:(w,h)=>({data:new Uint8ClampedArray(4*w*h)}),
+    putImageData(){},beginPath(){},rect(){},clip(){},
+  }
+  globalThis.actorGround2274=ground
+  globalThis.document={createElement:()=>{
+    const canvas={getContext:()=>context}
+    surfaces.push(canvas)
+    return canvas
+  }}
+  t.after(()=>{delete globalThis.document;delete globalThis.actorGround2274})
+  for(const pin of [false,true]){
+    const image={naturalWidth:1,naturalHeight:1}
+    joinedPage(image,pin)
+    const surface=surfaces.at(-1)
+    assert.equal(surface.width,pin?1:0)
+    paintJoined(context,image,0,0,1,1,0,0,1,1)
+    assert.equal(draws.at(-3),pin?surface:image)
+    releaseJoined(image)
+    assert.equal(surface.width,0)
+    assert.equal(surfaces.at(-1).width,0)
+  }
+})
