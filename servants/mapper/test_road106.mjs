@@ -66,3 +66,22 @@ test('Passenger draw uses the registered support sample without rounding its gro
     assert.equal(missing.draw(t,'Body','Walk',1,0,3,0,0,g,0,{id:1}),false)
   }
 })
+
+test('an independently authored NPC can use the Junkie without Passenger identity or encounter data',async()=>{
+  const {skins}=await import('./content.mjs')
+  const {actorSource}=await import('./zone.mjs')
+  assert.ok(skins.includes('RoadLocal'))
+  const actor=actorSource({id:'test-resident',name:'Resident',skin:'RoadLocal',
+    ai:'idle',scale:.94,dir:4,x:84,y:64})
+  assert.equal(actor.id,'test-resident')
+  assert.equal(actor.name,'Resident')
+  assert.equal(actor.scale,.94)
+  assert.equal(actor.dir,4)
+  assert.equal(actor.fieldSpec.weapon,null)
+  assert.equal(actor.fieldSpec.hostile,false)
+  assert.equal(actor.fieldSpec.faction,'neutral')
+  const cast=restoredCast({RoadLocal:[row]},async()=>image)
+  const land=await cast.prepare([actor])
+  land()
+  assert.deepEqual(cast.active(),['RoadLocal/Body/Punch'])
+})

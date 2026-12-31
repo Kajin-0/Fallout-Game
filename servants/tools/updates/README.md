@@ -245,10 +245,12 @@ walk and fall capture tools assume their original page layouts.
 
 ## Passenger J16
 
-Build the [J16 Passenger stage](../animation/road106/README.md) first. From the repository root run the following against the verified RE01-P04 installation and its cumulative ZIP. Use a new private output file.
+The frozen J16 source is at `4efc6fd`. Its original builder uses the RE01-P04 installation and cumulative ZIP. Keep the frozen J16 inventory and ZIP for the next package.
+
+For the field idle update, build the [field stage](../animation/road106/README.md) from RE01-P04 and the approved private walk. Run the following against the frozen J16 installation and its cumulative ZIP. Use a new private output file named `M01-FieldIdle.zip`.
 
 ```sh
-PYTHONPATH=servants/tools:servants/tools/updates python servants/tools/updates/passenger_update.py "$DONOR" "$PREVIOUS_ZIP" "$NEW_STAGE" "$NEW_ZIP"
+PYTHONPATH=servants/tools:servants/tools/updates python servants/tools/updates/passenger_update.py "$J16_INSTALL" "$J16_ZIP" "$NEW_STAGE" "$NEW_ZIP"
 ```
 
 The builder checks the previous package and both inventories. It folds every starting state into a direct update with rollback to that state. Test install, repeat and rollback in disposable private stages. Keep the complete extracted update folder and Backup beside the game launcher. Never publish the package or its payload.

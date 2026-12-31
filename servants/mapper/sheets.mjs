@@ -81,7 +81,7 @@ export function selectPose(t,a,groups,time,reduced){
   // A brief work pose at the assigned post. Never manufacture a use
   // event, inventory change or action timer from this ambient gesture.
   if(!reduced&&!a&&t.atPost&&body.Use&&(time%8)<1.2)return ['Body','Use',time%8/1.2]
-  return [group,'Idle',reduced?0:(time/1.9+(t.grazing?.offset||0))%1]
+  return [group,'Idle',reduced?0:(globalThis.fieldFidgets?.phase(t,1.9)||0)]
 }
 
 export function frame(group,name,dir,phase){

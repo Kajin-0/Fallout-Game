@@ -7,11 +7,11 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 from complete import digest, dos, inventory, launcher, require, SUMS
 from stage_guard import writable
 
-TITLE = 'M01-J16'
-PRIOR = 'M01-RE01-P04'
-ZIP_SHA = '575d1e6c6ebe5056b3c3185248066e3f845828cdf82e286dd2e424f84495336a'
-PRIOR_SHA = 'f84cd97c61ca4f52af87e24e352443ae4cefca4edf4374c092b91cc1ebf62626'
-TARGET_SHA = '1cd91955639e3480a5c0f765380afc3f2aa75fd36a5844f12621a0a371dbb6a1'
+TITLE = 'M01-FieldIdle'
+PRIOR = 'M01-J16'
+ZIP_SHA = '482ecac6a9d83cf27ab41e9824b3c20f1ba435f026c3b672b8cbd3dd0f42ac7f'
+PRIOR_SHA = '1cd91955639e3480a5c0f765380afc3f2aa75fd36a5844f12621a0a371dbb6a1'
+TARGET_SHA = 'af97811af4171f1cd4cc85190fb2a803e1971fceedf08f19cb9aecb5066d5d81'
 
 
 def load_plan(archive, title):
@@ -54,8 +54,8 @@ def build(donor, prior_zip, stage, output):
         extra[action+'.cmd'] = launcher(action, digest(script))
     extra['Version.txt'] = dos(''.join(s['name']+' '+s['inventory']+'\n' for s in states))
     extra['Instructions.txt'] = dos(
-        'M01-J16 | Private SFX edition. See Version.txt for accepted games.\n'
-        'Close the game and stop the server. Extract the whole M01-J16 folder beside M01.cmd.\n'
+        'M01-FieldIdle | Private SFX edition. See Version.txt for accepted games.\n'
+        'Close the game and stop the server. Extract the whole M01-FieldIdle folder beside M01.cmd.\n'
         'Open Install.cmd and confirm the detected version. Keep the complete folder and Backup.\n'
         'Start M01.cmd and refresh the page on the same host and port.\n'
         'To restore the starting version, close the game and server, run Rollback.cmd in that\n'
@@ -75,5 +75,5 @@ def build(donor, prior_zip, stage, output):
 
 if __name__ == '__main__':
     if len(sys.argv) != 5:
-        raise SystemExit('passenger_update.py RE01_P04_M01 PRIOR_ZIP J16_STAGE NEW_OUTPUT_ZIP')
+        raise SystemExit('passenger_update.py J16_M01 J16_ZIP FIELD_STAGE NEW_OUTPUT_ZIP')
     build(*map(Path, sys.argv[1:]))
