@@ -206,7 +206,9 @@ export function owned(map,old,opts){
   const index=new Map(map.objects.map(o=>[o.id,o]))
   const lock=new Set([...old.lock,...opts.lock||[]])
   for(const [k,id] of Object.entries(old.prints))if(map.terrain[k]!==id)lock.add(k)
-  const clean=group=>group.objects.every(o=>o.id.startsWith('ls-')&&o.bundle===group.id&&
+  const counts=new Map()
+  for(const o of map.objects)if(o.bundle)counts.set(o.bundle,1+(counts.get(o.bundle)||0))
+  const clean=group=>counts.get(group.id)===group.objects.length&&group.objects.every(o=>o.id.startsWith('ls-')&&o.bundle===group.id&&
     o.prefab?.source==='env-'+group.design&&JSON.stringify(o)===JSON.stringify(index.get(o.id))&&
     opts.zones?.[W.address(map,o)]!=='keep'&&!lock.has(W.address(map,o)))
   return {lock,clean}
@@ -220,10 +222,10 @@ function release(map,opts){
   for(const group of old.groups){
     const parts=group.objects
     if(!clean(group)){
-      for(const o of parts)lock.add(W.address(map,o))
+      for(const o of parts)for(const k of footprint(map,o))lock.add(k)
     }else if(parts.some(o=>footprint(map,o).some(k=>frozen.has(k)))){
       kept.push(group)
-      for(const o of parts)frozen.add(W.address(map,o))
+      for(const o of parts)for(const k of footprint(map,o))frozen.add(k)
     }else for(const o of parts)drop.add(o.id)
   }
   map.objects=map.objects.filter(o=>!drop.has(o.id))

@@ -45,11 +45,17 @@ function trim(map,reg,old,opts,mask,stats,retire){
   }
   if(retire){
     const stripped={...map,objects:map.objects.filter(o=>!ids.has(o.id))}
-    deny(stripped,plan(stripped,reg,opts),frozen)
+    const available=plan(stripped,reg,opts)
+    deny(stripped,available,frozen)
     const drop=new Set()
     old.groups=old.groups.filter(g=>{
       if(!candidates.has(g))return true
-      if([...groupKeys(map,g)].some(k=>frozen.has(k))){stats.retained++;return true}
+      const keys=groupKeys(map,g)
+      if([...keys].some(k=>frozen.has(k))){
+        for(const k of keys)frozen.add(k)
+        stats.retained++
+        return true
+      }
       for(const o of g.objects)drop.add(o.id)
       stats.removed++
       return false
@@ -57,6 +63,7 @@ function trim(map,reg,old,opts,mask,stats,retire){
     map.objects=map.objects.filter(o=>!drop.has(o.id))
     for(const [k,v] of Object.entries(old.under)){
       if(!mask.has(k)||frozen.has(k)||map.terrain[k]!==old.prints[k])continue
+      if(opts.paint&&!available.tiles.get(k)?.paint)continue
       map.terrain[k]=old.prints[k]=v
       delete old.under[k]
     }

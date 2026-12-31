@@ -1,10 +1,12 @@
 # ENV01 · Compose landscape
 
+See [local brushes and regions](BRUSHES.md) for painting and local regeneration.
+
 This local tool bakes native floor IDs and editable scenery into a detached, spatial, outdoor survey draft at ground level. A seed is an unsigned 32-bit integer. Composition never runs in the game. The five bare layouts supply the buildings, road or shoreline, playable boundary and walk. No seed includes hand-placed dressing.
 
 ## Try it
 
-Open the private Mapper with `?references=1` in a separate browser profile. Use **Build → Compose landscape → New bare project** and choose **Desert road**. Save any other project before switching. On the new floor open **Compose landscape** again, choose seed 24 and **Preview**. The route is gold. Keep its rust buffer open. Grey marks fixed or unavailable ground. Brighter green means stronger attraction. White dots show accepted scenery contacts.
+Open the private Mapper with `?references=1` in a separate browser profile. Use **Build → Environment → Landscape → New bare project** and choose **Desert road**. Save any other project before switching. On the new floor open **Landscape** again, choose seed 24 and **Preview**. The route is gold. Keep its rust buffer open. Grey marks fixed or unavailable ground. Brighter green means stronger attraction. White dots show accepted scenery contacts.
 
 Pick a region mode and click a floor tile in the diagram. The preview recomputes. **Bake on this floor** applies the preview in one ordinary transaction. Use Ctrl Z and Ctrl Y, drag a group, Ctrl-drag a member, or detach with Ctrl Shift G. Save, reopen from Local saves and use F5. Compare 77 and 329 on fresh copies. Original paint is accessible with `&original=1`.
 

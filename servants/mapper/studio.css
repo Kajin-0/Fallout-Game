@@ -118,3 +118,12 @@
 #plans .row{flex-wrap:nowrap}
 #plans label:has(#entrySide){flex:1.5}
 #plans label:has(#seed){flex:1.7}
+
+#envDesk #envTools{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#envDesk button{font-size:12px;min-width:0;padding-inline:3px}
+#envDesk button[aria-pressed=true]{color:var(--mint);background:#213934;border-color:#54796c}
+#envControls:empty{display:none}
+#envControls>*+*{margin-top:7px}
+#envDesk #envResult{color:#e7dbb6;line-height:1.4}
+#envDesk select{width:100%;text-overflow:ellipsis}
+#envControls label{font-size:12px}

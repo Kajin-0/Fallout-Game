@@ -7,6 +7,7 @@ import {compiler,compose,footprint} from './environment/compose.mjs'
 import {groups} from './environment/library.mjs'
 import {examples,example} from './environment/layouts.mjs'
 import {palette} from './environment/soil.mjs'
+import {adjustGround} from './environment/edit.mjs'
 import {plan} from './environment/plan.mjs'
 import {preview,density} from './environment/brushes.mjs'
 import {selection,distance} from './environment/strokes.mjs'
@@ -76,10 +77,18 @@ if(process.argv[2]){
     const cluster=run(m,stamp)
     assert(cluster.stats.groups&&density(cluster.map).size)
     const local={tool:'region',points}
+    const manual=structuredClone(m),tile=m.landscapeInput.paint[30]
+    manual.terrain[tile]=palette(reg)('edg4002')
+    adjustGround(m,manual,reg)
+    assert(manual.landscapeInput.lock.includes(tile))
     const lock=run(base,{...local,action:'lock'})
     assert(lock.ok)
     assert(!run(lock.map,stamp).ok)
     assert(!run(lock.map,{...local,action:'clear'}).ok)
+    const editedCluster=structuredClone(cluster.map)
+    const object=editedCluster.objects.find(o=>o.prefab)
+    Object.assign(object,W.hex(editedCluster,...m.spawn))
+    assert.throws(()=>adjustGround(cluster.map,editedCluster,reg),/Keep routes/)
     const unlocked=run(lock.map,{...local,action:'unlock'})
     assert.deepEqual(unlocked.map,base)
     const whole=compose(lock.map,reg,make,{...recipe,seed:9}).map
