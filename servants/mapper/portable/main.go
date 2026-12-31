@@ -246,6 +246,7 @@ func run() error {
 	}
 	play := bytes.Replace(source, []byte("<head>"), []byte(`<head><script src="mapper/runtime.js"></script>`), 1)
 	if _, err := root.Stat("servants/art/dialogue-private.webp"); err == nil {
+		play = bytes.Replace(play, []byte("<head>"), []byte(`<head><meta name="dialogue-frame" content="art/dialogue-private.webp">`), 1)
 		for _, name := range []string{"dottie-private", "lenora-private", "courier-private", "scout-private"} {
 			script := "art/" + name + "/manifest.js"
 			if _, err := root.Stat("servants/" + script); err == nil {

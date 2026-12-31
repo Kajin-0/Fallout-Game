@@ -184,12 +184,13 @@ function drawDialogueWorld2274(actor) {
   out.dataset.actor = actor?.id || '';
 }
 
-function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, focus}, content) {
+function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, focus, group}, content) {
   const stage = pane.querySelector('.th-stage');
   // The shell is independent of portrait availability. A broken optional
   // manifest URL must not downgrade a conversation to a system window.
   const frames = [...new Set([thMedia?.frame, window.SERVANTS_TALKING_HEADS?.halvorsen?.frame,
-    document.querySelector('meta[name="dialogue-frame"]')?.content].filter(Boolean))];
+    document.querySelector('meta[name="dialogue-frame"]')?.content,
+    ...Object.values(window.SERVANTS_TALKING_HEADS || {}).map(pack => pack?.frame)].filter(Boolean))];
   const plate = stage.querySelector('.th-frame');
   const loadFrame = () => {
     if (frames.length) { plate.src = frames.shift(); return; }
@@ -201,8 +202,8 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
   plate.onerror = loadFrame;
   loadFrame();
   const npcBox = stage.querySelector('.th-npc');
-  if (interaction) {
-    // An object has a title and a view of its working face, never a
+  if (interaction || group) {
+    // An object or an ensemble has a title and a view of its working face, never a
     // speaker, voice, reputation or person-specific refusal to trade.
     const title = document.createElement('strong');
     title.innerHTML = name;
@@ -210,7 +211,9 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
     if (content) npcBox.insertAdjacentHTML('beforeend', ' — ' + content);
   } else if (thId) npcBox.textContent = npcText;
   else npcBox.innerHTML = content;
-  if (!thId) drawDialogueWorld2274(focus);
+  if (!thId) drawDialogueWorld2274(focus || (!interaction &&
+    (Object.values(targets).find(t => t.name === name) ||
+      (state.companion?.name === name ? state.companion : null))));
   npcBox.scrollTop = 0;
   const choicesEl = pane.querySelector('.choices');
   if (choicesEl) {
@@ -226,7 +229,7 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
     clearTimeout(noteTimer);
     noteTimer = setTimeout(() => { noteEl.hidden = true; }, 2200);
   };
-  const transcript = [...(replyHistory2274 || []), interaction ? npcBox.innerText : name + ' — ' + npcBox.innerText];
+  const transcript = [...(replyHistory2274 || []), interaction || group ? npcBox.innerText : name + ' — ' + npcBox.innerText];
   stage.transcript = transcript;
   const review = stage.querySelector('.th-review');
   review.title = 'Review (R)';
@@ -254,7 +257,7 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
   const index = choices.findIndex(choice => choice[3] === 'barter');
   const NO_BARTER_IDS = new Set(['halvorsen', 'chamberCorvus', 'proconsulExam', 'auctionClerk', 'councilGuard', 'chamberGuard', 'innerGateGuard', 'vault8Guard', 'correctionsGuard', 'haleEnclave', 'haldenBos']);
   const resolveSpeakerNpc = () => {
-    if (interaction || thId === 'halvorsen') return null;
+    if (interaction || group || thId === 'halvorsen') return null;
     const zId = window.ACTIVE_ZONE_ID;
     const list = Object.values(state?.npcCombat || {});
     const match = list.find(t => t && !t.dead && !t.hostile && t.zoneId === zId && t.name === name)
@@ -263,7 +266,7 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
     return match;
   };
   const personalNpc = index < 0 ? resolveSpeakerNpc() : null;
-  if (interaction && index < 0) {
+  if ((interaction || group) && index < 0) {
     barter.disabled = true;
     barter.title = '';
   } else if (index >= 0) {

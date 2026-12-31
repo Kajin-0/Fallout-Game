@@ -4896,7 +4896,8 @@ window.initServantsModule = function initServantsModule() {
         }]);
         floorBtns.push(['Step back from the lectern.', hide]);
 
-        return show('Central Council Chamber   /   Lot #09 Live Floor', 'The Second Auction — Choose Your Road', floorIntro, floorBtns);
+        return show('Central Council Chamber   /   Lot #09 Live Floor', 'The Second Auction — Choose Your Road', floorIntro, floorBtns,
+          '', 'dialogue', null, {group:true, focus:getNpcCombatant('auctionClerk', zoneId)});
       };
 
       return localTalk('auctionClerk', 'Central Council Chamber   /   Lot #09 Convened', 'Auction Clerk Swanson', 'Vault',
@@ -6594,8 +6595,8 @@ window.initServantsModule = function initServantsModule() {
             ['Step back inside the Courtyard wire.', hide],
             ['“How does a bonded servant ever get past this road?”', () => show('South Perimeter Checkpoint   /   Breaking the Leash', 'Leaving Vault City — Ways Out',
               '“Legally? Clear your Second Auction at Central Council — a Citizen travel bond, Charter proof, or Mercer’s Citizenship Exam. And don’t get cute listening to Old Sneed’s tunnel-talk or Roxy’s wire-cutters in the Stacks — Security’s got both names on a sheet, and runaways drop before the milepost.”',
-              [['Step back inside the Courtyard wire.', hide]])]
-          ]);
+              [['Step back inside the Courtyard wire.', hide]], '', 'dialogue', null, {group:true})]
+          ], '', 'dialogue', null, {group:true});
         return false;
       }
       update('The road beyond the perimeter is outside this district.');
