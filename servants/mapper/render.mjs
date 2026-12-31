@@ -697,7 +697,8 @@ export function artwork(scene,art,previous) {
     const e=scene.ids.get(id)
     if(!e||held.has(id)===open)return
     if(e.p.survey){
-      if(scene.map.id!=='outer-court'||scene.map.elevation!==0||scene.map.survey?.source!=='vctyctyd'||
+      const town=scene.map.id==='citizens'&&scene.map.survey?.source==='vctydwtn'
+      if(!town&&(scene.map.id!=='outer-court'||scene.map.survey?.source!=='vctyctyd')||scene.map.elevation!==0||
          !['locker1','locker4','footlkr3'].includes(e.p.tags[2]))return
     }else if(!e.o.container||e.p.id!=='green-locker')return
     const leaf=art.get(e.p.id)?.travel

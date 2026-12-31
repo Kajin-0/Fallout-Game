@@ -1,5 +1,6 @@
 // Bind only the surveyed Courtyard. The fixture owns its inventory even if
 // the display label, sprite, door state or the district's live grid changes.
+import {citizenKeys,downtownStorage} from './citizen-storage.mjs'
 import {transfer} from '../../transfer.mjs'
 export {transfer}
 import {occupancy,paths} from '../../world.mjs'
@@ -209,7 +210,7 @@ export function ensureCourtyardSeed(story,rng=Math.random){
 
 export function validCourtyard(book,items){
   return book===undefined||object(book)&&Object.entries(book).every(([key,stock])=>
-    keys.has(key)&&object(stock)&&integer(stock.caps,0,1000000)&&counts(stock.bag,Object.keys(items)))
+    (keys.has(key)||citizenKeys.has(key))&&object(stock)&&integer(stock.caps,0,1000000)&&counts(stock.bag,Object.keys(items)))
 }
 
 function available(o,u){
@@ -229,8 +230,11 @@ function faces(m,o,u){
 }
 export function fitCourtyard(z,m,ordinary=m){
   const {map,ids}=m.scene
-  if(z.id!=='outerCourtyard'||map.id!=='outer-court'||map.elevation!==0||map.survey?.source!=='vctyctyd')return
-  for(const [id,u] of units){
+  if(map.elevation!==0)return
+  const downtown=z.id==='vcDowntown'&&map.id==='citizens'&&map.survey?.source==='vctydwtn'
+  if(!downtown&&(z.id!=='outerCourtyard'||map.id!=='outer-court'||map.survey?.source!=='vctyctyd'))return
+  const fixtures=downtown?downtownStorage:units
+  for(const [id,u] of fixtures){
     const e=ids.get(id),o=e?.o
     if(!available(o,u))continue
     if(u.end){
@@ -255,13 +259,13 @@ export function fitCourtyard(z,m,ordinary=m){
   m.approach=(item,start)=>{
     if(!item.courtyard)return approach(item,start)
     const occupied=occupancy(m.scene,m.actors())
-    const sides=faces(m,ids.get(item.subject).o,units.get(item.subject)).filter(c=>!occupied.has(c))
+    const sides=faces(m,ids.get(item.subject).o,fixtures.get(item.subject)).filter(c=>!occupied.has(c))
     if(sides.includes(start))return start
     const {cost}=paths(start,{occupied})
     return sides.filter(c=>cost.has(c)).sort((a,b)=>cost.get(a)-cost.get(b))[0]
   }
   m.closeTo=(item,p)=>item.courtyard
-    ?faces(m,ids.get(item.subject).o,units.get(item.subject)).includes(p.cell)
+    ?faces(m,ids.get(item.subject).o,fixtures.get(item.subject)).includes(p.cell)
     :closeTo(item,p)
 }
 
@@ -353,7 +357,8 @@ const lining=new Map([
   ['shared','hem']
 ])
 export function searchCourtyard(z,m,item){
-  const u=units.get(item.subject),key=item.courtyard,owner=state
+  const fixtures=z.id==='vcDowntown'?downtownStorage:units
+  const u=fixtures.get(item.subject),key=item.courtyard,owner=state
   const canUse=()=>state===owner&&window.ACTIVE_ZONE_ID===z.id&&z.mapper===m&&
     !state.story.imprisoned&&!inBattle()&&z.zoneProps[item.id]?.courtyard===key&&
     key===u?.key&&!m.hidden(item)&&m.closeTo(item,player)
@@ -361,8 +366,9 @@ export function searchCourtyard(z,m,item){
   const book=state.story.courtyardStorage??={}
   const isNew=!Object.hasOwn(book,key)
   if(isNew){
-    const seed=ensureCourtyardSeed(state.story)
-    book[key]=seedCourtyardUnit(key,seed,goods)
+    book[key]=fixtures===downtownStorage
+      ?{bag:u.stock&&Object.hasOwn(goods,u.stock)?{[u.stock]:1}:{},caps:0}
+      :seedCourtyardUnit(key,ensureCourtyardSeed(state.story),goods)
   }
   const stock=book[key]
   const scrap=lining.get(item.subject)
