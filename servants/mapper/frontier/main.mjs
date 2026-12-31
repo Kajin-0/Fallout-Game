@@ -275,6 +275,7 @@ const pilot=params.get('pilot')==='1'
 const hooks={charter,border,gateClosed:()=>C.gateClosed(active?.road),evacuated:(map,key)=>C.evacuated(active?.road,map,key),
   crossed(){if(!busy&&active){C.disposition(app);checkpoint()}},
   pilot:rebuild?()=>({kit,drafts:root.maps.filter(m=>m.district),edition:5}):pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,
+  standing:()=>active?.road.filed!=null?R.status(live.state,active.road):null,
   prepareRoad,clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,homePost:id=>!field&&!!active?.field?.visit?.away[id]}
 
 async function engine(){

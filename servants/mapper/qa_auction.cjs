@@ -72,6 +72,7 @@ boot(async({engine,p,snap,assert,pass,file})=>{
         frontierTrial.write('one')
         await frontierTrial.resume(frontierTrial.repo.read('one').record)
       })
+      d=await district(p)
       io=await controls(p,engine,snap)
       await io.idle()
       const cart=await current()
@@ -94,6 +95,8 @@ boot(async({engine,p,snap,assert,pass,file})=>{
     assert.equal(r.road.base,id==='scandal'?55:60)
     assert.equal(r.road.filed,s.clockMin)
     assert.equal(s.story.act1Outcome,id)
+    assert.equal(await d.ev(()=>frontierExit.standing()),
+      ['outlaw','gate','bell','indentured'].includes(id)?'Wanted':'Marked Dead')
     assert.equal(s.story.origin,origins[i])
     assert.equal(v.tokens.cylinder,1)
     assert.equal(v.tokens['pass-'+id.toLowerCase()],1)

@@ -6889,13 +6889,13 @@ window.initServantsModule = function initServantsModule() {
       const pAge = Number.isInteger(state.profile?.age) ? state.profile.age : 25;
       const pLv = state.profile?.level || 1;
       const pTraits = (state.traits || []).map(id => TRAITS21.find(t => t.id === id)?.name || id);
-      const streetStatus = (s.vcLockdown || s.vcWantedMurder || s.heat >= 8 || ['outlaw', 'gate', 'bell', 'indentured'].includes(s.act1Outcome))
+      const streetStatus = window.frontierExit?.standing?.() || ((s.vcLockdown || s.vcWantedMurder || s.heat >= 8 || ['outlaw', 'gate', 'bell', 'indentured'].includes(s.act1Outcome))
         ? 'Wanted'
         : s.act1Outcome
           ? 'Lot closed'
           : (s.heat >= 4 || s.passRevoked)
             ? 'Flagged'
-            : 'Clean';
+            : 'Clean');
       const legalStanding = s.act1Outcome
         ? ('Bond resolved (' + s.act1Outcome.toUpperCase() + ')')
         : s.citizenshipPassed
