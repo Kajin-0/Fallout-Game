@@ -62,6 +62,8 @@ A willing, present Caleb can name the lot only if he reached it. Use the cage ac
 
 ## P32 The names you know
 
+Show the insignia of whoever actually takes custody. The local watch can return held workers to Allocation, never free bystanders or previously extracted people. A Republic patrol that reaches a transfer can break restraints and take a statement. Do not let a friendly arrest teleport captives between the two forces. A patrol cannot remember an event that was never reported.
+
 Use the P21 paid-ride result, the person who actually rode and their employment history. A bought release, safe conduct for someone already free and a paid job are three different facts. Only the last supports a testimonial about work. Offer Caleb the microphone. If he refuses, let him leave. Skip the gesture to Nadia when absent. Make the woman on the step visible before she interrupts. She can ask about her brother without either of them.
 
 At the box offer one known case at a time, the workers’ turn, confirmed deaths only, silence or cutting the wire. Keep a record of what was said, by whom and to whom. Return a private answer without posting the address. Warn before exposing the rooming house or the name keeping water flowing at the pump. Check for the apprentice and her list, a witness from the Shark Club or an identifiable contradiction. An empty box cannot summon any of them. Replace a generic reputation hit with a consequence at the affected address and a reply from someone who learned the news.
@@ -78,11 +80,15 @@ If the watch arrests the master, move only the workers it actually takes into cu
 
 ## P33 The next lot
 
+The city accepted a narrow role for the NCR observer to keep freight moving. The three existing actors hear a challenge to the entire sale. Two can stop that sale. Only the subsequent local victory with enforcement ends resale. Any loan claim against Lupe is private and local to Modoc. A Republic badge confers no general vote on city law. This applies on every pair of the three.
+
+The lender keeps the Crane deed. The public admission puts the farm beyond Lupe’s reach under that name. Establish the outstanding debt and warn her before she consents, including if Modoc was skipped. Show the lender opening the deed only when the holder is present. Otherwise show the standing claim, then carry the name to its holder by real testimony. Record the risk becoming a loss at the existing public statement. Keep the lender's knowledge separate. No confiscation by a distant council clerk. A private interview or a protected name never spends her claim.
+
 **Protect the opening.** `homecoming.mjs:10` currently clones `page(root,'chamber')` into `heels`. Base the return dressing on the current west gallery in Council Plaza. Check the entry walk, door swing, reachable rail switch, heel marks, lectern, camera, both sight lines and seated actors against Act I. Preserve the return ID and its counter bindings. Map old chamber coordinates explicitly on any conversion. See `servants/data/zones.js`, `servants/data/dialogs.js` around 4811 and `watch.mjs` at `officers` and `attending`. Resolve aliases including both Marsh and Rook IDs before spawning or counting. Never rerun Lot Nine.
 
 Bind the switch under the worn rail to `heels-at-chamber-relay`. First click reaches the clerk, second opens the gallery to the lane. Verify physically that the switch is reachable. Keep the front entrance by badge or borrowed coat, service stairs from `salver`, a friend at the switch while the player takes the bridge and an unassisted maintenance ladder. Retain the visitor rail in `gate.mjs:91`. Two actual pledged groups can still get the pails through. Replace the old survey gate on `oath.mjs`’s `bridge`. Fail a disguise into challenge, retreat or the lower route.
 
-Rewrite `witnesses`, `office`, `exhibits`, `debate` and `floor` around **ending resale**. A free Halvorsen can win an arrest without changing the sale rule. A witness may speak over an open lane connection. Remove compulsory personal identification, birth key, Registrar quorum and oath price. Retain voluntary, disclosed costs that still make sense. Lupe must travel, consent and identify herself publicly. Commit `crane_claim_lost` on that statement, before the vote, even if it fails. Preserve her choice to decline.
+Rewrite `witnesses`, `office`, `exhibits`, `debate` and `floor` around **ending resale**. A free Halvorsen can win an arrest without changing the sale rule. A witness may speak over an open lane connection. Remove compulsory personal identification, birth key, Registrar quorum and oath price. Retain voluntary, disclosed costs that still make sense. For her testimony Lupe must travel, consent and identify herself publicly. Commit `crane_claim_lost` on that statement, before the vote, even if it fails. Preserve her choice to decline.
 
 **Draft P33.1 · Persuade individual members**
 

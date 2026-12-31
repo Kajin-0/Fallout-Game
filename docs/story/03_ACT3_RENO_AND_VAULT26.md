@@ -1,10 +1,10 @@
-# New Reno, the transfer and the optional Sierra spur · Revision 16
+# New Reno, the transfer and the optional Sierra spur · Revision 16.1
 
-[Books](README.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/03_ACT3_RENO_AND_VAULT26.md)
+[Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/03_ACT3_RENO_AND_VAULT26.md)
 
 [P11–21](r16/story.md#p11) · [P27–28](r16/story.md#p27) · [Scene instructions](r16/reno.md) · [P46](r16/story.md#p46)
 
-Reno can be the first road destination. Each of the four movers has an actual place. A hired traveler, the apprentice and a member of the piano crew are different people. Let the player stake out, interrupt, profit from or miss the transfer. Let the mill show the exchange. Preserve the families, club, bank, vault puzzle and private showing wherever the physical state permits. The banker can buy the next advertisement with a genuine rescue. The vault has its own dangers, entry and survivors. Nothing there proves regional title or decides who owns the city.
+Reno can be the first road destination. Each of the four movers has an actual place. A hired traveler, the apprentice and a member of the piano crew are different people. Let the player stake out, interrupt, profit from or miss the transfer. Let the mill show the exchange. Preserve the families, club, bank, vault puzzle and private showing wherever the physical state permits. Keep the transaction behind the club’s service door. The public clerk checks keys. The banker can buy the next advertisement with a genuine rescue. The vault has its own dangers, entry and survivors. Nothing there proves regional title or decides who owns the city.
 
 ## One crew, two locks
 

@@ -24,9 +24,11 @@ P06-W01	Intake clerk	Intake clerk	object	UNVERIFIED	Inspect two holes	Omit if ob
 P07-L01	Valerie	Valerie	local	Two fifteen. Try it again.	Repeat test on faulty bench with pass available	Gate record independently usable	text-first
 P07-L02	You	Valerie	choice	Two fifteen.	Repeat test on faulty bench with pass available	Gate record independently usable	player
 P07-L03	Valerie	Valerie	local	Beautiful. We’ve solved what time it is in this machine.	Repeat test on faulty bench with pass available	Gate record independently usable	text-first
+P07-L04	McAllister	Ridge return jack	local	Put it back.	Disk and live set, lowered aerial, cooperative McAllister heard his own echo	No answer from absent, hostile or dead corporal	text-first
 P08-L01	You	Swanson	choice	Could I sit down?	Seated audience and living clerk at active auction, player asks	Ordinary hearing, or use actual escape after violence	player
 P08-L02	Swanson	Swanson	local	Are your legs giving you trouble?	Seated audience and living clerk at active auction, player asks	Ordinary hearing, or use actual escape after violence	text-first
 P08-L03	You	Swanson	choice	Everybody else is sitting.	Seated audience and living clerk at active auction, player asks	Ordinary hearing, or use actual escape after violence	player
+P08-L04	Swanson	Gallery, Castellano’s bare chair	local	He asked to inspect our trucks. We offered him a seat. We’ve found it keeps him here.	Player asks Swanson about the seated observer, both present	Hearing proceeds with actual attendees	text-first
 P09-L01	Fitch	Fitch	local	Write it now. Driver’ll put it in the post when you’re drawing pay. If it falls through, you can have it back.	At table coaching apprentice before boarding	Observe the hooks and cargo if he is gone	text-first
 P09-L02	Fitch	Fitch	local	Ride’s free. You can borrow the pencil.	Player inquires about a seat, table operating	Walk the three-day road	text-first
 P09-L03	Father	Apprentice’s father	local	Did they at least give you your tools back?	She personally hands him released original after remaining behind	No tally or missing card means no delivery	text-first
@@ -47,7 +49,7 @@ P15-L05	You	Caleb	choice	The spoon’s pretty good.	After warning drawn on card 
 P15-L06	Caleb	Caleb	local	The spoon tells her it’s me. She knew it was me last time.	After warning drawn on card or flour sack	Send a question or arrange a private meeting	text-first
 P15-W01	Caleb	Caleb	object	Ma, don’t take the ride.	Writes warning after drawing the spoon	Omit if object absent	text-only
 P16-L01	Haskell	Haskell	local	A case? Would you like to buy one? We don’t have yours.	Voluntary inquiry about a case at Sierra Escrow, she is available	Business records or bank entry	reuse:case
-P16-L02	Haskell	Haskell	local	My company advanced his fee. There’s no reason you should pay a penny of it. Give me Fitch’s address.	Real dispute over Fitch’s fee, address useful	No fee dispute means skip take	reuse:fitch
+P16-L02	Haskell	Haskell	local	My company advanced his fee. There’s no reason you should pay a penny of it. Give me Fitch’s address.	Raised Fitch’s fee, including a plausible bluff, address useful	No fee dispute means skip take	reuse:fitch
 P17-L01	Haskell	Haskell	local	I employ a man who speaks six languages. Send him to your washhouse. See how long it takes for somebody to go and fetch a man with a stick.	She can recruit you and knows you have access to families	Turn to truck or press	text-first
 P17-L02	Haskell	Haskell	local	You walk in there and somebody hands you a baby while they look for a pencil.	She can recruit you and knows you have access to families	Turn to truck or press	text-first
 P17-L03	You	Haskell	choice	What do I do about the others?	Player asks about the rest during a live offer	Leave without taking a seat	player
@@ -100,5 +102,7 @@ P40-L05	Driver	Driver in bakery	local	I’ll ask ’em to knock once.	Released a
 P41-L01	Lupe	Lupe and Artie	local	Is that wagon coming back?	Together, offered wagon and considering loss of seed	Honor absent carrier and actual planting	text-first
 P41-L02	Artie	Lupe and Artie	local	I’ll bring you the sacks.	Together, offered wagon and considering loss of seed	Honor absent carrier and actual planting	text-first
 P41-L03	Lupe	Lupe and Artie	local	I meant with seed in it.	Together, offered wagon and considering loss of seed	Honor absent carrier and actual planting	text-first
+P42-L01	Cass	Freight quotation at her current stop	local	Depends. You asking before or after I pay ’em?	Cass willing to quote pooled haul and player asks how many teams she owns	Unattended scale or another carrier, never relocate Cass	text-first
 P44-L01	Latch	Latch	local	The Master promised nobody’d be alone again. You have to have been very lonely to know what a good offer that was.	Rescue and relief bearer established, reached own confession	No introductory cameo or substitute confession	text-first
 P45-L01	Mort	Mort	local	I could take you to where she stood. Allow me three inches either way.	Alive at courthouse memory with player	Retain location and physical clues	text-first
+P47-L01	Niles	Redding patrol post	local	Northbound? Flour. I’ve had a man riding in it since May.	Niles present, asked what his patrol saw inside after guarding northbound loads	No assumed report if no escort ran	text-first

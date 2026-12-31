@@ -6,6 +6,10 @@ Paths below start in `servants/`. Numbers locate the baseline. **Keep** identifi
 
 ## P03 Lot Nine
 
+**At Allocation.** Use the already staffed counter and existing work tags. One day worker turns a tag in. The clerk puts Nine’s envelope aside with the estate goods. Use a shift change if the day worker is present or the returned tags alone after the shift. Keep this optional. Keep the ordinary daily labor that Barkus remembers. The newer auction sells control of service, room and release under city custody. Citizens say allocation. Workers can call it a sale. A household can return a tag or pay for discharge. Death returns a claim to the city. Show the ring in the envelope without giving the player a new key or speaking for Calloway.
+
+Keep all origin choices open. At 16–45 years old in July 2274, even the oldest player was a child in 2242. Use a childhood memory only if the player's age at that event permits it. A later departure or expulsion can be from a refugee household or a community of former residents. A refusal does not resolve ancestry. Do not replace a declared raiding party on the road.
+
 **Keep** `data/items.js:6–15,87–99`, `data/dialogs.js:873–958,3849`. July 25, 2274, 08:30, clock minute 510. Retain the street start, `processingGate` interactions and street alias `outerCourtyard.zoneProps.dose`. Lindner handles morning count. Vance guards the Annex. Unchained errands reach the Stacks and Courtyard, with spending at stalls. Exposed blue cloth, a cover, drawn weapons, patrols, Heat, retrieval from Corrections Cell B and the Downtown day pass with 20:00 curfew keep their rules. Leave the path between the awning, fence, yard grate and public exit open.
 
 **Build** the trousers announcement over live control. At the freight crossing on first sight, use the lamps, warning, car and blade in that order. Keep the iguana seller trading. Block only the swept lane, show the safe edge and restore passage. Save the cleared wreck state. A late visitor sees scraped paint. Repeat the warning cadence in the final crossing. Skip the display in combat, allow inspection afterward.
@@ -84,6 +88,8 @@ Use `playback` in `data/dialogs.js:1890` with tape in hand, +2 cell solidarity a
 
 ## P06 Fourteen days
 
+Keep the bonus local to Halvorsen’s acquisition practice. A trader can collect it without being the player's captor. His interest in Vault families explains the incentive, never the character’s actual biology. The blue overalls are local gossip about why the city started checking for false bonuses. No additional family quest or witness required. It only compares the intake copy when challenged. The seller cannot fill in the line after the original was punched. Preserve the result of comparing genuine originals. Nobody needs to explain a statute.
+
 **Build** one local rule in every explanation, including `data/items.js`, `data/handovers.js:18` (`redRisk`), `data/tally.js:31`, `data/probate.js:8` and `data/dialogs.js:4739,4869,6222`. Replace “Vault-born” and “guarantee delivery” as eligibility tests. A city intake as a Vault acquisition binds the city. A second sale requires a Vault 8 witness present at intake. Neither a new designation nor a late signature repairs it. Punch one records intake. Punch two records Calloway refusing to vouch on every copy.
 
 Use P06's sunlight exchange as an optional remembered event. For amnesia or a player who declines recollection, the basin under the drip, Lindner and the registry tell the full story. Calloway bought you in 2272, knew you fourteen days, sought a public ruling without asking, died of a rupture in the washhouse. The estate froze and the census released it after two years of laundry work. Never turn the basin into murder evidence.
@@ -106,6 +112,8 @@ Use P06's sunlight exchange as an optional remembered event. For amnesia or a pl
 **Test** all routes, including receipt alone and lost copy. Award 80 XP once. Accept `patronCharterFound` or bag `patronCharter`. Try all origins and the silent player without requiring Vault 8 entry, Mercer, a die or a solved killing.
 
 ## P07 Somebody did kill the clerk
+
+**Optional ridge.** Preserve `handovers.js` at `matchCall`. Use the disk, live set, lowered aerial and return jack. When the corporal is alive, nearby, willing to approach and able to hear the local monitor, his throat clearing comes back after two seconds. P07-L04 needs him to hear the echo. Restore the aerial, silence the set, leave or give the disk to Torrence through current options. Interruption never invents a voice, award or command. This test proves a local replay. It neither accounts for every old broadcast nor names a distant sender. No remote order, compulsory confession, skill tax or new recording requirement. Test disk absent, already given away, hostile, silent, dead and restored. Apply [the old-script corrections](continuity.md#legacy-copy) at R04 and R28.
 
 **Keep** Citizen's Walk hedge `probateCrimeScene` (`data/zones.js:817`, `dialogs.js:4600–4627`). Build the aide's intervention around the missing list of matching refusals and burned hearing copy. Halvorsen will lose one claim to contain the rest. The registry original holds only Nine. Neither Guthrie nor his papers are prerequisites to reaching Swanson.
 
@@ -134,6 +142,8 @@ Keep the 200-cap alternative. Framing Hollis needs a live `permitClerk`, `chemDi
 
 ## P08 Everybody else is sitting
 
+Show the two Citizen seats and the NCR observer in their current positions. If asked about the bare chair, P08-L04 is Swanson's joke. It can be skipped. The observer can challenge a shipment and attend a local sale challenge under a bargain the city made for road access. He has no seat on the Council. If the NCR offer wins, payment buys discharge. The clerk voids the work tag before the existing paid escort terms take effect. Keep the city’s collar hardware and court record distinct. No NCR ownership, extra free exit, second fee or new hearing.
+
 **Keep** the authorized Downtown approach past Mercer, west opposite Marsh, public door into `vcCouncil` and reversible aisle back out. Follow `docs/locations/vault-city/p11a-r1.md` and `p11d.md` from repo root. Preserve morning water and afternoon laundry business until the bell. Index, petitions desk, examination, inspecting the lectern and entering on summons never call a sale. Swanson or the called podium lets you take the floor, step back and return. Keep all 14 possible posts, four conditional visitors, door clearance, escorted movement, and the same actors across `vcCouncilChamber` aliases.
 
 Day three at 18:00, queue notice until free, including after combat, custody and midnight. Report to the gallery entrance or defer at one Heat once. Escape leaves the decision pending. No offscreen verdict.
@@ -158,7 +168,7 @@ Day three at 18:00, queue notice until free, including after combat, custody and
 | `scandal` | `murderOutcome` equals `exposed` | “Call the guard for Halvorsen.” / “Take him.” Arrest, escort, creditor, no shortened calendar. |
 | `ncr` | Living Castellano across both placements, no chief, `raidLedgerCopied`, `rookBriefed` or `willingWitness(s)`. Della must still be available, alive, freed and unsold to testify. | “I'll take wages.” / “Pay me.” Escort and 18 caps once. Can request search. |
 | `forged` | Bag `notarySeal` or `stampLifted` | “It's stamped. Read it.” / “See stamp?” Effective until checked. Require a trace to implicate maker. |
-| `gate` | Live `fitter`, no chief or sabotage, plus `conduitOpened`, bag `tunnelMap` or mapped manifold | “Take Sneed's hatch.” / “Down the pipe.” +4 Heat, map, Rangers, 500-cap pursuit. |
+| `gate` | Live `fitter`, no chief or sabotage, plus `conduitOpened`, bag `tunnelMap` or mapped manifold | “Take Sneed's hatch.” / “Down the pipe.” +4 Heat, map, Vault City’s Acquisition Rangers, 500-cap pursuit. |
 | `bell` | Live `walker21`, no chief, neither mapped nor tapped, plus sabotage, `bellRelayReported` or Bell solidarity ≥2 | “Cut the lights.” / “Now, Roxy!” +6 Heat, cover, Stark pursuit, plate survives. |
 | `chiefServant` | `chiefServant` | “Give me my pass.” / “Pass, please.” Inner access, Kellerman contact, no automatic Writ or second reward. Betrayal follows other outcomes too. |
 | `outlaw` | At lectern after death of `auctionClerk` or `chamberCorvus`, overrides bids | “Run for the road.” / “Run!” Carry actual deaths and pursuit. |

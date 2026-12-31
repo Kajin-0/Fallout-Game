@@ -29,6 +29,8 @@ A stolen replacement fitted before inspection avoids the deduction but risks a t
 
 ## P12 • One piano, four men
 
+Use Virgin Street for the public offer and the Second Street service approach for the transfer. A passerby sees working men and a piano hire. Track access to the holding room separately. A selected showing relocates captives into the private area under guard. A public-facing business can remain busy throughout. No claim about control of the whole city or the parentage of the current Bishop.
+
 Keep the shoe buyer at `heel` and the exchange discount distinct from the cobblers at `soles`. Stage the Second Street shed at `reno-freight-goods` with a locked work gate, debt chalk, copied receipt, the private buyer's destination and a sight line to dispatch. Open the `piano` entry from observation as well as conversation. Show Caleb Greer, the fighter, the man with the bad knee and the youngest doing recurring jobs together. The seven caps reduce the chalk debt. Caleb was checked out as a loader. The receiving warehouse conceals a private resale with a copy. Give Halvorsen a lead if the player carries that evidence home.
 
 Use one current disposition per man, including warehouse, truck, pen, recaptured, escaped, sold or dead. Record actual position, restraint, injury, rescuer, past transactions and witnesses separately. Move each eligible actor once, including his inventory. Replace `neon.mjs`'s Caleb placement by `night-over` and `lot-done`. Update the empty wagon, four-face observations and chalk for partial groups.
@@ -60,6 +62,8 @@ At release resolve each present survivor against an open bolt or that active hel
 **Test** gate first, release first with helper, release first with Caleb alive but away, and release first after killing Caleb. In the last case spend 100, reload, open the bolt, revisit the bank, then intercept the cart. Maximum three men recovered. Check the difference before and after interception in `test_shark.mjs` and `test_escrow.mjs`.
 
 ## P14 • Across the street
+
+Keep the sight line from the service door across the street. The player can see money changing hands from cover. The miller sees a driver settling a balance. He cannot identify a captive he has never seen. Inspect the Modoc teamster’s quote at the delivery point or omit it if nobody is unloading. Grain exists and ordinary commerce continues. Named kitchens lose cheap transport. A cash settlement here does not establish a continent-wide monetary system.
 
 Give the club exit, shaded pavement and new mill door one walkable route on `second`. Place the runner in floury trousers, mill hand, sacks and Truck 6. Keep Truck 4's previous return and its mail independent. The kitchens already bought grain and part of the grinding and carriage. At a completed purchase show buyer payment, club cut, company share carried across the street, recount, whistle and the new load moving in that order. A hunter's bounty, player commission or pen bribe never releases this cargo.
 
@@ -128,11 +132,13 @@ If contracted, a solvent Haskell can settle and buy her out from the current hol
 
 ## P19 • What fits in a lunch bag
 
+Use the existing public clerk to check the steel key. Checking or handing a key across the counter does not deliver anyone. Commit only after the buyer has actual custody behind the door and the player accepts the transaction. Keep the 180 and the upstairs five independent. A public witness to the key can report a meeting. Only someone who saw the transfer or received evidence can report a sale.
+
 **Sierra Escrow.** Put the delivery prints and negatives near the real transport route to `drum`. Allow an employed courier, service entrance or P16 entry. Contrast the neck crop with the whole strip held to light. The picture records a collar being fitted to a free traveler and the darn. Identify the face or hand only from observations the player can make. If the known traveler never went, use a genuine prior delivery or leave the face unknown. Separate the negative, route drum, tracing, case, buyer list, firearm support and stolen authority in inventory and saves. A clean film theft permits leaving with the relief committee. Getting caught has a witness and escape route.
 
 Keep `booth`'s camera cabinet separate from the bank originals. At `drum-spindle` lifting the drum triggers steel shutters and the Assessor's sight line to the door. Stage the hanging chandelier and ceiling relay, `escrow-relay` cable cut (4 HP), `escrow-box` drill, accessible sewer, direct fight, existing repossession papers and finite Broker gunmen. `escrow.mjs`'s `escape` must find a willing worker physically present whom the player really freed. Check the landing remains reachable after combat. A burned bank can leave its exterior plate at `bonds-seal`. It cannot regenerate destroyed film, a route seal, list or tracing. Keep `bonds-list`'s mutually exclusive kitchens and Dace uses where obtained.
 
-**Shark Club.** Keep `keys-launder`'s distinct upper lot of two washers and three ironers under BUILDING FIXTURES. Use `levy` on the public floor for the first sale. `bishop-house` remains behind `back-room`. A stolen steel key can pass for the agent's authority. Let the real agent discover the theft and contest it. Inspect, steal, return or drop the key without selling anyone. Never complete a delivery merely for obtaining a Writ.
+**Shark Club.** Keep `keys-launder`'s distinct upper lot of two washers and three ironers under BUILDING FIXTURES. Use `levy` on the public floor for the first approach and resolve the sale behind the service door. `bishop-house` remains behind `back-room`. A stolen steel key can pass for the agent's authority. Let the real agent discover the theft and contest it. Inspect, steal, return or drop the key without selling anyone. Never complete a delivery merely for obtaining a Writ.
 
 | ID | Player | Low INT | Reply | Condition and result |
 |---|---|---|---|---|

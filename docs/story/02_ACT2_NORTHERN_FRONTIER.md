@@ -1,6 +1,6 @@
-# Redding, the freight road and other towns · Revision 16
+# Redding, the freight road and other towns · Revision 16.1
 
-[Books](README.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/02_ACT2_NORTHERN_FRONTIER.md)
+[Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/02_ACT2_NORTHERN_FRONTIER.md)
 
 [P23–26](r16/story.md#p23) · [P27–28](r16/story.md#p27) · [P39–47](r16/story.md#p39) · [Northern scenes](r16/north.md) · [Alternative freight](r16/reno.md)
 
@@ -19,7 +19,7 @@ Visit before Reno, turn straight home, come back for a paying passenger or never
 |Why underbid?|Relief traffic gives Haskell regular access to the lane, guards, a trusted kitchen name and high demand for a way out. Route income plus net sales after recruiting, bribes, enforcement risk and losses must exceed costs. There is no audited regional price list. Test those margins before setting repeatable rewards.|
 |What can replace it?|A real buyer for rebuilt motors, recovered and redirected meal payments, a solvent paying kitchen, a financed carrier or a player endowment. Charge for the repair, northbound space, fuel, losses, wages and safe returns. Cut payload for passengers and heavy scrap. A stolen motor is a sample. Repeat work needs a supplier.|
 |What does one load do?|At the old full ration, two tonnes of corn less 10% loss gives 1.8 usable tonnes for 3,000 people, or 0.9 day. Cass’s 20-tonne quote of 1,500 yields nine days at that rate. The trial uses its own cargo once. A local meal queue is separate from regional stocks. No winter target.|
-|Who pays next time?|A repeatable route needs a willing driver, a receiving kitchen that can reject spoiled goods and an actual next payment. Leave the kitchen a key. Redding and Vault City accept independently. Control of all the keys gets a different response from Beatrice.|
+|Who pays next time?|Relief kitchens pay for grain and depend on affordable carriage. Local farms and ordinary trade remain. A repeatable route needs a willing driver, a receiving kitchen that can reject spoiled goods and an actual next payment. Leave the kitchen a key. Redding and Vault City accept independently. Control of all the keys gets a different response from Beatrice.|
 
 **Baseline references** · [Original figures](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/docs/story/02_ACT2_NORTHERN_FRONTIER.md#L131) • [Freight](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/servants/mapper/frontier/winter.mjs#L59) • [Objection](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/servants/mapper/frontier/charter/watch.mjs#L65) • [Broker](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/docs/story/03_ACT3_RENO_AND_VAULT26.md#L25) • Story pp. 14, 19, 23–28, 37–38.
 

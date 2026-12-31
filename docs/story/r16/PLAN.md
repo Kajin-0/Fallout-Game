@@ -1,5 +1,7 @@
 # Implementing Arrived Safely
 
+**[Revision 16.1 · continuity pass](continuity.md)** · Read the chronological limits and [legacy script register](legacy.tsv) alongside your row. Current code can still speak legacy lines. Keep those on the legacy route. Reconcile their R16 equivalents before booking a voice or changing a trigger.
+
 **First assignment · R00** · Pin the checkout, reproduce the legacy build, record the existing city and allocate the files. Stop before code changes if the assignment is inventory only. The publication of this plan does not start a build or change a save.
 
 **First playable delivery · R17** · Start in the actual yard. Get out of the sale, catch a lie at the scales, follow the freight to Reno and get somebody somewhere they choose. Walk back into the existing city. Let a family decide whether the journey is over. Demonstrate this before building all of the alternate routes.
@@ -18,8 +20,9 @@ The independent review and pinned links use `e0a71951`. The working references w
 | [Highway and New Reno](reno.md) · P11–21, P27–28 | Guard work, four movers, two locks, mill, real hire, bank, offer, safe return and repeat freight |
 | [Redding and other roads](north.md) · P23–26, P39–47 | 200 bowls, yard, Una, shop, bakery, wedding, grain, other letters, companions, optional vault and bullion |
 | [Coming home](return.md) · P29–38 | Loading, private line, open floor, workers’ choices, works, machine, five settlements, personal ending and final card |
-| [Location register](locations.tsv) | 62 entries covering 46 manuscript sections. 46 extensions, one direct reuse, 13 builds and two editorial entries. 59 exact starting references. A hook can be a proposed scene’s nearest existing connection. It does not prove the scene is playable. |
-| [Exact text](dialogue.tsv) | 92 attributed manuscript lines and 11 written details. Each has a stable ID, speaker, channel, wording, condition, alternate and recording disposition. |
+| [Location register](locations.tsv) | 64 entries covering 46 manuscript sections. 48 extensions, one direct reuse, 13 builds and two editorial entries. 61 exact starting references. A hook can be a proposed scene’s nearest existing connection. It does not prove the scene is playable. |
+| [Continuity register](legacy.tsv) | 48 editorial instructions with file, line, SHA-256 of the source line, draft or action and local test. The scene brief includes the relevant IDs. R04 and R28 own the full reconciliation. |
+| [Exact text](dialogue.tsv) | 96 attributed manuscript lines and 11 written details. The original 92 attributed lines retain their wording and IDs. The new optional lines are P07-L04, P08-L04, P42-L01 and P47-L01. Each has a stable ID, speaker, channel, wording, condition, alternate and recording disposition. |
 | [Playable alternatives](branches.tsv) | 134 paired choices with ordinary and low Intelligence wording, gestures, context, replies and results. Each points back to its full scene. These are proposed branches. |
 | [Additional copy](voices.md) | 55 proposed lines for announcements, alternate testimony, notes, costs, companion reactions and results. |
 | [Record definitions](state.md) | Save and restore, aliases, actions, witness delivery, custody, receipts, payload, political control and endings. |

@@ -1,8 +1,8 @@
 # Servants of the Gate · Arrived Safely
 
-**Revision 16 is the approved writing and implementation target.** Current saves and code still use Revision 15 until converted through the plan. This publication changes documentation and planning tools only.
+**Revision 16.1 · Continuity pass on the approved Revision 16 story.** Read [the continuity decisions](r16/continuity.md) and [the legacy script register](r16/legacy.tsv) before implementing a scene. Current saves and code still use Revision 15 until converted through the plan. This publication changes documentation and planning tools only.
 
-Read [the whole story](r16/story.md) or start at the [route chooser](r16/story.md#p22). Implement from the [agent plan](r16/PLAN.md). For dialogue use [the source lines](r16/dialogue.tsv) and the four scene books listed there. Keep the exact wording in the manuscript. New playable branches are draft copy. Test the conditions in the numbered guides.
+Read [the whole story](r16/story.md) or start at the [route chooser](r16/story.md#p22). Implement from the [agent plan](r16/PLAN.md). For dialogue use [the source lines](r16/dialogue.tsv) and the four scene books listed there. Keep the exact wording in the manuscript. The four added lines are text-first. They do not authorize voice production. New playable branches are draft copy. Test the conditions in the numbered guides.
 
 | Guide | Responsibility |
 | --- | --- |

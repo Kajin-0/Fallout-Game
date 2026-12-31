@@ -100,3 +100,16 @@ In separate runs add a heavy gunner to test collateral fire and a funded broker 
 Use the same full private build, overlays, zoom, resolution, route, hardware and capture settings on both sides of a performance comparison. Keep frame-time median, p95, p99, average FPS, time to first input, save/load duration and file sizes. Compare to [the project’s targets](../../../MASTER_PLAN.md). Run standing, walking, occluded doorways, crowded gallery, combat and map transition. Check minimum and maximum supported display modes. Do not label a headless measurement as gameplay FPS.
 
 **Release blockers** include failed legacy saves, forced starts, story loss after reload, impossible routes, duplicated people or awards, incorrect irreversible loss, dead speakers, broken line of sight, unreviewed exposed player text, early portraits or public private assets. Record a reproduction and owner for every issue. Test fixes on the merged revision. Preserve a known working rollback before changing the default campaign.
+## Revision 16.1 · continuity checks
+
+Run at R04 for the text and again at R28 with a save before each interaction. Capture the rendered wording, map, actor ID, conditions, result, reload and refused path for each F row in [legacy.tsv](legacy.tsv). Save a comparison with the frozen route. Use [continuity.md](continuity.md) for the evidence behind the edits.
+
+| Visit | Challenge | Required observation |
+| --- | --- | --- |
+| P03, P06 | Start at 16 and 45. Declare expulsion, refuse to answer, claim outside birth. Cover the suit. | No personal adult memory of 2242. The City still has its tag. Off-duty Barkus stays at his post. Ignoring the demonstration leaves the hearing playable. |
+| P06–08 | Take the receipt alone, challenge with the original, steal a chip, review a medical blank. | A chip or scan grants no release. Check the two holes visually and in description. A ruling about Nine never voids the next sale. |
+| P07 | Approach without a disk, obtain one, lower the aerial, decline the microphone, then repeat after a reload or with McAllister dead. | One local return. No voice from a corpse, no national order and no fabricated eastern signal. P07-L04 requires him present and willing. |
+| P08, P33 | Refuse wages after discharge. Challenge the gallery with each pair, a single vote and a vacant chair. | No reinstated bond. Swanson speaks only if present. No new vote on the Council. A later offer on a rig remains possible. |
+| P13–21, P47 | Enter the service door early. Try to set a patrol on the direct road, then arrange a Redding delivery. | Evidence can precede a card. No open slave market under Republic guard. Only a reachable handoff allows the arrest. Follow either rookie after delay. |
+| P23, P39–46 | Reach the bar without Cass. Try the empty chair, the lamp and the number on the sign. Skip all four. | No forced companion or second Cass. The lamp has no bearing on the reactor. Harold stays absent. The sign gives no official vault assignment. No ending requires a reference. |
+| P26–38 | Expose the trade with no replacement food, then with a delivered load. Lose a known later traveler. | Serve different meals. Never count a quote as a delivery. Keep the dead absent and report any divergence without predicting distant events. |
