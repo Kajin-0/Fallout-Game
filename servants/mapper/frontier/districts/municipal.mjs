@@ -272,7 +272,15 @@ function configure(table,z,reg,art,regional){
         // last choice clicked, which also runs on failure and refusal.
         const enqueue=live.enqueue
         live.syncCell=()=>{
-          const on=city.powered(state.story)
+          // Pulse only for the discharged player. Wait until the party
+          // has cleared the doorway before restoring Della's barrier.
+          const story=state.story
+          if(story.cellBDischarge&&window.ACTIVE_ZONE_ID===z.id&&player.cell&&
+            reachable.has(player.cell.row*4096+player.cell.col)&&!player.moving&&
+            !live.actors().some(a=>a!==state.npcCombat?.['vcDowntown:prisonerJora']&&
+              !a.dead&&Math.hypot(a.x-11247,a.y-3584)<48))
+            story.cellBDischarge=false
+          const on=city.powered(story)
           if(on===live.scene.ids.has(city.cellGate))return
           live.setBarrier(s.ids.get(city.cellGate).o,on)
           resolve()

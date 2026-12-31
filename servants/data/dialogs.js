@@ -208,10 +208,39 @@ window.initServantsModule = function initServantsModule() {
     if (typeof renderVitals === 'function') renderVitals();
     if (msg) update(msg);
   }
+  // Routine booking goes through the relay even if the duty officer
+  // can't speak. No healing, witness release, property grant or clean slate.
+  function serveBooking() {
+    const s = st();
+    if (!s.imprisoned || inBattle() || state.ending) return;
+    const caption = isLowInt() ? 'I wait. Four hours. Then I go.' : 'Serve the four hours and sign out.';
+    show('Vault City Corrections Center', 'Booking slip — Lot #09',
+      'Four hours in Cell B. No fee. The clock keeps running, including any deadlines. Release covers you alone. Your pass stays revoked. Collect your own things from the green property locker outside the field.',
+      [[caption, () => {
+        if (state.story !== s || !s.imprisoned || inBattle() || state.ending) return;
+        hide();
+        workMinutes(240);
+        s.imprisoned = false;
+        s.passRevoked = true;
+        s.downtownCleared = false;
+        s.correctionsArmoryOpen = true;
+        state.correctionsStock ??= {};
+        s.cellBDischarge = true;
+        // Clear just this warrant. Keep every lesser Heat and crime flag.
+        if (s.heat >= 8) addHeat(7 - s.heat);
+        window.refreshZoneMarkers?.();
+        audio.play('skillOk');
+        update('Four hours served. Pick up your property outside Cell B. Your pass is still revoked.');
+        checkDay3Summons2274();
+      }], ['Keep my place in the cell.', hide]]);
+  }
+  const waitForBooking = () => [isLowInt() ? 'I can wait? No money?' : 'Wait for processing. Four hours, no charge.', serveBooking];
+
   function jailPlayerInCorrections(reason) {
     const s = st();
     s.imprisoned = true;
     s.cellBReleased = false;
+    s.cellBDischarge = false;
     s.passRevoked = true;
     s.downtownCleared = false;
     delete state.bag.annexCard;
@@ -234,7 +263,7 @@ window.initServantsModule = function initServantsModule() {
       (reason ? reason + '\n\n' : '') +
       'Security guards strip your weapons and contraband into the Corrections Armory locker and shove you behind the humming yellow force-field of Cell B' +
       (stillInCell() ? ' beside Della.' : '.') +
-      ' Your Inner Day Pass has been revoked. Inspect the force-field emitter relay or talk to Officer Barkus to find a way out.',
+      ' Your Inner Day Pass has been revoked. Talk to Barkus or check the yellow relay. You can serve four hours without paying.',
       [['Assess Cell B.', hide]]);
   }
   window.isNight2274 = function isNight2274() {
@@ -4202,6 +4231,7 @@ window.initServantsModule = function initServantsModule() {
                   'Hmph… hundred caps buys thirty seconds of blind eyes. Grab your gear out of the armory and get out of my wing.',
                   [['Step out of Cell B.', () => { hide(); update('Bribed Officer Barkus! Cell B barrier dropped and armory unlocked.'); }]]);
               }]] : []),
+              waitForBooking(),
               ['“We’re not done, Barkus.”', hide, 'bad']
             ]);
         }
@@ -4318,7 +4348,7 @@ window.initServantsModule = function initServantsModule() {
               update('Cell B’s barrier collapses! Grab your confiscated gear from the Corrections Armory.');
             }
           }]);
-          jbOpts.push(['Wait a moment.', hide]);
+          jbOpts.push(waitForBooking(), ['Leave the relay alone.', hide]);
           return show('Vault City Corrections Center   /   Jailbreak', 'Cell B Force-Field Relay',
             'A cracked maintenance seam on the yellow emitter box is just within reach of Cell B. Shorting it will drop the barrier — and bring Officer Barkus running with his sidearm drawn.', jbOpts);
         }
@@ -6957,7 +6987,7 @@ window.initServantsModule = function initServantsModule() {
       { title: "Connar's Ledger", done: !!state.bag.connarLedger || !!s.chiefServant, failed: !!s.chiefServant, note: s.chiefServant ? 'Sold Connar’s Ledger to Clerk Lindner.' : state.bag.connarLedger ? 'I found the ledger in Connar’s locker.' : s.metToma && !s.tomaDead ? 'Toma spoke of a locker near the fence.' : 'Connar’s locker is by the fence.' },
       ...(s.starkSpoken || s.passRevoked || s.imprisoned ? [{
         title:'Inner Gate',done:!!innerPapers(s)&&!s.imprisoned,
-        note:s.imprisoned?'Cell B. Barkus or the relay. Confiscated property goes to the armory.':
+        note:s.imprisoned?'Cell B. Barkus or the relay can process me in four hours for free. Property goes to the armory.':
           innerPapers(s)?'Use the north crossing at Stark’s post. Vault 8 checks separate credentials.':
           s.passRevoked?'Revoked. Stark needs a new seal. The Field Post has a press.':
           'Show Stark Annex papers, a courier entry or a stamped pass.'}]:[]),
