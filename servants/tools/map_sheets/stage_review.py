@@ -38,6 +38,14 @@ def paint_alias(original, parts, edge=None):
 
 def source_binding(cell, row, approvals):
     """AR02 predates sheet layer and editor keys. Require a reviewed registration."""
+    if cell['id'].startswith('D'):
+        key = cell['id']
+        pins = approvals.get('registrations', {})
+        if (key not in pins or pins[key] != row.get('registration')
+                or row.get('reviewPaint') or row.get('layer') != 'props'
+                or cell.get('layer') != 'props'
+                or cell.get('keys') != ([pins[key][0]] if pins[key] else [])):
+            raise ValueError('Changed AR04 registration '+key)
     if 'layer' in cell and 'keys' in cell:
         return cell['layer'], cell['keys']
     key = cell['id']
@@ -46,6 +54,17 @@ def source_binding(cell, row, approvals):
             or 'layer' in cell or 'keys' in cell or pins[key] != row.get('registration')):
         raise ValueError('Unpinned legacy registration '+key)
     return 'props', [pins[key][0]] if pins[key] else []
+
+
+def review_tags(key, row, aliases):
+    tags = ['reviewed', key]
+    # AR04 replaces the survey compositor's previous donor. Its tags may
+    # govern cover, sound and light even when the footprint is unchanged.
+    if key.startswith('D'):
+        donor = aliases[row['registration'][0]] if row.get('registration') else row.get('extra')
+        if donor:
+            tags.extend([donor['id'], *donor['tags']])
+    return tags
 
 
 def stage_review(release, review, plan, stage, preview=False):
@@ -92,7 +111,7 @@ def stage_review(release, review, plan, stage, preview=False):
             if p['id'] in changes:
                 raise ValueError('Repeated binding '+p['id'])
             p['reviewPaint'] = dict(id=name, art=path, thumb=path, pixels=list(size),
-                                    rgbaSHA256=expected, tags=['reviewed',key])
+                                    rgbaSHA256=expected, tags=review_tags(key, p, aliases))
             changes[p['id']] = key
         if changes.get(c['editor_id']) != key:
             raise ValueError('Missing original '+key)
