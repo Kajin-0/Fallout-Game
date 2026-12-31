@@ -81,7 +81,7 @@ G03 | [NPS · Forty-Mile Desert](https://www.nps.gov/places/forty-mile-desert.ht
 G04 | [USFS · Northeastern California plateaus bioregion science synthesis](https://www.fs.usda.gov/rm/pubs_series/rmrs/gtr/rmrs_gtr409.pdf#page=26), ecoregion 9j and dry pine forestland | High for landforms and vegetation
 L00 | [Story bible](../story/00_STORY_BIBLE.md), road book and hardware | High for local design only
 L01 | [Intake](../story/01_ACT1_VAULT_CITY_BRIDGE.md), origins | High for local design only
-L02 | [The frontier](../story/02_ACT2_NORTHERN_FRONTIER.md), three taps and winter | High for local design only
-L03 | [Reno](../story/03_ACT3_RENO_AND_VAULT26.md), insurer and vault | High for local design only
+L02 | [The frontier](../story/02_ACT2_NORTHERN_FRONTIER.md), freight and optional northern jobs | High for local design only
+L03 | [Reno](../story/03_ACT3_RENO_AND_VAULT26.md), transfer, bank and optional vault | High for local design only
 L07 | [Continuity](../story/07_CANON_AUDIT_2274.md), street rules for history and uncertainty | High for project choices
 L06 | [Encounters](../story/06_RANDOM_ENCOUNTERS.md), roads and camps | High for design only

@@ -1,0 +1,104 @@
+id	speaker	context	channel	text	condition	alternate	performance
+P03-L01	Toma	Toma	local	Don’t use that here. You can get ten for it at the gate.	First physical handoff, Toma alive and conscious	Recover key at awning, no speech from body	text-first
+P04-L01	Marta	Marta	local	Somebody ought to remember them.	Inspect Connar’s spoon at her table, tease only on player choice	Handle can be inspected alone	text-first
+P04-L02	You	Marta	choice	Me and the extra spoon are both hungry.	Inspect Connar’s spoon at her table, tease only on player choice	Handle can be inspected alone	player
+P04-L03	Marta	Marta	local	Then you can both earn supper. You stir. He supervises.	Inspect Connar’s spoon at her table, tease only on player choice	Handle can be inspected alone	text-first
+P04-L04	Ione	Ione and Edie	local	And if she walks out tomorrow?	Edie free, escorted home, both present, discussing walking out	Resolve current bed or work instead	text-first
+P04-L05	Edie	Ione and Edie	local	I’d come back for supper.	Edie free, escorted home, both present, discussing walking out	Resolve current bed or work instead	text-first
+P04-L06	Ione	Ione and Edie	local	You always have supper here.	Edie free, escorted home, both present, discussing walking out	Resolve current bed or work instead	text-first
+P04-L07	Edie	Ione and Edie	local	I’d like to come through the front.	Edie free, escorted home, both present, discussing walking out	Resolve current bed or work instead	text-first
+P05-L01	Mira	Mira	local	You know how to fold a fitted sheet?	At hitch, low IN wager available	Bram’s freight or Nadia’s laundry, never respawn painter	text-first
+P05-L02	You	Mira	choice	Yes.	At hitch, player chooses yes to wager	Bram’s freight or Nadia’s laundry, never respawn painter	player
+P05-L03	Mira	Mira	local	Then get the hell over here. We got a bet on.	At hitch, low IN wager available and answered yes	Bram’s freight or Nadia’s laundry, never respawn painter	text-first
+P05-L04	Caleb	Nadia and Caleb’s original	card	Made it to New Reno. Found work. Tell Ma I get Sundays.	Nadia shows original, read by player or Nadia	Skip to scales or direct dock search	text-first
+P05-L05	Nadia	Nadia and Caleb’s original	local	Just that last bit again, would you?	Nadia shows original, read by player or Nadia	Skip to scales or direct dock search	text-first
+P05-L06	Nadia	Nadia	local	Some of us are going down after him. Want me to save you a place?	Still considers ride, no proven warning	Ask what the tracker found	text-first
+P05-W01	Wash crew	Wash crew	object	SKIN WARD	Laundry sack in use	Omit if object absent	text-only
+P05-W02	Truck 4	Truck 4	object	ARRIVED SAFELY     /     NEW RENO     /     TRUCK 4	Inspect returned original	Omit if object absent	text-only
+P06-L01	Calloway	Calloway in memory	memory	Put your thumb over one. Hold it up to the sun.	Remembering the receipt lesson, never a present actor	Inspect holes against light and ask registry	text-first
+P06-L02	You	Calloway in memory	memory	I can see through the other one.	Remembering the receipt lesson, never a present actor	Inspect holes against light and ask registry	player
+P06-L03	Calloway	Calloway in memory	memory	Good. They can fill in a blank. See them try to put the paper back.	Remembering the receipt lesson, never a present actor	Inspect holes against light and ask registry	text-first
+P06-L04	Mercer	Mercer	local	I had a family. He respected my answer.	Alive and asked about declining the challenge	Archive duplicate and basin remain	text-first
+P06-L05	You	Mercer	choice	I wonder what I’d have said.	Alive and asked about declining the challenge	Archive duplicate and basin remain	player
+P06-W01	Intake clerk	Intake clerk	object	UNVERIFIED	Inspect two holes	Omit if object absent	text-only
+P07-L01	Valerie	Valerie	local	Two fifteen. Try it again.	Repeat test on faulty bench with pass available	Gate record independently usable	text-first
+P07-L02	You	Valerie	choice	Two fifteen.	Repeat test on faulty bench with pass available	Gate record independently usable	player
+P07-L03	Valerie	Valerie	local	Beautiful. We’ve solved what time it is in this machine.	Repeat test on faulty bench with pass available	Gate record independently usable	text-first
+P08-L01	You	Swanson	choice	Could I sit down?	Seated audience and living clerk at active auction, player asks	Ordinary hearing, or use actual escape after violence	player
+P08-L02	Swanson	Swanson	local	Are your legs giving you trouble?	Seated audience and living clerk at active auction, player asks	Ordinary hearing, or use actual escape after violence	text-first
+P08-L03	You	Swanson	choice	Everybody else is sitting.	Seated audience and living clerk at active auction, player asks	Ordinary hearing, or use actual escape after violence	player
+P09-L01	Fitch	Fitch	local	Write it now. Driver’ll put it in the post when you’re drawing pay. If it falls through, you can have it back.	At table coaching apprentice before boarding	Observe the hooks and cargo if he is gone	text-first
+P09-L02	Fitch	Fitch	local	Ride’s free. You can borrow the pencil.	Player inquires about a seat, table operating	Walk the three-day road	text-first
+P09-L03	Father	Apprentice’s father	local	Did they at least give you your tools back?	She personally hands him released original after remaining behind	No tally or missing card means no delivery	text-first
+P09-W01	Apprentice	Apprentice	object	Daddy, I’m here. He hired me.	Original written at table before boarding	Omit if object absent	text-only
+P09-W02	Fitch’s stock	Fitch’s stock	object	ARRIVED SAFELY	Inspect a blank	Omit if object absent	text-only
+P10-L01	Nadia	Nadia	local	Which pouch?	First private warning, known pouch or visible identifying corner and cooperative Nadia	Leave a message at grate, verify later	text-first
+P10-L02	You	Nadia	choice	Four. The one with the bad corner.	First private warning, known pouch or visible identifying corner and cooperative Nadia	Leave a message at grate, verify later	player
+P10-L03	Nadia	Nadia	local	I’ll speak to the girls. Quiet, for now. Will you find out where he’s sleeping?	First private warning, known pouch or visible identifying corner and cooperative Nadia	Leave a message at grate, verify later	text-first
+P11-L01	Woman	Hidden passenger	local	Shut it. For Christ’s sake, he can see me in the mirror.	Door opened while hunter can see mirror	A cleared post stays clear	text-first
+P12-L01	Caleb	Caleb	local	When they ask you if I can lift a piano, please, for the love of God, say yes. If you say you’ve heard me play one we’re all going to be here till we die.	At shed in recruiting scene and can speak	Other movers, cargo mark or foreman	text-first
+P14-L01	Mill hand	Mill hand	local	You going north? Grab the other end.	Actual loading of Six, hand in reach	Collateral or follow another sale	text-first
+P14-W01	Truck door	Truck door	object	6	Distinct northbound load	Omit if object absent	text-only
+P15-L01	Caleb	Caleb	local	Well, it was the job they offered. I made the man promise me Sundays. I was going to put “good money” too, but she’d have smelled a rat.	Alive and able to discuss the offer	Trace original through shed	text-first
+P15-L02	You	Caleb	choice	She was going to take the same truck.	Nadia’s intention known, offered original available	Uninformed route asks what he promised	player
+P15-L03	Caleb	Caleb	local	Oh, Jesus. Give me that.	Nadia’s intention known, offered original available	Uninformed route asks what he promised	text-first
+P15-L04	Caleb	Caleb	local	I need to put something on there she’ll believe.	After warning drawn on card or flour sack	Send a question or arrange a private meeting	text-first
+P15-L05	You	Caleb	choice	The spoon’s pretty good.	After warning drawn on card or flour sack	Send a question or arrange a private meeting	player
+P15-L06	Caleb	Caleb	local	The spoon tells her it’s me. She knew it was me last time.	After warning drawn on card or flour sack	Send a question or arrange a private meeting	text-first
+P15-W01	Caleb	Caleb	object	Ma, don’t take the ride.	Writes warning after drawing the spoon	Omit if object absent	text-only
+P16-L01	Haskell	Haskell	local	A case? Would you like to buy one? We don’t have yours.	Voluntary inquiry about a case at Sierra Escrow, she is available	Business records or bank entry	reuse:case
+P16-L02	Haskell	Haskell	local	My company advanced his fee. There’s no reason you should pay a penny of it. Give me Fitch’s address.	Real dispute over Fitch’s fee, address useful	No fee dispute means skip take	reuse:fitch
+P17-L01	Haskell	Haskell	local	I employ a man who speaks six languages. Send him to your washhouse. See how long it takes for somebody to go and fetch a man with a stick.	She can recruit you and knows you have access to families	Turn to truck or press	text-first
+P17-L02	Haskell	Haskell	local	You walk in there and somebody hands you a baby while they look for a pencil.	She can recruit you and knows you have access to families	Turn to truck or press	text-first
+P17-L03	You	Haskell	choice	What do I do about the others?	Player asks about the rest during a live offer	Leave without taking a seat	player
+P17-L04	Haskell	Haskell	local	I’d like a letter from the one you picked.	Player asks about the rest during a live offer	Leave without taking a seat	text-first
+P17-W01	Earlier correspondent	Earlier correspondent	object	Get me a gun	Genuine mail example if remembered	Omit if object absent	text-only
+P18-L01	Apprentice	Apprentice	local	Say. Who paid for my tooth?	Honest hire followed by use of her letter and misleading publicity	Track missing tools or approach other rider	text-first
+P19-W01	Club register	Club register	object	BUILDING FIXTURES	Different upstairs lot	Omit if object absent	text-only
+P20-L01	Nadia	Nadia	reply	How much weight can you carry? Give me the weight, love. You’ll tell me a number of people and then somebody’s going to want to bring a sewing machine.	A message reaches her laundry and a trusted carrier returns, or ask her there	Find her current place, no reply from missing person	text-first
+P21-L01	Haskell	Haskell	local	You may tell them precisely what you had to do to get him back. In my experience they’ll be watching his mother.	Reunion sale pitch plausible, she knows whom you saved	Leave privately without her offer	text-first
+P21-L02	Loader	Loader at Reno	local	Just pay my fare and let me ride in the back. I’ll show you how to take a truck off that woman with a kitchen chair.	Contact can ride and knows Redding plan	Learn by watching loaders in Redding	text-first
+P23-L01	Beatrice	Beatrice	local	One ninety-eight, one ninety-nine. Two hundred. Right. Three hundred people. Let’s see how you do.	Hands over live shift with 200 portions for 300	Use actual depleted stock on return	text-first
+P23-L02	You	Beatrice	choice	They’re selling the passengers.	Player reports trafficking to her, she can question it	Ask loaders or see yard	player
+P23-L03	Beatrice	Beatrice	local	Which driver?	Player reports trafficking to her, she can question it	Ask loaders or see yard	text-first
+P23-L04	You	Beatrice	choice	You don’t sound surprised.	Player reports trafficking to her, she can question it	Ask loaders or see yard	player
+P23-L05	Beatrice	Beatrice	local	I’d still like to know which driver.	Player reports trafficking to her, she can question it	Ask loaders or see yard	text-first
+P24-L01	Bailiff	Yard Bailiff	PA	Good evening! This residence has been confirmed VACANT. Please stand clear.	Unit powered and entering occupied residence	Keep evidence in room even after shutdown	text-first
+P24-W01	Loader’s truck	Loader’s truck	object	EMPTY	Inspect during rider demonstration	Omit if object absent	text-only
+P26-L01	Una	Una and Beatrice	local	Did she tell you about my seat?	Both available for the account of the evacuation	Learn separately without inventing dialogue	text-first
+P26-L02	Beatrice	Una and Beatrice	local	Please.	Both available for the account of the evacuation	Learn separately without inventing dialogue	text-first
+P26-L03	Una	Una and Beatrice	local	She puts me in every story. There were eleven of us on that truck.	Both available for the account of the evacuation	Learn separately without inventing dialogue	text-first
+P26-L04	You	Beatrice	choice	How often did you go back to the club?	Question a known trip to the club	Transactions stand independently	player
+P26-L05	Beatrice	Beatrice	local	I didn’t go down to the dock again.	Question a known trip to the club	Transactions stand independently	text-first
+P28-L01	Beatrice	Beatrice	local	That’s my plan. You just want me out of the chair.	Player offers to take over with all keys retained	Allow kitchen veto and consider new terms	text-first
+P30-L01	Traveler	Traveler in lane	local	How do I know about yours?	Asked to trust player’s truck, still able to refuse	Allow inspection, a rider or another route	text-first
+P31-L01	Haskell	Haskell	wire-private	Do you still have the boy’s card? Just read them the first line.	Live private call, real leverage and knows card exists	Ask for player’s word without card	text-first
+P31-L02	You	Player at mic	floor	“Made it to New Reno.”	Original present, player chooses to read, channel open	Refuse or use other evidence	player
+P31-L03	Haskell	Haskell	wire-private	There. You didn’t even have to lie.	Hears the partial reading on private line	No return voice if disconnected	text-first
+P31-L04	Passenger	Passenger on loading lane	floor	Did he get the job?	Heard public claim, able to ask	Skip crowd response if not broadcast	text-first
+P31-L05	Caleb	Caleb	floor	Made it to New Reno. Lot Fourteen.	Present, willing, actually processed as Lot Fourteen and given mic	Ramp rescue describes cage, another witness can name fee	text-first
+P32-L01	Woman	Sister in audience	floor	How come they didn’t send my brother home too?	Missing brother, witnessed reunion pitch, questioning Caleb in public	Take a name privately or use other witnesses	text-first
+P32-L02	Woman	Sister in audience	floor	What did your mother do that I didn’t?	Missing brother, witnessed reunion pitch, questioning Caleb in public	Take a name privately or use other witnesses	text-first
+P32-L03	Caleb	Caleb	floor	What’s his name?	Present, able to hear and reply, chooses to listen	Pass mic to willing speaker	text-first
+P32-L04	Auctioneer	Acting auctioneer	floor	Would the next lot please step forward?	Auction still running, actual live official takes next lot	Silent floor if abandoned	text-first
+P33-L01	Lupe	Lupe	floor	Lupe Ortega. I haven’t said that out loud since my mother could hear it.	Traveled, present, consents to public name, channel open	Redact, keep private or offer other proof	text-first
+P34-L01	Worker	Worker at strip	floor	Anybody going to Modoc?	Floor open for bids on rides, worker can refuse, dog present	No demonstration if still detained	text-first
+P34-L02	Worker	Worker at strip	floor	Can I bring the dog?	Floor open for bids on rides, worker can refuse, dog present	No demonstration if still detained	text-first
+P36-L01	Haskell	Haskell	wire-private	Haskell, Sierra Escrow. I’m calling in your account.	Live debt and reachable private wire before settlement	Record silence, paid cargo remains	reuse:wire
+P36-L02	Haskell	Haskell	local	I take controlling interest. You can have the chair. The chair comes with your own key.	Active partnership and genuine bid to operate gate under her terms	Negotiate independently or walk	reuse:chair
+P38-L01	Nadia	Nadia and Caleb	local	Do you really get Sundays?	Together, alive and safe at a destination they chose	One survivor pockets half, neither leaves question open	text-first
+P38-L02	Caleb	Nadia and Caleb	local	I do now.	Together, alive and safe at a destination they chose	One survivor pockets half, neither leaves question open	text-first
+P38-L03	Driver	Driver at safe stop	local	Want me to take that for you?	Blank retained, letter offered to living driver, await consent	Earlier mailing permits asking for reply	text-first
+P38-W01	Retained blank	Retained blank	object	NEW RENO	Cross out only on player choice	Omit if object absent	text-only
+P39-L01	Mina	Mina	local	They charge me rent on these. If you have to cut us out, cut low.	At rescue before cutting and able to speak	Inspect pipe and rescue path	text-first
+P39-L02	Hedge	Hedge	local	Well, hell. I charged ’em for putting ten new ones on, too.	Shown missing handles in his work, at bench	Inspect four holes and devise local solution	text-first
+P40-L01	You	Driver in bakery	choice	What are those little knots at the end?	Player inspects ends of the knots, he can answer	Follow the shared hoist	player
+P40-L02	Driver	Driver in bakery	local	My daughter’s.	Player inspects ends of the knots, he can answer	Follow the shared hoist	text-first
+P40-L03	Driver	Driver in bakery	local	Two knocks, I stop.	Released and willing to work out stop signal	Seek another driver	text-first
+P40-L04	You	Driver in bakery	choice	Even if we’re under fire?	Released and willing to work out stop signal	Seek another driver	player
+P40-L05	Driver	Driver in bakery	local	I’ll ask ’em to knock once.	Released and willing to work out stop signal	Seek another driver	text-first
+P41-L01	Lupe	Lupe and Artie	local	Is that wagon coming back?	Together, offered wagon and considering loss of seed	Honor absent carrier and actual planting	text-first
+P41-L02	Artie	Lupe and Artie	local	I’ll bring you the sacks.	Together, offered wagon and considering loss of seed	Honor absent carrier and actual planting	text-first
+P41-L03	Lupe	Lupe and Artie	local	I meant with seed in it.	Together, offered wagon and considering loss of seed	Honor absent carrier and actual planting	text-first
+P44-L01	Latch	Latch	local	The Master promised nobody’d be alone again. You have to have been very lonely to know what a good offer that was.	Rescue and relief bearer established, reached own confession	No introductory cameo or substitute confession	text-first
+P45-L01	Mort	Mort	local	I could take you to where she stood. Allow me three inches either way.	Alive at courthouse memory with player	Retain location and physical clues	text-first
