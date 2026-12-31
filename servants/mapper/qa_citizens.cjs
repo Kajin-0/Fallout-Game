@@ -84,6 +84,31 @@ boot(async ctx=>{
     const closed=minute<480||minute>=1140
     assert.deepEqual(attendance.closed,[closed,closed,minute<660||minute>=1380])
     pass('Minute '+minute+' after Della’s release',attendance)
+    if(minute===720){
+      const use=id=>d.ev(id=>{hide();runZoneAction('vcDowntown',id)},id)
+      await use('gardens-fruit')
+      await d.pick(/Fallen Fruit/)
+      await d.pick(/Leave it for the kitchen/)
+      await use('familyCook')
+      await d.pick(/in the pot/)
+      assert.match(await d.ev(()=>pane.innerText),/Apricot pudding/)
+      await use('gardens-fruit')
+      assert.doesNotMatch(await d.ev(()=>pane.innerText),/Fallen Fruit/)
+      await use('shops-bar')
+      await d.pick(/Proper Drink/)
+      const till=()=>d.ev(()=>{
+        const book=state.merchants['booth-shops-bar']
+        return [state.caps,book.caps,book.bag.soda]
+      })
+      const [caps,float,bottles]=await till()
+      await d.pick(/Pour one now/)
+      const [left,takings,stock]=await till()
+      assert([3,5].includes(caps-left))
+      assert.equal(takings-float,caps-left)
+      assert.equal(stock,bottles-1)
+      await d.ev(()=>hide())
+      pass('A kitchen windfall once and a paid round from the same barter till')
+    }
   }
   await d.ev(()=>{
     const s=state.story
@@ -91,7 +116,7 @@ boot(async ctx=>{
     s.courtyardStorage['citizens/0/survey-168376']={caps:1,bag:{}}
     s.courtyardStorage['citizens/0/survey-165912']={caps:0,bag:{}}
     state.caps--
-    s.citizenNotes={coat:'held',repair:'wash',fruit:'given',round:true}
+    Object.assign(s.citizenNotes,{coat:'held',repair:'wash'})
     s.vcLockdown=true
   })
   await d.frames(4)
@@ -107,8 +132,9 @@ boot(async ctx=>{
   }}))
   assert.equal(loaded.state.caps,saved.state.caps)
   assert.equal(loaded.city.zoneId,'vcDowntown')
+  assert.deepEqual(loaded.state.story.citizenNotes,{coat:'held',repair:'wash',fruit:'given',round:true})
   assert.deepEqual(loaded.state.story.courtyardStorage,saved.state.story.courtyardStorage)
   assert.deepEqual(loaded.state.correctionsStock,saved.state.correctionsStock)
   assert(!loaded.state.story.imprisoned&&loaded.state.story.joraFreed&&loaded.state.story.citizenWalk)
-  pass('Reload retained escrow, deposit, empty unit and released witness')
+  pass('Reload retained service choices, escrow, deposit, empty unit and released witness')
 },'frontier.html?m01=1')

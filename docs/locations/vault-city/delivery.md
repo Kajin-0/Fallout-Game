@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P10A Downtown](p10a.md) awaits manual review. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
+**Current state** · [P10B Downtown services](p10b.md) awaits manual review. [P10A](p10a.md) records the original district pass. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
 
 ## Ordered work
 
@@ -85,6 +85,10 @@ Matched private videos show the previous descriptions and the new two-panel sear
 ## P10A · Inhabited Downtown
 
 31 December 2026 · [District register and checks](p10a.md) · Allocation, shop counters, taproom, homes and public garden are on VCTYDWTN floor zero. Retain the outlying residential terrace, lower workshop, medical and Council boundaries. The [storage register](storage.csv) distinguishes 31 ordinary searches from four protected details and six holds. Review the fixed overnight posts, household boundaries and recorded limitations. No later pass authorized here.
+
+## P10B · Everyday services
+
+31 December 2026 · [Review the service route, six storage holds and test results](p10b.md). Check the hatch round trip, the two spindle choices, closing time and both sides of Cell B. The existing gate and story decisions remain in effect. Stop for review.
 
 ## Acceptance instruments
 

@@ -4,7 +4,7 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**VC03 · P10A ready for manual review.** [Downtown on foot](docs/locations/vault-city/p10a.md) · Enter through Stark, compare the workday with the evening, try a domestic deposit and check the Maintenance stair. Review the overnight population and outstanding tests before further work. The [P09 opening](docs/locations/vault-city/p09.md) is the baseline.
+**VC03 · P10B ready for manual review.** [Downtown services](docs/locations/vault-city/p10b.md) · Check the hatch to Valerie, Cell B, the shops, household letters, gardens and Lyle’s last orders. Six property holds and overnight occupancy remain open. See [P10A geography](docs/locations/vault-city/p10a.md) and [P09 opening](docs/locations/vault-city/p09.md).
 
 **VC03 · P08A–F.** [Walk the Courtyard services](docs/locations/vault-city/p08.md). Compare a clinic purchase with Bram’s shop, meet Red at the Spittoon, settle Mira’s freight and read the shelf account in Archives. P07 custody and the existing Act I clock remain in force. Scale and remaster work is parked.
 
