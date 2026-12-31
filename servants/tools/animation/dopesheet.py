@@ -46,7 +46,7 @@ def clock(actor,key,take):
     if name.startswith('Stop'):
         return sheet(60,'maleMotion.restPose',{n-1:'seated'},[idle],condition='Vault or Combat, hunting rifle, full motion')
     if name=='Walk':
-        return sheet(640/n,'route preview at size 148',transitions=[idle,carry+'/Run'],
+        return sheet(640/n,'route preview at size 148',transitions=[idle,'free/Run'],
                      controller='distance and phase',stride='see maleMotion.gait, carry and stance')
     if name=='Run':
         return sheet([34]*20+[60]*(n-20),'distance driven with preview cadence',

@@ -1,6 +1,9 @@
 """Reuse the unchanged banks and head catalog, rebinding only Vault."""
 from pathlib import Path
-import json,os,pickle,sys,zlib,base64,runpy
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from motion_registry import active
+import json,os,pickle,zlib,base64,runpy
 import numpy as np
 O=Path(os.environ['O']);F=Path(os.environ['F'])
 base=Path(os.environ['W13'])/'servants/engine'
@@ -9,6 +12,7 @@ def readrows(s):
 def compact(x):return json.dumps(x,separators=(',',':'))
 def masks(path):
  sources,rects,index,encoded=readrows((path/'identity-data.js').read_text())
+ index={n:{k:v for k,v in a.items() if active(k)} for n,a in index.items()}
  raw=zlib.decompress(base64.b64decode(encoded))
  starts=sorted({o for group in index.values() for row in group.values() for o in row[1::2]})
  limits=dict(zip(starts,starts[1:]+[len(raw)]))
@@ -32,7 +36,8 @@ def run():
   if n!='Vault':(O/(n+'-spans.bin')).write_bytes(pickle.dumps(bank))
  tag='// R10 run banks'
  path=Path('engine/frames.js')
- old=(base/'frames.js').read_text()
+ from motion_registry import frames
+ old=frames((base/'frames.js').read_text())
  files,table,speeds=readrows(old.split(tag)[1])
  markers={};poses={}
  for k in table['Vault']:

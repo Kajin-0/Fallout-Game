@@ -7,6 +7,7 @@ export function describePages(human,run){
   const unique=new Map()
   for(const [list,paths] of [['human',human],['run',run]]){
     paths.forEach((path,index)=>{
+      if(list==='run'&&!/^art\/run\/[^-]+-free-/.test(path))throw Error('Unexpected run page '+path)
       const source=canonical(path)
       const row=unique.get(source)||{list,source,indices:[]}
       const m=/^art\/(human|run)\/([^-]+)-([^-]+)-/.exec(source)
@@ -20,20 +21,18 @@ export function describePages(human,run){
 }
 export function plan(people,look,held,bag,goods,family){
   const equipped=new Set([look||'Vault','Vault'])
-  const carrying=new Set()
   const hands=new Set()
-  const add=(skin,id,isPlayer=false)=>{
+  const add=(skin,id)=>{
     const key=family(id)
     if(!specialist.has(key))return
     hands.add(skin+'/'+key)
-    if(isPlayer)carrying.add(skin+'/'+key)
   }
   for(const [k,n] of Object.entries(bag||{}))if(n&&goods[k]?.skin)equipped.add(goods[k].skin)
   // Include both hand slots, unequipping, changing suit and opening a pack.
   // The outgoing gun can be holstered by the newly equipped suit.
   for(const skin of equipped){
-    for(const id of held||[])add(skin,id,true)
-    for(const [k,n] of Object.entries(bag||{}))if(n)add(skin,k,true)
+    for(const id of held||[])add(skin,id)
+    for(const [k,n] of Object.entries(bag||{}))if(n)add(skin,k)
   }
   for(const a of people||[])if(a){
     const skin=a.skin||'Peasant'
@@ -50,7 +49,7 @@ export function plan(people,look,held,bag,goods,family){
       for(const next of available)for(const id of items)add(next,id)
     }
   }
-  return {hands,carrying}
+  return {hands}
 }
 export function shelves({human,run,pages,loader,goods,family,districts,limit=192*1048576}){
   const all=describePages(human,run)
@@ -58,7 +57,7 @@ export function shelves({human,run,pages,loader,goods,family,districts,limit=192
   let accesses=0,loads=0,evicted=0,peak=0,bytes=0,core=0,active=new Set()
   const always=plan(districts,null,null,{},goods,family)
   const includes=(row,wanted)=>row.shared||
-    (row.list==='human'?wanted.hands:wanted.carrying).has(row.skin+'/'+row.kind)
+    wanted.hands.has(row.skin+'/'+row.kind)
   for(const row of all)row.pinned=includes(row,always)
   function acquire(row){
     if(row.image){

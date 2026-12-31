@@ -22,7 +22,7 @@ def overlap(w,v,m):
  return len(trees[0].overlap(trees[1]))
 raw={k:a for k,a in np.load(O/'Vault-keys.npz').items() if '/' in k}
 raw.update(dict(np.load(O/'classic-poses.npz')))
-raw.update({k[:-4]+'/Run':a for k,a in np.load(F/'Vault-run.npz').items() if k.endswith('_mat')})
+raw.update({k[:-4]+'/Run':a for k,a in np.load(F/'Vault-run.npz').items() if k=='free_mat'})
 old=before['w'],v;new=src['weights'],src['v']
 rows={};count=0
 for k,t in raw.items():

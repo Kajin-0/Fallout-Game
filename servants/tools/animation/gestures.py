@@ -137,13 +137,6 @@ def routes(actor):
         events[str(len(sequence)-1)]='carry'
         lookup[k+'/OneRound']=cue(sequence,times,events,
             'maleMotion.attack, incl. raise and lower, no energy hold')
-    if actor in ('Vault','Combat'):
-        # Player departure from a complete stop. At 8 samples/cycle, the
-        # 12 ms lead-in puts the first walk exposure 12 ms into phase 3.
-        lookup['huntingRifle/Depart']=cue(
-            seq('huntingRifle/Stop3',[3,2,1,0])+seq('huntingRifle/Walk',[3,4,5,6,7,0,1,2]),
-            [72,60,60,60,68]+[80]*7,{'0':'step off','4':'stride'},
-            'maleMotion.carry, 8 phases, full stop')
     return lookup
 
 

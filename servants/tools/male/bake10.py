@@ -23,8 +23,9 @@ def bake(name,items):
  start=time.time()
  q=Rig(name);b=Baker(q);pose={};items=list(items)
  for w in items:
+  if w!='free':raise ValueError(w)
   allFrames=[];records=[];mat=[];attrs=[];blocks=[];actual=[]
-  for index in range(24 if w=='free' else 20):
+  for index in range(24):
    k=index/2
    if index<20:run(q,k,w)
    else:gather(q,1 if index<22 else -1,index%2)
@@ -61,7 +62,7 @@ def join():
   for w in carries:
    stem=O/(name+'-'+w+'-run')
    b=json.loads(Path(str(stem)+'.json').read_text());frames=b['frames']
-   assert len(frames)==(24 if w=='free' else 20)
+   assert len(frames)==(24)
    for phase in frames:
     assert len(phase)==6
     for row in phase:
@@ -73,7 +74,7 @@ def join():
    for k in arrays.files:poses[w+'_'+k]=arrays[k]
   np.savez_compressed(F/(name+'-run.npz'),**poses)
   (F/(name+'-run.json')).write_text(json.dumps(markers,separators=(',',':')))
- assert n==6048 and set(files)==set(map(str,out.glob('*.webp')))
+ assert n==24*6*len(skins) and set(files)==set(map(str,out.glob('*.webp')))
  path=Path('engine/frames.js')
  lines=path.read_text().split('// R10 run banks')[0].rstrip()+'\n// R10 run banks\n'
  for key,val in [('runSheets',files),('runCells',table),('runPace',speeds)]:

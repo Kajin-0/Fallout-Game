@@ -71,8 +71,8 @@ class Runtime:
                 if bank=='kick':oy=246.25
                 if bank=='react' and index==4:oy=196.875
             return file,(index*w,d*h,(index+1)*w,(d+1)*h),w*.5,oy,ppm
-        if key.endswith('/Run'):
-            rec=self.runCells[actor][key[:-4]][i][d]
+        if key=='free/Run':
+            rec=self.runCells[actor]['free'][i][d]
             pages=self.runSheets
         else:
             rec=self.humanFrames[actor][key][i][d]

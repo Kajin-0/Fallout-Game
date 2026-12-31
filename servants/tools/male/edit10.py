@@ -7,7 +7,7 @@ import hands
 O=Path(os.environ['O']);R=Path(os.environ['R']);proof=R/'proof'
 out=R/'actors';out.mkdir(exist_ok=True)
 src=np.load(O/'Vault.npz');takes=np.load(proof/'Vault-run.npz')
-table=json.load(open(proof/'Vault-run.json'))
+table={'free':json.load(open(proof/'Vault-run.json'))['free']}
 names=src['names'].tolist()
 ids=['pistol','pistol223','plasmaPistol','huntingRifle','smg10','spear']
 controls=['socket.'+i for i in ids]
