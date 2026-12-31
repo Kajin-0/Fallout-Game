@@ -4,6 +4,8 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**RE02 · P04 regional roads** · [Twelve passing groups](servants/mapper/frontier/README.md#re02--p04-regional-companies) vary ordinary stops on the existing roads. Try the cook near Modoc, the New Reno payroll or the freight ambush on the coast. Review the local mix with the User before further expansion.
+
 **ENV01 · P21 camera investigation** · the User · [Matched pose check](servants/mapper/SCALE01.md#p08p10--assemblies-people-and-mapper). Reproduced the 73-to-21 px difference at fixed zoom by sampling the Vault idle gesture and standing pose. The browser test waits for rest and verifies the source pixels. Camera settings, idle behavior and terrain remain unchanged.
 
 **ENV01 · P17–P21 complete** · the User · [Compose landscape](servants/mapper/environment/LANDSCAPES.md) bakes five kinds of detached outdoor draft. Preview the protected lanes, mark overrides and compare 24, 77 and 329. Verified 50 full layouts and 950 asymmetric windows. All full layouts placed groups. 168 small windows stayed empty. No change to campaign maps or runtime generation. Manual review stops at P21.

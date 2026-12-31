@@ -232,7 +232,7 @@ export function watchCall(root,r,s,p,skills,standing={}){
     const draw=rng()*weight
     card=pool.find(([,end])=>end>draw)?.[0]
     if(enabled(root)&&(!local||card?.id!==local)){
-      const stop=ordinary(r,kind,0,cell.id,!!card,'foot',skills,s.sneak,s,root)
+      const stop=ordinary(r,kind,0,cell.id,!!card,'foot',skills,s.sneak,s,root,0,cell.road?.edge)
       if(stop){
         delete r.events.scout
         return {...stop,state:'warned',due:r.trip.done}
