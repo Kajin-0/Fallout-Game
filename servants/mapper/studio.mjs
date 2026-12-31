@@ -413,7 +413,7 @@ export function workspace(api){
     sets=[...saved,...sources,...stock.filter(d=>d.objects.every(o=>recommended(o.proto)))]
     $('studio').innerHTML='<article><h2>Construction</h2>'+row(btn('newRoom','+ Room','affirm'),btn('capture','Capture'))+
       btn('generateBuilding','Generate building…','affirm')+
-      (local&&new URL(location.href).searchParams.has('references')?btn('environment','Environment groups…'):'')+
+      (local&&new URL(location.href).searchParams.has('references')?btn('environment','Environment groups…')+btn('composeLand','Compose landscape…'):'')+
       row(btn('street','+ Road'),btn('boundary','Boundary'),btn('checkWorld','Check'))+
       '<p>Place whole rooms on the floor grid. Ctrl-click to edit an individual part.</p>'+
       (!local?'<a href="?references=1" target="_blank" rel="noopener">Open a yard with installed survey art</a>':
@@ -427,6 +427,10 @@ export function workspace(api){
     if($('recoverRooms'))on('recoverRooms',recoverExamples)
     on('environment',async()=>{
       try{(await import('./environment/tool.mjs')).chooseEnvironment(api,beginAssembly)}
+      catch(e){toast(e.message,true)}
+    })
+    on('composeLand',async()=>{
+      try{(await import('./environment/panel.mjs')).landscape(api)}
       catch(e){toast(e.message,true)}
     })
     on('street',planRoad)

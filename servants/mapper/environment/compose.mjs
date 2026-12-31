@@ -1,0 +1,251 @@
+// P19–P20. Rank potential supports in a spatial field, then materialize
+// complete assemblies. No map coordinates or player callbacks in these rules.
+import * as W from '../world.mjs'
+import {ensure} from '../project.mjs'
+import {sceneryBatch} from '../construction.mjs'
+import {groups,prepare} from './library.mjs'
+import {accepts,context,connected} from './edit.mjs'
+import {plan,detached,key,pair} from './plan.mjs'
+import {soil,noise} from './soil.mjs'
+import {random} from './shapes.mjs'
+
+// Budgets count member contacts per 100 outdoor hexes, not groups per tile.
+// Each stratum has a distinct attraction field. Site-specific deviations
+// from the native nature totals (utility props, margins) are measured apart.
+export const profiles={
+  road:{cut:.581,passes:[
+    ['house',.31,'cull-pile tyre-patch crate-apron'],
+    ['shoulder',.28,'road-elbow fines dust-scuff'],
+    ['open',.42,'seed-pair seed-pair grass-tongue grass-islets']]},
+  wood:{cut:.547,passes:[
+    ['belt',1.32,'back-belt'],
+    ['grove',7.6,'forest-gap snag-line forest-gap nurse-rock forest-gap'],
+    ['toe',1.5,'brush-island outcrop grass-islets seed-pair']]},
+  rock:{cut:.429,passes:[
+    ['ridge',4.5,'split-ledge outcrop talus-tail stone-halo stone-verge'],
+    ['toe',2.5,'scree-run pebble-fan fines grass-tongue'],
+    ['open',1.3,'thorn-wedge grass-islets cactus-toe seed-pair']]},
+  yard:{cut:.534,passes:[
+    ['house',2.2,'crate-apron cull-pile drum-stack barrel-strip tyre-patch'],
+    ['wear',.93,'dust-scuff washout'],
+    ['open',1.4,'seed-pair grass-tongue snag-line brush-island tumble']]},
+  bank:{cut:.596,passes:[
+    ['shore',.48,'beach-line dune-lip'],
+    ['open',.39,'seed-pair grass-tongue grass-islets']]}
+}
+const ids=new Set(Object.values(profiles).flatMap(f=>f.passes.flatMap(p=>p[2].split(' '))))
+export const sources=[...new Set(groups.filter(g=>ids.has(g.id)).map(g=>g.site))]
+export function compiler(reg,maps){
+  const cache=new Map()
+  return (id,seed)=>{
+    if(!cache.has(id)){
+      const d=groups.find(g=>g.id===id)
+      ensure(d&&maps[d.site],'Missing original source for '+id)
+      cache.set(id,prepare(reg,id,maps[d.site]))
+    }
+    return cache.get(id).generate(seed)
+  }
+}
+const steps=(a,b)=>Math.hypot((a.x-b.x)/84,(a.y-b.y)*Math.sqrt(.75)/32)
+const square=p=>p.u+','+p.v
+function weight(type,t){
+  const {mass,density,building,road,route,a,zone}=t
+  if(!t.legal||!t.cells.length)return 0
+  const e=Math.min(...t.cells.map(c=>c.edge))
+  if(type==='belt')return e>=1&&e<=4?1:0
+  if(type==='shore')return /^shore0[1-7]$/.test(a)?1:0
+  if(e<2)return 0
+  if(type==='house')return building<=9&&building>=2?(.06+density)/(1+Math.abs(building-5)):0
+  if(type==='wear')return building<12&&route<7?.1+mass:0
+  if(type==='shoulder')return road<=4?.15+density:0
+  if(zone==='sparse')return type==='open'?.004:0
+  if(type==='grove')return route>3?density:0
+  if(type==='ridge')return route>2?density*(t.mask===15?1.8:1):0
+  return .006+density
+}
+const salt=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt())|0,0)
+function attempt(map,reg,p,t,stamp,used,guards,type){
+  const at=W.project(map,t.u,t.v),parts=stamp.objects.map(o=>({...o,x:o.x+at.x,y:o.y+at.y}))
+  const d=stamp.environment
+  if(!context(map,reg,d,parts))return 'backing'
+  const mark=[]
+  for(const o of parts){
+    const c=W.hexAt(map,o),h=p.cells.get(key(c))
+    if(c.x!==o.x||c.y!==o.y||!h?.legal||h.edge<1&&type!=='belt'&&type!=='shore')return 'reserved'
+    if(!accepts(map,reg,o,d))return 'floor'
+    for(const k of [h.k,...o.multiHex?h.adj:[]]){
+      if(!p.cells.get(k)?.legal||used.has(k)||mark.includes(k))return 'occupied'
+      mark.push(k)
+    }
+    const box=W.describePlacement(o,reg,map).rect
+    if(box.h>110&&guards.some(a=>o.y>a.y&&box.x<a.x+24&&box.x+box.w>a.x-24&&
+       box.y<a.y&&box.y+box.h>a.y-158))return 'view'
+  }
+  return {mark,at,parts}
+}
+// Thin and displace only independent wilderness contacts on the working
+// copy. Keep authored groups, architectural joins, row axes and banks intact.
+function adapt(stamp,type,roll){
+  if(type==='belt'){
+    const rear=Math.min(...stamp.objects.map(o=>o.y))
+    stamp.objects=stamp.objects.filter(o=>o===stamp.objects[0]||o===stamp.objects[1]||(o.y===rear?roll(7)!==0:roll(3)!==0))
+    return
+  }
+  if(type!=='grove'&&type!=='ridge'&&type!=='toe')return
+  if(type==='grove')stamp.objects=stamp.objects.filter((o,i)=>
+    !/^roks/.test(stamp.evidence[i].art)||roll(4)===0)
+  const deltas=[[84,0],[42,32],[-42,32],[-84,0],[-42,-32],[42,-32]]
+  for(const o of stamp.objects){
+    if(roll(5)>=(type==='grove'?3:1))continue
+    const [dx,dy]=deltas[roll(6)]
+    const x=o.x+dx,y=o.y+dy
+    if(!stamp.objects.some(t=>t.x===x&&t.y===y)){o.x=x;o.y=y}
+  }
+}
+function populate(map,reg,p,make,profile,seed,stats){
+  const guards=[...p.cells.values()].filter(c=>c.route===0||c.works===0||c.rays===0||c.reserved===0)
+  const used=new Set(),origins=[],stamps=[],footprints=new Set()
+  const refuse=k=>stats.veto[k]=(stats.veto[k]||0)+1
+  const area=[...p.cells.values()].filter(c=>c.core).length
+  stats.area=area
+  for(const [type,rate,choices] of profile.passes){
+    const keys=choices.split(' '),candidates=[],seen=new Map()
+    const id=salt(type)
+    for(const t of p.tiles.values()){
+      const w=weight(type,t)
+      if(w)candidates.push({t,rank:-Math.log(1-noise(seed,t.u,t.v,id))/w})
+    }
+    candidates.sort((a,b)=>a.rank-b.rank||a.t.u-b.t.u||a.t.v-b.t.v)
+    const budget=Math.round(area*rate/100*(.91+.18*noise(seed,id,13)))
+    const row={type,budget,candidates:candidates.length,planned:0}
+    stats.passes.push(row)
+    for(const {t} of candidates){
+      if(row.planned>=budget||budget<2)break
+      const roll=random(Math.floor(noise(seed,t.u,t.v,id+9)*4294967296))
+      const center=W.project(map,t.u,t.v)
+      const nearest=origins.reduce((a,b)=>Math.min(a,steps(center,b)),Infinity)
+      if(nearest<(type==='belt'?11:type==='shore'?10:type==='open'?5:type==='grove'?2.65:3.2)){refuse('gap');continue}
+      if(type==='toe'&&nearest>7&&origins.length&&roll(6)){refuse('remote');continue}
+      const gid=keys[roll(keys.length)],s=roll(65536)*65536+roll(65536)
+      if(type==='house'&&seen.has(gid)&&[...seen.values()].some(n=>n<seen.get(gid))){refuse('diversity');continue}
+      if((type==='house'||type==='shore')&&seen.has(gid)&&seen.size<keys.length&&roll(12)){refuse('diversity');continue}
+      const stamp=make(gid,s)
+      adapt(stamp,type,roll)
+      if(stamp.objects.length>budget-row.planned+2&&row.planned)break
+      const test=attempt(map,reg,p,t,stamp,used,guards,type)
+      if(typeof test==='string'){refuse(test);continue}
+      const mask=gid+stamp.objects.map(o=>o.x+','+o.y).sort().join('/')
+      if(footprints.has(mask)&&roll(5)){refuse('repeat');continue}
+      const item={t,stamp,at:test.at,type,id:'ls-'+seed.toString(36)+'-'+t.u+'-'+t.v}
+      for(const k of test.mark)used.add(k)
+      footprints.add(mask)
+      row.planned+=stamp.objects.length
+      seen.set(gid,(seen.get(gid)||0)+1)
+      origins.push(center)
+      stamps.push(item)
+    }
+  }
+  return stamps
+}
+function checkGraph(p,scene,opts){
+  connected(p.sc,scene,opts)
+  for(const k of p.route)ensure(scene.byHex.has(k),'Route obstructed.')
+  for(const path of p.paths){
+    let prev
+    for(const pt of path){
+      const c=scene.byHex.get(String(pt))
+      ensure(c&&(!prev||prev.near.includes(c)),'Route severed.')
+      prev=c
+    }
+  }
+  for(const [id,cell] of p.faces){
+    const o=scene.ids.get(id).o
+    const face=scene.byHex.get(String(cell))
+    ensure(face&&W.approach(scene,o)&&!W.blocker(scene.layers.interact,face,o,id),'Lost a working side.')
+  }
+}
+function bake(map,reg,p,items,opts,stats){
+  const kept=[]
+  // Compile whole batches. If a narrow gap closed, bisect to isolate
+  // only the bad composition. Never leave a partial group.
+  function add(batch){
+    if(!batch.length)return
+    const next={...map,objects:map.objects.slice()}
+    const fresh=[]
+    const baked=sceneryBatch(next,reg,batch)
+    for(const [i,r] of baked.entries()){
+      const {stamp,type,t}=batch[i]
+      for(const o of r.objects){
+        o.prefab.seed=stamp.seed
+        o.prefab.surface=stamp.environment.surface
+      }
+      fresh.push({id:r.instance,design:stamp.environment.id,seed:stamp.seed,type,
+        tile:square(t),objects:r.objects})
+    }
+    try{checkGraph(p,W.compilePlay(next,reg),opts)}
+    catch(e){
+      if(e instanceof TypeError||e instanceof RangeError)throw e
+      if(batch.length===1){
+        stats.veto[e.message]=(stats.veto[e.message]||0)+1
+        return
+      }
+      const mid=batch.length>>1
+      add(batch.slice(0,mid));add(batch.slice(mid))
+      return
+    }
+    kept.push(...fresh)
+    map.objects=next.objects
+  }
+  add(items)
+  return kept
+}
+
+// Retire only unchanged members of a previous bake. Retain the entire
+// edited group, its footprint and erased contacts as author decisions.
+function release(map,opts){
+  const old=map.landscape
+  if(!old)return
+  ensure(old.version===1,'Unknown landscape draft.')
+  const index=new Map(map.objects.map(o=>[o.id,o])),drop=new Set()
+  const lock=new Set([...old.lock,...opts.lock||[]])
+  for(const [k,id] of Object.entries(old.prints))if(map.terrain[k]!==id)lock.add(k)
+  for(const group of old.groups){
+    const parts=group.objects
+    const own=o=>o.id.startsWith('ls-')&&o.bundle===group.id&&o.prefab?.source==='env-'+group.design
+    const clean=parts.every(o=>own(o)&&JSON.stringify(o)===JSON.stringify(index.get(o.id))&&
+      opts.zones?.[W.address(map,o)]!=='keep'&&!lock.has(W.address(map,o)))
+    for(const o of parts){
+      if(clean)drop.add(o.id)
+      else lock.add(W.address(map,o))
+    }
+  }
+  map.objects=map.objects.filter(o=>!drop.has(o.id))
+  // A newly authored object or a dragged member may now stand on a
+  // previously painted tile. Preserve the actual surface under it.
+  const occupied=new Set(map.objects.map(o=>W.address(map,o)))
+  for(const [k,id] of Object.entries(old.under))if(!occupied.has(k)&&!lock.has(k)&&opts.zones?.[k]!=='keep'&&Object.hasOwn(map.terrain,k))map.terrain[k]=id
+  opts.lock=[...lock]
+  delete map.landscape
+}
+export function compose(input,reg,make,recipe){
+  ensure(detached(input),'Use a detached outdoor survey draft.')
+  const {profile,seed}=recipe
+  random(seed)
+  ensure(Object.hasOwn(profiles,profile),'Unknown landscape.')
+  const map=structuredClone(input),opts=structuredClone({...input.landscapeInput,...recipe.constraints})
+  opts.lock??=[]
+  release(map,opts)
+  const p=plan(map,reg,opts),before={...map.terrain}
+  const stats={passes:[],veto:{}}
+  stats.masks=soil(map,reg,p,profiles[profile],seed)
+  const items=populate(map,reg,p,make,profiles[profile],seed,stats)
+  const placed=bake(map,reg,p,items,opts,stats)
+  const under=Object.fromEntries(Object.entries(before).filter(([k,a])=>map.terrain[k]!==a))
+  stats.tiles=Object.keys(under).length
+  stats.groups=placed.length
+  stats.parts=placed.reduce((n,g)=>n+g.objects.length,0)
+  map.landscapeInput=opts
+  map.landscape={version:1,profile,seed,lock:opts.lock||[],prints:{...map.terrain},under,groups:structuredClone(placed)}
+  W.validate(map,reg)
+  return {map,plan:p,stats}
+}

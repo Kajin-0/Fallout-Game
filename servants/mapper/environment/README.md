@@ -1,5 +1,7 @@
 # ENV01 | Native environment groups
 
+See [Compose landscape](LANDSCAPES.md) for planning and baking a full detached floor.
+
 Use the private Mapper installation with the current Charter, the survey kit and reviewed overlays. Open the editor with `?references=1`, then choose **Build → Environment groups**. Choose a composition and a 32-bit unsigned seed. **Open a new practice yard** starts a detached project with that group already placed. A dirty previous document gets the usual recovery prompt. In an existing practice yard choose **Place on this floor** for a live placement preview. Click to commit. Unsupported locations give a refusal. The preview shows the objects. The final surface variants depend on the clicked floor.
 
 Try **Depot · staggered drums** with seed 24. Drag the assembly. Ctrl-drag a drum. Ctrl Shift G detaches the selection. Ctrl Z undoes an edit, Ctrl Y repeats it. Add **Grass · tapering tongue** with seed 77 away from the entry. Save, reload, open the saved project and use F5 to walk through the yard. Use `?references=1&original=1` to inspect original paint. Use separate browser profiles for independent drafts.

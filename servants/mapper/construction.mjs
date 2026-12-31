@@ -284,6 +284,25 @@ export function assemblyParts(map,reg,d){
   return parts
 }
 export function instance(map,reg,d,point,options={}){
+  return stageInstance(map,reg,d,point,options,true)
+}
+
+// Batch only independent scenery. Keep ID allocation, support and bundle
+// semantics, but validate the combined draft once before publishing it.
+export function sceneryBatch(map,reg,items){
+  const scratch={...map,objects:map.objects.slice()}
+  const results=items.map(({stamp,at,id})=>{
+    ensure(!stamp.floor?.length&&stamp.objects.every(o=>reg.get(o.proto)?.layer==='props'),
+      'A scenery batch cannot replace floors or shells.')
+    return stageInstance(scratch,reg,stamp,at,{id},false)
+  })
+  W.validate(scratch,reg)
+  ensure(!D.roofOverlap(scratch,reg),'Two roofs would overlap')
+  map.objects=scratch.objects
+  return results
+}
+
+function stageInstance(map,reg,d,point,options,check){
   const [u,v]=W.unproject(map,point).map(Math.round),base=W.project(map,u,v)
   const existing=new Set([...map.objects,...(map.actors||[]),...(map.exits||[])].map(o=>o.id))
   const taken=new Set(map.objects.flatMap(o=>[o.group,o.bundle,o.prefab?.instance]).filter(Boolean))
@@ -318,8 +337,10 @@ export function instance(map,reg,d,point,options={}){
     tiles.push([coord,proto])
   }
   const next={...map,objects:map.objects.concat(objects)}
-  W.validate(next,reg)
-  ensure(!D.roofOverlap(next,reg),'Two roofs would overlap')
+  if(check){
+    W.validate(next,reg)
+    ensure(!D.roofOverlap(next,reg),'Two roofs would overlap')
+  }
   map.objects=next.objects
   const lids=new Map(objects.filter(o=>reg.get(o.proto).layer==='roof').map(o=>[W.address(map,o),o]))
   for(const [k,id] of tiles){
