@@ -242,3 +242,13 @@ exposures with signed registration, and preserves previous update paths
 for rollback. Keep the generated overlay, inventory and cumulative ZIP
 private. Use the combined browser check on this release. The earlier
 walk and fall capture tools assume their original page layouts.
+
+## Passenger J16
+
+Build the [J16 Passenger stage](../animation/road106/README.md) first. From the repository root run the following against the verified RE01-P04 installation and its cumulative ZIP. Use a new private output file.
+
+```sh
+PYTHONPATH=servants/tools:servants/tools/updates python servants/tools/updates/passenger_update.py "$DONOR" "$PREVIOUS_ZIP" "$NEW_STAGE" "$NEW_ZIP"
+```
+
+The builder checks the previous package and both inventories. It folds every starting state into a direct update with rollback to that state. Test install, repeat and rollback in disposable private stages. Keep the complete extracted update folder and Backup beside the game launcher. Never publish the package or its payload.
