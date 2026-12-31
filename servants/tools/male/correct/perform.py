@@ -61,7 +61,7 @@ def init():
         legacy[k,i]=(key,m,ppm,rows)
 
 def preview():
-    rows=[('pistol/Idle',range(11)),('pistol/High',range(9)),('huntingRifle/FireHigh',range(4)),('punch',range(8)),('kick',range(0,16,2)),('pistol/Run',range(0,20,3))]
+    rows=[('pistol/Idle',range(11)),('pistol/High',range(9)),('huntingRifle/FireHigh',range(4)),('punch',range(8)),('kick',range(0,16,2)),('free/Run',range(0,20,3))]
     a=Image.new('RGB',(2420,len(rows)*510),'#49443d')
     for j,(k,rg) in enumerate(rows):
         for f,i in enumerate(rg):
@@ -73,7 +73,8 @@ def preview():
 def make(w):
     records={}
     if w=='classic':tasks=legacy
-    else:tasks=[(k,i) for k,take in human['Combat'].items() if k.startswith(w+'/') for i in range(len(take))]+[(w+'/Run',i) for i in range(len(runsets['Combat'][w]))]
+    else:tasks=[(k,i) for k,take in human['Combat'].items() if k.startswith(w+'/') for i in range(len(take))]
+    if w=='free':tasks=[('free/Run',i) for i in range(len(runsets['Combat']['free']))]
     for k,i in tasks:
         records[k,i]=task(k,i)
     print(w,len(records),'socket and length maxima',np.max([v[-2:] for v in records.values()],axis=0),flush=True)

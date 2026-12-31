@@ -99,10 +99,10 @@ function atlas(){
  }};
  let record;
  for(const [skin,kits] of Object.entries(runCells))for(const [w,frames] of Object.entries(kits)){
-  if(frames.length!==(w==='free'?24:20))throw Error('count');
+  if(w!=='free'||frames.length!==24)throw Error('count');
   frames.forEach((rows,k)=>rows.forEach((r,d)=>{
    record=r;
-   if(!r.every(Number.isFinite)||r.length!==(w==='free'?7:13))throw Error('socket');
+   if(!r.every(Number.isFinite)||r.length!==7)throw Error('socket');
    maleMotion.draw(probe,skin,d,w+'/Run:'+k,256,308,200);
   }));
  }
@@ -292,7 +292,7 @@ async function main(){
   });
   await ev(()=>{fresh();player.running=true;navigate(cells.find(t=>t.x===999&&t.y===640));advance(.04);state.story.annexAccess=true;crossDoor(true)});
   const reset=await look();assert(!reset.run&&!reset.move);assert.equal(await ev(()=>ACTIVE_ZONE_ID),"processingAnnex");tests.door=true;
-  assert.deepEqual(tests.bank=await ev(atlas),[50,6048]);
+  assert.deepEqual(tests.bank=await ev(atlas),[7,1008]);
   for(const power of [false,true]){
    await ev(heavy=>{fresh();if(heavy){state.bag.power=1;wear(state,'power')}},power);
    await p.waitForTimeout(380);

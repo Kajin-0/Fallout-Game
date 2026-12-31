@@ -2,6 +2,9 @@
 from dataclasses import dataclass
 import json
 from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from motion_registry import active
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -103,7 +106,7 @@ def read_tracks(masters, actor='Vault', previous=None):
     def load(path):
         return json.loads(path.read_text())
     def take(k):
-        return k.split('/')[0] not in ALIASES
+        return active(k) and k.split('/')[0] not in ALIASES
     base = ref/(actor+'-keys.npz')
     if base.exists():
         meta = load((controls if vault else ref)/(actor+'-motion.json'))
@@ -113,10 +116,10 @@ def read_tracks(masters, actor='Vault', previous=None):
                     takes[label] = Take(moves[label],rows,'R16' if vault else 'R9')
     with np.load(controls/(actor+'-run.npz')) as runs:
         for w,rows in load(controls/(actor+'-run.json')).items():
-            if not take(w):
+            if w!='free':
                 continue
-            for row,prop in zip(rows,runs[w+'_props']):
-                row.update(elevation=22.5,prop=prop.tolist() if w!='free' else None)
+            for row in rows:
+                row.update(elevation=22.5,prop=None)
             takes[w+'/Run'] = Take(runs[w+'_mat'],rows,'R10')
     if vault:
         with np.load(registry/'classic-poses.npz') as classic:

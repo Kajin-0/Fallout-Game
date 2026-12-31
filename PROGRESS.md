@@ -6,6 +6,8 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 **ENV01 · P11–P16** · the User · Bounded Mapper authoring pass from 25eba34. The repeated desert edge positions in ENV01 motivate seeded, editable groups with native supports. Check original sites, reserved approaches, save/reopen, F5 and private overlays on disposable floors. Evidence in ENV01-P11-P16. Stop for review at P16.
 
+**W03 · R06 movement** · Keep forward armed walk stops and unarmed run recovery for dialogue. Resume at the route's walk phase without playing an ending backwards. Each run uses that body's free bank, including NPC escapes. Verify both motion preferences with `qa_run_profiles.cjs`, `qa_dialogue_contacts.cjs` and `qa_opening.cjs`. Historical equipped previews remain reproducible at the pre-cleanup revision. The four HS01 sleeve studies remain on their separate review branch pending visual approval.
+
 **VC03 · P11C awaits manual review.** [Citizenship examination](docs/locations/vault-city/p11c.md) · Ask the assistant in the north office, check the wall reader and return to Mercer in reception. A medical hold leaves the attempt available. An interrupted sitting resumes at the unfinished part. Try a failed applicant’s alternatives or take the certified score to Swanson.
 
 **ENV01 · P01–P10 complete** · the User · [Outdoor reference measurements](servants/tools/env01/README.md). Isolated research from c8d3f60. Private illustrated guide, measurements and checks under ENV01. Both downloads verified. No playable changes. Awaiting review.

@@ -43,7 +43,7 @@ function validate(){
  };
  try{
   const keys=[0,1,12,111,125,201,404,'pistol/Equip:3','pistol/Idle:0','pistol/Idle:4','pistol/Idle:6','pistol/Walk:3',
-   'free/Run:5','pistol/Run:13','pistol/High:4','pistol/Low:3','huntingRifle/Fire:1','huntingRifle/FireHigh:1','smg10/Fire:1','spear/Thrust:3',
+   'free/Run:5','pistol/High:4','pistol/Low:3','huntingRifle/Fire:1','huntingRifle/FireHigh:1','smg10/Fire:1','spear/Thrust:3',
    'body/Climb:1','body/Back:2','body/Forward:3','body/Prone:0','body/Supine:0','body/RiseChest:4','body/RiseBack:4',
    'body/Chest:10','body/Chunk:14'];
   // Keep adjacent samples on one decoded source page for bounded Chromium memory.

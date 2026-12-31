@@ -55,7 +55,7 @@ def main():
     names=np.load(dest/'Vault.npz')['names'].tolist()
     table=json.loads((dest.parent/'controls/Vault-motion.json').read_text())
     table.update({'classic/'+key:range(num) for key,num in zip(['shift','punch','kick','react','interact'],[17,10,16,21,20])})
-    table.update({k[:-4]+'/Run':range(21) for k in np.load(dest.parent/'controls/Vault-run.npz') if k.endswith('_mat')})
+    table.update({k[:-4]+'/Run':range(21) for k in np.load(dest.parent/'controls/Vault-run.npz') if k=='free_mat'})
     if prefix=='Combat': table=np.load(dest.parent/'controls/Combat-fit.npz')
     sampled={}
     for label in table:

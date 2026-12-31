@@ -31,7 +31,7 @@ def checks(label):
  arrays=dict(np.load(O/'prev/Vault-keys.npz'))
  run=np.load(Path(os.environ['R10'])/'proof/Vault-run.npz')
  for key in run.files:
-  if key.endswith('_mat'):arrays[key[:-4]+'/Run']=run[key]
+  if key=='free_mat':arrays[key[:-4]+'/Run']=run[key]
  for key,t in np.load(O/'Vault-classic.npz').items():arrays['classic/'+key]=t
  ids,inv=np.unique(f.ravel(),return_inverse=True);inv=inv.reshape(f.shape)
  metrics={};cases=0

@@ -1,10 +1,19 @@
 // Load the committed index as data. All counts derive from the actual art.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {shelves,canonical} from './motion.mjs'
+import {shelves,canonical,describePages} from './motion.mjs'
 const frames=readFileSync(new URL('../engine/frames.js',import.meta.url),'utf8')
 const table=id=>JSON.parse(frames.split('const '+id+'=')[1].split(';')[0])
 const human=table('humanSheets'),run=table('runSheets'),poses=table('humanFrames'),runs=table('runCells')
+assert.throws(()=>describePages([],['art/run/Vault-spear-0.webp']),/Unexpected run page/)
+for(const [skin,book] of Object.entries(runs)){
+  assert.deepEqual(Object.keys(book),['free'])
+  assert.equal(book.free.length,24)
+  for(const sequence of book.free){
+    assert.equal(sequence.length,6)
+    for(const [index] of sequence)assert(run[index].startsWith('art/run/'+skin+'-free-'))
+  }
+}
 const read=path=>readFileSync(new URL('../'+path,import.meta.url))
 let duplicates=0,saved=0
 for(const src of [...human,...run]){
@@ -15,7 +24,7 @@ for(const src of [...human,...run]){
     saved+=data.length;duplicates++
   }
 }
-assert.equal(duplicates,30)
+assert.equal(duplicates,16)
 console.log('PASS Byte-identical sidearm pages',JSON.stringify({duplicates,saved}))
 const pages={human:[],run:[]},goods={}
 const family=id=>({laserRifle:'huntingRifle',combatShotgun:'huntingRifle',pistol223:'pistol',
@@ -47,7 +56,7 @@ for(const skin of Object.keys(poses)){
     for(const [name,all] of Object.entries(poses[skin]))if(name.startsWith((family(id)||'body')+'/')){
       for(const dirs of all)for(const rect of dirs)checkCell(pages.human,human,rect)
     }
-    for(const dirs of runs[skin][family(id)||'free'])for(const rect of dirs)checkCell(pages.run,run,rect)
+    for(const dirs of runs[skin].free)for(const rect of dirs)checkCell(pages.run,run,rect)
     combinations++
   }
   looks++
@@ -67,7 +76,7 @@ await banks.ensure(mixed,[],true,true)
 const counts=banks.stats()
 for(const skin of ['Combat','Metal','Vault']){
   for(const id of ['huntingRifle','smg10','spear']){
-    assert(counts.requested.some(v=>v.includes('run/'+skin+'-'+id+'-')))
+    assert(counts.requested.some(v=>v.includes('human/'+skin+'-'+id+'-')))
   }
 }
 assert.equal(counts.pending,0)

@@ -12,40 +12,17 @@ const maleMotion = (() => {
  // All pistols (10mm, .223, Plasma Pistol) share the standard pistol 3D sprite bank, just like Fallout 2.
  const family=id=>rifles.has(id)?'huntingRifle':pistol(id)?'pistol':spears.has(id)?'spear':id;
  const frame=(id,k,i)=>family(id)+'/'+k+':'+i;
- let landing=null,carryKey=null,departure=null;
- // The two hands exchange the load in reverse on departure. Measure the
- // handoff in route progress, so a stalled tab cannot skip the entire roll.
- // A second click during landing unwinds only the poses already displayed.
+ let landing=null,carryKey=null;
+ // Forward stops belong to arrival only. A fresh route or interrupted
+ // landing enters the normal walking cycle at the current route phase.
  function beginStep(){
   gait.clear()
-  gather=departure=null;
-  if(player.running){landing=carryKey=null;return}
-  const id=held();
-  if(reduced||!['Combat','Vault'].includes(playerSkin())||family(id)!=='huntingRifle')return;
-  const count=armorSize===96?16:8;
-  const age=landing?.actor===player&&landing.id===id?now-landing.at:Infinity;
-  const resume=age>=0&&age<.24;
-  const key=resume?Math.floor(age/.06):3;
-  const phase=Math.floor(((key+1)*.06+.012)*count/.64);
-  const i=resume?landing.i:phase;
-  departure={actor:player,id,i,key,offset:(i-phase+8)%8};
+  gather=landing=carryKey=null;
  }
  function carry(p,id){
-  let i=Math.floor(p.phase*(armorSize===96?16:8))%8;
+  const i=Math.floor(p.phase*(armorSize===96?16:8))%8;
   if(p===player){
    landing=null;
-   if(departure&&(departure.actor!==p||departure.id!==id||p.running))departure=null;
-   if(departure){
-    if(departure.key>=0){
-     const reverse=departure.key-Math.floor(Math.max(0,p.phase*.64-.012)/.06);
-     if(reverse>=0){
-      carryKey={actor:p,id,i:departure.i,at:now};
-      return frame(id,'Stop'+departure.i,reverse);
-     }
-     departure.key=-1;
-    }
-    i=(i+departure.offset)%8;
-   }
    carryKey={actor:p,id,i,at:now};
   }
   return walk(id,i);
@@ -155,7 +132,7 @@ const maleMotion = (() => {
   const interval=armorSize*(power?123:.94*127.5)/232.5*runPace[skin];
   if(!stride||stride.actor!==player){
    stride={actor:player,phase:1,next:0};
-   departure=carryKey=landing=gather=null;
+   carryKey=landing=gather=null;
   }
   stride.phase+=distance/interval;
   stride.x=dx/distance;stride.y=dy/distance;stride.interval=interval;
@@ -199,7 +176,6 @@ const maleMotion = (() => {
  function finishStep(){
   window.castMotion?.endStride?.();
   gait.clear()
-  departure=null;
   if(player.running&&stride?.actor===player){
    const phase=stride.phase;
    const left=Math.floor((phase+2.8)/5)%2===1;
@@ -228,7 +204,7 @@ const maleMotion = (() => {
   if(age<.24+15*.115)return idle(id,0);
   landing=null;return idle(id);
  }
- function interrupt(){window.castMotion?.endStride?.();gait.clear();departure=stride=gather=landing=carryKey=null}
+ function interrupt(){window.castMotion?.endStride?.();gait.clear();stride=gather=landing=carryKey=null}
  const body=(k,i)=>frame('body',k,i);
  // Legacy save previews and scripted draws still supply Build 18 numbers.
  // Resolve before appearance and shadow registration, so the old blit path
@@ -333,7 +309,7 @@ const maleMotion = (() => {
  }
  function rect(skin,row,pose){
   const [k,i]=pose.split(':');
-  if(k.endsWith('/Run'))return runCells[skin][k.slice(0,-4)][i][row];
+  if(k==='free/Run')return runCells[skin].free[i][row];
   return humanFrames[skin][k][i][row];
  }
  async function load(){
@@ -403,7 +379,7 @@ const maleMotion = (() => {
   if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
   if(pose[0]==='@')return window.actorTakes.draw(g,skin,row,pose,x,y,h);
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
-  const image=(pose.includes('/Run:')?runPages:sheets)[page];
+  const image=(pose.startsWith('free/Run:')?runPages:sheets)[page];
   if(!image)throw Error('Unavailable motion page '+[skin,pose,row,page].join('/'));
   combatPages.blit(g,image,u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
