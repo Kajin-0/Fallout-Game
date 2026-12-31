@@ -7,6 +7,7 @@ import sys
 import numpy as np
 
 from props import model
+from r14.profiles14 import design as legacy_profile
 from shared_pistol import FAMILIES, clearance, emitter, presentation, selected
 from tracks import load_takes
 
@@ -15,6 +16,12 @@ def check(directories):
     surface = model("pistol")
     center, axis = emitter(selected())
     for family in FAMILIES:
+        try:
+            legacy_profile(None, family, None, None, None, None)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Unexpected R14 fallback for {family}")
         for bank in ("Vault", "Leather", "Jacket", "Combat", "Metal", "T51b", "Peasant"):
             assert model(family, bank) is surface
     assert not any(buf.flags.writeable for buf in surface)
