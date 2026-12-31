@@ -78,7 +78,8 @@ async function district(p,shot=async()=>{},track=console.log){
     const item=pack(id)
     await item.click({button:'right'})
     await p.mouse.move(...await center(item));await p.mouse.down()
-    const where=await center(f.locator('.popup16 button').filter({hasText:pattern}).first())
+    // Icon controls repeat the caption in a tooltip. Match the actual action.
+    const where=await center(f.locator('.popup16').getByRole('button',{name:pattern}).first())
     await p.mouse.move(...where,{steps:4});await p.mouse.up()
     await frames()
   }

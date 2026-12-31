@@ -164,13 +164,13 @@ export function fitRoom(map,reg){
         const {id,detail,...climb}=ladder
         objects[objects.indexOf(exit)]={...climb,id:exit.id,counter:exit.counter}
         objects[objects.indexOf(ladder)]={id,detail,proto:'iron-grate',x:540,y:690,solid:false,sight:false}
-        mount('see-red-glow',441,622,0)
+        mount('see-red-glow',394,616,0)
       }
       // The nest feeds at the drains. Two face into the sump. The east
       // sentry watches the open crossing. Preserve the rear ledge past
       // the lamp, using ordinary facing, sight and Sneak checks.
       const nest={
-        cisternScorp1:[999,590,1],cisternScorp2:[1293,558,4],cisternScorp3:[1167,462,1]
+        cisternScorp1:[999,590,1],cisternScorp2:[1293,558,3],cisternScorp3:[1167,462,1]
       }
       const actors=map.actors.map(a=>{
         if(!Object.hasOwn(nest,a.script))return a

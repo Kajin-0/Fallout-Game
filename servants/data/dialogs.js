@@ -144,9 +144,6 @@ window.initServantsModule = function initServantsModule() {
     const chemBonus = typeof chemMod2274 === 'function' ? chemMod2274(code.toLowerCase()) : 0;
     return ((state?.profile?.[key] ?? 5) + perkBonus + chemBonus) >= minVal;
   }
-  // A loaned pistol is a local combatant, never an extra party turn.
-  const broodLeft = () => ['cisternScorp1','cisternScorp2','cisternScorp3']
-    .filter(id => !isNpcDead(id,'vcOverflowCistern'));
   function isLowInt() { return !hasStat('IN', 4); }
   const verdicts = {
     reformist: '“Six hundred to Councilor Marsh. Stamp the travel bond.”',
@@ -2946,6 +2943,10 @@ window.initServantsModule = function initServantsModule() {
       (isNpcDead('followersMedic','outerCourtyard')?'':' Short? Lin sells powder in daylight. It’ll fuzz your sight.'),more);
   }
 
+  // The board, the locker and the fight all count the same survivors.
+  const brood = ['cisternScorp1','cisternScorp2','cisternScorp3'];
+  const broodLeft = () => brood.filter(id => !isNpcDead(id,'vcOverflowCistern'));
+
   window.runZoneAction = function runZoneAction(zoneId, id) {
     const prevZA = activeZoneAction2274;
     activeZoneAction2274 = { zoneId, id };
@@ -3755,7 +3756,7 @@ window.initServantsModule = function initServantsModule() {
         }]);
         rtOpts.push(...life.at(id,'The north shelf'),['Stay inside the Outer Courtyard.', hide]);
         return show('Outer Courtyard   /   Northern Canyon Track', 'Northern Perimeter Ridge Trail (Relay 04)',
-          'A strip of Redding leather hangs from a nail. Two sets of armored footprints cut across the trail. Another sign like this one marks the way back.' +
+          'Two sets of armored footprints cross the courier’s tracks. A matching sign marks the trail home.' +
           (s.relaySilenced ? ' No music on the wind this time.' : ' A brass band keeps starting over.') +
           (s.ridgeTracked ? '\n\nYou already mapped the windward gulch around the east bunker.' : ''),
           rtOpts);
@@ -3923,7 +3924,7 @@ window.initServantsModule = function initServantsModule() {
             audio.play('skillOk');
             awardXP21(25, 'recruiting Trix as tactical backup for the Overflow Cistern');
             speakAs('Maintenance Tunnels   /   Trix', 'Trix', 'LongHairJacket',
-              'One trip. You take the bridge, I’ll watch the grates. Meet me inside the bulkhead.',
+              'One trip. Left door, down the ladder. Meet me on the dry side.',
               [['“See you through the bulkhead, Trix.”', () => { hide(); update('Trix joined you as tactical backup inside the North Overflow Cistern!'); }]]);
           }, 'good']);
         }
@@ -4150,8 +4151,7 @@ window.initServantsModule = function initServantsModule() {
           'OVERFLOW BASIN 08-N. An iron ladder drops to a dry landing.' +
           (!broodLeft().length ? ' Nothing but dripping water now.' :
             ' Claws tap against the drains. A line of white chalk follows the back wall.') +
-          (Z.vcOverflowCistern.zoneActors.find(a=>a.id==='bexCistern')?.showWhen?.() &&
-            !isNpcDead('bexCistern','vcOverflowCistern') ? '\n\nTrix has the landing covered.' : ''),
+          (isConvNpcAvailable2274('bexCistern','vcOverflowCistern') ? '\n\nTrix has the landing covered.' : ''),
           [
             ['Unlatch the bulkhead and enter the North Overflow Cistern.', () => {
               hide();
@@ -6315,7 +6315,7 @@ window.initServantsModule = function initServantsModule() {
         hide();
         return window.travelToZone('maintenanceTunnels', Z.maintenanceTunnels.zoneProps.cisternDoor.anchor);
       }
-      if (id === 'cisternScorp1' || id === 'cisternScorp2' || id === 'cisternScorp3') {
+      if (brood.includes(id)) {
         const livingScorps = broodLeft();
         if (livingScorps.length) {
           return window.startHostileEncounter('vcOverflowCistern', livingScorps, '*Hiss!*');
@@ -6333,7 +6333,7 @@ window.initServantsModule = function initServantsModule() {
              ['“Cover my flank.”', hide]])]);
         }
         if (!s.connarLastStandLooted) bOpts.push(['“What did Connar leave down here in ’68?”', () => speakAs('North Overflow Cistern   /   Trix', 'Trix', 'LongHairJacket',
-          'His field footlocker’s bolted right beside the white chalk marks on the far wall — guns, spare ammo, and whatever final holodisk he cut after Security welded the intake hatch behind him. Sneed says Connar’s last words are the only thing that’ll stop the three cells from tearing each other apart.',
+          'Ammunition. A book about ammunition. And a disk he cut after they welded the intake shut. I know which one Sneed would want.',
           [['“Let’s get it.”', hide]])]);
         bOpts.push(['“Stay sharp, Trix.”', hide]);
         return localTalk('bexCistern', 'North Overflow Cistern   /   Trix', 'Trix', 'LongHairJacket',
@@ -6436,6 +6436,13 @@ window.initServantsModule = function initServantsModule() {
               [['Take Big Book of Science (+8% Science) & 75 caps.', hide]]);
           }, 'good']);
         }
+        if (state.bag.reddingWaybill) {
+          hOpts.push([isLowInt() ? '“Runner drop this?”' : '“Recognize the stamp on this waybill?”', () =>
+            speakAs('Perimeter Ridge   /   West post', 'Knight Torrence', 'Vault',
+              'Redding. Fastest man I ever saw with one good boot. He stopped just long enough to ask if the shooting was on a schedule.' +
+              (s.relaySilenced ? ' Nice to hear the wind again.' : ' I told him the only thing on a schedule up here was the brass band.'),
+              [['“I’ll take it down to the board.”', hide]])]);
+        }
         if (state.bag.enclaveFragment && !s.haldenSawFrag) {
           hOpts.push(['Show Torrence the Cracked Enclave Relay Fragment from Vault City.', () => {
             s.haldenSawFrag = true;
@@ -6466,15 +6473,15 @@ window.initServantsModule = function initServantsModule() {
           [['“Fair enough.”', () => runZoneAction('vcPerimeterRidge', 'haldenBos')]])]);
         hOpts.push(['“Stay sharp up here, Knight.”', hide]);
         const hIntro = (suitExposed()
-          ? 'Easy there — Vault 13 blue? Hold your hands where my optical sensors can read them. Didn’t expect a Vault-born bondservant hiking up past Vault City’s perimeter fence.'
-          : 'Hold it, wastelander — keep your head below the sandbags unless you want to catch plasma fire from that bunker.') +
-          (s.haleOutcome === 'talked'
-            ? ' Wait… you actually walked up to an Enclave trooper in black power armor and talked him out of his patrol log without firing a shot? That takes guts.'
-            : s.haleOutcome === 'bosDuel'
-              ? ' McAllister pulled back north. I’m keeping watch in case he misses the view.'
-              : isNpcDead('haleEnclave','vcPerimeterRidge') || s.haleOutcome==='corvusSold'
-                ? ' I’ve lost sight of the man on the other side. That’s when I like to keep my head down.'
-              : ' Across the gully sits Corporal McAllister. Even with that cracked visor he could put a plasma bolt through your belt buckle.');
+          ? 'Thirteen? Keep that yellow number below the skyline.'
+          : 'Easy. Keep your hands where I can see them.') +
+          (isNpcDead('haleEnclave',zoneId) || s.haleOutcome==='corvusSold'
+            ? ' I’ve lost sight of the man on the other side. That’s when I like to keep my head down.'
+            : s.haleOutcome==='talked'
+              ? ' Walked up to McAllister and talked him down. Wish I’d had a recorder.'
+              : s.haleOutcome==='bosDuel'
+                ? ' McAllister pulled back north. I’m keeping watch in case he misses the view.'
+                : ' Across the gully sits Corporal McAllister. Even with that cracked visor he could put a plasma bolt through your belt buckle.');
         return localTalk('haldenBos', 'Northern Perimeter Ridge   /   Western Brotherhood', 'Knight Torrence', 'Vault', hIntro, hOpts);
       }
       if (id === 'haleEnclave') {
@@ -6547,7 +6554,8 @@ window.initServantsModule = function initServantsModule() {
         }
         bOpts.push(...life.at(id,'Relay 04'),['Leave the transmitter looping.', hide]);
         return show('Relay 04 Bunker', 'Relay 04 Pre-War Broadcast Beacon',
-          'The same four bars, over and over. The paint on the rewind key has worn through to brass. A patrol log sits on the other spool.' +
+          'The same four bars, over and over. The paint on the rewind key has worn through to brass.' +
+          (halePresent && s.haleOutcome==='talked' ? ' McAllister keeps glancing at the switch.' : '') +
           (halePresent && s.haleOutcome !== 'talked' ? '\n\nCorporal McAllister stands two paces away with his plasma pistol leveled at your chest.' : ''), bOpts);
       }
       if (id === 'ridgeWaybill') {
@@ -6558,7 +6566,7 @@ window.initServantsModule = function initServantsModule() {
         awardXP21(30, 'recovering the dropped Redding Caravan Waybill on Northern Perimeter Ridge');
         window.refreshZoneMarkers?.();
         return show('Northern Perimeter Ridge   /   Trail Switchback', 'Stamped Redding Caravan Waybill',
-          'Inside the torn leather courier satchel sits a stamped Redding–Vault City freight waybill with a frantic note scribbled across the bottom: “Heard pre-war music looping from Relay 04 — saw black armor watching the ridge and ran.”\n\nTurn this in at the Courtyard Bounty Board for 85 caps!',
+          'A waybill folded around a broken boot heel. Under DAMAGES the courier wrote, “One heel, two good socks. Black armor at the radio. Send someone else.”\n\nThe Courtyard board pays 85 caps for the stamp.',
           [['Pocket the Stamped Redding Waybill.', () => { hide(); update('Recovered Stamped Redding Caravan Waybill! Return to the Courtyard Bounty Board to claim 85 caps.'); }]]);
       }
     }
