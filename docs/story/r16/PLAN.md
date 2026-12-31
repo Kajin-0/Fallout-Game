@@ -30,6 +30,18 @@ The independent review and pinned links use `e0a71951`. The working references w
 
 The work is keyed by manuscript page, independent of play order. P02 introduces the story and P22 is a route chooser for readers. Neither is an in-game screen. The first safe stop on P38 has no fixed coordinate. A city visit, a map crossing, a topic viewed, a known address and a signed commitment are separate events. Never add a forced meeting to reach a scene quota.
 
+## Generate an assignment
+
+[The brief generator](brief.py) reads the live work order. It prints a task’s objective, required evidence, predecessor checks, file list, relevant story, assigned scene instructions, local tests and the corresponding rows from the dialogue and location registers. It never executes a task or changes status.
+
+```sh
+python3 -B docs/story/r16/brief.py --ready
+python3 -B docs/story/r16/brief.py --ready R00
+python3 -B docs/story/r16/brief.py R10
+```
+
+The first command lists the starting assignment. The second shows what can be claimed **if R00 has been accepted**. Supply the full set of accepted IDs on each call. Missing predecessors are rejected. The third prints the complete brief for the scales and highway post for review at any time. Cross-cutting assignments include selected context pages and require the full scope in their row. The lead retains the accepted commit list in the active progress record. Keep generated briefs outside the repo to avoid stale duplicates.
+
 ## Work order for one person or several
 
 [The task table](tasks.tsv) is the source for the graph. Each row has an owner role, predecessors, assigned pages, existing code anchors, a concrete change and acceptance evidence. All gameplay tasks begin unimplemented. A predecessor counts only after its combined revision and evidence have been accepted. A task number is a stable handoff ID. It does not measure effort or completion.
