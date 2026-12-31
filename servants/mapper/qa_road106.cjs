@@ -109,7 +109,11 @@ boot(async({p,engine,pass,file,assert})=>{
   const f=await engine(p)
   const res=await f.evaluate(check106,rows)
   const walk=rows.find(row=>row.name==='Walk')
-  const ce=walk.page.startsWith('106-Walk-J15-')
+  const ce=walk.page.startsWith('106-Walk-J15-')||walk.page.startsWith('106-Walk-R01-')
+  if(walk.page.startsWith('106-Walk-R01-')){
+    assert.equal(walk.supports.length,6)
+    assert.ok(walk.supports.every(line=>line.length===810))
+  }
   if(ce)assert.deepEqual(walk.times,Array.from({length:13},(_,i)=>i))
   assert.equal(res.count,ce?606:648);assert.equal(res.original,res.count)
   fs.writeFileSync(file('passenger.json'),JSON.stringify(res))

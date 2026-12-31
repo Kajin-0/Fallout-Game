@@ -45,3 +45,24 @@ test('Faults fall back to the native action as a unit and leave other actors alo
     assert.deepEqual(v.active(),[])
   }
 })
+
+test('Passenger draw uses the registered support sample without rounding its ground position',async()=>{
+  const neutral=Array.from({length:6},()=>[[0,0,20,10,5,6],[0,0,20,10,5,6]])
+  const supports=neutral.map((_,d)=>[[0,10*d,18,9,4,3],[20,10*d,18,9,9,4]])
+  const walk={...row,name:'Walk',block:1,frames:neutral,supports,times:[0,12]}
+  const cast=restoredCast({RoadLocal:[walk]},async()=>image)
+  ;(await cast.prepare([t]))()
+  const out=[],g={drawImage:(...a)=>out.push(a)}
+  for(let d=0;d<6;d++){
+    assert.ok(cast.draw(t,'Body','Walk',d,0,3,50.25,90.5,g,0,{id:1}))
+    assert.deepEqual(out.pop(),[image,20,10*d,18,9,36.75,84.5,27,13.5])
+    assert.ok(cast.draw(t,'Body','Walk',d,0,3,50.25,90.5,g,0))
+    assert.deepEqual(out.pop(),[image,0,0,20,10,43,82,30,15])
+  }
+  for(const bad of [supports.slice(1),[[],...supports.slice(1)],
+      [[[70,0,18,9,1,2],supports[0][1]],...supports.slice(1)]]){
+    const missing=restoredCast({RoadLocal:[{...walk,supports:bad}]},async()=>image)
+    ;(await missing.prepare([t]))()
+    assert.equal(missing.draw(t,'Body','Walk',1,0,3,0,0,g,0,{id:1}),false)
+  }
+})
