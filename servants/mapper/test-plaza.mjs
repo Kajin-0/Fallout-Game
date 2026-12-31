@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {compile,hex,prototypes,paths,changeDoor,occupancy} from './world.mjs'
 import {unlocked} from './project.mjs'
 import {edition} from './survey/edition.mjs'
-import {households,rounds,populate,migrate,service,work,matches} from './frontier/districts/plaza.mjs'
+import {households,rounds,populate,migrate,service,work,matches,delegation,courtWork} from './frontier/districts/plaza.mjs'
 
 const read=id=>JSON.parse(readFileSync(join(process.argv[2],id+'.json')))
 const kit=read('catalog')
@@ -67,7 +67,7 @@ console.log('Council posts',jobs.length,'schedules',work.ids.length,'change poin
 
 // Exercise the whole seating plan on the original live collision graph.
 // Every desk must have a path beside it even with an escort at the front.
-const {hearing,stations,workers,duty,sitting,chatter}=await import('./frontier/districts/docket.mjs')
+const {hearing,stations,workers,duty,sitting,chatter,guests}=await import('./frontier/districts/docket.mjs')
 const places=Object.values(stations).flat()
 assert.equal(places.length,hearing.length)
 for(const [minute,n] of [[345,0],[480,4],[550,12],[739,0],[925,12],[1060,0]]){
@@ -94,8 +94,30 @@ for(const called of [false,true]){
     }
   }
 }
+assert.deepEqual(duty('cnDuster',1080,state.story),[1499,105,169])
 assert.equal(chatter(()=>true).length,0)
 state.story.vcLockdown=true
 assert(!duty('cnReader',540,state.story))
 assert.equal(chatter(()=>true).length,0)
 console.log('Both sittings and the called floor retain doors, panel, lectern and rear route with escorts.')
+
+// Test full-day combinations too. A morning cleaner sharing a witness
+// station would be invisible to a noon or a day-three alarm snapshot.
+delegation(z,plan,{zoneActors:Object.keys(guests).map(id=>({id,dir:1}))})
+assert.equal(z.zoneActors.length,48)
+for(const plazaCalled of [false,true])for(const vcLockdown of [false,true]){
+  state.story={plazaCalled,vcLockdown}
+  for(let i=0;i<1440;i++){
+    state.clockMin=i
+    const busy=new Map()
+    for(const a of z.zoneActors){
+      if(a.showWhen&&!a.showWhen()||!vcLockdown&&a.id.startsWith('cnLockdown'))continue
+      const goal=courtWork.ids.includes(a.id)&&courtWork.goal(a)
+      const c=goal?cell(goal.x,goal.y):scene.at(a)
+      assert(all.has(c),a.id)
+      assert(!busy.has(c),i+' '+a.id+' shares a post with '+busy.get(c))
+      busy.set(c,a.id)
+    }
+    assert.equal(busy.size,42+4*plazaCalled+2*vcLockdown)
+  }
+}

@@ -25,6 +25,9 @@ export function sitting(time){
 export function duty(id,minute,story){
   const t=minute%1440
   if(story.plazaCalled&&!story.act1Outcome){
+    // The dawn sweep claims the witness spot. The closing sweep
+    // obscures Marsh. Work the public walk while the floor is called.
+    if(id==='cnDuster'&&(t>=322&&t<485||t>=1018&&t<1105))return [1499,105,169]
     const slot=hearing.indexOf(id)
     if(slot>=0&&(!story.vcLockdown||slot<6))return [1500+slot,...seats[slot]]
     return
