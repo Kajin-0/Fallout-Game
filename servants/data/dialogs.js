@@ -363,7 +363,8 @@ window.initServantsModule = function initServantsModule() {
   const street=()=>!!state.story?.workStreet&&ACTIVE_ZONE_ID==='outerCourtyard';
   const onDuty=()=>state.story?.workStreet?street():ACTIVE_ZONE_ID==='processingGate';
   const courtMap=()=>street()&&st().courtBuildings&&Z.outerCourtyard.mapper;
-  const localSite=()=>courtMap()?.siteAt?.(player.cell);
+  const localSite=()=>ACTIVE_ZONE_ID==='vcDowntown'&&Z.vcDowntown.mapper?.inWorkshop?.()
+    ? 'vcMaintenance' : courtMap()?.siteAt?.(player.cell);
   function dutyZone(id){
     if(courtMap()&&Z.outerCourtyard.buildingFor(id))return Z.outerCourtyard.buildingFor(id);
     return street()&&['cache','dose','hatch','console','pump'].includes(id)?'processingGate':ACTIVE_ZONE_ID;
@@ -770,6 +771,8 @@ window.initServantsModule = function initServantsModule() {
   // The live mapper can supply neighbourhood replies. Leave each existing
   // root responsible for eligibility, re-entry, evidence and critical choices.
   function dailyOptions(id,zoneId,title,name,skin){
+    if(zoneId==='vcMaintenance'&&ACTIVE_ZONE_ID==='vcDowntown'&&Z.vcDowntown.mapper?.inWorkshop?.())
+      zoneId=ACTIVE_ZONE_ID;
     const zone=Z[zoneId];
     if(!zone?.mapper?.everyday||zoneId!==ACTIVE_ZONE_ID)return [];
     return zone.mapper.everyday({
@@ -1527,7 +1530,7 @@ window.initServantsModule = function initServantsModule() {
       return runZoneAction(z,rawId);
     if(skill==='lockpick'&&((z==='vcVault8'&&rawId==='vault8WaterChips')||(z==='outerCourtyard'&&rawId==='fieldPostDesk')||(z==='vcDowntown'&&rawId==='correctionsArmory')||(z==='maintenanceTunnels'&&rawId==='tunnelCache')||(z==='stacksTenements'&&rawId==='cellarHatch')))
       return runZoneAction(z,rawId);
-    if((skill==='science'||skill==='repair')&&((z==='vcVault8'&&(rawId==='vault8Computer'||rawId==='vault8WaterChips'))||(z==='vcMaintenance'&&rawId==='maintTerminal')||(z==='vcPerimeterRidge'&&rawId==='relayBeacon')))
+    if((skill==='science'||skill==='repair')&&((z==='vcVault8'&&(rawId==='vault8Computer'||rawId==='vault8WaterChips'))||((z==='vcMaintenance'||z==='vcDowntown')&&rawId==='maintTerminal')||(z==='vcPerimeterRidge'&&rawId==='relayBeacon')))
       return runZoneAction(z,rawId);
 
     // 6. Authentic Fallout 2 dry feedback when a Skilldex skill doesn't apply to this target!
@@ -4105,7 +4108,8 @@ window.initServantsModule = function initServantsModule() {
       }
     }
 
-    if (zoneId === 'vcDowntown') {
+    const shopFloor = zoneId === 'vcDowntown' && ['valerieMech','weaponBench','maintTerminal'].includes(id);
+    if (zoneId === 'vcDowntown' && !shopFloor) {
       if (id === 'deputyRook') {
         s.metRook = true;
         if (s.chiefServant) {
@@ -4533,6 +4537,7 @@ window.initServantsModule = function initServantsModule() {
           'Halt, Thirteen. Your Courtyard Day Pass ends at this threshold. Behind this circular blast door lies Vault 8 — First-Tier Citizens, Council Archive Writ holders, and badged Medical Escorts ONLY.', v8Opts);
       }
       if (id === 'maintenanceDoor') {
+        if(Z.vcDowntown.continuous?.includes('vcMaintenance'))return update('Walk in through the Maintenance Center door.');
         hide();
         return window.travelToZone('vcMaintenance', [565, 590]);
       }
@@ -5907,7 +5912,7 @@ window.initServantsModule = function initServantsModule() {
     }
 
     // === NEW ACT I ZONE #10: VAULT CITY MAINTENANCE CENTER (Valerie + Weapon Upgrades!) ===
-    if (zoneId === 'vcMaintenance') {
+    if (shopFloor || zoneId === 'vcMaintenance') {
       if (id === 'maintExitDoor') {
         hide();
         return window.travelToZone('vcDowntown', [1455, 950]);
@@ -5940,10 +5945,17 @@ window.initServantsModule = function initServantsModule() {
         if (isNpcDead('valerieMech', 'vcMaintenance')) {
           return show('Maintenance Center', 'Weapon Modification Bench', 'Valerie’s calipers and gunsmithing dies sit silent across the steel workbench.', [['Step back.', hide]]);
         }
+        // One finite service till for both the bench and Valerie. Item
+        // exchanges and modifications still use their own existing checks.
+        const parts=['Trade tools with Valerie.',()=>{
+          courtStock('booth-valerieMech',()=>({name:'Valerie — Maintenance',actorKey:zoneId+':valerieMech',
+            barter:55,caps:32,bag:{wrench:1}}));
+          openBarter21('booth-valerieMech',()=>runZoneAction(zoneId,'valerieMech'));
+        },'','barter'];
         s.metValerie = true;
         s.weaponMods ||= {};
         if (!s.valerieTrust) {
-          const tOpts = [];
+          const tOpts = [parts];
           if (state.bag.wrench) {
             tOpts.push(['Set your Heavy Wrench cleanly on her workbench. “Figured a real mechanic could use decent steel.”', () => {
               s.valerieTrust = true;
@@ -5951,7 +5963,7 @@ window.initServantsModule = function initServantsModule() {
               awardXP21(55, 'earning Valerie’s respect at the Maintenance Center');
               speakAs('Vault City Maintenance Center', 'Valerie', 'Vest',
                 'Well I’ll be damned — a pre-war hex spanner without stripped jaws. Keep it, you’ll need it more than me, but at least you know what a real tool looks like. Alright, Thirteen — put your iron on my vise and let’s see what I can tune.',
-                [['Inspect weapon upgrades.', () => runZoneAction('vcMaintenance', 'valerieMech')]]);
+                [['Inspect weapon upgrades.', () => runZoneAction(zoneId, 'valerieMech')]]);
             }, 'good']);
           }
           if (hasSkill('repair', 40) || hasStat('IN', 7)) {
@@ -5961,7 +5973,7 @@ window.initServantsModule = function initServantsModule() {
               awardXP21(55, 'proving your Repair skill to Valerie');
               speakAs('Vault City Maintenance Center', 'Valerie', 'Vest',
                 '…Huh. Caught that just by listening to the spindle? Half the “educated” Citizens in Vault 8 couldn’t tell a lathe from a toaster. Alright, Thirteen — put a firearm on my bench and I’ll tune it right.',
-                [['Inspect weapon upgrades.', () => runZoneAction('vcMaintenance', 'valerieMech')]]);
+                [['Inspect weapon upgrades.', () => runZoneAction(zoneId, 'valerieMech')]]);
             }]);
           }
           tOpts.push(['“Curtis says your old man Vic used to run with a traveler in a Vault 13 suit.”', () => {
@@ -5970,14 +5982,14 @@ window.initServantsModule = function initServantsModule() {
             awardXP21(40, 'getting past Valerie’s sharp shell');
             speakAs('Vault City Maintenance Center', 'Valerie', 'Vest',
               'Don’t bring up my stubborn old man unless you want a wrench between your eyes. Still… he did teach me how to fix a dead radio before he wandered off with some Vault 13 tribal. Fine — lay your piece on the vise, let’s see if it’s worth tuning.',
-              [['Inspect weapon upgrades.', () => runZoneAction('vcMaintenance', 'valerieMech')]]);
+              [['Inspect weapon upgrades.', () => runZoneAction(zoneId, 'valerieMech')]]);
           }]);
           tOpts.push(['“Sorry to bother you.”', hide]);
           return localTalk('valerieMech','Vault City Maintenance Center', 'Valerie', 'Vest',
             'Great — another vault-blue errand runner tracking Courtyard dust across my concrete. Unless you know which end of a wrench turns clockwise or actually respect good iron, get out of my workshop.', tOpts);
         }
 
-        const modOpts = [];
+        const modOpts = [parts];
         const hasOptic = !!state.bag.opticKit;
         const job=life.current().book;
         const credit=job.labour===10&&!job.labourUsed?10:0;
@@ -6033,7 +6045,7 @@ window.initServantsModule = function initServantsModule() {
         }
         modOpts.push(['“What upgrades can you do?”', () => speakAs('Vault City Maintenance Center', 'Valerie', 'Vest',
           'I tune 10mm pistols for 120 caps, combat shotguns for 180, and hunting rifles for 220 — bring me a pre-war optics & bore kit from Vault 8 or one of the traders and I’ll knock the price down on any of ’em. Real gunsmithing, not Courtyard junk.',
-          [['Back.', () => runZoneAction('vcMaintenance', 'valerieMech')]])]);
+          [['Back.', () => runZoneAction(zoneId, 'valerieMech')]])]);
         modOpts.push(['“Keep the bench warm.”', hide]);
         const modNames = { pistol: '10mm pistol', huntingRifle: 'hunting rifle', combatShotgun: 'combat shotgun' };
         const activeMods = Object.keys(s.weaponMods).filter(k => s.weaponMods[k]).map(k => modNames[k] || k);
@@ -6964,7 +6976,7 @@ window.initServantsModule = function initServantsModule() {
     const clerkDead=isNpcDead('clerk','processingGate');
     const dellaLost=isNpcDead('prisonerJora','vcDowntown');
     const evidence = s.murderClues;
-    const leads = [!evidence.doorLog && 'Pass #04 · diagnostic console below Maintenance',
+    const leads = [!evidence.doorLog && 'Pass #04 · reader at Valerie’s bench in Maintenance',
       !evidence.knife && 'Knife · Curtis at the Spittoon',
       !evidence.autopsy && 'Wound · Troy, Vault 8 Medical'].filter(Boolean);
     const proofCount = findings(s);
@@ -7098,7 +7110,7 @@ window.initServantsModule = function initServantsModule() {
         ['maintenanceTunnels', 'Vault 8 Maintenance Tunnels'],
         ['vcOverflowCistern', 'North Overflow Cistern'],
         ['processingAnnex', 'Servant Processing Annex'],
-        ['vcDowntown', 'Inner Downtown & Corrections'],
+        ['vcDowntown', 'Inner Downtown · Corrections & Maintenance'],
         ['vcMaintenance', 'Maintenance Center (Valerie)'],
         ['vcVault8', 'Vault 8 — Level 1 Medical'],
         ['vcCouncil', 'Central Council Plaza'],

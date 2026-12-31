@@ -4,7 +4,7 @@ import {hex,occupancy,paths} from '../../world.mjs'
 import {actorSource} from '../../zone.mjs'
 import {counterGoods} from './everyday.mjs'
 
-export const lanes=['vcAllocation','vcAmenities']
+export const lanes=['vcAllocation','vcAmenities','vcMaintenance']
 const formerHosts=['vcGarden',...lanes]
 export const downtown=m=>m.id==='citizens'&&m.survey?.source==='vctydwtn'&&m.elevation===0
 const pin=(m,c,r)=>{const {x,y}=hex(m,c,r);return {x,y}}
@@ -15,6 +15,7 @@ const station=(m,[c,r,dir=2])=>{
 // Existing premises and their business books move together. The clock,
 // class, standing, portraits and quest callbacks still belong to Servants.
 export const posts={
+  valerieMech:[134,166,2],
   prisonerJora:[134,110,3],
   deputyRook:[116,141,2],permitClerk:[149,134,3],vault8Guard:[151,125,3],
   'assignments-relief':[95,154,3],'assignments-coat':[97,150,3],
@@ -33,9 +34,9 @@ export const staff=[
   ['waitingDetail','Kitchen applicant','Peasant',93,157,'Put me down for onions. I can peel them in my sleep.'],
   ['linenDetail','Laundry applicant','Skirt',97,157,'You ever try to count a hundred sheets in a crosswind?'],
   ['supplyRunner','Dispensary runner','Jacket',146,138,'A permit gets you an audience. The blast door has its own guard.'],
-  ['shopFitter','Bench fitter','Jacket',134,166,'Valerie works downstairs. Take the hatch beside the benches.'],
+  ['shopFitter','Bench fitter','Jacket',133,164,'Valerie signs off the jobs at that bench. Read the orders on the screen first.'],
   ['toolHand','Tool keeper','Peasant',130,157,'Three people signed for my wrench. Nobody signed it back.'],
-  ['windingHand','Coil winder','Skirt',135,170,'Take the broken ones downstairs. I just wind the new ones.'],
+  ['windingHand','Coil winder','Skirt',136,168,'Valerie tests them. I just wind the new ones.'],
   ['stockHand','Stock assistant','Peasant',145,154,'Shirts through the back door. Groceries out front.'],
   ['tapHand','Glass washer','Peasant',146,185,'They get the tall glass. I get the last inch in the bottle.'],
   ['tapMason','Mason','Jacket',138,190,'This wall still bears my father’s thumbprint. Second course, by the door.'],
@@ -86,9 +87,14 @@ export function migrate(z){
     const post=z.zoneActors.find(a=>a.id==='prisonerJora')
     if(post)Object.assign(held,{x:post._homeX,y:post._homeY})
   }
-  if(state.story.citizenWalk)return
+  // A P10A–C journal already has citizenWalk. Migrate the workshop
+  // independently, including a mechanic killed on the old floor.
+  const workshop=!state.story.streetWorkshop
+  if(state.story.citizenWalk&&!workshop)return
   const book=state.npcCombat||{}
   for(const a of z.zoneActors){
+    const hand=['shopFitter','windingHand'].includes(a.id)
+    if(state.story.citizenWalk&&!hand&&a.id!=='valerieMech')continue
     const key=z.id+':'+a.id,former=a.former+':'+a.id
     if(a.former&&book[former]){
       const t=book[former]
@@ -100,9 +106,14 @@ export function migrate(z){
     const vendor=state.merchants?.['booth-'+a.id]
     if(vendor?.actorKey===former)vendor.actorKey=key
     const t=book[key]
+    if(t&&hand&&!t.moved&&!t.dead&&!t.hostile&&!t.prone&&!t.ko&&!t.downed){
+      Object.assign(t,{x:a._homeX,y:a._homeY,dir:a._homeDir})
+      delete t.workOrder
+    }
     if(t&&posts[a.id]&&!t.dead&&!t.hostile&&!t.moved&&!t.ko&&!t.prone&&!t.downed)
       Object.assign(t,{x:a._homeX,y:a._homeY,dir:a._homeDir})
   }
+  state.story.streetWorkshop=true
   state.story.citizenWalk=true
 }
 
@@ -127,6 +138,10 @@ export function furnish(map,drafts,reg){
   const front=new Set([266448,269008,270944,272968,275080,275168,275256,275432,275520,
     278864,278952,279040,279128,274904,278776].map(n=>'survey-'+n))
   for(const o of map.objects)if(front.has(o.id))o.frontRoom='eave-44-62'
+  // Let the mechanic and diagnostic screen read behind the near wall,
+  // with the same interior-only foreground fade as the taproom.
+  const bay=new Set([193880,196832,200000,203076,206428,209508,213076,216248,219244].map(n=>'survey-'+n))
+  for(const o of map.objects)if(bay.has(o.id))o.frontRoom='eave-50-47'
   const moved=[['gardens','watering',116,202],['assignments','box',94,158],['shops','serve-cold',145,196]]
   for(const [host,id,c,r]of moved){
     const src=drafts.find(m=>m.id===host)?.objects.find(o=>o.id===id)
@@ -135,10 +150,20 @@ export function furnish(map,drafts,reg){
     map.objects.push({id,proto,label,examine,action,...pin(map,c,r),solid:true,sight:false,foot:[26,13]})
   }
   map.objects.push({id:'sales-desk',proto:'clean-steel-desk',...pin(map,152,166),solid:true,sight:false,foot:[55,21]})
-  // Keep the landing on the near side of the access hatch.
-  const stairs=map.objects.find(o=>o.counter==='maintenanceDoor')
-  Object.assign(stairs,pin(map,136,171),{proto:'square-hatch',solid:false,castsShadow:false})
-  map.exits.find(e=>e.host==='maintenanceDoor').cell=[136,171]
+  // VCMainWk worked between the original two stocked tool tables.
+  // Move the complete service desk with its supported display. Keep the
+  // original table-top inventory, d16 entrance and d08 stores aisle clear.
+  map.objects=map.objects.filter(o=>o.counter!=='maintenanceDoor')
+  map.exits=map.exits.filter(e=>e.host!=='maintenanceDoor')
+  const old=drafts.find(m=>m.id==='service')
+  const move=(id,c,r,from=id)=>{
+    const piece=old.objects.find(o=>o.id===id)
+    const base=old.objects.find(o=>o.id===from),dest=pin(map,c,r)
+    map.objects.push({...piece,id:'d07-'+id,x:dest.x+piece.x-base.x,y:dest.y+piece.y-base.y})
+  }
+  move('at-weapon-bench',134,168)
+  move('test',132,167)
+  move('at-maint-terminal',132,167,'test')
 }
 
 // [departure minute, stop, facing target, dwell seconds, ...]. A stop
@@ -179,6 +204,7 @@ const rounds={
 }
 const hours={'shops-clerk':[480,1140],'shops-starch':[480,1140],'shops-bar':[660,1380]}
 const barriers={
+  valerieMech:[[134,170],[134,169],['d07-at-weapon-bench']],
   'shops-clerk':[[151,167],[151,166],['sales-desk']],
   'shops-bar':[[139,194],[138,195],['survey-263256','survey-265860','survey-266272']]
 }

@@ -2874,6 +2874,7 @@ function syncZoneHostility2274(zoneId=window.ACTIVE_ZONE_ID,fromZone=null,restor
 window.syncZoneHostility2274=syncZoneHostility2274;
 
 function deskZone2274(zone,id){
+ if(zone==='vcMaintenance'&&id==='valerieMech'&&state?.story?.streetWorkshop)return 'vcDowntown';
  if(zone!=='outerCourtyard'&&state?.story?.courtBuildings&&window.SERVANTS_ZONES?.outerCourtyard?.buildingFor?.(id)===zone)return 'outerCourtyard';
  return id==='keeper'&&zone==='processingGate'&&state?.story?.workStreet?'outerCourtyard':zone;
 }

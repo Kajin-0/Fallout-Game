@@ -84,8 +84,7 @@ function counters(z,{m,s,refs,signs},approach){
       t.label='Inspect the freight rail'
     }
     badge(t,e,!t.look)
-    if(key==='maintenanceDoor')Object.assign(t,{name:'Workshop hatch',label:'Climb down to Valerie’s workshop',examine:'The maintenance hatch stands open. The iron rungs are polished bright.'})
-    if(key==='maintExitDoor')Object.assign(t,{name:'Workshop ladder',label:'Climb to Citizen’s Walk',examine:'An iron ladder leads up to the open hatch by the benches.'})
+    if(key==='maintExitDoor')Object.assign(t,{name:'Workshop ladder',label:'Climb to Citizen’s Walk',examine:'The last rung leads back to the Maintenance Center.'})
     const c=approach(t.goal)
     ensure(t.look||c,'Move the counter near an open hex · '+key)
     if(c)t.anchor=pair(c)
@@ -268,6 +267,7 @@ function configure(table,z,reg,art,regional){
       fitCourtyard(z,live,{approach,closeTo})
       if(city.downtown(m)){
         city.service(live)
+        live.inWorkshop=()=>live.roomAt(player.cell)==='eave-50-47'
         // Reuse the room and door state. Never tie the field to the
         // last choice clicked, which also runs on failure and refusal.
         const enqueue=live.enqueue
@@ -473,8 +473,15 @@ export async function installTown({kit,drafts}){
       service.s=W.compilePlay(unlocked(service.m),kit.reg)
       service.refs.set('maintExitDoor',service.s.ids.get(up.id))
     }
-    walk.refs.set('maintenanceDoor',walk.s.ids.get('at-maintenance-door'))
-    walk.gates.set('vcMaintenance',walk.s.at(W.hex(walk.m,135,171)))
+    // Keep the original service record for returning old saves only.
+    const down=SERVANTS_ZONES.vcDowntown
+    delete down.zoneProps.maintenanceDoor
+    walk.refs.delete('maintenanceDoor')
+    for(const key of ['weaponBench','maintTerminal']){
+      down.zoneProps[key]={...SERVANTS_ZONES.vcMaintenance.zoneProps[key]}
+      walk.refs.set(key,walk.s.entries.find(e=>e.o.counter===key))
+    }
+    walk.gates.set('vcMaintenance',walk.s.at(W.hex(walk.m,136,172)))
     walk.add=walk.add.filter(e=>!city.lanes.includes(e.to))
   }
   const ids=[...new Set([...index.values()].flatMap(({m})=>manifest(m,kit.reg).pieces))]

@@ -176,14 +176,14 @@ export function options(ctx){
         [['Remember the stitch.',()=>{note.pattern=true;close()}],done])
       break
     case 'shopFitter':
-      ask('Is there a repair queue?',note.repair?'Valerie’s signed the slip. It’s in the book downstairs.':'Check the diagnostic terminal downstairs. One spindle, two orders. I’m glad it’s her bench.')
+      ask('Is there a repair queue?',note.repair?'Valerie’s signed the slip. It’s in the book on the desk.':'Check the diagnostic terminal by the vise. One spindle, two orders. I’m glad it’s her bench.')
       break
     case 'valerieMech':
       if(s.story.murderStage===1 && !s.story.murderClues?.doorLog)
         ask('Can you read the punch marks on this pass?', 'Four. The park reader stamps the hour. My diagnostic console keeps the other half. Pull the door log yourself. I like having a job.')
       if(note.repair)ask('How did that spindle hold?',note.repair==='beds'?'Beds are getting water by the minute again. Laundry’s still boiling shirts in pots.':'Boiler holds pressure. Dale still has the bucket shift. I owe him one.')
       else ask('Preventive Maintenance. What’s on the bench?',
-        !note.scan?'Two work orders, one spindle. Read the load test on the terminal behind me. I’m not picking by the color of the paper.':
+        !note.scan?'Two work orders, one spindle. Read the load test at the desk next to me. I’m not picking by the color of the paper.':
         'The Citizen beds get automatic watering or the wash crew gets hot water. One spindle. You decide whose hand turns the wheel tonight.',
         !note.scan?[done]:['wash','beds'].map(key=>[key==='wash'?'Put the wash boiler first.':'Honor the garden order.',()=>{
           const can=skill('repair',40)||!!s.bag.wrench
