@@ -3,8 +3,8 @@
 import numpy as np
 from scipy.ndimage import distance_transform_edt, map_coordinates
 from scipy.spatial.transform import Rotation
+
 from motion import FINGERS
-from skin76 import Skin
 
 LOW = np.array([-64, -124, -128])
 
@@ -41,7 +41,7 @@ def socket(v):
     return v[:3] * 0.001, Rotation.from_rotvec(v[3:6], degrees=True).as_matrix()
 
 
-def grasp(mo, skin, shells, rings, tri, grid, initial=None):
+def grasp(mo, skin, shells, rings, tri, grid, initial=None, relaxed=False):
     """Fit a single reusable hand frame. Optimise all pads together with palm and web."""
     cols = digit_columns(mo)
     bounds = np.array([v[:2] for v in mo.rules.values()])[cols]
@@ -122,12 +122,17 @@ def grasp(mo, skin, shells, rings, tri, grid, initial=None):
         near = np.linalg.norm(mid[:, 1:, :, None] - mid[:, :-1, None, :], axis=-1)
         return np.concatenate(
             [
-                np.minimum(d - 1.35, 0) * (1.4 if fast else 3.5),
+                np.minimum(d - (1.2 if relaxed else 1.35), 0) * (1.4 if fast else 3.5),
                 (gaps - 1.0) * [2, 1, 2, 2, 2, 2],
-                np.minimum(near.min((2, 3)) - 21.3, 0) * 2,
+                np.minimum(near.min((2, 3)) - (19 if relaxed else 21.3), 0) * 2,
                 np.minimum(0, y[:, [15, 16, 19, 20, 23, 24]] - [30, 19, 36, 20, 40, 22])
-                * 0.24,
-                (y - init) * np.r_[[0.045] * 3, [0.32] * 3, [0.04] * 20],
+                * (0 if relaxed else 0.24),
+                (y - init)
+                * np.r_[
+                    [0.045] * 3,
+                    [0.14 if relaxed else 0.32] * 3,
+                    [0.018 if relaxed else 0.04] * 20,
+                ],
             ],
             axis=1,
         )

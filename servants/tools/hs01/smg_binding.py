@@ -3,8 +3,9 @@
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
-from skin76 import Skin, smooth
+
 from pose_shapes import Library
+from skin76 import Skin, smooth
 
 
 def bind_native(g, v, body, head, legacy, collar=None, mix=None, hand_weights=None):
@@ -185,16 +186,24 @@ class Native(Skin):
         return self.library.apply(super().deform(p, a), a)
 
 
-def diffuse(v, body, head, w, shapes, step=0.023):
+def diffuse(v, body, head, w, shapes, step=0.023, separate=False):
     """Smooth influences and corrective displacements in the same rest-space field.
     Faces and separate glove shells are pinned. No averaging of geometry.
     """
-    from scipy.sparse import diags, csr_matrix
     from itertools import product
+
+    from scipy.sparse import csr_matrix, diags
 
     vmin = v.min(0)
     size = np.ceil((v.max(0) - vmin) / step).astype(int) + 2
     pos = (v[body] - vmin) / step
+    if separate:
+        # A lowered hand can touch a skirt or thigh in the rest mesh.
+        # Neighbouring skin in another anatomical region must never be a donor.
+        arm = w[body, :][:, list(range(14, 37)) + list(range(46, 69))].sum(1).A1
+        split = (arm > 0.5) & (v[body, 2] < 1.29)
+        pos[split, 0] += size[0]
+        size[0] *= 2
     base = pos.astype("i")
     frac = pos - base
     indexes = []

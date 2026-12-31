@@ -1,7 +1,9 @@
 """Native-surface HS01 review. Body targets are always upstream of prop fitting."""
 
 from copy import deepcopy
+
 import numpy as np
+
 from motion import FINGERS
 
 JOINTS = [1, 4, 8, 11, 12, 14, 17, 20, 44, 46, 49, 52, 37, 40, 42, 43, 69, 72, 74, 75]
@@ -64,7 +66,7 @@ def solve_body(motion, matrices, neutral):
         j
         for j, k in enumerate(keys)
         if not any(
-            (k.startswith(x) for x in (*FINGERS, "thumb", "cup", "oppose", "shinTurn"))
+            k.startswith(x) for x in (*FINGERS, "thumb", "cup", "oppose", "shinTurn")
         )
     ]
 

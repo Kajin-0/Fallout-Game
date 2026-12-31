@@ -2,6 +2,7 @@
 
 import numpy as np
 from scipy.spatial.transform import Rotation
+
 from smg_grip import digit_columns, socket
 
 
@@ -26,6 +27,8 @@ def finger_track(mo, x, rows, grip, integral=False):
             pose = np.array([4, 33, 15, 12] + [17, 28, 17, 0] * 4) * curl
             if hand == "spread":
                 pose[7::4] = [7, 1, -2, -8]
+            if side == "L" and hand.startswith("trigger"):
+                pose = np.array([2, 24, 11, 10] + [12, 22, 15, 0] * 4)
             x[i, ids] = pose * (0.53 if integral else 1)
     return x
 
@@ -116,3 +119,76 @@ def flank(mo, x, rows, grip, vertices, wide):
     idx = (np.minimum(gap, 0) - steps * 0.001).argmax(1)
     idx[[row.get("prop") is None for row in rows]] = 0
     return y.reshape(len(x), -1, x.shape[1])[np.arange(len(x)), idx]
+
+
+def support_contact(motion, values, poses, clouds, clearance=0.0017):
+    """Offhand IK at magazine handoffs. Fit the gripping side to a supporting plane.
+    An eccentric magazine can change orientation without dragging the hand around
+    the spin axis. Each input cloud is the actual articulated hand in wrist space.
+    """
+    from smg_body import project
+
+    cols = [
+        j
+        for j, k in enumerate(motion.rest)
+        if k.endswith(".L")
+        and k.split(".")[0]
+        in (
+            "shoulderFlex",
+            "shoulderOut",
+            "armTurn",
+            "shrug",
+            "protract",
+            "elbow",
+            "pronate",
+            "wristFlex",
+            "radial",
+        )
+    ]
+    lo, hi = np.array([v[:2] for v in motion.rules.values()]).T
+    lo[cols[5]] = 10
+    starts = values.copy()
+
+    def fk(x):
+        return motion.evaluate(dict(zip(motion.rest, x.T)))[:2]
+
+    x = starts.copy()
+    for iteration in range(15):
+        samples = np.repeat(x[:, None], len(cols) + 1, axis=1)
+        samples[:, 1:, cols] += np.eye(len(cols)) * 0.06
+        samples = samples.reshape(-1, 93)
+        ok = motion.inspect(dict(zip(motion.rest, samples.T)))[0]
+        samples[~ok] = np.repeat(x, len(cols) + 1, axis=0)[~ok]
+        u, b = fk(samples)
+        u = u[:, 52].reshape(len(x), -1, 3)
+        b = b[:, 52].reshape(len(x), -1, 3, 3)
+        for i, ((center, R, n, offset), cloud) in enumerate(zip(poses, clouds)):
+            local = cloud @ b[i].transpose(0, 2, 1) + u[i, :, None, :] - center
+            gap = (local @ n).min(1) - offset
+            # Preserve tangential wrist placement, allow the digits to roll.
+            diff = (u[i] - u[i, 0]) * 0.22
+            res = np.c_[gap - clearance, diff, b[i].reshape(-1, 9) * 0.012]
+            J = (res[1:] - res[:1]) / 0.06
+            error = np.r_[res[0, 0], np.zeros(12)]
+            reg = np.eye(len(cols)) * (0.00044**2)
+            step = np.linalg.solve(
+                J @ J.T + reg, -J @ error - reg @ (x[i, cols] - starts[i, cols])
+            )
+            x[i, cols] += np.clip(step, -4, 4) * 0.86
+        x = project(motion, starts, np.clip(x, lo, hi))
+    return x
+
+
+def inspection_corridor(motion, x, prop, grip, armored=False, deep=False):
+    """Open a narrow lateral path for low carry and anterior path for a bulky coat."""
+    from smg_body import project
+
+    x = x.copy()
+    low = flank(motion, x, [{"prop": True} for _ in x], grip, prop, armored)
+    x[[0, 1, 15]] = low[[0, 1, 15]]
+    y = x.copy()
+    if deep:
+        advance = np.array([0, 3, 8, 11, 5, 2, 0, 0, 0, 0, 0, 4, 11, 8, 8, 3])
+        y[:, 19] += advance
+        y[:, list(motion.rest).index("shoulderFlex.L")] += 0.75 * advance
+    return project(motion, x, y)
