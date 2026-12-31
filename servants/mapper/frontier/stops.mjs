@@ -11,6 +11,8 @@ import {announce,outage} from './almanac.mjs'
 import {ensure,page} from '../project.mjs'
 import {hex} from '../world.mjs'
 
+import {sameStop} from './highlands.mjs'
+
 const find=roadCard
 export function inspectStops(root,record){
   const r=record.road,t=r.trip
@@ -25,7 +27,7 @@ export function inspectStops(root,record){
       (c.state==='ahead'?c.due>t.done:c.state==='past'?c.due<=t.done:c.due===t.done)&&
       (c.state==='past'||!r.events['passed-'+c.id]),'Invalid roadside appointment')
     if(c.state==='at'){
-      ensure(!live&&record.location==='field'&&record.field?.visit.here===item.map,'Wrong roadside landing')
+      ensure(!live&&record.location==='field'&&sameStop(record.field?.visit.here,item.map),'Wrong roadside landing')
       live=true
     }
     ids.add(c.id);due=c.due
@@ -88,7 +90,7 @@ export function tripController(app,crossOver){
     const bearings=trail?'<small>Outdoorsman '+Math.floor(skill)+'%</small><div class="small">'+
       'Fresh tracks approach from the '+(trail.east?'east':'west')+'. '+(c.danger?'Someone broke into a run — expect trouble.':'A steady pace — looks peaceful.')+'</div>':''
     return '<h3>'+esc(c.title)+'</h3><p>'+esc(c.hint)+'</p>'+
-      (blocked?'<p class="warning">'+(call.desert?'Walk to the desert perimeter':'Walk to either road marker at the trail edge')+
+      (blocked?'<p class="warning">'+(call.highland?'Reach an outdoor exit grid':call.desert?'Walk to the desert perimeter':'Walk to either road marker at the trail edge')+
         ' to continue (shake off enemies first).</p>':'')+
       bearings+
       (at?'<button class="depart" id="leaveStop" '+(blocked?'disabled':'')+'>Continue down the road</button>':
@@ -147,7 +149,7 @@ export function tripController(app,crossOver){
     ensure(next?.id===call.id&&next.state==='warned','Road appointment changed during entry.')
     next.state='at'
     announce(active,app.live.state.clockMin,c.title+'. '+c.hint)
-    app.flash('Road stop · '+c.title+(m.perimeter?' · F2 on the desert perimeter to continue.':' · F2 near either marker to continue.'))
+    app.flash('Road stop · '+c.title+(call.highland?' · F2 at an outdoor exit to continue.':m.perimeter?' · F2 on the desert perimeter to continue.':' · F2 near either marker to continue.'))
   }
   function actions(call,run){
     if(call.state==='warned'){
@@ -171,7 +173,7 @@ export function tripController(app,crossOver){
   }
   function atRoadEdge(call,edge){
     const f=app.field
-    return call===currentCall(get())&&call.state==='at'&&find(app.root,call)?.map===f?.map.id&&
+    return call===currentCall(get())&&call.state==='at'&&sameStop(f?.map.id,find(app.root,call)?.map)&&
       edge.trail&&f.zone.exits.includes(edge)&&edge.tiles.includes(app.live.player.cell)
   }
   return {deal:fare,contact,enterCall,advisory,actions,atRoadEdge,leaveEdge:retire}

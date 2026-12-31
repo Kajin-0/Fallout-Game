@@ -269,7 +269,14 @@ export function createSession(root,kit,frame,options={}){
     if(!telemetry.enters.length&&options.restore&&!options.reentry){
       const {dir,row}=options.restore.at
       Object.assign(api.player,{dir,row})
-    }else region.visits++
+    }else {
+      region.visits++
+      if(m.scene.map.highland){
+        const facing=m.landingFacing??m.scene.map.entryRotation
+        api.player.dir=facing<3?1:-1
+        api.player.row=facing<3?facing-1:4-facing
+      }
+    }
     m.crossBorder=(link,escape)=>travel(link,escape)
     m.ambient=()=>({minute:api.state.clockMin,flags:visit.flags})
     const floor=m.scene.map
@@ -346,6 +353,7 @@ export function createSession(root,kit,frame,options={}){
       else if(taken.has(cell))cell=[...W.paths(landing,{limit:3}).cost.keys()].find(p=>!taken.has(p))
       X.ensure(cell,'The landing is occupied.')
       if(back?.side&&!exit.arrival)record.zone.mapper.inbound=[back.x,back.y]
+      if(dest.map.highland)record.zone.mapper.landingFacing=exit.rotation
       record.zone.start=[cell.x,cell.y]
       // Preserve a legal endpoint when the old map releases its grid.
       // A suspended half-step would reappear frozen on the next visit.
