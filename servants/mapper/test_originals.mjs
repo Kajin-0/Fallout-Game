@@ -1,6 +1,7 @@
 // Optional argument points to the private originals directory.
 import assert from 'node:assert/strict'
-import {readFileSync,statSync} from 'node:fs'
+import {originalRoster} from './original_roster.mjs'
+import {existsSync,readFileSync,statSync} from 'node:fs'
 import {facing,frame,weaponClass,selectPose,originalCast} from './sheets.mjs'
 const sheets=JSON.parse(readFileSync(new URL('../tools/updates/originals.json',import.meta.url)))
 assert.equal(Object.keys(sheets).length,45)
@@ -51,7 +52,11 @@ if(process.argv[2]){
   let poses=0,actions=0,actors=0,pages=0
   for(const [id,[,skin,blocks]] of Object.entries(sheets)){
     if(!skin)continue
-    const meta=JSON.parse(readFileSync(root+'/'+skin+'.json'))
+    // The source catalog includes additional bodies absent from M01.
+    // Require every registered strip and inspect any extra sheets supplied.
+    const path=root+'/'+skin+'.json'
+    if(!Object.hasOwn(originalRoster,skin)&&!existsSync(path))continue
+    const meta=JSON.parse(readFileSync(path))
     assert.equal(meta.id,+id)
     assert.deepEqual(meta.order,facing)
     actors++
@@ -60,18 +65,29 @@ if(process.argv[2]){
         assert.ok(statSync(root+'/'+p).size>0)
         pages++
       }
-      for(const [name,[block,n,cue,frames]] of Object.entries(group.clips)){
+      if(skin==='RoadLocal'&&key==='Body')
+        assert.deepEqual(Object.keys(group.clips).sort(),Object.keys(blocks).sort())
+      for(const [name,[block,n,cue,frames,edges]] of Object.entries(group.clips)){
         const record=blocks[(key==='Body'?'':key+'/')+name]
-        assert.equal(record[0],block)
-        assert.equal(record[5],n)
-        assert.equal(frames.length,n*6)
+        // A08 added the wrapped Brahmin recovery after the source inventory.
+        if(+id===102&&key==='Body'&&name==='Rise'){
+          assert.deepEqual([block,n,edges],[7,9,[0,9,18,28,37,46,55]])
+          assert.equal(frames.length,55)
+        }else{
+          assert.equal(record[0],block)
+          assert.equal(record[5],n)
+          assert.equal(frames.length,n*6)
+        }
         assert.ok(cue===null||cue>=0&&cue<n)
         actions++
         for(let j=0;j<frames.length;j++){
           const [p,x,y,w,h,ox,oy]=frames[j]
           assert.ok(group.pages[p]&&x>0&&y>0&&w>0&&h>0&&x+w<2048&&y+h<2048)
           assert.ok(Number.isFinite(ox)&&Number.isFinite(oy))
-          assert.equal(frame(group,name,Math.floor(j/n),(j%n+.5)/n).cell,frames[j])
+          const d=edges?edges.findIndex(end=>end>j)-1:Math.floor(j/n)
+          const offset=edges?edges[d]:d*n
+          const count=edges?edges[d+1]-offset:n
+          assert.equal(frame(group,name,d,(j-offset+.5)/count).cell,frames[j])
           poses++
         }
       }

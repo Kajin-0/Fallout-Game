@@ -1,0 +1,37 @@
+# J11 · RoadLocal
+
+Use only the approved private SK01 P08 actor. The supplied Male_Junkie GIF matches the sheet 106 digest in originals.json. See A06 for the existing Passenger. J08 remains an earlier recovery point. The release keeps the native kit for gameplay, action clocks, unsupported actions and missing pages. No story hook or test spawn is installed.
+
+The restored cast uses four body pages with the private registration. The rest bearing relative to the normalized 96-pixel P08 camera is transferred to the corresponding cropped 106 Idle cell once per facing. The model, signed offsets and display scale are shared through the motion. Store two texels per original pixel. The normal controls and game timesteps still drive the selector. Walk completes in one ordinary hex. Map extension to contact key five, not the earlier anticipation. Direct stops and turns use the ordinary pose resolver. The separate entry/exit study is for inspection. Both archive poses and both archive sequences stay outside the runtime.
+
+## Private rebuild
+
+First verify the P08 delivery inventory. Work in a new independent copy of the complete delivery. Set W to this checkout, A to a private output directory and T and TMPDIR to the same empty private scratch directory. Use the approved Blender 4.3.2 distribution on PATH, g++ with OpenMP, and a Python environment with NumPy, OpenCV and Pillow per the delivery. Run in the copy with autoexec disabled.
+
+```sh
+tool="$W/servants/tools/animation/road106"
+sha256sum -c --quiet delivery.sha256
+lib=$(dirname "$(command -v blender)")/lib
+g++ -O3 -std=c++17 -fPIC -shared -fopenmp scripts/movie.cpp "$lib/libembree4.so.4" -Wl,-rpath,"$lib" -o "$T/movie.so"
+blender -b --factory-startup -Y -t 3 master.blend --python-exit-code 1 -P "$tool/extract.py"
+python "$tool/render.py"
+python "$tool/pack.py" "$PWD" "$T" "$STAGE" "$A/runtime"
+python "$tool/install.py" "$STAGE" "$A/runtime"
+```
+
+STAGE must be an independent private SFX M01 with the existing registered environments and cast. The installer accepts the campaign loader and packed cast at e3192be or the J11 versions, verifies the existing inventory, preserves all other banks and verifies the staged output. Only use a disposable stage. Keep the prior installation for rollback. For a newer module layout reconcile it before building. Keep the packed files, plates and production assets outside Git.
+
+Run the mapper tests for road106, original strips, restored cast and actor layers. Verify in the installed game on the existing ford with the standard camera. Test cold landing, the unavailable-page branch and real movement and impact. Never add a showcase encounter.
+
+## Qualification on M01
+
+The reviewed actor is the Passenger in A06’s dressings company, sheet 106 in original_roster.mjs. The prior shipping selection was his supplied strip. Use this strip for damage from behind, falls, recovery, evasion and any failed clip. The protected P08 model replaces only unarmed Idle, Walk, Punch and front Hit. Keep both the old J08 recovery set and the complete P08 source. The head study and archival actions are excluded.
+
+Build the combined private SFX installation first. When staging over an older packed restored.mjs, keep the packed data line intact until install.py imports the existing banks. Do not copy the public placeholder over that line. For the browser check set GATE_M01 to the disposable installation, GATE_PROOF to an external folder and NODE_PATH to the Playwright installation. With the local M01 server running on port 8175 use the following commands from the repository root.
+
+```sh
+node servants/mapper/test_originals.mjs "$GATE_M01/servants/art/originals"
+node servants/mapper/qa_road106.cjs http://127.0.0.1:8175/mapper/
+```
+
+The installed qualification covered 648 model and 648 native draws. Bounds, contact selection, six distinct directions, split shadows and the inherited targeting box passed. Test-only orders on the existing ford exercised walking, direct transitions, striking and being hit. The Passenger remains a civilian. No encounter condition or action cost changed. Normal depth order can place the player in front of part of a strike. The short shuffling stride has modest residual shoe motion under load. Keep the native fallback for rollback and beyond the four reviewed actions.
