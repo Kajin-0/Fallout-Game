@@ -1,4 +1,26 @@
-# Continuity and route audit · 2274 · Revision 15
+# Continuity and evidence · 2274 · Revision 16
+
+[Books](README.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/07_CANON_AUDIT_2274.md)
+
+## A northern story in 2274
+
+*These are the campaign’s continuity choices. An ending that was possible in a previous game does not make every other outcome impossible across the franchise.*
+
+|Keep|Boundary|
+| --- | --- |
+|Vault City|Use the Courtyard, inside privilege, servant allocation and the distinction between “Citizen” and outsider. The local auction, Section 9, the Stacks and the second-sale rule are this project’s inventions. The municipal watch runs the walls. The Republic has leverage. Leave the ultimate border unsettled.|
+|The north|Use Redding with Republic ties, a working Gecko reactor under a later bargain, a surviving Modoc and depleted Broken Hills with holdouts. Raiders and company guards protect a private Reno transfer. Rangers and soldiers will respond to a credible lead. No military option instantly abolishes the trade.|
+|Calendar|Retain the 2268 rebellion and 2272 purchase. Do not import a later Mojave battle into 2274 or equate the Oil Rig’s destruction with the later evacuation memory at Navarro. Use local dry heat, shade, cool high roads and the real game clock. No seasonal crisis.|
+|People|Troy can have done research without determining Redding’s allegiance. Keep Harold’s absence, Dottie at Gecko, Marcus at the spring only as a later traveler, Latch behind the water rescue and relief bearer, Buzzer behind the vault spur. Cass’s job here, Dottie’s trip and Arcade’s rotation are original connections. A later character’s death branches the future.|
+|Equipment|Rare trucks kept alive by salvage, hired teams and brahmin. Local caps and quoted exchange, no national currency claim. No mandatory trip to Vault 13. Vault 26 is the drivers’ name for an original site. Preserve its own danger, air gag, puzzle, letter and rescue without a veto over the ending.|
+
+### What distinguishes the story
+
+The missing-person trail has relatives in the series. So do the evil employer, the vault experiment and the wronged caravan. The particular play here is getting to test your own good news, find the person behind it and watch a genuine rescue used to recruit more victims. Keep that chain even if a named villain dies.
+
+**Baseline references** · [Continuity book](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/docs/story/07_CANON_AUDIT_2274.md) • [Vault City](https://jansimek.github.io/fallout2-guide/walkthrough/vault-city/) • [Conditional endings](https://fallout-wiki.com/Fins_de_Fallout_2) • [Marcus](https://fallout-wiki.com/Fichier_dialogue_de_Marcus) • [Cass](https://fallout-wiki.com/RoseofSharonCassidy.txt) • [Navarro](https://fallout-wiki.com/VFSArcadeGannon.txt) • [Comparable casino quest](https://www.gamebanshee.com/falloutnewvegas/walkthrough/beyondthebeef.php) • [Caravans](https://www.gamebanshee.com/falloutnewvegas/walkthrough/heartachebythenumber.php) • [The Pitt](https://www.gamebanshee.com/fallout3/walkthrough/intothepitt.php)
+
+Read the [place records](../frontier/places.md) and [evidence shelf](../frontier/README.md) for the corresponding location before building. Keep disputed sources visible. Calendar, maps and story decisions above take priority over the historical comparisons below.
 
 ## What the characters can safely say
 
@@ -28,59 +50,6 @@ A character can be mistaken. A narrator assigning a date or a border needs bette
 * Brotherhood hostility, armed salvage and the Redding bullion ambush are the regional situation we chose. A much-repeated story about attacks on NCR reserves and the decline of gold backing goes beyond the direct game evidence checked here. Leave dates, scale, a national bank run, the transition to caps and the outbreak of war **open**. A merchant's discount is an interested opinion. Do not backdate HELIOS One or pin a formal Followers rupture to a forecast.
 * **Cass** can be seen at the Spittoon and later at her scales. Preserve her own caravan enterprise and hostility to the city. Use [her conversations](https://fallout-wiki.com/RoseofSharonCassidy.txt) for voice and affiliations. **Arcade** is a Followers doctor in our Redding story. [His later discussion of Navarro](https://fallout-wiki.com/VFSArcadeGannon.txt) is private knowledge. Neither rotation, precise age here nor date of this trip is fixed by those lines. Never reveal his past to Thirteen by authorial courtesy.
 * Use scattered personnel after Navarro, with Lindqvist's last truck an invented memory. Avoid a precise sack date. No recovered national Enclave command. Later recognizable travelers aren't essential locks. If this game's player kills a future figure, honor the death and mark that save as a diverging history. Do not stage a later cameo or claim the run still matches every sequel.
-* **Vault 26** is a project identifier. Its public number, West Coast placement and entire experiment are original to this campaign. No exhaustive allocation check across releases, tie-ins or unreleased designs is claimed. A future collision can leave “26” as the local route number. Don't substitute Vault 24 or borrow another vault's experiment. CENSUS-NET, the northern lease, the food plan and the Bailiffs are inventions. Isolate or exhaust all awakened cells within months.
+* **Vault 26** is a project identifier. Its public number, West Coast placement and entire experiment are original to this campaign. No exhaustive allocation check across releases, tie-ins or unreleased designs is claimed. A future collision can leave “26” as the local route number. Don't substitute Vault 24 or borrow another vault's experiment. The freight arrangement and local Bailiffs are original.
 * **Horses** remain open. A mounted image in *All Roads* and [later creator commentary on horses](https://chrisavellone.medium.com/fallout-apocrypha-77c75954641a) shouldn't be made into either a western cavalry service or a universal extinction proof. Our couriers pedal, walk or ride freight. Teams use brahmin.
-* *Fallout* television, season one, episode six, shows the classroom timeline in Vault 4 and the remains of Shady Sands. Don't equate a label of decline with an exact date of destruction. The 2296 image on [the last plate](04_ACT4_THE_CHARTER.md) is an imagined northern echo. No date for the destruction, no national verdict on every NCR community.
-
-## Continuity checks for a build
-
-Use [the live bridge](01_ACT1_VAULT_CITY_BRIDGE.md) to import, [the road book](00_STORY_BIBLE.md) to price, [the winter board](02_ACT2_NORTHERN_FRONTIER.md) to feed, [the vault](03_ACT3_RENO_AND_VAULT26.md) to settle and [the return](04_ACT4_THE_CHARTER.md) to resolve. These are acceptance cases for future implementation. No travel or finale timings have been observed in a playable build.
-
-| Try to break it | Required observation |
-| --- | --- |
-| Play all six answers at normal and low IN. Skip Toma. Finish from custody after release. | No invented seventh origin. An unanswered record can reach the cabin. Day-three summons waits for release. Early auction doesn't spend road days. |
-| Exercise all eleven exits and yield. Take a chief deal but win another way. Expose the killer without indicting. | Use the exit for the road, the independent betrayal for trust and only scandal for 55. A dead official doesn't sign next year's letter. |
-| Read Archive 2272, leave the tape unheard, kill Marsh, sell Della after her deposition. | No second surprise at Calloway's signature, no automatic delegation, no Marsh seat, no living Della testimony. |
-| Finish the six permutations of the three survey towns, including a fried tap, a defeated barn and a dead assay clerk. | All reach the yard or its loss. Price the return to Redding. A dead Beatrice leaves a machine order, no fourth conversation. |
-| Shoot first at the line, try self-defense, leave unseen, refuse dinner, lose the purge. | Distinct witnesses and warrants, no intelligence from absent diners, no proof drive after ejection. The return punch remains. |
-| Save and reload with a wire splice then cut again, with four outages, with a dead pod or with cession. | One Den credit. Raw 14 becomes 12, all four relays out. Fried first tap caps the others at 11. Maren advances a wave once or locks the slot, never both. |
-| Complete a job just before, exactly on and after D. Win the vote late, miss the witness, kill both registrars and all three voters in separate runs. | Only prior outages extend D. No recalled frame, no phantom majority or free oath. Isolation remains possible even after five losses. |
-| Serve a Notice from each valid signer with zero and four live relays. Use the Voice-Box twice. | Local guards are targeted even with shields. Ordinary standby lasts two turns. Never suppress the Chief or refill a spent writ. |
-| Split, buy the haul and attempt diversion. Burn arms before emptying the silo. Seize both keys after a good trial. | No fourth source, no grain in ash, no voluntary surrender on coerced distribution. Ration-days and power survive a change of government only if the actual service does. |
-
-### Settlement coverage
-
-Start from four operations × five dispositions, not twenty promises. **Yes** means a compatible completion if the stated resources survive. Changing operation before commitment is a different test. A win on the floor is necessary for 1. An intact command path is necessary for 5.
-
-| Finish operation | Open | Shadow | Bell | Annex | Director |
-| --- | --- | --- | --- | --- | --- |
-| A, public compact | Yes | Yes | — | Yes | — |
-| B, uprising vote | — | — | Yes | — | — |
-| C, physical isolation | — | Yes | — | Yes | — |
-| D, command room | Yes with hearing | Yes | — | Yes | Yes |
-
-Ten compatible pairs. Cross each with six origins and twelve departure states for **720 starting fixtures** before prerequisites. These are planned inputs, not counts of distinct endings or always-reachable saves.
-
-For each pair test timely and late, prestige and fallback or no oath as applicable, alive and dead antagonist, zero and four relays and representative intermediate masks. Report ineligible fixtures and reason separately. Enumerate all sixteen relay masks in a rules test, including the distinct pull, cattle and fried paths on a missing first credit. Test a quiet cession, an oath followed by losing the floor, a warning before revolt, a Controller without sales and a full Counter-Auction with one empty chair.
-
-## Time and scope test
-
-The unit of substantial optional content is a separately entered, three-day, multi-stage regional job with an outcome of its own. Count **five detours** (Klamath, Den, Broken Hills, Army Depot, Navarro) and [twelve jobs](05_SIDE_QUESTS_AND_COMPANIONS.md) (I–XII). Seven independent stories give **7/17 = 41.2%** of those jobs and **21/51** optional job-days. Four are horror sites.
-
-Don't pad either side with a joke, an [encounter](06_RANDOM_ENCOUNTERS.md), vice, a six-hour operation beat or a one-day personal arc. Count those separately. Seven ordinary arcs plus two mutually exclusive criminal arcs give a theoretical ceiling of eight. Complete Latch's and the anti-trafficking companions' business before a sale if attempting that order. A departed character gets no scenes by proxy.
-
-**Feasibility examples.** With Sneed, Artie and Cass the winter circuit takes 11.625 road days. Include the Dn and K detours and these ten jobs by stop, in travel order. G has III and VI, M has I and IX, Dn has VIII, K has VII, R has II and XI, N has IV and XII. Skip X at Broken Hills and V because it needs a return to Modoc. Road 11.625 + hubs 20 + jobs 36 + two personal days + return 1 = **70.625**. All four outages fit the standard deadline if earned before expiry. On scandal this example is late even with the same outages.
-
-Take Della's day in M and Vern's in R. Credit the four outages on closing each site, at elapsed 4.5, 27.475, 34.775 and 67.375 respectively. On scandal, the last one misses the then-current 65. Drop XII and Vern's day for **66.625**. The fourth outage now lands at 63.375 and raises D from 65 to 67. If Trix's birthday takes you back to the Den, charge the extra legs. No shortcut retroactively discounts an approach.
-
-**One expensive wrong turn.** On that 70.625-day circuit, pay 2.6 extra for R–M–R and swap the orchard school for the cabin. Keep the same work total and the day becomes 73.225. Drop one personal day and the last watch still closes at 72.225. Warn at the fork, not after the cabin. An earlier decisive intervention can prevent dispatch even when the last watch would finish late.
-
-**Real hours, planning ranges only.** Budget 5–7 for the city, 8–10 for three survey towns, 6–8 for Reno and the vault, 3–5 for one return, 9–13 for roughly twelve optional jobs, 2–3 for personal scenes and 2–4 for travel encounters, inventory and navigation. Total **35–50 hours**. Don't quote a combined content total from adding mutually exclusive scenes.
-
-**Prospective playtest.** Once all routes exist, freeze one content revision, standard difficulty and the same travel prices. Recruit 24 first-time players, four per origin. Rotate combat, social, technical and low-IN builds within each group. Give each a fresh save and one of four fixed encounter seeds in a rotating order. No walkthrough or forced quest checklist. Follow with separately labeled destructive fixtures from the table above. Do not pool those with natural play.
-
-1. Record session start, pause, load, town entry, quest offer, acceptance, terminal choice, party change, death, reload reason, time charged, current B and D, dispatch, chamber outcome and final slide. Preserve a run identifier across reloads, no identifying data. Keep elapsed play including repeated sections, exclude explicit pauses and idle gaps over five minutes. Separate active hours from fictional days.
-2. Report starts, withdrawals and finishes, median and middle half of active hours to credits among finishers, plus hours to last action for withdrawals. Report unique first arrivals and completions at each hub over **all starts**, with order, first-arrival day and pass ownership. Count reloads per active hour and per run, splitting death, experiment and apparent dead end. Review the last action before every abandonment.
-3. For each finishing save count the unique optional jobs the player brought to an authored decision, including an ugly decision, divided by **17**. Unseen, locked, automatically lost and abandoned jobs stay in the denominator. Never union incompatible reload branches. Target a **65–75% median** across finishers. Twelve is 70.6%, eleven is 64.7%. Also report the distribution for all starts and independent versus linked uptake. Check whether players who missed a pass have to abandon the northern half.
-4. For each recruited companion log offers, starts and outcomes. Report accepted but unresolved arcs over accepted arcs, split by departure, death, replacement, no time and loss of interest. Distinguish offered but refused and never offered. Check both criminal hires and the seventh ordinary candidate separately.
-5. Report elapsed arrival, decisive action and first launch relative to the effective D, including early stays that avert launch. Count late arrivals and crossings during the operation separately by scandal, sabotage mask, lost district and final disposition. If players finish early by skipping every human cost, inspect the actual choice before changing prices. If they reload a deadline they couldn't see, fix the warning first.
+* *Fallout* television, season one, episode six, shows the classroom timeline in Vault 4 and the remains of Shady Sands. Don't equate a label of decline with an exact date of destruction. No date for the destruction, no national verdict on every NCR community.

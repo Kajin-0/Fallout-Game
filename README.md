@@ -4,6 +4,8 @@
 
 ## Servants of the Gate
 
+[Approved story · Revision 16](docs/story/README.md) · [Agent implementation plan](docs/story/r16/PLAN.md). These describe the target campaign. The build below still uses the preceding story rules.
+
 Open [the game](servants/index.html) offline. Act I contains the processing gate, annex, outer courtyard, Stacks tenements and maintenance tunnels. The updated Vault player uses a separate sprite set from the residents. Shift-click or double-click to run.
 
 Use [the release workflow](servants/README.md#shared-builds) to keep the world and character changes together on `main`. The numbered Last Draw HTML files below are older Pump Station builds.
