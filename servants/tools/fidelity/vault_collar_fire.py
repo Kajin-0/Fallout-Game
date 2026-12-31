@@ -48,11 +48,19 @@ class CollarVaultFire(DrapedVaultFire):
         # Chest takes the back panel and the lettering. Each clavicle
         # carries the cap toward its own shoulder pivot.
         field = ramp((z - 1.356) / 0.111) * ramp((0.338 - np.abs(x)) / 0.135)
+        # Leave the existing anterior axillary fold at the sleeve seam
+        # intact. Return smoothly to the deltoid above it.
+        fold = ramp((-x - 0.131) / 0.057) * ramp((y + 0.038) / 0.051)
+        field *= 1 - fold * (1 - ramp((z - 1.399) / 0.066))
         field[~cloth] = 0
         take = self.patch = np.flatnonzero(field > 0)
+
         self.opacity = field[take, None]
-        self.neck = ramp(1 - reach[take] / 0.149)[:, None]
-        self.arm = ramp((np.abs(x[take]) - 0.103) / 0.176)[:, None] * 0.68
+        pipe = np.linalg.norm(rest[take] - [-0.075, -0.089, 1.547], axis=1)
+        self.piping = ramp((pipe - 0.010) / 0.036)[:, None]
+
+        self.neck = ramp(1 - reach[take] / 0.158)[:, None]
+        self.arm = ramp((np.abs(x[take]) - 0.103) / 0.176)[:, None] * 0.6
         self.stations = np.where(x[take] < 0, 8, 4)
         self.base = rest[take]
         # Screened harmonic displacement in the chest frame. Dirichlet
@@ -60,7 +68,11 @@ class CollarVaultFire(DrapedVaultFire):
         A = edges + edges.T
         A.data = 1 / np.maximum(A.data, 0.003) ** 1.5
         degree = A.sum(axis=1).A1
-        gain = 12 * field**2
+        # Preserve piping and moderate the change of curvature across
+        # the large, relatively sparse triangles of the scapula.
+        self.average = diags(1 / np.maximum(degree[take], 1)) @ A[take]
+        self.gate = self.opacity * ramp((reach[take, None] - 0.022) / 0.035)
+        gain = 16 * field**2
         op = diags(gain / np.maximum(degree, 1)) @ A
         mat = diags(1 + op.sum(axis=1).A1) - op
         self.solver = splu(mat[take][:, take].tocsc())
@@ -108,7 +120,9 @@ class CollarVaultFire(DrapedVaultFire):
         trial = v - origin
         trial[p] += self.opacity * (panel - v[p])
         trial[p] += self.solver.solve(self.boundary @ trial)
-        v[p] += self.finish * (origin[p] + trial[p] - v[p])
+        v[p] += self.finish * self.piping * (origin[p] + trial[p] - v[p])
+        centre = self.average @ v
+        v[p] += self.finish * self.gate * 0.28 * (centre - v[p])
         # The parent audited its entire rigid envelope *before* the
         # textile pass. Independently check the final non-cloth subset.
         fixed = self.fixed
