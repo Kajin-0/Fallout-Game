@@ -27,16 +27,24 @@ function hull(points){
 // A single union, including overlaps at turns. Draw only the outward
 // continuation of a live footprint. Never join disconnected exit runs.
 export function strips(band,tiles){
-  const active=new Map(tiles.map(t=>[key(t.col,t.row),t])),out=[]
+  const active=new Map(tiles.map(t=>[key(t.col,t.row),t])),out=[],ends=[]
   for(const [at,i,dx,dy] of band.marks){
     const t=active.get(cell(at))
     if(!t)continue
     const [u,v]=rays[i],pts=[]
+    if(i<4)ends.push([i,t])
     for(const [x,y] of band.outlines[i]){
       const a=t.x+(dx+x)*84/32,b=t.y+(dy+y)*32/12
       pts.push([a,b],[a+u*24000,b+v*24000*64/63])
     }
     out.push(hull(pts))
+  }
+  // Where the registered edges actually turn, carry their shared
+  // outside corner to the margin too. Do not close gaps between runs.
+  for(const [i,a] of ends)if(i<2)for(const [j,b] of ends){
+    if(j<2||Math.abs(a.x-b.x)>42||Math.abs(a.y-b.y)>32)continue
+    const u=rays[i][0],v=rays[j][1],x=a.x,y=b.y
+    out.push(hull([[x,y],[x+24000*u,y],[x+24000*u,y+24000*v],[x,y+24000*v]]))
   }
   return out
 }
@@ -81,10 +89,19 @@ function shape(lines){
   }
   return path
 }
+// Extend the paint over the floor beyond invisible movement fences.
+// Do not create crossings or paint over sea, missing floor or scenery.
+// The converter records technical pins separately from drawn solids.
+export function surface(s){
+  const {pins,water=[]}=s.map.survey
+  const backdrop=new Set(pins.map(([x,y])=>key(x,y)))
+  for(const [x,y] of water)backdrop.delete(key(x,y))
+  return s.allCells.concat(s.denied.filter(t=>backdrop.has(key(t.col,t.row))))
+}
 export function apron(s,tiles){
   let ground,band
   return (ctx,tm,pattern)=>{
-    ground??=shape(land(s.cells))
+    ground??=shape(land(surface(s)))
     band??=shape(strips(s.map.survey.band,tiles))
     ctx.save()
     const x=Math.round(tm.e),y=Math.round(tm.f)
