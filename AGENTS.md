@@ -2,7 +2,7 @@
 
 ## Required delivery for every campaign
 
-- Private game staging includes the AR01, AR03 and AR02 reviewed environment overlays (apply AR03 then AR02 after frame calibration). Follow servants/tools/map_sheets/README.md after campaign staging and before final build verification. Keep private art out of Git.
+- Private game staging includes the AR01, AR03, AR02 and AR04 reviewed environment overlays (apply AR03, AR02, then AR04 after frame calibration, skipping verified installed sets). Follow servants/tools/map_sheets/README.md after campaign staging and before final build verification. Keep private art out of Git.
 
 - Commit and push public-safe changes at each meaningful checkpoint and before stopping. Push unfinished work to a named recovery branch. Never publish private assets, credentials, or private build outputs.
 - Fetch current GitHub main, reconcile parallel changes, test the combined result, merge compatible work and push main. Verify the remote SHA and ancestry of every shipped tip. Fast-forward the shared checkout when safe. Never overwrite active work or force push.

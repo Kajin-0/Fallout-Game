@@ -43,3 +43,30 @@ class SharedBrush(unittest.TestCase):
             source_binding(cell, dict(row, layer='walls'), plan)
         plan['registrations']['B01-01'] = None
         self.assertEqual(source_binding(cell, {'layer':'props'}, plan), ('props', []))
+
+    def test_ar04_pins_even_when_only_the_survey_changes(self):
+        cell = dict(id='D02-01', layer='props', keys=['brush'])
+        pin = ['brush', [0, 0, 1, 1]]
+        row = dict(layer='props', registration=pin)
+        plan = dict(registrations={'D02-01': pin})
+        self.assertEqual(source_binding(cell, row, plan), ('props', ['brush']))
+        for bad in [dict(row, registration=['brush', [0, 0, 1, .9]]),
+                    dict(row, reviewPaint={'id': 'older'}), dict(layer='props')]:
+            with self.assertRaises(ValueError):
+                source_binding(cell, bad, plan)
+        cell['keys'] = []
+        with self.assertRaises(ValueError):
+            source_binding(cell, row, plan)
+        with self.assertRaises(ValueError):
+            source_binding(cell, dict(layer='props'), {})
+        plan['registrations']['D02-01'] = None
+        self.assertEqual(source_binding(cell, dict(layer='props'), plan), ('props', []))
+
+    def test_ar04_preserves_gameplay_tags_from_both_donor_paths(self):
+        from stage_review import review_tags
+        donor = dict(id='timber', tags=['fallen', 'fence'])
+        for row in [dict(registration=['timber', [0,0,1,1]]), dict(extra=donor)]:
+            self.assertEqual(review_tags('D01-01', row, {'timber': donor}),
+                             ['reviewed', 'D01-01', 'timber', 'fallen', 'fence'])
+            self.assertEqual(review_tags('B01-01', row, {}), ['reviewed', 'B01-01'])
+        self.assertEqual(review_tags('D01-02', {}, {}), ['reviewed', 'D01-02'])

@@ -162,3 +162,23 @@ Run `python3 native_seats.py private/review.json private/native-views.mjs` and r
 * Set `loose` only for verified standalone brushes without an existing shared frame. Each entry in `seats` requires a reviewed `key` (map ID / object ID), the old `scale` and `offset` if present and a positive `checked` decision. Record a physical `support` for an offset and any small `adjust` in world units. Keep clearance evidence private. Skip unresolved uses. Never transfer a seat decision by list position.
 
 For a raster upgrade use registered paint over the existing canvas. Confirm placement with `node test-native-geometry.mjs KIT` from Mapper and compare `scale-audit.mjs` results, including transitions, vision, paths, cutaways and destination pins.
+
+### AR04 production scenery
+
+Apply after AR02 on a fresh private stage. The reviewed inputs live under
+the private Fallout-Game artifacts root in AR04/production/review4. Use
+that directory's manifest, which pins the installed originals and registered
+brushes. Preserve the calibration sheet as a separate trial.
+
+    R=/absolute/checkout ST=/absolute/disposable/stage bash replay.sh
+
+Use the private receipt to check 63 survey coats and 20 editor brushes.
+Do not apply twice. Keep the prior chair for D04-02 and the nine editor
+exceptions in decision.txt. Verify the original-art switch with check4.cjs
+through the local Mapper harness. Run qa_registration.cjs, test-frame-fit.mjs,
+test-native-geometry.mjs and scale-audit.mjs on the matching kits. Compare
+the full decompressed placement streams, map records, strips and transitions.
+D11-03 inherits a fallen fence's cover, light and sound settings from the
+registered donor. Map-level collision digests alone missed that difference.
+Keep earlier overlay checks and local city overrides. Store every PNG, manifest,
+approval, receipt and playable build outside Git.
