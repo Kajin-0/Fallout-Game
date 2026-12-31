@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {streetMap} from './frontier/districts/work-street.mjs'
+import {courtPlan} from './frontier/districts/buildings.mjs'
 import * as W from './world.mjs'
 import {identify,placement,recommended} from './piece-use.mjs'
 import {fittingNotes} from './fitting-check.mjs'
@@ -32,17 +34,17 @@ assert.equal(obj('school','kid-cold').proto,'office')
 for(const id of ['meter','school','harp','return','lab','gardens','dressings']){
   assert(!page(id).objects.some(o=>['paired-pressure-gauges','clean-desk','workshop-sidelights'].includes(o.proto)),id)
 }
-for(const id of ['meter','annex','service','stacks','processing-apron','dressings','assignments']){
+for(const id of ['meter','annex','service','processing-apron','dressings','assignments']){
   const m=page(id),notes=integrityNotes(m,reg)
   assert.deepEqual(notes.filter(n=>n.physical),[],id)
   assert.deepEqual(JSON.parse(JSON.stringify(m)).objects.map(o=>o.id),m.objects.map(o=>o.id))
 }
-// A valid hex alone does not prove that an old save can leave the bay.
-// Compare the spawn component, including the narrow corner behind the table.
-const stacks=W.compile(page('stacks'),reg)
-const reachable=new Set(stacks.cells)
-for(const pin of ['31,11','32,12','31,13','32,13','32,14','32,15']){
-  assert(reachable.has(stacks.byHex.get(pin)),'Disconnected cutting room at '+pin)
+// Verify the actual working street and the safe import point.
+assert(!page('stacks'))
+const housing=W.compile(courtPlan(streetMap(page('outer-court'))),reg)
+const reachable=new Set(housing.cells)
+for(const pin of ['107,174','108,174','130,162','121,155','126,157','129,154']){
+  assert(reachable.has(housing.byHex.get(pin)),'Disconnected tenement approach at '+pin)
 }
 const bad={id:'sample',proto:'crt',x:839,y:329,scale:.91}
 const floor={id:'other',proto:'console-back',x:851,y:355}

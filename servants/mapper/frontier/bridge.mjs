@@ -42,11 +42,13 @@ export async function connect(hooks,tell){
     }finally{localStorage.removeItem(key);release?.()}
   }
   if(hooks.evacuated)for(const {map,group} of Object.values(blocksOnFoot)){
-    const z=SERVANTS_ZONES[map]
+    const ward=map==='stacksTenements'?'outerCourtyard':map
+    const z=SERVANTS_ZONES[ward]
+    if(ward!==map)z.selectRoster?.(true)
     for(const a of z?.zoneActors||[]){
       if(!group.includes(a.id))continue
       const previous=a.hiddenWhen
-      a.hiddenWhen=()=>previous?.call(a)||!!(hooks.evacuated(map,a.id)&&!state?.npcCombat?.[map+':'+a.id]?.dead)
+      a.hiddenWhen=()=>previous?.call(a)||!!(hooks.evacuated(map,a.id)&&!state?.npcCombat?.[ward+':'+a.id]?.dead)
     }
   }
   window.frontierExit=hooks.preview?null:{gateClosed:hooks.gateClosed,paused:hooks.paused,offer:hooks.offer,border:hooks.border,road:hooks.road,
@@ -115,6 +117,9 @@ export async function connect(hooks,tell){
     spot:amount=>awardXP21(amount,'spotting a roadside encounter'),
     sound:cue=>audio.play(cue),skill:skillVal16,stat:effectiveStat2274,
     get state(){return state},get player(){return player},get location(){return window.ACTIVE_ZONE_ID},
+    get block(){
+      if(ACTIVE_ZONE_ID==='outerCourtyard')return SERVANTS_ZONES.outerCourtyard.mapper?.siteAt?.(player.cell)
+    },
     get ready(){return ready},get modal(){return modal.open},
     get boot(){return modal.open&&modal.classList.contains('bootlock2274')},
     time:n=>{advanceClock21(n);tickChems2274()},

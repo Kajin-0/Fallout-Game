@@ -109,6 +109,7 @@ const arms=new Map([...sheet.matchAll(/^\s*(\w+):\s*\{.*?\bweapon:\s*(?:'(\w+)'|
 if(!arms.has('keeper')||!arms.has('innerGateGuard'))throw Error('Recheck the district loadout table')
 function cast(z){
   const people=[...(z.zoneActors||[])]
+  if(z.id==='outerCourtyard')people.push(...SERVANTS_TENANTS.zoneActors)
   if(z.id==='processingGate')people.push(SERVANTS_NPCS.keeper,...SERVANTS_NPCS.stations,SERVANTS_NPCS.walker)
   return people.map(a=>({...a,weapon:arms.get(a.id)}))
 }
@@ -125,7 +126,7 @@ for(const z of Object.values(SERVANTS_ZONES)){
   regions[key]={kind:'District',title:z.title,shape:hash(z),
     ...crew(roster,sources),world:!!z.exits?.some(e=>e.kind==='world'),
     links:(z.exits||[]).filter(e=>e.to).map(e=>'district-'+e.to)}
-  pinned.push(...roster.slice(0,z.zoneActors?.length||0))
+  pinned.push(...roster.slice(0,(z.zoneActors?.length||0)+(z.id==='outerCourtyard'?SERVANTS_TENANTS.zoneActors.length:0)))
 }
 const apron=apronProject(reg)
 for(const [i,m] of apron.maps.entries()){

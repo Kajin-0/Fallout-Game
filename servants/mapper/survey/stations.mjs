@@ -38,9 +38,6 @@ const stations={
     'signal-desk':['clean-desk','office'],
     honey:['basin','black-pot']
   },
-  stacks:{
-    'see-rags':['boxes','boxes',{x:929}]
-  },
   'processing-apron':{
     'see-cistern-pipe':['air-return','vent-face',{offset:[34,-106],scale:.78}]
   },

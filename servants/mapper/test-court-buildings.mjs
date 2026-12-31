@@ -33,7 +33,7 @@ globalThis.SERVANTS_ZONES={processingAnnex:{zoneProps:{}}}
 globalThis.DistrictDetails={entries:{get:detail=>({detail,id:'see-'+detail})}}
 for(const [name,ids] of [['vcSpittoon','curtisBar cassVisitor redGambler oldSkeev dornBounty pitPromoter barPatron1 barPatron2 barCaravan1'],
   ['stacksTenements','tessaStacks ricoStacks vexStacks joraStacks tomaStacks stServant1 stServant2 stServant3 stServant4 washHand lineMender stackPorter scrapRat ragRat']])
-  SERVANTS_ZONES[name]={zoneActors:ids.split(' ').map(id=>({id})),
+  (name==='stacksTenements'?globalThis:SERVANTS_ZONES)[name==='stacksTenements'?'SERVANTS_TENANTS':name]={zoneActors:ids.split(' ').map(id=>({id})),
     zoneProps:Object.fromEntries(['noticeBoard','tap','casks','booth','nixonDollShelf','bottleCrate','gamblingTable'].map(name=>[name,{name}]))}
 movePosts(yard,map)
 yard.selectRoster(true)
@@ -105,7 +105,7 @@ for(const a of yard.zoneActors)assert.ok(open.cells.includes(open.at(a)),a.id)
 assert.equal(new Set(yard.zoneActors.map(a=>open.at(a))).size,23)
 // Retire the west crossing only. Keep every other street border
 // contiguous with clear return and fallback positions.
-const links=plan.exits.filter(e=>e.crossing&&e.crossing!=='action'&&e.to!=='stacks')
+const links=plan.exits.filter(e=>e.crossing&&e.crossing!=='action')
 const exits=links.map(e=>({id:e.id,to:e.to,kind:'town'}))
 exits.push({id:'world',kind:'world'})
 const gates=new Map(links.map(e=>[e.to,point(closed,e.cell)]))

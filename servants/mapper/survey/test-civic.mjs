@@ -18,6 +18,9 @@ const original=JSON.stringify(patch.pages)
 const root=edition(stock,reg,patch)
 assert.equal(JSON.stringify(patch.pages),original)
 assert.equal(edition(stock,reg,patch,root),root)
+assert(!stock.maps.some(m=>m.id==='stacks'||m.district==='stacksTenements'))
+assert(!Object.hasOwn(SERVANTS_ZONES,'stacksTenements'))
+assert.equal(SERVANTS_TENANTS.zoneActors.length,14)
 const maps=checkTown(root.maps.filter(m=>Object.hasOwn(streets,m.district)))
 const bindings=m=>m.objects.flatMap(o=>o.counter||o.detail?[o.counter||o.detail]:[]).sort()
 const structure=m=>m.objects.filter(o=>o.door||['roof','walls'].includes(reg.get(o.proto).layer))
@@ -53,17 +56,13 @@ for(const [id,m] of maps){
 
 // These are charter placements only. Do not ban contextual art from
 // archived towns or silently discard an examined mark.
-for(const id of ['processingGate','processingAnnex','stacksTenements','maintenanceTunnels']){
+for(const id of ['processingGate','processingAnnex','maintenanceTunnels']){
   const m=maps.get(id)
   const by=new Map(m.objects.map(o=>[o.id,o]))
   const bad=new Set(['empty-box','ceramic-sinks','ceramic-sinks-v','basin','half-washstand','stop-valve',
     'green-treatment-pump','shirt-pole','three-cartons','collector','signal-stack','hall-bench'])
   for(const o of m.objects)assert(!bad.has(o.proto),o.id)
   if(id==='processingGate')assert.equal(by.get('records-cot').proto,'partition-bed')
-  if(id==='stacksTenements'){
-    assert.equal(by.get('wash-cock').proto,'rotary-pump')
-    assert.equal(by.get('eleven-tub').proto,'bathtub')
-  }
   if(id==='maintenanceTunnels'){
     assert.equal(by.get('see-filing').proto,'slat-case')
     const course=m.objects.filter(o=>o.nativePrint).sort((a,b)=>a.x-b.x)

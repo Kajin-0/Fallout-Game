@@ -10,6 +10,8 @@ const rooms={
 }
 function address(who) {
   for(const [name,ids] of Object.entries(rooms))if(ids.split(' ').includes(who))return name
+  const residents=window.SERVANTS_TENANTS
+  if(residents.zoneActors.some(a=>a.id===who)||residents.zoneProps[who])return 'stacksTenements'
   const found=Object.entries(window.SERVANTS_ZONES).find(([,z])=>z.zoneActors?.some(a=>a.id===who)||z.zoneProps?.[who])
   if(!found)throw Error('Unregistered person or object '+who)
   return found[0]

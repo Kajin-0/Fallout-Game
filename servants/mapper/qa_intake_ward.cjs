@@ -43,15 +43,17 @@ boot(async({p,pass,assert,snap})=>{
     },id)
     await d.cross(...xy,id)
   }
-  await cross('stacksTenements')
-  await d.click([1965,735])
-  await d.frames(4)
-  await d.still()
-  assert(await d.ev(()=>ACTIVE_ZONE_ID==='stacksTenements'&&player.x>1700))
+  if(await d.ev(()=>ACTIVE_ZONE_ID==='processingGate'))await cross('outerCourtyard')
+  const dest=await d.ev(()=>{
+    const p=SERVANTS_ZONES.outerCourtyard.mapper.scene.byHex.get('107,174')
+    return [p.x,p.y]
+  })
+  await d.click(dest);await d.frames(4);await d.still()
+  assert.deepEqual(await d.ev(()=>[ACTIVE_ZONE_ID,player.x,player.y]),['outerCourtyard',...dest])
   await cross('processingGate')
   await cross('outerCourtyard')
   assert.deepEqual(await d.ev(()=>[state.profile.name,state.appearance]),['Reed',start.appearance])
-  pass('Cross the Stacks exit to reach housing, then deliberately return and enter the Courtyard')
+  pass('Approach the housing door, then deliberately return and enter the Courtyard')
   // Optional import from a real Annex save. Working hotspots alone
   // do not establish that the indoor painter submitted the scenery.
   if(process.env.GATE_ANNEX_SAVE){

@@ -82,7 +82,7 @@ boot(async({p,assert,pass})=>{
     const s=state.story
     const posts=z=>SERVANTS_ZONES[z].zoneActors
     const captive=posts('vcDowntown').find(a=>a.id==='prisonerJora')
-    const free=[...posts('outerCourtyard'),...posts('stacksTenements')].find(a=>a.id==='joraStacks')
+    const free=posts('outerCourtyard').find(a=>a.id==='joraStacks')
     const seen=()=>[!captive.hiddenWhen(),free.showWhen()]
     const sold=seen()
     delete s.dornResolved

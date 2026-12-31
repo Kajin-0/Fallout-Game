@@ -17,7 +17,7 @@ export const blocksOnFoot={
     watch:'Have the hoist crew block the grade with an empty ore car.',escape:'Move the sleeping mine shift safely into the side drift.'}
 }
 const listings=Object.entries(blocksOnFoot)
-const area=(app,id)=>blocksOnFoot[id].map===(app.field?.map?.id||app.live.location)
+const area=(app,id)=>blocksOnFoot[id].map===(app.field?.map?.id||(app.live.block==='stacksTenements'?app.live.block:app.live.location))
 export const gateClosed=r=>!!(r?.events.gate&&!r.events.gateHeld)
 const stateOf=(r,id)=>r?.sweeps?.[id]?.state
 export function evacuated(r,map,actor){

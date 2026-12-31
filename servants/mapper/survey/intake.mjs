@@ -160,189 +160,8 @@ function receiving(b,reg,move){
   move('rim',1008,765,{scale:.63})
 }
 
-function housing(b,reg,move){
-  // Mess and salvage are open to the square. Preserve the lookout's
-  // sightline to the hatch and both of the established shift walks.
-  // Old tile where the laundry water falls. The worn pack route
-  // turns in front of the bunks. The timber stoops stay one board deep.
-  const fired=n=>choice(reg,'sv-f'+n,'terracotta')
-  b.paint((u,v)=>{
-    if(v< -1)return 'loam'
-    if(v===16&&u>=9&&u<14||v===17&&u>=-2&&u<4)return 'tiled'
-    if(u>=4&&u<7&&v>=5&&v<=17)return v<10?'worn-pack-road':'faded-pack-road'
-    if(v===9&&u>=7&&u<14||v===10&&u>=9&&u<14)return 'tiled'
-    if(u>=-4&&u<3&&v<3)return 'tiled'
-    if(u>=-4&&u< -2&&v>=9&&v<12)return 'patchwork'
-    if(v===17&&u>=7&&u<=8)return 'tread'
-    if(u>=3&&u<7&&v<5)return fired([[76,78,77,79],[77,79,78,76],[80,76,79,77],
-      [78,79,76,80],[83,78,77,79],[79,76,80,77]][v+1][u-3])
-    if(v>=4&&v<6&&u<5||v>=9&&v<11&&u>=6)return 'worn-pack-road'
-    if(u>=7&&u<9&&v>=11&&v<=15)return 'settled'
-    if(v===11&&u>=-2&&u<4||v===6&&u<4)return 'tread'
-    if(u===2&&v>=6&&v<=10||u===-4&&v<8)return 'grit'
-    return 'loam'
-  })
-  b.wall('yard',-4,-1,'u',['scrap','tin','patch'])
-  b.wall('shed',-4,-1,'v',['rust','braced','rust'])
-  b.wall('kitchen',0,-1,'u',[mark('hall-2','staff-door-u','stake'),
-    'lattice',mark('hall-4','boards','dust'),'boards'])
-  b.wall('larder',5,-1,'v',['boards-end','boards-end'])
-  b.wall('wet',5,1,'u',['scrap'])
-  b.wall('screen',7,1,'v',['cross','braced'])
-  // The municipal service fence runs behind the tank and returns
-  // along the outside of the service alley, well clear of the doors.
-  b.wall('main-line',7,1,'u',repeat('link-u',9),wire)
-  b.wall('return-line',16,1,'v',repeat('link-v',13),wire)
-  b.wall('nest',-7,4,'u',['rail'],wire)
-  b.wall('nest-end',-7,4,'v',['rails','rails'],wire)
-
-  // Wider bunk hall above the washing lane. The mender has a separate
-  // receiving stoop. The older timber house faces the lower service lane.
-  b.room('twelve',7,4,7,5,{floor:'boards-floor',roof:'oxidised-roof-spar',plan:{
-    back:['scrap','boards','lattice','boards','tin'],
-    right:['braced','rust','braced'],left:['rust','braced','rust','rust'],
-    front:['boards','boards',opening('twelve-porch','frame','Bunkhouse door'),'tin','lattice']
-  }})
-  b.room('eight',9,11,5,5,{floor:'patchwork',roof:'rib',plan:{
-    back:['lattice','boards','boards','boards'],
-    right:['timber-joint','boards-end','boards-end','boards-end','timber-joint'],
-    left:['corrugated-cap','braced','rust','corrugated-cap'],
-    front:['tin',opening('eight-porch','board-door','Mending room door'),'lattice']
-  }})
-  b.room('eleven',-2,12,6,5,{floor:'boards-floor',roof:'corrugation',plan:{
-    back:['boards','boards','lattice','boards','boards'],
-    left:['timber-joint','blind','boards-end','boards-end'],right:repeat('boards-end',5),
-    front:['boards','lattice',opening('eleven-porch','board-door','Lodging door'),'boards']
-  }})
-  // A separate outdoor lid stayed over each near workstation when
-  // the indoor roof lifted. Keep both doorways and their work sides open.
-  b.on('east-light','oil-light',8.9,9.06,{...strut(124,63),...light(.46,145)})
-
-  // Shift beds occupy the whole back run, with a common aisle down
-  // the middle and the least private bed nearest the wash house.
-  const dorm=b.rooms.get('twelve')
-  dorm.list([
-    ['clothes','age-worn-locker',1.83,.47],
-    ['a','twin-beds-u',3.22,.79,{foot:[82,30],slope:-.25}],
-    ['b','twin-beds-u',5.53,.79,{foot:[82,30],slope:-.25}],
-    // A shared lamp and a clear approach to the last bed.
-    ['lamp','oil-light',3.17,.04,{...strut(150,60),scale:.85}],
-    ['folded','stores-of-linens',.86,.49,{...low,scale:.72,behind:['twelve-left-1']}],
-    ['nail','carpenter-board',6.97,2.12,{...strut(124,68),scale:.73}],
-    ['boxes','boxes-on-skid',4.43,.56,low],
-    ['nook','field-bed',6.22,2.98,{...low,foot:[60,26],slope:.6}],
-    ['case','case',6.11,4.23,low],
-    ['seat','stool',4.97,3.42,low],
-    ['partition','curtain',6.89,2.88,strut(58,26)],
-    ['sconce','glass-light',4.85,.12,{...strut(120,38),...light(.44,141)}],
-  ])
-  // Leave the near side of the worktop clear.
-  const shop=b.rooms.get('eight')
-  shop.list([
-    ['patterns','carpenter-board',2.53,.13,strut(111,39)],
-    ['rack','stores-of-linens',1.01,.47,{behind:['eight-left-1']}],
-    ['stock','school-linen-shelves',3.86,.55],
-    ['machine-seat','riveter-chair-rear',2.06,1.91,low],
-    ['press-lamp','oil-light',2.97,.09,{...strut(123,60),...light(.6,155)}],
-    ['work','worktop',4.15,2.53,{...low,foot:[60,22],slope:.63,bundle:'cutting'}],
-    ['bench','worn-chair',1.08,2.53,{...low,behind:['eight-left-3']}],
-  ])
-  const house=b.rooms.get('eleven')
-  house.list([
-    ['dresser',choice(reg,'sv-i7-60','racks'),2.77,.46,{scale:.75,pivot:[.50,.80],foot:[74,23]}],
-    ['bed','narrow-bed-and-pillow',5.12,1.58,{...low,foot:[63,24],slope:.62}],
-    ['bedside','slat-case',4.07,.61,{...low,bundle:'bedside'}],
-    ['book','book',4.07,.61,{...strut(52),bundle:'bedside'}],
-    ['supper','low-table',2.22,1.89,{...low,bundle:'supper'}],
-    ['kettle','black-pot',2.41,1.89,{...strut(40),scale:.69,bundle:'supper'}],
-    ['seat','canteen-chair-back',2.14,2.90,low],
-    ['rug','runner',4.16,2.63,flat],
-    ['bedlight','oil-light',4.56,.09,{...strut(129,57),...light(.43,121)}],
-    ['privacy','screen',3.95,1.52,{...low,foot:[19,16],slope:.69}],
-    ['hearth','steri-bin',.79,1.65,{...low,behind:['eleven-left-1','eleven-left-2']}],
-    ['flue','chimney',.79,1.65,roof({group:'eleven'})],
-    ['sconce','oil-light',1.06,.11,{...strut(118,65),...light(.6,164)}]
-  ])
-
-  // The open mess shares a single shallow tin canopy with salvage.
-  // The covered boiler and the drop to the mains back onto each other.
-  for(let i=-4;i<5;i++)b.on('lean-'+(i+4),'metal-roof',i,-1,{group:'galley'})
-  for(let i=-1;i<5;i++)b.on('hearth-eave-'+(i+1),'metal-roof',i,0,{group:'galley'})
-  b.on('galley-end','timber-post',-.96,1,narrow)
-  b.put('stock-can','drum',411,397,narrow)
-  b.put('press','toolchest',305,418,low)
-  b.put('jig','worktop-u',191,460,{...low,slope:-.25,behind:['shed-1','shed-2']})
-  b.put('bench-lamp','wall-light',190,410,strut(133,55))
-  b.put('locker-spares','age-worn-locker',75,464,{behind:['shed-1']})
-  b.put('boiler','spherical-furnace',865,302,narrow)
-  b.put('woodpile','split-wood',851,349,{...low,scale:.64})
-  b.put('salt','black-pot',638,378,{...strut(53),bundle:'mess',scale:.78})
-  b.put('stores','old-icebox',739,295)
-  b.put('mess-light','oil-light',598,303,{...strut(128,48),...light(.7,193)})
-  move('eleven-tub',1249,422,{group:'wash',foot:[68,28],slope:.62})
-  b.put('waste','round-grate',1262,502,{...flat,scale:.72})
-  // One real tub, tank and drain. Keep the approach from the pumps clear.
-  b.put('header','bound-storage-tank',982,260,{scale:.8,foot:[53,24],behind:['wet-1']})
-  // Keep the existing washhouse duty marker on the water pump.
-  b.put('wash-cock','rotary-pump',1090,382,low)
-  b.sites.get('wet-1').behind=['wash-cock','see-draw','see-hand-print']
-  b.put('laundry-light','wall-light',1218,338,{...strut(120,54),...light(.48,127)})
-  // A shared table belongs to the cookfire. Keep the collection lane,
-  // the route to the cellar and both door approaches clear.
-  b.put('shared-table','plank-table',541,322,{...low,scale:.86,foot:[70,20],bundle:'ration'})
-  b.put('lunch-seat','stool',477,368,low)
-  b.put('wash-well','round-well',756,973,{foot:[65,30]})
-  b.put('canteen-board','right-board',927,915,narrow)
-  b.put('hearth-fuel','split-wood',1051,975,{...low,scale:.7})
-  b.put('repairs','toolchest',2375,984,{...low,scale:.77})
-  b.put('lane-mark','drive-light',1626,660,{...narrow,...light(.56,150)})
-  b.put('patches','split-wood',1076,1115,{...low,slope:.75})
-  b.put('handcart','handcart',1045,1197,low)
-  b.put('ash','bin',1169,1181,narrow)
-  b.put('road-light','bent-roadlamp',846,891,narrow)
-  b.put('refuse','drum',234,884,low)
-  b.put('west-turn','right-board',367,874,narrow)
-
-  // A seat outside the lower home faces the lane.
-  b.put('lean-seat',choice(reg,'sv-s70-100','worn-chair'),1445,1279,
-    {...low,scale:.74,foot:[58,21]})
-  b.put('landing-pot',choice(reg,'sv-s374-372','black-pot'),1557,1258,
-    {...low,scale:.76,foot:[18,13]})
-  // A single tank takes runoff at the house end.
-  b.put('rain-butt','bound-storage-tank',1997,1156,{foot:[49,20]})
-  b.put('utility','vent-stack',2010,230,narrow)
-  b.put('shack-light','oil-light',2372,953,{...strut(128,55),...light(.44,168)})
-  b.put('brush','dry-plant',2356,351,flat)
-  move('see-stew',685,367,{bundle:'mess'})
-  move('see-stool',643,444,{proto:'stool'})
-  move('see-lantern',686,286,strut(112,51))
-  move('see-fire',775,410)
-  // Both examined lines of washing keep their detail keys. Use the
-  // suspended fabric and rod against the wash wall, away from the fire.
-  move('see-hand-print',1099,299,{proto:'curtain',...strut(76,65)})
-  move('see-draw',1012,390,{proto:'black-pot',scale:1})
-  move('see-ladder',136,490)
-  move('see-tins',188,526)
-  move('see-screw',311,512)
-  move('see-tat',311,475)
-  move('see-nails',1438,520)
-  move('see-hatch-box',1074,516)
-  move('see-shade',963,309,{proto:'screen',...strut(70,67)})
-  move('see-rounds',1301,365,{proto:'screen',...strut(73,66)})
-  move('see-scorch',127,690)
-  move('see-fall',1554,619)
-  move('see-pillows',1056,473)
-  move('see-rags',919,927)
-  move('at-notice-board',1769,670,{proto:'hazard-board',...strut(0,30)})
-  move('at-cellar-hatch',1015,505)
-  move('twelve-tools',1632,525,{group:'twelve',behind:['twelve-left-2']})
-  move('twelve-fold',1528,474,{group:'twelve',behind:['twelve-left-1','twelve-left-2'],slope:.61})
-  move('eight-machine',2276,686,{proto:'worktop-u',group:'eight',slope:-.25,bundle:'press'})
-  b.put('patterns-box','case',2316,676,{...strut(57),bundle:'press',scale:.7})
-}
-
 export function serviceWard(m,reg){
-  if(!['processingGate','stacksTenements','processingAnnex'].includes(m.district))return m
+  if(!['processingGate','processingAnnex'].includes(m.district))return m
   const width=m.district==='processingGate'?2432:m.width
   const b=plot(reg,m.id,m.title,width,m.height)
   b.m.origin=m.origin
@@ -355,7 +174,6 @@ export function serviceWard(m,reg){
     return b.put(id,o.proto,x,y,{...source,x,y,...fields})
   }
   if(m.district==='processingGate')receiving(b,reg,move)
-  else if(m.district==='stacksTenements')housing(b,reg,move)
   else{
     for(const o of m.objects)if(o.id!=='live')b.put(o.id,o.proto,o.x,o.y,o)
     b.wall('service-wall',8,0,'v',['plating-v'])
@@ -364,7 +182,7 @@ export function serviceWard(m,reg){
     b.put('filing','files',583,281,low)
   }
   const banks=m.district==='processingGate'?['worn-pack-road','tread','crack']:
-    m.district==='stacksTenements'?['worn-pack-road','faded-pack-road','tread','settled','grit']:[]
+    []
   return {...m,width,terrain:b.m.terrain,objects:b.m.objects,
     ...(banks.length?{banks:Object.fromEntries(banks.map(k=>[k,['path',1]]))}:{}),
     ...b.m.boundary&&{boundary:b.m.boundary}}

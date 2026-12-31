@@ -21,13 +21,14 @@ boot(async ({p,snap,pass,assert})=>{
    return result
   }
  })
- await d.cross(195,745,'stacksTenements')
- // The east landing is outside both residents' draw bounds. Walk back
- // along the housing lane so the real camera includes their posts.
- if(await d.ev(()=>player.x>1900)){
-   await d.click([999,831]);await d.still();await d.key('Home');await d.frames(4)
-   await d.click([747,639]);await d.still();await d.key('Home');await d.frames(4)
- }
+ await d.housing()
+ // The residents are on the same street as intake. Walk to the
+ // notice board rather than projecting the detached plate's old pins.
+ await d.visit('noticeBoard')
+ await d.wait(()=>!!modal.open)
+ await d.key('Escape')
+ await d.still()
+ await d.key('Home')
  await d.wait(()=>['Primitive','LongHair'].every(name=>
     [...stacksDraws].some(x=>x.startsWith(name+'/free-Idle-'))))
  await d.wait(()=>SERVANTS_ZONES[ACTIVE_ZONE_ID].zoneActors.some(a=>a._patrolIdx!=null))
@@ -44,7 +45,7 @@ boot(async ({p,snap,pass,assert})=>{
  const tested=await d.ev(async()=>{
   let count=0
   for(const id of ['ricoStacks','vexStacks']){
-   const t=getNpcCombatant(id,'stacksTenements')
+   const t=getNpcCombatant(id,'outerCourtyard')
    await castMotion.resident(t)
    for(let dir=0;dir<6;dir++)for(let key=0;key<8;key++){
     const pose=fieldMotion.city({...t,dir,movingPose:key+1},'walk')
@@ -57,4 +58,4 @@ boot(async ({p,snap,pass,assert})=>{
  })
  assert.equal(tested,96)
  pass('Campaign walk selection on resident copies',tested)
-},process.env.GATE_M01_TEST==='1'?'frontier.html?m01=1':'frontier.html?f06=1')
+},'frontier.html?m01=1')

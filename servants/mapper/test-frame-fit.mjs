@@ -146,8 +146,8 @@ if(process.argv[2]){
   // A shared berth is a loose brush with a compact silhouette. Do not
   // demote it to unprojected map offsets while excluding the larger bed.
   const bed=reg.get('campbed')
-  const berth={id:'twelve-fold',proto:bed.id,x:720,y:500}
-  const retained=W.describePlacement(berth,reg,{...m,id:'stacks'})
+  const berth={id:'bed-0',proto:bed.id,x:720,y:500}
+  const retained=W.describePlacement(berth,reg,{...m,id:'rough-sleep'})
   assert.equal(retained.registration,'shared berth clearance')
   near(retained.rect.w,bed.width*kitX)
   assert.notEqual(retained.rect.w,W.describePlacement(berth,reg,m).rect.w)

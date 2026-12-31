@@ -4,9 +4,9 @@ The shipped survey, the story and [the study](VAULT-CITY-PLAN.md) serve differen
 
 | Space | Source | Work and observation | Retained limits |
 |---|---|---|---|
-| processingGate | Intake | Issue lane, queue, open exam sightline, screened drain, office and both crossings walked | Scripted crew and Annex check |
+| processingGate | Intake | Issue lane, queue, open exam sightline, screened drain, office and Courtyard crossing walked | Scripted crew and Annex check |
 | processingAnnex | Charter | Finished deck, mounted exit and work light, forms and valve bench, visited | Separate service room |
-| stacksTenements | Intake | Bunks, mess, wash troughs, three shift posts and return walked | Cellar conditional |
+| Courtyard tenements | VCTYCTYD | Bunks and street on one map, three shift posts, reload and return checked | Cellar conditional. Old detached saves enter on the public side |
 | outerCourtyard | VCTYCTYD | Arch and office walked, porter, applicant and guard rounds, petition counter, clinic headboard, stamp on table, trash fire on drum | Night seal requires absence |
 | vcSpittoon | Charter | Bar stores, seating, complete floor and timber entrance visited both ways | Separate interior |
 | vcDowntown | VCTYDWTN | Dispatch run and security post walked, triage seats, security locker visited | Pass and custody unchanged |

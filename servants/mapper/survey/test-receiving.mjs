@@ -15,8 +15,9 @@ const read=file=>JSON.parse(readFileSync(join(process.argv[2],file+'.json')))
 const kit=read('catalog')
 const reg=W.prototypes({...kit,pieces:kit.pieces.concat(read('survey/pieces'))})
 const stock=read('charter-'+kit.charterHash)
-const picked=stock.maps.filter(m=>['processingGate','stacksTenements'].includes(m.district))
-assert.equal(picked.length,2)
+const picked=stock.maps.filter(m=>m.district==='processingGate')
+assert.equal(picked.length,1)
+assert(!stock.maps.some(m=>m.district==='stacksTenements'))
 for(const original of picked){
   const id=original.district
   const map=serviceWard(original,reg)
@@ -50,10 +51,10 @@ for(const original of picked){
     for(const k of ['counter','examine','detail'])assert.equal(entry.o[k],o[k],o.id)
   }
   const doors=scene.entries.filter(e=>e.o.door)
-  assert.equal(doors.length,id==='processingGate'?1:3)
+  assert.equal(doors.length,1)
   for(const entry of scene.entries){
     const o=entry.o
-    if(o.door||o.examine||id==='stacksTenements'&&o.counter)
+    if(o.door||o.examine)
       assert(W.approach(scene,destination(entry),scene.start,occupied,tree),o.id)
   }
   for(const e of doors){
@@ -95,3 +96,5 @@ for(const original of picked){
   assert.deepEqual(record,twin)
   console.log(id,doors.map(e=>e.o.id),'access, shot lines, patrols, door separation and migration passed')
 }
+// Last because the connected-plan fixture replaces the global zone table.
+await import('../test-court-buildings.mjs')

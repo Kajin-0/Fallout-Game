@@ -192,7 +192,7 @@ export function floorClip(s){
 // origin and the same Path2D clips as the direct pass. Bound the cache in
 // backing pixels and skip unseen exits before touching a floor stencil.
 const views=new WeakMap()
-export function carpet(clip,build){
+export function carpet(clip,build,sceneKey=clip){
   let band,left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
   function stamp(g,tm,x,y,pattern){
     g.save()
@@ -215,32 +215,45 @@ export function carpet(clip,build){
     }
     const x=Math.round(tm.e),y=Math.round(tm.f)
     const {a,b,c,d}=tm,{width,height}=ctx.canvas
-    if(!clip||b||c||a<=0||d<=0||!ctx.canvas.ownerDocument)
+    if(b||c||a<=0||d<=0||!ctx.canvas.ownerDocument)
       return stamp(ctx,tm,x,y,pattern)
-    const l=Math.max(-x,Math.floor(left*a)-1),r=Math.min(width-x,Math.ceil(right*a)+1)
-    const t=Math.max(-y,Math.floor(top*d)-1),u=Math.min(height-y,Math.ceil(bottom*d)+1)
+    const L=Math.floor(left*a)-1,R=Math.ceil(right*a)+1,T=Math.floor(top*d)-1,U=Math.ceil(bottom*d)+1
+    const l=Math.max(-x,L),r=Math.min(width-x,R),t=Math.max(-y,T),u=Math.min(height-y,U)
     if(l>=r||t>=u)return
     const budget=3072*1024
     const size=(r-l)*(u-t)
     if(size>budget)return stamp(ctx,tm,x,y,pattern)
     let view=views.get(ctx)
-    if(view?.clip!==clip||view.a!==a||view.d!==d){
-      view={clip,a,d,tiles:new Map(),pixels:0}
+    if(!view||view.sceneKey!==sceneKey||view.a!==a||view.d!==d){
+      view={sceneKey,a,d,tiles:new Map(),pixels:0}
       views.set(ctx,view)
     }
     let tile=view.tiles.get(band)
     if(!tile||tile.world!==world||l<tile.l||t<tile.t||r>tile.r||u>tile.u){
+      // Keep a small guard band for scrolling. Stamps share the original
+      // integer pixel lattice, so a pan needs only an integer translation.
+      const inset=Math.max(0,Math.min(128,Math.floor((Math.sqrt((r-l-u+t)**2+4*budget)-(r-l+u-t))/4)))
+      const x0=Math.max(L,l-inset),x1=Math.min(R,r+inset)
+      const y0=Math.max(T,t-inset),y1=Math.min(U,u+inset)
+      const pixels=(x1-x0)*(y1-y0)
       if(tile)view.pixels-=tile.size
-      if(view.pixels+size>budget){
+      if(view.pixels+pixels>budget){
         view.tiles.clear()
         view.pixels=0
       }
-      const cv=ctx.canvas.ownerDocument.createElement('canvas')
-      cv.width=r-l;cv.height=u-t
-      stamp(cv.getContext('2d'),tm,-l,-t,pattern)
-      tile={cv,l,t,r,u,size,world}
+      const cv=tile?.cv||ctx.canvas.ownerDocument.createElement('canvas')
+      if(cv.width!==x1-x0)cv.width=x1-x0
+      if(cv.height!==y1-y0)cv.height=y1-y0
+      const g=cv.getContext('2d')
+      if(tile)g.clearRect?.(0,0,cv.width,cv.height)
+      stamp(g,tm,-x0,-y0,pattern)
+      tile={cv,l:x0,t:y0,r:x1,u:y1,size:pixels,world}
       view.tiles.set(band,tile)
-      view.pixels+=size
+      view.pixels+=pixels
+    }
+    if(tile.size>size*1.2){
+      ctx.drawImage(tile.cv,l-tile.l,t-tile.t,r-l,u-t,x+l,y+t,r-l,u-t)
+      return
     }
     ctx.drawImage(tile.cv,x+tile.l,y+tile.t)
   }
@@ -286,7 +299,7 @@ export function street(s,e,edges,clip,roomAt,tileAt){
   const offshore=s.map.survey&&e.tiles.some(t=>openWater.test(s.reg.get(s.map.terrain[tileAt(t)])?.label))
   if(!e.side||offshore){
     const local=()=>e.tiles.map(footprint)
-    return carpet(null,local)
+    return carpet(null,local,clip)
   }
   return carpet(clip,()=>streetStrips(s,e,edges,roomAt))
 }

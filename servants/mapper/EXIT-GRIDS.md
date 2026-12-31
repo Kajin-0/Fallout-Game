@@ -6,7 +6,7 @@ The old Courtyard trigger cut across a walk between Stacks houses. With the old 
 
 Keep the source and target IDs, requirements, travel times and original marker cells in Mapper. Save and reload the project normally. The original cells remain hints for approaches, scripts and older records. In the campaign, `regionMap` and the municipal adapter derive an ephemeral plan from the editable project. `borders.mjs` pairs directions, fits gates to surveyed port runs or scroll markers, then intersects walkable rows with the street opening. Adjust `roads` there for a surveyed exception. Check both ends in the game. Never add a second trigger at the old hint.
 
-- Use original exit runs for the gates of the civic spine, Modoc, Gecko, the Den and Redding where bound. Intake bends back to the south ramp of the outer wall. The southern Stacks spur meets the west side of the yard. These two offset pairs follow the supplied street approaches. The Navarro runway uses its service-track anchor where the survey has no scroll marks.
+- Use original exit runs for the gates of the civic spine, Modoc, Gecko, the Den and Redding where bound. Intake bends back to the south ramp of the outer wall. The tenements are a walk inside the Courtyard. The cellar remains an explicit ladder command. The Navarro runway uses its service-track anchor where the survey has no scroll marks.
 - The lab passage stays localized. Stairs, lifts, tunnels, desks and internal interactions keep their original commands. Unbound historical ports do not create destinations. A green street section requires the reciprocal map link. Brown sections require a departure post, a regional trailhead or a marked trail. On open encounters both road ends can withdraw. A road command still checks the live stop and all existing consequences.
 - Each section shares cell objects with the collision graph. Its painted hexes, hover, hit test, routing and contact checks describe that one set. A closed door, busy landing or failed permission must never award a free move. The arrival fallback searches from the receiving approach. Saved positions and scripted addresses retain their authority.
 - The order belongs to the current path in memory. Cut an ordered crossing route at the first cell in its selected grid. Entering that cell completes the walk, even when the mouse pointed several cells farther on. An AP-limited walk can cross if it reaches that first cell. A shorter walk, a forced move, a restored position, passing traffic or an interaction never arms a transition. Transitions release combat after validation. They do not resolve a battle as a kill.
@@ -21,6 +21,7 @@ Run in `servants/mapper`. KIT points to that installation's kit, URL to its loop
 
 ```sh
 node test-exit-grids.mjs "$KIT" "$PRIVATE/inventory.jsonl"
+node test-tenants.mjs "$KIT"
 node test-arrivals.mjs
 node test_landings.mjs "$KIT"
 node survey/test-projection.mjs "$KIT"
@@ -30,9 +31,9 @@ GATE_M01_TEST=1 node qa_exit_combat.cjs "$URL" 227454
 GATE_M01_TEST=1 node qa_exit_combat.cjs "$URL" 227440
 ```
 
-The graph test covers the current 420 authored fields, 81 range layouts and 520 outdoor sectors. It tests original links, approaches with standing actors, walkable footprint, visibility under the normal camera constraint, occupied alternatives and Mapper round trip. Width counts distinct rows along an edge. Depth is the maximum number of occupied tiles on a row. The margin per tile measures distance from the connected floor end or hex distance to the reference run on a survey. Report the three narrow exterior openings separately. Intake to Stacks is six rows wide, Old Main to the depot four and Reno to Commercial six.
+The graph test covers the current 419 authored fields, 81 range layouts and 520 outdoor sectors. It tests original links, approaches with standing actors, walkable footprint, visibility under the normal camera constraint, occupied alternatives and Mapper round trip. Width counts distinct rows along an edge. Depth is the maximum number of occupied tiles on a row. The margin per tile measures distance from the connected floor end or hex distance to the reference run on a survey. Report the three narrow exterior openings separately. Intake to Courtyard is seven rows wide. The Courtyard regional approach fits nineteen and Heels to Stones fits six. Each is two cells deep.
 
-The district browser test begins with a fresh intake and movement in both directions across the former housing trigger. Its later obstruction, follower, access and restoration cases stage specific conditions. Road seeds start from a post-Auction fixture. The eastern trial also limits the first move to one AP. Check both routes through the actual encounter, paying for each step, with a single retirement and continued travel to Gecko. A generated-layout check does not imply that every route was played by hand.
+The district browser test begins with a fresh intake and movement in both directions on the surviving Courtyard service lane. Its later obstruction, follower, access and restoration cases stage specific conditions. Road seeds start from a post-Auction fixture. The eastern trial also limits the first move to one AP. Check both routes through the actual encounter, paying for each step, with a single retirement and continued travel to Gecko. A generated-layout check does not imply that every route was played by hand.
 
 ## Covered streets
 
@@ -44,3 +45,31 @@ approaches with occupied cells and the original permissions. Internal doors
 in the clipped Shark Club and Jungle Gym surveys must stay on their side
 of the interior partitions. The north end of the waiting-line approach
 at Heels fits six rows.
+
+## Regional approaches and housing
+
+In the sample of original town plans, 188 regional markers sat six to
+fifteen hexes from a scroll fence, with a median of nine. The 582 local
+markers included door and wall exceptions. A scroll fence is a camera
+constraint. Keep the destination run where one exists. For a surveyed
+street without that run, step out along its fitted frontage. Reno keeps
+its service strip because the deeper position meets a wall. On compact
+streets score the connected segment for width and clearance from posts,
+triggers and the paths between the arrival and residents. Keep these
+searches in section construction. A scene rebuild must invalidate the
+drawing plan, even if the camera holds still. Rebind an outstanding
+district walk only if the same crossing still contains its contact tile.
+
+The floor pattern uses the original ground lattice, including margins
+behind thin and transparent scenery. Its backing budget is 3,145,728
+pixels per active context. Reuse a panned stamp only when it contains
+the entire clipped rectangle. Continuous changes in scale require a
+fresh stamp. Keep the underlying floor separate from the pattern, actors,
+foreground and door animation.
+
+Use the installed campaign for housing and performance checks. Test
+the public street at the bunkhouse and the shift workers in the live
+Courtyard. Never turn off the street and door flags to benchmark a
+separate district. The former address is read only during save import.
+Run qa_city_watches.cjs and qa_work_street.cjs alongside the crossing
+tests. The dormant door names in old journals still identify events.
