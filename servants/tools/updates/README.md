@@ -224,3 +224,19 @@ keeps its own page with a content hash in the filename. The existing 109
 packer deduplicates identical rectangles, keeps the logical crop and signed
 pin, reserves a two-pixel margin and checks every decoded cell. Publish the
 inventory last. Keep the overlay, art, measurements and update private.
+
+### Selective 109 replacement
+
+Run from a private staging area with the verified J11 installation, sealed
+registered-cell directory, J11 cumulative ZIP and a fresh output directory.
+
+```sh
+python3 "$REPO/servants/tools/updates/hybrid109.py" "$J11" "$SELECTED" "$OUT" --prior "$ZIP"
+node "$REPO/servants/mapper/qa_hybrid109.cjs" "$INSTALLED"
+```
+
+The compiler checks donor and source digests, round-trips the decoded
+exposures with signed registration, and preserves previous update paths
+for rollback. Keep the generated overlay, inventory and cumulative ZIP
+private. Use the combined browser check on this release. The earlier
+walk and fall capture tools assume their original page layouts.
