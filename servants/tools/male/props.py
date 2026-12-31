@@ -27,7 +27,9 @@ class Geometry:
 def model(w,skin=None):
  # The three inventory IDs share the approved Vault sidearm mesh, including
  # the material array. All rifle users share one family mesh.
- if w in ('pistol','pistol223','plasmaPistol'):w='pistol'
+ if w in ('pistol','pistol223','plasmaPistol'):
+  from shared_pistol import selected,mesh
+  return mesh(selected())
  if w=='smg10':
   from shared_smg import selected,assets
   return assets(selected())[0]
@@ -83,9 +85,6 @@ def _model(w):
   tube([0,-.034,-.109],.03,.014,iron,12,turn=rot(72))
   cable([[0,.004,-.03],[0,.067,-.029],[0,.088,-.008],[0,.089,cap]],.006,iron)
   cable([[0,.046,.048],[0,.048,.018],[0,.061,.009]],.005,nickel)
- if w=='pistol':
-  from r14.profiles14 import design
-  return design(g,w,l,z,b,cable)
  if w=='spear':
   rod(-b,.686,.018,walnut,.0185)
   for i in [-1,1]:

@@ -145,7 +145,7 @@ def build(a,c,k,info,refs,*,reference=None,provider=inputs):
     for dest in (out,ctrl):dest.mkdir(exist_ok=True,parents=True)
     idx=out/(stem+'.json')
     sig=digest([file_hash(Path(__file__)),c.reg,revision(records[k]),[fingerprint(v[2]) for v in requests],ref,a.pilot])
-    if k.startswith(('huntingRifle/','smg10/')):
+    if k.startswith(('huntingRifle/','smg10/','pistol/')):
         family=k.split('/')[0]
         sig=digest([sig,*[fingerprint(v) for v in prop_model(family)]])
     if valid(idx,sig,out):return

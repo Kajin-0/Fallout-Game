@@ -83,6 +83,9 @@ class Equipped(Resident):
         if key.startswith('smg10/'):
             from shared_smg import presentation
             row=presentation(key,row)
+        if key.startswith(('pistol/', 'pistol223/', 'plasmaPistol/')):
+            from shared_pistol import presentation
+            row=presentation(key,row)
         self.family=key.split('/')[0]
         v,prop,m,proof=super().fit(key,points,axes,oldroot,row)
         if prop is not None:

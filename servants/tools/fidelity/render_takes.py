@@ -65,6 +65,9 @@ def render(root, folder, dest, actor, keys, scale, sample, *, implements=None, p
         if key.startswith('smg10/'):
             import shared_smg
             sig=digest([sig,file_hash(shared_smg.__file__),file_hash(shared_smg.selected())])
+        if key.startswith(('pistol/', 'pistol223/', 'plasmaPistol/')):
+            import shared_pistol
+            sig=digest([sig,file_hash(shared_pistol.__file__),file_hash(shared_pistol.selected())])
         if actor=='Metal' and key=='knife/Thrust':
             sig=digest([sig,file_hash(Path(__file__).with_name('pauldron.py'))])
         if key.startswith('huntingRifle/'):
@@ -101,7 +104,11 @@ def render(root, folder, dest, actor, keys, scale, sample, *, implements=None, p
             if {int(k) for k,v in events.items() if v=='discharge'}!={0,2,4}:
                 raise ValueError('Changed grouped rifle clock')
             lighting=[(m,dict(row,event=events.get(str(i)))) for i,(m,row) in zip(pick,frames,strict=True)]
-        render_light(b,key,lighting,result,images)
+        if key in ('pistol/High','pistol/Low'):
+            from emission import sidearm_lights
+            sidearm_lights(b,key,frames,pick,result,images)
+        else:
+            render_light(b,key,lighting,result,images)
         if key=='heavy/Flame':
             fire_stream.render(b,key,frames,result,images)
         if key=='rocketLauncher/Launch':

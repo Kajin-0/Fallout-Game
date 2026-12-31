@@ -103,6 +103,9 @@ class Controls(Rig):
         if key.startswith('smg10/'):
             from shared_smg import presentation
             row = presentation(key, row)
+        if key.startswith(('pistol/', 'pistol223/', 'plasmaPistol/')):
+            from shared_pistol import presentation
+            row = presentation(key, row)
         self.notes = {k:np.array(v) for k,v in row.get('points',{}).items()
                       if k in ('muzzle','tip','butt','grip','mount','support')}
         # Recovered matrices and props already include their ground shift.
