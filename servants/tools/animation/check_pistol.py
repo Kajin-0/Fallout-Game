@@ -7,7 +7,7 @@ import sys
 import numpy as np
 
 from props import model
-from shared_pistol import FAMILIES, emitter, presentation, selected
+from shared_pistol import FAMILIES, clearance, emitter, presentation, selected
 from tracks import load_takes
 
 
@@ -24,15 +24,20 @@ def check(directories):
         for key, take in load_takes(Path(folder)).items():
             if not key.startswith("pistol/"):
                 continue
-            for _, row in take:
+            for i, (_, row) in enumerate(take):
                 before = deepcopy(row)
-                out = presentation(key, row)
+                fitted = clearance(Path(folder).name, key, i, row)
+                out = presentation(key, fitted)
                 assert row == before
                 assert presentation("smg10/Fire", row) is row
                 if row.get("prop") is None or "muzzle" not in row["points"]:
-                    assert out is row
+                    assert out is fitted
                     continue
-                x = np.array(row["prop"])
+                x = np.array(fitted["prop"])
+                np.testing.assert_array_equal(x[:3], before["prop"][:3])
+                if key == "pistol/Fire":
+                    assert fitted is row
+                before["prop"] = fitted["prop"]
                 rot = x[3:].reshape(3, 3)
                 np.testing.assert_allclose(rot.T @ rot, np.eye(3), atol=1e-5)
                 expected = x[:3] + rot @ center

@@ -60,3 +60,36 @@ def presentation(key, row):
     transform = np.asarray(row["prop"])
     point = transform[:3] + transform[3:].reshape(3, 3) @ emitter(selected())[0]
     return {**row, "points": {**row["points"], "muzzle": point.tolist()}}
+
+
+def clearance(bank, key, index, row):
+    """Seat the held sidearm around its fixed pivot on carry, stow and recoil from a hit.
+
+    The registered body, wrist and trigger socket stay fixed. The repeated
+    Vault endpoint needs the same small cant on both sides of each join.
+    The powered knee crosses the original carry line on the first hit.
+    Ease the larger armor clearance through both neighboring exposures.
+    """
+    if row.get("prop") is None or not key.startswith(PREFIXES):
+        return row
+    action = key.split("/")[1]
+    angles = None
+    if bank == "Vault":
+        endpoints = {
+            "Idle": (0, 10), "Equip": (5,), "Unequip": (0,), "Dodge": (8,),
+            "High": (0, 8), "Low": (0, 6), "React": (5, 11),
+        }
+        if index in endpoints.get(action, ()):
+            angles = (0., -1.)
+    elif action == "Unequip" and index == 4:
+        angles = {"Combat": (1., 1.), "Leather": (0., 1.), "T51b": (5., 7.)}.get(bank)
+    elif action == "Reel" and bank == "T51b":
+        angles = {1: (6., -6.), 2: (19., -16.), 3: (8., -8.)}.get(index)
+    if angles is None:
+        return row
+    from scipy.spatial.transform import Rotation
+
+    transform = np.array(row["prop"], dtype=float)
+    delta = Rotation.from_euler("xz", angles, degrees=True).as_matrix()
+    transform[3:] = (transform[3:].reshape(3, 3) @ delta).ravel()
+    return {**row, "prop": transform.tolist()}

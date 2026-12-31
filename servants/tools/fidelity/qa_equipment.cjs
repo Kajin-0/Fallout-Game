@@ -119,7 +119,7 @@ async function check(){
     }
     if(live&&!drawing){
      // Armored strips 143-48,55,63,72 have different stow lengths.
-     const plated={pistol:11,smg10:6,spear:10,huntingRifle:9};
+     const plated={pistol:11,pistol223:11,plasmaPistol:11,smg10:6,spear:10,huntingRifle:9};
      const length=actor==='T51b'&&plated[id]||cycles[id];
      for(const [capture,count] of [[stow,length],[survey,idle[id]]]){
       if(count)assert.deepEqual(capture.map(k=>Number(k.split(':')[1])),Array.from({length:count},(_,i)=>i));
