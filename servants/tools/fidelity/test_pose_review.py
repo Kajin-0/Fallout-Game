@@ -33,3 +33,17 @@ class TestPose(unittest.TestCase):
         np.testing.assert_allclose(w[3]-w[2], v[3]-v[2])
         with self.assertRaises(ValueError):
             shift_sections(v, [1, 0, 1, 2], [0, 0, 1])
+
+    def test_motion_grid(self):
+        from pose_review import validate_motion_grid
+
+        a = dict(model='sample', version='a', pose='idle',
+                 sample='key', muzzle_error_mm='')
+        b = dict(a, pose='aim', sample='mid', muzzle_error_mm='0')
+        args = (['sample'], ['a'], ['idle'], ['aim'], {'aim'})
+        validate_motion_grid([b, a], *args)
+        for records in ([b], [a, b, b], [a, dict(b, sample='key')],
+                        [a, dict(b, model='unexpected')], [a, dict(b, muzzle_error_mm='')],
+                        [a, dict(b, muzzle_error_mm='nan')]):
+            with self.assertRaises(ValueError):
+                validate_motion_grid(records, *args)

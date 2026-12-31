@@ -61,3 +61,31 @@ def shift_sections(vertices, blend, offset):
             or np.any((weight < 0) | (weight > 1))):
         raise ValueError('Invalid displacement')
     return vertices + weight[:, None] * offset
+
+
+def validate_motion_grid(rows, subjects, versions, keys, midpoints, held):
+    """Reject incomplete replays, including missing or unexpected socket data."""
+    groups = tuple(map(tuple, (subjects, versions, keys, midpoints)))
+    for group in groups[:3]:
+        if not group or len(set(group)) != len(group):
+            raise ValueError('Expected nonempty distinct entries')
+    subjects, versions, keys, midpoints = groups
+    samples = dict.fromkeys(keys, 'key')
+    samples.update(dict.fromkeys(midpoints, 'mid'))
+    held = set(held)
+    if len(samples) != len(keys) + len(midpoints) or not held.issubset(samples):
+        raise ValueError('Inconsistent sample identifiers')
+    unseen = {(s, v, t) for s in subjects for v in versions for t in samples}
+    for row in rows:
+        t = row['pose']
+        cell = row['model'], row['version'], t
+        if cell not in unseen or samples[t] != row['sample']:
+            raise ValueError(f'Unexpected or duplicate sample {cell}')
+        unseen.remove(cell)
+        value = row['muzzle_error_mm']
+        if (t in held) != (value != ''):
+            raise ValueError(f'Unexpected socket status {cell}')
+        if value != '' and not (0 <= float(value) < np.inf):
+            raise ValueError(f'Invalid socket distance {cell}')
+    if unseen:
+        raise ValueError(f'Missing {len(unseen)} samples')
