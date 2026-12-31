@@ -6807,14 +6807,14 @@ window.initServantsModule = function initServantsModule() {
     return ['Clear the Inner City Gate & face the Second Auction at Central Council', 'cook'];
   };
 
-  openPipBoy21 = function (tab = pipTab21) {
+  openPipBoy21 = function (tab = pipTab21, subview = null) {
     if (!ready || gate18) return;
     pipTab21 = tab;
     startAudio(); audio.play('ui');
     const s = st();
     const clk = formatClock21();
     const timeStr = typeof clk === 'object' ? clk.time : String(clk);
-    const dateStr = 'DAY ' + s.day + ' · 2274';
+    const dateStr = 'DAY ' + s.day + ' OF 3 · ' + (clk.date || 'JULY 25, 2274');
     const martaDead = isNpcDead('cook', 'processingGate');
     const pellDead = isNpcDead('fitter', 'processingGate');
     const kessDead = isNpcDead('walker21', 'processingGate');
@@ -6886,8 +6886,73 @@ window.initServantsModule = function initServantsModule() {
     ];
     const papers = ['bondReceipt', 'connarKey', 'connarLedger', 'connarHolotape', 'raidLedger', 'annexCard', 'notarySeal', 'tunnelMap', 'downtownPass', 'skeevBadPass', 'patronCharter', 'citizenshipHash', 'waterChipRelic', 'reddingWaybill', 'autoDocMeds', 'cellKey', 'vault8Pass', 'enclaveFragment', 'enclaveHolodisk', 'probateBadge']
       .filter(k => state.bag[k]).map(k => goods[k].name);
+
+    // Build unified Holodisk / Field Document catalog for both STATUS (DATA column) and ARCHIVES
+    const docCatalog = [];
+    for (const k of ['bondReceipt', 'connarLedger', 'connarHolotape', 'raidLedger', 'patronCharter', 'citizenshipHash', 'waterChipRelic', 'reddingWaybill', 'enclaveFragment', 'enclaveHolodisk', 'probateBadge']) {
+      if (state.bag[k] && goods[k]?.transcript) {
+        docCatalog.push({ id: k, title: goods[k].name, text: goods[k].transcript, kind: 'HOLODISK / RECORD' });
+      }
+    }
+    if (s.courtScraps?.bread) docCatalog.push({ id: 'scrap_bread', title: 'Stall Shelf — Chalk Account', text: 'One loaf sold, one spoiled. Same again tomorrow.\n\nUnderneath in a smaller hand:\n"If it’s spoiled how come you make me wrap it?"', kind: 'NOTE' });
+    if (s.courtScraps?.mug) docCatalog.push({ id: 'scrap_mug', title: 'Spittoon — Old Clipping (2241)', text: 'Would the gentleman who borrowed the tin cup kindly bring it back.\n\nOnly one left with a handle.\n\n— Cassidy', kind: 'CLIPPING' });
+    if (s.courtScraps?.hem) docCatalog.push({ id: 'scrap_hem', title: 'Stacks — Letter in a Locker', text: 'Ma, the clinic put down two hours off my bond for washing sheets. Processing took three for missing roll call.\n\nTell the little one I still like the job.', kind: 'LETTER' });
+    docCatalog.push({
+      id: 'rec_section9',
+      title: 'Vault City Servant Rules (Section 9)',
+      text: 'VAULT CITY MUNICIPAL CODE — SECTION 9\n\nVault City never uses the word “slavery,” but under Section 9 bonded servants are legally city property.\n\nThree tiers divide town:\n1. First-Tier Citizens inside Vault 8.\n2. Free Courtyard outsiders and traders tolerated outside the Inner Wall.\n3. Bonded servants kept unchained inside the outer wire to run laundry, freight, and water errands.\n\nREGULATIONS & PENALTIES\n• Missing morning roll call draws Security Heat.\n• Crossing the Inner Gate requires a stamped Day Pass (strict 20:00 curfew).\n• Stepping onto the South Highway with a live bond collar triggers automated perimeter turrets and a $200 runaway bounty.',
+      kind: 'MUNICIPAL CODE'
+    });
+    docCatalog.push({
+      id: 'rec_connar2268',
+      title: 'Connar’s Failed Rebellion (2268)',
+      text: 'STACKS ORAL RECORD — INCIDENT OF 2268\n\nThree Stacks factions — The Ledger (petitions & legal appeal), The Gate (maintenance tunnel escape), and The Bell (floodlight sabotage) — attempted to coordinate a breakout during an autumn shift change.\n\nVault City Security raided the perimeter fence before dawn, breaking the coalition. Connar vanished into the north overflow cistern; only his locker ledger survived inside Processing Yard.',
+      kind: 'ARCHIVE'
+    });
+
+    const paginateDoc = (text, maxChars = 440) => {
+      const paras = String(text || '').split(/\n+/);
+      const pages = [];
+      let cur = '';
+      for (const p of paras) {
+        const piece = p.trim();
+        if (!piece) continue;
+        if (cur && (cur.length + piece.length + 2) > maxChars) {
+          pages.push(cur); cur = piece;
+        } else {
+          cur = cur ? (cur + '\n\n' + piece) : piece;
+        }
+      }
+      if (cur || !pages.length) pages.push(cur);
+      return pages;
+    };
+
+    const footTelemetry = 'HP ' + state.hp + '/' + state.maxHP + ' · $' + (state.caps ?? 0) + ' · DAY ' + s.day + '/3 · ' + (window.isNight2274() ? 'NIGHT' : 'DAY');
     let crtHtml = '';
-    if (tab === 'status') {
+
+    if (subview && subview.kind === 'reader') {
+      const doc = docCatalog.find(d => d.id === subview.docId) || docCatalog[0];
+      const pages = paginateDoc(doc.text);
+      const pageIdx = Math.max(0, Math.min(pages.length - 1, subview.page || 0));
+      crtHtml =
+        '<div class="pip21-hdr">' + doc.title + '</div>' +
+        '<div class="pip21-reader-meta"><span>' + doc.kind + '</span><span>Page ' + (pageIdx + 1) + ' of ' + pages.length + '</span></div>' +
+        '<div class="pip21-crt-body"><div class="pip21-reader-text">' + pages[pageIdx] + '</div></div>' +
+        '<div class="pip21-crt-foot">' +
+          '<button type="button" class="pip21-foot-btn" data-reader-nav="back">BACK</button>' +
+          '<div>' +
+            (pages.length > 1 ? '<button type="button" class="pip21-foot-btn" data-reader-nav="prev"' + (pageIdx <= 0 ? ' disabled' : '') + '>PREV</button> ' : '') +
+            (pages.length > 1 ? '<button type="button" class="pip21-foot-btn" data-reader-nav="next"' + (pageIdx >= pages.length - 1 ? ' disabled' : '') + '>MORE</button>' : '') +
+          '</div>' +
+        '</div>';
+    } else if (subview && subview.kind === 'splash') {
+      crtHtml =
+        '<div class="pip21-crt-body">' + window.pipBoySplashHtml2274(clk) + '</div>' +
+        '<div class="pip21-crt-foot">' +
+          '<button type="button" class="pip21-foot-btn" data-reader-nav="back">BACK</button>' +
+          '<button type="button" class="pip21-foot-btn" data-pip-saver="1">SCREENSAVER</button>' +
+        '</div>';
+    } else if (tab === 'status') {
       const pName = (state.profile?.name || 'Thirteen').trim();
       const pAge = Number.isInteger(state.profile?.age) ? state.profile.age : 25;
       const pLv = state.profile?.level || 1;
@@ -6912,39 +6977,56 @@ window.initServantsModule = function initServantsModule() {
           ? 'Outer Ring, Inner Downtown & Vault 8 Level 1 (South Highway barred until Lot #09 closes)'
           : innerPapers(s)
             ? 'Yard, Stacks, Outer Courtyard & Inner Downtown (20:00 curfew; South Highway barred to active collars)'
-            : 'Outer Ring only (Yard, Stacks & Courtyard errands; Inner Gate needs Day Pass; South Highway barred by turrets & 200-cap runaway bounty)';
-      crtHtml = '<h4>Vault City Status</h4>' +
-        quests.map(q =>
-          '<div class="pip21-quest ' + (q.done ? 'done21' : '') + '"><strong>' + (q.failed ? '✗ ' : q.done ? '✓ ' : '• ') + q.title + '</strong><span>' + q.note + '</span></div>'
-        ).join('') +
-        '<div class="pip21-archive"><b>File &amp; Standing (' + dateStr + ' · ' + (window.isNight2274() ? 'NIGHT SHIFT' : 'DAY SHIFT') + ')</b>' +
-        'Subject: ' + pName + ' (Age ' + pAge + ' · Level ' + pLv + (pTraits.length ? ' · ' + pTraits.join(', ') : '') + ')<br>' +
-        'Legal Status: ' + legalStanding + '<br>' +
-        'Permitted Zones: ' + leashZones + '<br>' +
-        'Origin: ' + originLabel(s.origin) + '<br>' +
-        'Garment: ' + (suitExposed() ? 'Exposed Vault 13 Jumpsuit (high Citizen scrutiny, low Stacks trust)' : 'Covered (' + outfit() + ')') + '<br>' +
-        'Papers &amp; Keys: ' + (papers.length ? papers.join(' · ') : 'None') + '<br>' +
-        'Street Status: ' + streetStatus + ' · Vault City Heat: ' + s.heat + '/10 · Ledger: ' + s.solidarity.ledger + ' · Gate: ' + s.solidarity.gate + ' · Bell: ' + s.solidarity.bell + '<br>' +
-        'Karma: ' + (typeof karmaTitle2274 === 'function' ? karmaTitle2274(s.karma || 0) : 'Wanderer') + ' (' + ((s.karma || 0) >= 0 ? '+' : '') + (s.karma || 0) + ') · Perks: ' + ((() => {
-          const list = typeof formatPerksList2274 === 'function' ? formatPerksList2274(state) : (state.perks || []).map(pid => window.PERKS2274?.find(x => x.id === pid)?.name || pid);
-          return list.length ? list.join(', ') : 'None';
-        })()) + '<br>' +
-        'Standing — VC: ' + repTier2274(s.rep?.vaultCity) + ' · Stacks: ' + repTier2274(s.rep?.stacks) + ' · NCR: ' + repTier2274(s.rep?.ncr) + ' · Followers: ' + repTier2274(s.rep?.followers) + ' · BoS: ' + repTier2274(s.rep?.bos) +
-        (s.rep?.caravan||s.caravanMet ? ' · Caravans: ' + repTier2274(s.rep?.caravan) : '') +
-        ((() => {
-          const cs = typeof activeChemSummary2274 === 'function' ? activeChemSummary2274() : { active: [], addicted: [] };
-          let out = '';
-          if (cs.active.length) out += '<br>Active Chems: ' + cs.active.join(', ');
-          if (cs.addicted.length) out += '<br>Addicted: ' + cs.addicted.join(', ') + ' (see Dr. Lin or Dr. Troy)';
-          return out;
-        })()) +
-        (state.companion && !state.companion.dead ? '<br>Active Companion: ' + state.companion.name + ' (' + state.companion.hp + '/' + state.companion.maxHP + ' HP) <button type="button" data-compctl="1" style="margin-left:6px;padding:2px 8px">Combat Control</button><button type="button" data-comptrade="1" style="margin-left:5px;padding:2px 8px">Trade Gear</button>' : '') +
-        (window.frontierExit?.wagon&&(state.companion||s.marchOrder?.length) ? ' <button type="button" data-wagon="1">Make camp</button>' : '') +
-        (s.chiefServant ? '<br>Standing: CHIEF SERVANT INFORMANT' : '') +
-        (s.passRevoked ? '<br>Alert: INNER CITY PASS REVOKED' : '') +
-        '</div>';
+            : 'Outer Ring only (Yard, Stacks & Courtyard errands; Inner Gate needs Day Pass; South Highway barred by turrets & $200 runaway bounty)';
+      const holoLinks = docCatalog.slice(0, 6).map(d =>
+        '<button type="button" class="pip21-link" data-doc-open="' + d.id + '">' + d.title + '</button>'
+      ).join('');
+      crtHtml =
+        (clk.holiday ? '<div class="pip21-holiday">' + clk.holiday + '</div>' : '') +
+        '<div class="pip21-split-hdr"><span>STATUS</span><span>DATA</span></div>' +
+        '<div class="pip21-split-cols">' +
+          '<div><div class="pip21-col-title">Vault City · 2274</div>' +
+            '<div class="pip21-log">' + pName + ' · Lv ' + pLv + ' · ' + streetStatus + '</div>' +
+            '<div class="pip21-log">Active Leads: ' + quests.filter(q => !q.done && !q.failed).length + ' · Closed: ' + quests.filter(q => q.done || q.failed).length + '</div>' +
+          '</div>' +
+          '<div><div class="pip21-col-title">Holodisks &amp; Notes</div>' + holoLinks + '</div>' +
+        '</div>' +
+        '<div class="pip21-crt-body">' +
+          '<h4 class="pip21-subhdr" style="text-align:left;margin-top:0">Vault City Status</h4>' +
+          quests.map(q =>
+            '<div class="pip21-quest ' + (q.failed ? 'fail21' : q.done ? 'done21' : '') + '"><strong>' + (q.failed ? '✗ ' : q.done ? '✓ ' : '• ') + q.title + '</strong><span>' + q.note + '</span></div>'
+          ).join('') +
+          '<div class="pip21-archive"><b>File &amp; Standing (' + dateStr + ' · ' + (window.isNight2274() ? 'NIGHT SHIFT' : 'DAY SHIFT') + ')</b>' +
+          'Subject: ' + pName + ' (Age ' + pAge + ' · Level ' + pLv + (pTraits.length ? ' · ' + pTraits.join(', ') : '') + ')<br>' +
+          'Legal Status: ' + legalStanding + '<br>' +
+          'Permitted Zones: ' + leashZones + '<br>' +
+          'Origin: ' + originLabel(s.origin) + '<br>' +
+          'Garment: ' + (suitExposed() ? 'Exposed Vault 13 Jumpsuit (high Citizen scrutiny, low Stacks trust)' : 'Covered (' + outfit() + ')') + '<br>' +
+          'Papers &amp; Keys: ' + (papers.length ? papers.join(' · ') : 'None') + '<br>' +
+          'Street Status: ' + streetStatus + ' · Vault City Heat: ' + s.heat + '/10 · Ledger: ' + s.solidarity.ledger + ' · Gate: ' + s.solidarity.gate + ' · Bell: ' + s.solidarity.bell + '<br>' +
+          'Karma: ' + (typeof karmaTitle2274 === 'function' ? karmaTitle2274(s.karma || 0) : 'Wanderer') + ' (' + ((s.karma || 0) >= 0 ? '+' : '') + (s.karma || 0) + ') · Perks: ' + ((() => {
+            const list = typeof formatPerksList2274 === 'function' ? formatPerksList2274(state) : (state.perks || []).map(pid => window.PERKS2274?.find(x => x.id === pid)?.name || pid);
+            return list.length ? list.join(', ') : 'None';
+          })()) + '<br>' +
+          'Standing — VC: ' + repTier2274(s.rep?.vaultCity) + ' · Stacks: ' + repTier2274(s.rep?.stacks) + ' · NCR: ' + repTier2274(s.rep?.ncr) + ' · Followers: ' + repTier2274(s.rep?.followers) + ' · BoS: ' + repTier2274(s.rep?.bos) +
+          (s.rep?.caravan||s.caravanMet ? ' · Caravans: ' + repTier2274(s.rep?.caravan) : '') +
+          ((() => {
+            const cs = typeof activeChemSummary2274 === 'function' ? activeChemSummary2274() : { active: [], addicted: [] };
+            let out = '';
+            if (cs.active.length) out += '<br>Active Chems: ' + cs.active.join(', ');
+            if (cs.addicted.length) out += '<br>Addicted: ' + cs.addicted.join(', ') + ' (see Dr. Lin or Dr. Troy)';
+            return out;
+          })()) +
+          (state.companion && !state.companion.dead ? '<br>Active Companion: ' + state.companion.name + ' (' + state.companion.hp + '/' + state.companion.maxHP + ' HP) <button type="button" data-compctl="1" style="margin-left:6px">Combat Control</button><button type="button" data-comptrade="1" style="margin-left:5px">Trade Gear</button>' : '') +
+          (window.frontierExit?.wagon&&(state.companion||s.marchOrder?.length) ? ' <button type="button" data-wagon="1">Make camp</button>' : '') +
+          (s.chiefServant ? '<br>Standing: CHIEF SERVANT INFORMANT' : '') +
+          (s.passRevoked ? '<br>Alert: INNER CITY PASS REVOKED' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="pip21-crt-foot"><span>' + footTelemetry + '</span><span>PIP-BOY 2000</span></div>';
     } else if (tab === 'map') {
       const zNow = window.ACTIVE_ZONE_ID || 'processingGate';
+      const curZoneObj = Z[zNow];
       const zones = [
         ['processingGate', 'Processing & Stacks Gate'],
         ['outerCourtyard', 'Outer Courtyard'],
@@ -6960,60 +7042,118 @@ window.initServantsModule = function initServantsModule() {
         ['vcCouncil', 'Central Council Plaza'],
         ['vcCouncilChamber', 'Central Council Chamber']
       ];
-      crtHtml = '<h4>Vault City — Automaps (2274)</h4>' +
-        '<div class="pip21-restgrid">' +
-        zones.filter(([id]) => !barrier(id) && !(id==='vcCouncilChamber' && Z.vcCouncil?.gallery && zNow!==id) && !(Z[id].five && id==='vcCouncilChamber' &&
-            !s.day3Summoned && !s.act1Outcome && !s.visitedCity?.[id])).map(([id, lbl]) =>
-          '<button type="button" data-travel="' + id + '">' + (zNow === id ? '▶ ' : '') + lbl + '</button>'
-        ).join('') +
+      const accessible = zones.filter(([id]) => !barrier(id) && !(id==='vcCouncilChamber' && Z.vcCouncil?.gallery && zNow!==id) && !(Z[id].five && id==='vcCouncilChamber' &&
+        !s.day3Summoned && !s.act1Outcome && !s.visitedCity?.[id]));
+      crtHtml =
+        '<h4>AUTOMAPS · ' + (curZoneObj?.title || 'Vault City') + '</h4>' +
+        '<div class="pip21-crt-body">' +
+          '<div class="pip21-automap-box">' +
+            '<canvas class="pip21-automap-cv" width="540" height="304" aria-label="Vault City Green-Phosphor Automap"></canvas>' +
+            '<div class="pip21-map-bar">' +
+              '<span>YEL: You · GRN: Exits/Sites · RED: Hostile/World' + ((state.bag?.motionSensor || 0) > 0 ? ' · CYN: Sensor' : '') + '</span>' +
+              '<button type="button" class="pip21-mini-btn" data-pip-grid="1">' + (gridOn ? 'Hide Grid' : 'Hex Grid') + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="pip21-subhdr">Vault City Districts</div>' +
+          '<div class="pip21-restgrid">' +
+            accessible.map(([id, lbl]) =>
+              '<button type="button" class="' + (zNow === id ? 'cur21' : '') + '" data-travel="' + id + '">' + (zNow === id ? '▶ ' : '') + lbl + '</button>'
+            ).join('') +
+          '</div>' +
+          '<div class="pip21-archive" style="margin-top:.75cqw"><b>Regional Travel Notes</b>' +
+          '• Green Exit Grids connect Vault City districts on foot.<br>' +
+          '• Brown Exit Grids at the outer arch lead to the NW Nevada &amp; Northern California World Map.<br>' +
+          (s.imprisoned ? '• Cell B is sealed. Speak to Barkus or inspect the force-field relay.' :
+            '• Stark checks passes at the Inner Gate. Bring Annex papers or a stamped pass. Vault 8 requires separate clearance.<br>' +
+            (!s.tunnelsDiscovered ? '• Uncharted service shafts are off detail. Look for a way down on foot.' : '• Your tunnel route is off the books.')) +
+          '</div>' +
         '</div>' +
-        '<div class="pip21-archive" style="margin-top:10px"><b>Regional Travel Notes</b>' +
-        '• Green Exit Grids connect Vault City districts on foot.<br>' +
-        '• Red/Brown Exit Grids at the outer arch gate lead to the NW Nevada &amp; Northern California World Map.<br>' +
-        (s.imprisoned ? '• Cell B is sealed. Speak to Barkus or inspect the force-field relay.' :
-          '• Stark checks passes at the Inner Gate. Bring Annex papers or a stamped pass. Vault 8 requires separate clearance.<br>' +
-          (!s.tunnelsDiscovered ? '• Uncharted service shafts are off detail. Look for a way down on foot.' : '• Your tunnel route is off the books.')) +
-        '</div>';
+        '<div class="pip21-crt-foot"><span>' + footTelemetry + '</span><span>AUTOMAP v2.0</span></div>';
     } else if (tab === 'rest') {
       const restGate = typeof canRest21 === 'function' ? canRest21() : { ok: !inBattle(), why: 'Cannot rest in combat.' };
       const enVal = typeof effectiveStat2274 === 'function' ? effectiveStat2274('endurance') : (state.profile?.endurance ?? 5);
       const healRate = typeof healingRate2274 === 'function' ? healingRate2274(state) : Math.max(1, Math.floor(enVal / 3));
-      crtHtml = '<h4>Alarm Clock &amp; Rest</h4>' +
-        '<p class="pip21-log">Healing Rate: ' + healRate + ' HP / 3h (EN ' + enVal + ').' + (state.poison ? ' Poison severity: ' + state.poison + '.' : '') +
-        ((state.rads || 0) > 0 ? ' Radiation: ' + state.rads + ' rem.' : '') +
-        (state.companion && !state.companion.dead && !state.companion.downed ? ' Party rests together.' : '') + '</p>' +
-        (!restGate.ok ? '<p class="pip21-log" style="color:#ff7e5e">! ' + restGate.why + '</p>' : '') +
-        '<div class="pip21-restgrid">' +
-        '<button type="button" data-rest="1"' + (restGate.ok ? '' : ' disabled') + '>Rest 1 hour</button>' +
-        '<button type="button" data-rest="4"' + (restGate.ok ? '' : ' disabled') + '>Rest 4 hours</button>' +
-        '<button type="button" data-rest="night"' + (restGate.ok ? '' : ' disabled') + '>Wait until nightfall (21:00)</button>' +
-        '<button type="button" data-rest="morning"' + (restGate.ok ? '' : ' disabled') + '>Wait until morning (07:00)</button>' +
-        '<button type="button" data-rest="0"' + (restGate.ok ? '' : ' disabled') + '>Rest until healed</button>' +
-        '</div>';
+      const partyList = typeof allCompanions2274 === 'function' ? allCompanions2274(state) : (state.companion ? [state.companion] : []);
+      const livingParty = partyList.filter(cp => cp && !cp.dead && !cp.downed);
+      // Exact Fallout 2 PIPBOY.MSG #302–#315 Alarm Clock rest options
+      const restOpts = [
+        ['10m', 'Rest for ten minutes'],
+        ['30m', 'Rest for thirty minutes'],
+        ['1', 'Rest for an hour'],
+        ['2', 'Rest for two hours'],
+        ['3', 'Rest for three hours'],
+        ['4', 'Rest for four hours'],
+        ['5', 'Rest for five hours'],
+        ['6', 'Rest for six hours'],
+        ['morning', 'Rest until morning (07:00)'],
+        ['noon', 'Rest until noon (12:00)'],
+        ['evening', 'Rest until evening (18:00)'],
+        ['night', 'Rest until nightfall (21:00)'],
+        ['midnight', 'Rest until midnight (00:00)'],
+        ['0', 'Rest until healed'],
+        ...(livingParty.length ? [['party', 'Rest until party is healed']] : [])
+      ];
+      crtHtml =
+        '<h4>ALARM CLOCK</h4>' +
+        '<div class="pip21-hp-banner">Hit Points &nbsp;' + state.hp + '/' + state.maxHP + '</div>' +
+        '<p class="pip21-log" style="text-align:center">Healing Rate: ' + healRate + ' HP / 3h (EN ' + enVal + ')' +
+          (state.poison ? ' · Poison: ' + state.poison : '') +
+          ((state.rads || 0) > 0 ? ' · Rads: ' + state.rads : '') +
+          (livingParty.length ? ' · Party: ' + livingParty.map(c => c.name.split(' ')[0] + ' ' + c.hp + '/' + c.maxHP).join(', ') : '') +
+        '</p>' +
+        (!restGate.ok ? '<p class="pip21-log pip21-alert" style="text-align:center">! ' + restGate.why + '</p>' : '') +
+        '<div class="pip21-crt-body"><div class="pip21-restgrid">' +
+          restOpts.map(([code, lbl]) =>
+            '<button type="button" data-rest="' + code + '"' + (restGate.ok ? '' : ' disabled') + '>' + lbl + '</button>'
+          ).join('') +
+        '</div></div>' +
+        '<div class="pip21-crt-foot"><span>' + clk.date + ' · ' + timeStr + '</span><span>DAY ' + s.day + ' OF 3</span></div>';
     } else {
-      const readableDocs = ['bondReceipt', 'connarLedger', 'connarHolotape', 'raidLedger', 'patronCharter', 'citizenshipHash', 'waterChipRelic', 'reddingWaybill', 'enclaveFragment', 'enclaveHolodisk', 'probateBadge']
-        .filter(k => state.bag[k] && goods[k]?.transcript)
-        .map(k => '<div class="pip21-archive"><b>' + goods[k].name + '</b><span style="white-space:pre-line;display:block;margin-top:4px">' + goods[k].transcript + '</span></div>')
-        .join('');
-      crtHtml = '<h4>Vault City Archives &amp; Documents</h4>' +
-        (s.courtScraps?.bread?'<div class="pip21-archive"><b>Stall shelf · chalk account</b>One loaf sold, one spoiled. Same again tomorrow. Underneath in a smaller hand — If it’s spoiled how come you make me wrap it?</div>':'') +
-        (s.courtScraps?.mug?'<div class="pip21-archive"><b>Spittoon · old clipping, 2241</b>Would the gentleman who borrowed the tin cup kindly bring it back. Only one left with a handle. — Cassidy</div>':'') +
-        (s.courtScraps?.hem?'<div class="pip21-archive"><b>Stacks · letter in a locker</b>Ma, the clinic put down two hours off my bond for washing sheets. Processing took three for missing roll call. Tell the little one I still like the job.</div>':'') +
-        readableDocs +
-        '<div class="pip21-archive"><b>Vault City Servant Rules (Section 9)</b>Vault City never uses the word “slavery,” but under Section 9 bonded servants are legally city property. Three tiers divide town: First-Tier Citizens inside Vault 8, free Courtyard outsiders/traders tolerated outside the Inner Wall, and bonded servants kept unchained inside the outer wire to run laundry and water errands. Missing roll call draws Heat; crossing the Inner Gate requires a stamped Day Pass (20:00 curfew); stepping onto the South Highway with a live collar triggers automated turrets and a 200-cap runaway bounty.</div>' +
-        '<div class="pip21-archive"><b>Connar’s Failed Rebellion (2268)</b>Three Stacks factions — The Ledger (petitions), The Gate (tunnels), and The Bell (sabotage) — fractured when Security raided the perimeter fence. Only Connar’s locker ledger survived.</div>';
+      const collectedDocs = docCatalog.filter(d => !d.id.startsWith('rec_'));
+      const officialRecs = docCatalog.filter(d => d.id.startsWith('rec_'));
+      crtHtml =
+        '<h4>ARCHIVES</h4>' +
+        '<div class="pip21-crt-body">' +
+          '<div class="pip21-subhdr" style="margin-top:0">Holodisks &amp; Recovered Documents</div>' +
+          (collectedDocs.length
+            ? collectedDocs.map(d => '<button type="button" class="pip21-link" data-doc-open="' + d.id + '">' + d.title + '</button>').join('')
+            : '<p class="pip21-log">No personal holodisks downloaded yet.</p>') +
+          '<div class="pip21-subhdr">Vault City Municipal &amp; Historical Records</div>' +
+          officialRecs.map(d => '<button type="button" class="pip21-link" data-doc-open="' + d.id + '">' + d.title + '</button>').join('') +
+          '<div class="pip21-archive" style="margin-top:.65cqw"><b>Vault City Servant Rules (Section 9)</b>Vault City never uses the word “slavery,” but under Section 9 bonded servants are legally city property. Missing roll call draws Heat; crossing the Inner Gate requires a stamped Day Pass (20:00 curfew); stepping onto the South Highway with a live collar triggers turrets and a $200 runaway bounty.</div>' +
+          '<div class="pip21-subhdr">Pip-Boy 2000 System</div>' +
+          '<button type="button" class="pip21-link" data-pip-splash="1">RobCo Pip-Boy 2000 Boot Screen' + (clk.holiday ? ' · ' + clk.holiday : '') + '</button>' +
+          '<button type="button" class="pip21-link" data-pip-saver="1">Standby Falling-Bomb Screensaver</button>' +
+        '</div>' +
+        '<div class="pip21-crt-foot"><span>' + footTelemetry + '</span><span>' + docCatalog.length + ' FILES</span></div>';
     }
-    const tabsHtml = [['status', 'STATUS'], ['map', 'AUTOMAPS'], ['rest', 'REST'], ['archives', 'ARCHIVES']]
-      .map(([id, label]) => '<button type="button" class="' + (tab === id ? 'on' : '') + '" data-ptab="' + id + '">' + label + '</button>').join('');
-    const shellHtml = '<div class="pip21-shell">' +
-      '<div class="pip21-side">' +
-      '<div class="pip21-clock"><div class="date21">' + dateStr + '</div><div class="time21">' + timeStr + '</div><div class="hp21">HP ' + state.hp + '/' + state.maxHP + '</div></div>' +
-      '<div class="pip21-tabs">' + tabsHtml + '</div>' +
-      '</div>' +
-      '<div class="pip21-crt">' + crtHtml + '</div>' +
-      '</div>';
+
+    const shellHtml = window.buildPipBoyShell2274(tab, crtHtml, clk);
     show('Pip-Boy 2000   /   ' + timeStr + ' · ' + dateStr, 'Servants of the Gate', '', [['Close.', hide]], shellHtml, 'pip21');
-    pane.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => openPipBoy21(b.dataset.ptab));
+    window.mountPipBoyShell2274(nextTab => openPipBoy21(nextTab));
+
+    if (tab === 'map' && !subview) {
+      window.renderPipAutomap2274(pane.querySelector('.pip21-automap-cv'));
+      const gridBtn = pane.querySelector('[data-pip-grid]');
+      if (gridBtn) gridBtn.onclick = () => { toggleGrid(); openPipBoy21('map'); };
+    }
+    pane.querySelectorAll('[data-doc-open]').forEach(b => {
+      b.onclick = () => openPipBoy21(tab, { kind: 'reader', docId: b.dataset.docOpen, page: 0, returnTab: tab });
+    });
+    pane.querySelectorAll('[data-reader-nav]').forEach(b => {
+      b.onclick = () => {
+        const nav = b.dataset.readerNav;
+        if (nav === 'back') return openPipBoy21(subview?.returnTab || tab);
+        if (nav === 'prev') return openPipBoy21(tab, { ...subview, page: Math.max(0, (subview?.page || 0) - 1) });
+        if (nav === 'next') return openPipBoy21(tab, { ...subview, page: (subview?.page || 0) + 1 });
+      };
+    });
+    pane.querySelectorAll('[data-pip-splash]').forEach(b => {
+      b.onclick = () => openPipBoy21(tab, { kind: 'splash', returnTab: tab });
+    });
+    pane.querySelectorAll('[data-pip-saver]').forEach(b => {
+      b.onclick = () => window.triggerPipBoySaver2274?.();
+    });
     pane.querySelectorAll('[data-wagon]').forEach(b=>b.onclick=()=>window.frontierExit.wagon());
     pane.querySelectorAll('[data-compctl]').forEach(b => b.onclick = () => openCompanionControl2274(() => openPipBoy21('status')));
     pane.querySelectorAll('[data-comptrade]').forEach(b => b.onclick = () => openAllyTrade2274(() => openPipBoy21('status')));
@@ -7031,22 +7171,30 @@ window.initServantsModule = function initServantsModule() {
       if (!restGate.ok) { audio.play('denied'); return warn(restGate.why); }
       const enVal = typeof effectiveStat2274 === 'function' ? effectiveStat2274('endurance') : (state.profile?.endurance ?? 5);
       const healRate = typeof healingRate2274 === 'function' ? healingRate2274(state) : Math.max(1, Math.floor(enVal / 3));
+      const party = typeof allCompanions2274 === 'function' ? allCompanions2274(state) : (state.companion ? [state.companion] : []);
+      const livingParty = party.filter(cp => cp && !cp.dead && !cp.downed);
       const code = b.dataset.rest;
-      const curMin = state.clockMin % 1440;
+      const curMin = ((state.clockMin % 1440) + 1440) % 1440;
+      const untilTargetMin = target => (target > curMin ? target - curMin : (1440 - curMin) + target);
       let deltaMin = 60;
-      if (code === 'night') {
-        const target = 21 * 60;
-        deltaMin = target > curMin ? target - curMin : (1440 - curMin) + target;
-      } else if (code === 'morning') {
-        const target = 7 * 60;
-        deltaMin = target > curMin ? target - curMin : (1440 - curMin) + target;
+      if (code === '10m') deltaMin = 10;
+      else if (code === '30m') deltaMin = 30;
+      else if (code === 'morning') deltaMin = untilTargetMin(7 * 60);
+      else if (code === 'noon') deltaMin = untilTargetMin(12 * 60);
+      else if (code === 'evening') deltaMin = untilTargetMin(18 * 60);
+      else if (code === 'night') deltaMin = untilTargetMin(21 * 60);
+      else if (code === 'midnight') deltaMin = untilTargetMin(0);
+      else if (code === 'party') {
+        const deficits = [Math.max(0, state.maxHP - state.hp), ...livingParty.map(cp => Math.max(0, cp.maxHP - cp.hp))];
+        const maxDef = Math.max(0, ...deficits);
+        const needCycles = Math.max(1, Math.ceil(maxDef / healRate));
+        deltaMin = Math.min(24, needCycles * 3) * 60;
       } else {
         const raw = Number(code);
-        const needCycles = Math.max(1, Math.ceil((state.maxHP - state.hp) / healRate));
+        const needCycles = Math.max(1, Math.ceil(Math.max(0, state.maxHP - state.hp) / healRate));
         const hrs = raw > 0 ? raw : Math.min(24, needCycles * 3);
         deltaMin = hrs * 60;
       }
-      const hrs = Math.max(1, Math.round(deltaMin / 60));
       const prevDay = Math.floor(state.clockMin / 1440);
       const oldStoryDay = st().day;
       advanceClock21(deltaMin);
@@ -7055,12 +7203,12 @@ window.initServantsModule = function initServantsModule() {
         st().day = Math.min(3, st().day + 1);
         onDayAdvance2274(oldStoryDay, st().day);
       }
-      if (crossedDay || hrs >= 6) {
+      if (crossedDay || deltaMin >= 360) {
         state.firstAidUses = 3;
         state.doctorUses = 2;
       }
       let poisonDmg = 0;
-      if (state.poison > 0) {
+      if (state.poison > 0 && deltaMin >= 30) {
         const ticks = Math.min(state.poison, Math.max(1, Math.floor(deltaMin / 30)));
         for (let i = 0; i < ticks; i++) {
           const dmg = Math.min(Math.max(0, state.hp - 1), Math.max(1, Math.ceil(state.poison / 2)));
@@ -7069,13 +7217,12 @@ window.initServantsModule = function initServantsModule() {
         }
       }
       if (typeof tickChems2274 === 'function') tickChems2274();
-      // Authentic Fallout 2 Healing Rate: healRate HP per 3 hours rested (minimum 1 HP if resting <3h is 0, matching core.js:3094)
+      // Authentic Fallout 2 Healing Rate: healRate HP per 3 hours rested
       const restGain = Math.floor((deltaMin / 180) * healRate);
       const healed = Math.min(state.maxHP - state.hp, restGain);
       state.hp += healed;
-      const party = typeof allCompanions2274 === 'function' ? allCompanions2274(state) : (state.companion ? [state.companion] : []);
-      for (const cp of party) {
-        if (cp && !cp.dead && !cp.downed && cp.hp < cp.maxHP && restGain > 0) {
+      for (const cp of livingParty) {
+        if (cp.hp < cp.maxHP && restGain > 0) {
           cp.hp = Math.min(cp.maxHP, cp.hp + restGain);
         }
       }
@@ -7084,7 +7231,8 @@ window.initServantsModule = function initServantsModule() {
       if (typeof renderScene16 === 'function') renderScene16();
       audio.play('skillOk');
       const clkNow = formatClock21();
-      update('Rested ' + hrs + 'h.' + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison dmg.' : '') + ' Clock: ' + (clkNow.time || clkNow) + ' (' + (window.isNight2274() ? 'Night shift' : 'Day shift') + ', Day ' + st().day + ' of 3).');
+      const spanLabel = deltaMin < 60 ? (deltaMin + 'm') : ((deltaMin % 60 === 0 ? (deltaMin / 60) : (deltaMin / 60).toFixed(1)) + 'h');
+      update('Rested ' + spanLabel + '.' + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison dmg.' : '') + ' Clock: ' + (clkNow.time || clkNow) + ' (' + (window.isNight2274() ? 'Night shift' : 'Day shift') + ', Day ' + st().day + ' of 3).');
       if (checkDay3Summons2274()) return;
       openPipBoy21('rest');
     });

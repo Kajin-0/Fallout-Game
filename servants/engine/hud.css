@@ -1562,58 +1562,305 @@ html.fo2-cursors-native #yardMenu16 button[data-icon="aim"]::after{
 }
 #field.shift-peek .drop21{filter:drop-shadow(0 0 5px #ffdb60)}
 
-/* === 4. Real Pip-Boy 2000 Green-CRT Modal === */
-dialog.pip21{max-width:min(94vw,760px);width:min(94vw,760px)}
+/* === 4. Authentic Fallout 2 Plate-Backed Pip-Boy 2000 (1152x864 ui_pipboy2000_plate.webp) === */
+dialog.metal.pip21{
+  width:min(96vw,960px,calc(94dvh * 4 / 3));
+  max-width:none;max-height:none;height:auto;aspect-ratio:4/3;
+  padding:0;margin:auto;overflow:hidden;border:0;border-radius:5px;
+  background:#151410;box-shadow:0 20px 60px #000e,0 0 0 2px #090806;color:#40ff40
+}
+dialog.metal.pip21::before,dialog.metal.pip21::after{content:none;display:none}
+dialog.metal.pip21 .cap,dialog.metal.pip21 .choices{display:none}
+dialog.metal.pip21 #window,dialog.metal.pip21 .body{width:100%;height:100%;padding:0;margin:0;overflow:hidden;display:block}
+
 .pip21-shell{
-  display:grid;grid-template-columns:154px 1fr;gap:12px;
-  background:linear-gradient(180deg,#3b362b,#25221a);
-  border:2px solid #7c6c4d;border-radius:6px;padding:10px;
-  box-shadow:inset 0 1px #ffedc038,0 6px 20px #000b
+  position:relative;width:100%;height:100%;isolation:isolate;
+  container-type:inline-size;overflow:hidden;
+  background:#171612 var(--pipPlate, url("../art/ui_pipboy2000_plate.webp")) center / 100% 100% no-repeat;
+  user-select:none
 }
-.pip21-side{display:flex;flex-direction:column;gap:6px}
-.pip21-clock{
-  background:#0a150a;border:2px solid #494132;border-radius:4px;padding:7px 8px;
-  text-align:center;color:#7df752;font-family:CRT,monospace;text-shadow:0 0 6px #55df3370
+.pip21-shell button:focus-visible{outline:.16cqw solid #fff066;outline-offset:.12cqw}
+.pip21-shell button:focus:not(:focus-visible){outline:none}
+
+/* Top-left mechanical drum-wheel odometer cutouts (DAY / MONTH / YEAR / TIME) */
+.pip21-clock{position:absolute;inset:0;pointer-events:none;z-index:2}
+.pip21-odo{
+  position:absolute;top:3.12%;height:4.05%;
+  display:flex;align-items:stretch;justify-content:center;gap:.12cqw;
+  padding:.18cqw .16cqw;box-sizing:border-box;overflow:hidden
 }
-.pip21-clock .date21{font-size:12px;letter-spacing:.08em;color:#b4f58c}
-.pip21-clock .time21{font-size:24px;line-height:1.15;letter-spacing:.1em;margin-top:2px}
-.pip21-clock .hp21{font-size:12px;color:#d6f59e;margin-top:4px;border-top:1px solid #23421e;padding-top:3px}
-.pip21-tabs{display:flex;flex-direction:column;gap:4px}
-.pip21-tabs button{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:7px 9px;background-color:#1e1c16;background-image:linear-gradient(180deg,#2c2a21,#191812);
-  border:1.5px solid #5c513b;border-radius:3px;color:#d8c896;
-  font:normal 14px/1.1 Panel,sans-serif;letter-spacing:.07em;text-transform:uppercase;
-  cursor:pointer;text-align:left
+.pip21-odo-day{left:3.21%;width:3.21%}
+.pip21-odo-mon{left:7.20%;width:4.95%}
+.pip21-odo-year{left:13.02%;width:6.25%}
+.pip21-odo-time{left:24.22%;width:7.20%}
+.pip21-drum{
+  flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#080807 0%,#1f1e1a 22%,#2a2923 50%,#1d1c18 78%,#070706 100%);
+  border-left:.08cqw solid #050504;border-right:.08cqw solid #050504;
+  box-shadow:inset 0 .25cqw .32cqw #000d,inset 0 -.25cqw .32cqw #000d;
+  color:#ede8d2;font:700 2.05cqw/1 Panel,'Courier New',monospace;
+  letter-spacing:.02em;text-shadow:0 .08cqw .14cqw #000
 }
-.pip21-tabs button.on,.pip21-tabs button:hover{
-  background:linear-gradient(180deg,#24421a,#12240d);border-color:#78d94b;color:#a8ff78
+.pip21-odo-mon .pip21-drum{
+  color:#f5e6b0;font-size:1.78cqw;letter-spacing:.06em;
+  background:linear-gradient(180deg,#0a0907 0%,#232019 24%,#2f2b20 50%,#211e17 76%,#080705 100%)
+}
+
+/* Warm ambient vacuum tube glow behind front wire mesh */
+.pip21-tubes{
+  position:absolute;left:4.2%;top:43.2%;width:21.4%;height:19.6%;
+  pointer-events:none;z-index:1;border-radius:1.4cqw;
+  background:radial-gradient(ellipse at 32% 52%,rgba(255,156,54,.22),transparent 52%),
+             radial-gradient(ellipse at 70% 52%,rgba(255,148,46,.2),transparent 52%);
+  mix-blend-mode:screen;animation:pipTubePulse 3.8s ease-in-out infinite alternate
+}
+@keyframes pipTubePulse{0%{opacity:.55}100%{opacity:1}}
+
+/* Hardware buttons layer (.pip21-tabs wraps all 4 [data-ptab] controls: Alarm Bell + 3 red panel buttons) */
+.pip21-tabs{position:absolute;inset:0;pointer-events:none;z-index:4}
+.pip21-tabs button,.pip21-hwbtn{
+  position:absolute;pointer-events:auto;box-sizing:border-box;
+  margin:0;padding:0;border:0;border-radius:.55cqw;cursor:pointer;
+  background-color:transparent;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.02),rgba(0,0,0,.04));
+  color:transparent;font:700 1cqw/1 Panel,sans-serif;text-align:left;
+  transition:filter .1s ease,box-shadow .12s ease,transform .06s ease
+}
+/* Top-left Alarm Bell push-button */
+.pip21-tabs button[data-ptab="rest"]{
+  left:19.65%;top:2.65%;width:4.25%;height:5.25%;border-radius:.6cqw;
+  background-image:linear-gradient(180deg,rgba(255,232,165,.07),rgba(0,0,0,.16))
+}
+.pip21-tabs button[data-ptab="rest"]:hover{
+  box-shadow:0 0 .75cqw rgba(255,220,115,.55),inset 0 0 .45cqw rgba(255,236,160,.35)
+}
+.pip21-tabs button[data-ptab="rest"].on{
+  box-shadow:inset 0 .18cqw .4cqw #000c,0 0 .9cqw rgba(255,212,92,.78),0 0 0 .14cqw rgba(255,224,112,.75)
+}
+.pip21-tabs button[data-ptab="rest"]:active{transform:translateY(.08cqw)}
+
+/* Bottom-left red push-button rows (STATUS, AUTOMAPS, ARCHIVES, CLOSE) */
+.pip21-tabs button[data-ptab="status"]{left:8.0%;top:69.8%;width:17.8%;height:5.1%}
+.pip21-clues{
+  position:absolute;left:8.0%;top:75.5%;width:17.8%;height:5.1%;
+  z-index:4;pointer-events:auto;cursor:not-allowed;border:0;background:transparent;padding:0
+}
+.pip21-tabs button[data-ptab="map"]{left:8.0%;top:81.0%;width:17.8%;height:5.1%}
+.pip21-tabs button[data-ptab="archives"]{left:8.0%;top:87.0%;width:17.8%;height:5.1%}
+.pip21-closebtn{left:8.0%;top:92.4%;width:17.8%;height:5.1%;z-index:4}
+
+.pip21-led{
+  position:absolute;left:1.38cqw;top:50%;width:1.68cqw;height:1.68cqw;
+  transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 38% 34%,rgba(255,175,140,.22),rgba(120,16,10,.08) 65%,transparent 75%);
+  transition:box-shadow .12s ease,background .12s ease,transform .06s ease
+}
+.pip21-tabs button:not([data-ptab="rest"]):hover .pip21-led,
+.pip21-closebtn:hover .pip21-led{
+  background:radial-gradient(circle at 38% 34%,rgba(255,210,165,.55),rgba(235,52,28,.35) 60%,transparent 78%);
+  box-shadow:0 0 .65cqw rgba(255,95,55,.65)
+}
+.pip21-tabs button:not([data-ptab="rest"]).on .pip21-led{
+  background:radial-gradient(circle at 40% 35%,rgba(255,245,195,.92),rgba(255,78,38,.72) 52%,rgba(190,18,8,.25) 78%,transparent);
+  box-shadow:0 0 .95cqw rgba(255,96,46,.95),0 0 .35cqw rgba(255,230,150,.85)
+}
+.pip21-tabs button:not([data-ptab="rest"]):hover,
+.pip21-closebtn:hover{
+  box-shadow:inset 0 0 .5cqw rgba(255,222,140,.14)
+}
+.pip21-tabs button:not([data-ptab="rest"]).on{
+  box-shadow:inset 0 0 .7cqw rgba(255,190,90,.16)
+}
+.pip21-tabs button:not([data-ptab="rest"]):active .pip21-led,
+.pip21-closebtn:active .pip21-led{
+  transform:translate(-50%,-50%) scale(.9)
+}
+.pip21-sr{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0
+}
+
+/* Right-side Curved Phosphor Green CRT Monitor Viewport */
+.pip21-crt-wrap{
+  position:absolute;left:41.2%;top:11.4%;width:53.1%;height:81.2%;
+  border-radius:1.35cqw;overflow:hidden;z-index:3;
+  box-shadow:inset 0 0 2.2cqw rgba(0,0,0,.88),inset 0 0 .5cqw rgba(64,255,64,.12)
+}
+.pip21-crt-wrap::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:6;border-radius:inherit;
+  background:
+    repeating-linear-gradient(180deg,rgba(0,0,0,.2) 0,rgba(0,0,0,.2) 1px,transparent 1px,transparent 3px),
+    radial-gradient(ellipse at 50% 44%,transparent 58%,rgba(0,8,0,.58) 100%)
 }
 .pip21-crt{
-  background:radial-gradient(ellipse at 50% 35%,#102510,#071207 78%);
-  border:2px solid #1e281a;box-shadow:inset 0 0 16px #000d,0 0 0 1px #5f5540;
-  border-radius:4px;padding:12px 14px;min-height:310px;max-height:430px;overflow-y:auto;
-  color:#7ef259;font-family:CRT,monospace;text-shadow:0 0 5px #44c72a55
+  position:relative;width:100%;height:100%;box-sizing:border-box;
+  display:flex;flex-direction:column;
+  background:radial-gradient(ellipse at 50% 38%,rgba(12,42,14,.86),rgba(4,16,5,.96) 82%);
+  padding:1.45cqw 1.65cqw 1.15cqw;overflow-y:auto;overflow-x:hidden;
+  color:#40ff40;font:normal 1.38cqw/1.38 CRT,'Courier New',monospace;
+  text-shadow:0 0 .35cqw rgba(58,238,58,.44);
+  scrollbar-width:thin;scrollbar-color:#2b7a2c #061306
 }
-.pip21-crt h4{
-  margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid #2b5924;
-  color:#d9ffa8;font:normal 15px/1.1 Panel,sans-serif;letter-spacing:.1em;text-transform:uppercase
+.pip21-crt:has(.pip21-crt-body){overflow:hidden}
+.pip21-crt::-webkit-scrollbar,.pip21-crt-body::-webkit-scrollbar{width:.55cqw}
+.pip21-crt::-webkit-scrollbar-track,.pip21-crt-body::-webkit-scrollbar-track{background:#051005}
+.pip21-crt::-webkit-scrollbar-thumb,.pip21-crt-body::-webkit-scrollbar-thumb{background:#2a752b;border-radius:.3cqw}
+.pip21-crt::-webkit-scrollbar-thumb:hover,.pip21-crt-body::-webkit-scrollbar-thumb:hover{background:#40cc40}
+
+/* Fallout 2 underlined section headers & split STATUS | DATA bar */
+.pip21-crt h4,.pip21-hdr{
+  margin:0 0 .85cqw;padding:0 0 .38cqw;border-bottom:.14cqw solid #36d436;
+  color:#58ff58;font:700 1.62cqw/1.15 Panel,CRT,monospace;
+  letter-spacing:.11em;text-transform:uppercase;text-align:center;
+  text-shadow:0 0 .45cqw rgba(64,255,64,.55)
 }
-.pip21-quest{margin:0 0 8px;padding:6px 8px;border-left:2px solid #4fa839;background:#0c1e0c88}
-.pip21-quest.done21{opacity:.66;border-left-color:#3b5c34}
-.pip21-quest.done21 strong{text-decoration:line-through;color:#8cc77a}
-.pip21-quest strong{display:block;color:#c7ff99;font-size:14px}
-.pip21-quest span{display:block;color:#78d658;font-size:13px;margin-top:2px}
-.pip21-restgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.pip21-subhdr{
+  margin:.95cqw 0 .5cqw;padding:0 0 .25cqw;border-bottom:.1cqw solid #226d24;
+  color:#8cff70;font:700 1.28cqw/1.15 Panel,CRT,monospace;
+  letter-spacing:.09em;text-transform:uppercase
+}
+.pip21-split-hdr{
+  display:grid;grid-template-columns:1fr 1fr;gap:1.2cqw;
+  margin:0 0 .8cqw;padding-bottom:.4cqw;border-bottom:.14cqw solid #36d436
+}
+.pip21-split-hdr span{
+  color:#58ff58;font:700 1.55cqw/1.15 Panel,CRT,monospace;
+  letter-spacing:.1em;text-transform:uppercase;text-align:center
+}
+.pip21-split-cols{
+  display:grid;grid-template-columns:1.15fr .85fr;gap:1.2cqw;margin-bottom:.85cqw;
+  padding-bottom:.7cqw;border-bottom:.1cqw solid #1d571f
+}
+.pip21-col-title{
+  color:#98ff7e;font:700 1.18cqw/1.2 Panel,CRT,monospace;
+  letter-spacing:.08em;text-transform:uppercase;margin:0 0 .35cqw
+}
+.pip21-crt-body{
+  flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;
+  padding-right:.4cqw;scrollbar-width:thin;scrollbar-color:#2b7a2c #061306
+}
+
+/* Authentic Fallout 2 clickable green-phosphor link rows (yellow on hover) */
+.pip21-link{
+  display:flex;align-items:baseline;gap:.45cqw;width:100%;
+  margin:0 0 .28cqw;padding:.24cqw .35cqw;border:0;border-radius:.2cqw;
+  background:transparent;color:#40ff40;font:normal 1.32cqw/1.3 CRT,'Courier New',monospace;
+  text-align:left;cursor:pointer;text-shadow:0 0 .3cqw rgba(58,238,58,.4)
+}
+.pip21-link::before{content:"▸";color:#2eb82e;flex:none}
+.pip21-link:hover:not(:disabled),.pip21-link:focus-visible:not(:disabled){
+  background:rgba(255,240,102,.09);color:#fff066;text-shadow:0 0 .45cqw rgba(255,240,102,.55)
+}
+.pip21-link:hover:not(:disabled)::before,.pip21-link:focus-visible:not(:disabled)::before{color:#fff066}
+.pip21-link:disabled{opacity:.38;cursor:not-allowed}
+.pip21-link.cur21{color:#fff066}
+.pip21-link.cur21::before{content:"▶";color:#fff066}
+
+/* Quests (preserve .pip21-quest strong with 2-char prefix) */
+.pip21-quest{margin:0 0 .62cqw;padding:.42cqw .65cqw;border-left:.18cqw solid #36c436;background:rgba(10,34,12,.52)}
+.pip21-quest.done21{border-left-color:#266329;background:rgba(8,22,9,.42)}
+.pip21-quest.done21 strong{text-decoration:line-through;color:#2f8a34;text-shadow:none}
+.pip21-quest.done21 span{color:#357d39;text-shadow:none}
+.pip21-quest.fail21{border-left-color:#c94e34;background:rgba(36,12,8,.42)}
+.pip21-quest.fail21 strong{color:#ff7b5c;text-decoration:line-through}
+.pip21-quest.fail21 span{color:#d4816c}
+.pip21-quest strong{display:block;color:#7dff68;font-size:1.34cqw;font-weight:700;line-height:1.25}
+.pip21-quest span{display:block;color:#40e840;font-size:1.2cqw;line-height:1.32;margin-top:.16cqw}
+
+/* Alarm Clock vertical rest list (exact Fallout 2 PIPBOY.MSG #302-#315) */
+.pip21-hp-banner{
+  text-align:center;margin:0 0 .55cqw;color:#6eff5e;
+  font:700 1.48cqw/1.25 CRT,'Courier New',monospace;letter-spacing:.06em
+}
+.pip21-restgrid{display:flex;flex-direction:column;gap:.18cqw;margin-top:.45cqw}
 .pip21-restgrid button{
-  padding:7px 9px;background:#102910;border:1px solid #4a8f3a;border-radius:3px;
-  color:#a8ff7d;font:normal 13px/1.2 CRT,monospace;cursor:pointer;text-align:left
+  display:flex;align-items:center;gap:.55cqw;width:100%;
+  padding:.32cqw .65cqw;background:transparent;border:0;border-radius:.2cqw;
+  color:#40ff40;font:normal 1.34cqw/1.25 CRT,'Courier New',monospace;
+  cursor:pointer;text-align:left;text-shadow:0 0 .3cqw rgba(58,238,58,.4)
 }
-.pip21-restgrid button:hover:not(:disabled){background:#1c471b;border-color:#93ff68;color:#e6ffd1}
-.pip21-restgrid button:disabled{opacity:.42;cursor:not-allowed}
-.pip21-archive{margin:0 0 10px;padding:8px;border:1px solid #285222;background:#091809;font-size:13px;line-height:1.45}
-.pip21-archive b{color:#d5ff9d;display:block;margin-bottom:3px}
-.pip21-log{font-size:12.5px;line-height:1.45;color:#8ee86d;margin:4px 0}
+.pip21-restgrid button::before{content:"▸";color:#29a829;font-size:1.1cqw}
+.pip21-restgrid button:hover:not(:disabled),.pip21-restgrid button:focus-visible:not(:disabled){
+  background:rgba(255,240,102,.1);color:#fff066;text-shadow:0 0 .45cqw rgba(255,240,102,.6)
+}
+.pip21-restgrid button:hover:not(:disabled)::before,.pip21-restgrid button:focus-visible:not(:disabled)::before{color:#fff066}
+.pip21-restgrid button:disabled{opacity:.38;cursor:not-allowed}
+
+/* Automaps canvas & district travel list */
+.pip21-automap-box{
+  position:relative;margin:0 0 .75cqw;border:.12cqw solid #28752a;border-radius:.35cqw;
+  background:#041104;overflow:hidden;box-shadow:inset 0 0 1cqw #000c
+}
+.pip21-automap-cv{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.pip21-map-bar{
+  display:flex;justify-content:space-between;align-items:center;gap:.6cqw;
+  padding:.3cqw .55cqw;border-top:.1cqw solid #1d571f;background:rgba(5,20,6,.85);
+  font-size:1.05cqw;color:#62d962
+}
+.pip21-mini-btn{
+  padding:.18cqw .55cqw;background:#0b260c;border:.1cqw solid #36a636;border-radius:.2cqw;
+  color:#8cff70;font:700 1.05cqw/1.2 CRT,monospace;cursor:pointer;text-transform:uppercase
+}
+.pip21-mini-btn:hover{background:#184519;border-color:#fff066;color:#fff066}
+
+/* Archives, Dossier & Paginated Holodisk Reader */
+.pip21-archive{
+  margin:0 0 .75cqw;padding:.55cqw .75cqw;border:.1cqw solid #225e24;
+  background:rgba(7,24,8,.62);font-size:1.22cqw;line-height:1.42;color:#4df04d
+}
+.pip21-archive b{color:#a8ff8a;display:block;margin-bottom:.25cqw;font-size:1.28cqw;letter-spacing:.03em}
+.pip21-archive button{
+  padding:.16cqw .55cqw;background:#0e2e0f;border:.1cqw solid #3ea83e;border-radius:.2cqw;
+  color:#a2ff80;font:700 1.1cqw/1.2 CRT,monospace;cursor:pointer
+}
+.pip21-archive button:hover{background:#1b4f1d;border-color:#fff066;color:#fff066}
+.pip21-log{font-size:1.2cqw;line-height:1.38;color:#52ed52;margin:.25cqw 0}
+.pip21-alert{color:#ff7856;text-shadow:0 0 .35cqw rgba(255,100,64,.45)}
+.pip21-holiday{
+  text-align:center;margin:0 0 .6cqw;padding:.3cqw .5cqw;
+  border:.1cqw dashed #d4c44a;background:rgba(48,44,10,.36);
+  color:#fff066;font:700 1.28cqw/1.25 CRT,monospace;letter-spacing:.05em
+}
+.pip21-toast{
+  margin:0 0 .6cqw;padding:.32cqw .55cqw;border:.1cqw solid #b84a32;
+  background:rgba(46,14,10,.55);color:#ff9478;font-size:1.15cqw;line-height:1.3
+}
+
+/* Paginated Holodisk Reader */
+.pip21-reader-meta{
+  display:flex;justify-content:space-between;align-items:center;
+  margin:-.45cqw 0 .65cqw;font-size:1.12cqw;color:#82e874
+}
+.pip21-reader-text{
+  white-space:pre-line;font-size:1.3cqw;line-height:1.48;color:#58ff58;
+  min-height:16cqw;padding:.2cqw .15cqw
+}
+.pip21-crt-foot{
+  flex:none;display:flex;justify-content:space-between;align-items:center;gap:.8cqw;
+  margin-top:.55cqw;padding-top:.55cqw;border-top:.12cqw solid #298a29;
+  font-size:1.12cqw;color:#62d962
+}
+.pip21-foot-btn{
+  padding:.22cqw .75cqw;background:transparent;border:0;border-bottom:.12cqw solid #36c436;
+  color:#58ff58;font:700 1.25cqw/1.15 Panel,CRT,monospace;letter-spacing:.09em;
+  text-transform:uppercase;cursor:pointer
+}
+.pip21-foot-btn:hover:not(:disabled){color:#fff066;border-bottom-color:#fff066}
+.pip21-foot-btn:disabled{opacity:.3;cursor:not-allowed}
+
+/* Classic Pip-Boy 2000 Splash & Idle Bomb Screensaver */
+.pip21-splash{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;gap:.7cqw;padding:1.2cqw .6cqw
+}
+.pip21-splash svg{width:19cqw;height:auto;filter:drop-shadow(0 0 .55cqw rgba(64,255,64,.55))}
+.pip21-splash-title{font:700 2.1cqw/1.1 Panel,CRT,monospace;letter-spacing:.12em;color:#6eff5e}
+.pip21-splash-sub{font-size:1.15cqw;color:#45d145;letter-spacing:.06em}
+.pip21-saver{
+  position:absolute;inset:0;width:100%;height:100%;z-index:5;
+  display:none;pointer-events:none;background:rgba(2,10,2,.95)
+}
+.pip21-saver.on{display:block;pointer-events:auto;cursor:pointer}
 
 /* === 5. Authentic Fallout 2 Plate-Backed Barter & Ally Trade Console (1600x1000 ui_barter_plate.webp) === */
 dialog.barter21{
@@ -2031,7 +2278,7 @@ dialog.save21{max-width:min(94vw,700px);width:min(94vw,700px)}
 
 
 @media (max-width:680px){
-  .pip21-shell,.barter21-grid,.traits21-grid,.help21-cols{grid-template-columns:1fr}
+  .barter21-grid,.traits21-grid,.help21-cols{grid-template-columns:1fr}
 }
 
 

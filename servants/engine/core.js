@@ -127,6 +127,8 @@ function releaseLid2274(){
 function hide(){
   releaseLid2274();
   stopTalkingHead2274();
+  window.stopPipBoyIdle2274?.();
+  delete modal.dataset.plate;
   window.onDialogueHide2274?.();
   onExit=null;closeYardMenu16();if(modal.contains(document.activeElement))document.activeElement.blur();if(modal.open)modal.close();hint('');window.clearHexCursor2274?.();if(ready)renderScene16();
 }
@@ -348,6 +350,8 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
     copy = '';
   }
   hint('');window.clearHexCursor2274?.();
+  window.stopPipBoyIdle2274?.();
+  delete modal.dataset.plate;
   modal.className='metal '+type;onExit=back;
   pane.innerHTML='<div class="cap"><div><small>'+eyebrow+'</small><h2>'+title+'</h2></div>'+(state.ending?'':'<button class="close" title="Close (Esc)" aria-label="Close"><svg><use href="#i-close"/></svg></button>')+'</div><div class="body">'+(copy?'<p>'+copy+'</p>':'')+extra+'</div><div class="choices"></div>';
   if($('.close'))$('.close').onclick=leave;
@@ -3739,15 +3743,336 @@ function applyAmmoAndTraitsDamage21(mode, rawDamage, baseDT, bypass, profile, ta
   return Math.max(0, afterDT - Math.floor(afterDT * effDR / 100));
 }
 
-// === 5. Wasteland Clock, Sky Tint & Real Pip-Boy 2000 ===
+// === 5. Wasteland Clock, Sky Tint & Authentic Fallout 2 Pip-Boy 2000 ===
+const PIPBOY_MONTHS_2274 = [
+  ['JANUARY', 'JAN', 31], ['FEBRUARY', 'FEB', 28], ['MARCH', 'MAR', 31], ['APRIL', 'APR', 30],
+  ['MAY', 'MAY', 31], ['JUNE', 'JUN', 30], ['JULY', 'JUL', 31], ['AUGUST', 'AUG', 31],
+  ['SEPTEMBER', 'SEP', 30], ['OCTOBER', 'OCT', 31], ['NOVEMBER', 'NOV', 30], ['DECEMBER', 'DEC', 31]
+];
+// Authentic Fallout 2 pipboy.cc gHolidayDescriptions table
+const PIPBOY_HOLIDAYS_2274 = [
+  [0, 1, 'Happy New Year!'],
+  [1, 14, "Happy Valentine's Day!"],
+  [3, 1, "April Fool's!"],
+  [6, 4, 'Happy Independence Day!'],
+  [9, 6, 'Happy Shipping Day!'],
+  [9, 31, 'Happy Halloween!'],
+  [10, 28, 'Happy Thanksgiving!'],
+  [11, 25, 'Merry Christmas!']
+];
+
 function formatClock21(mins = state?.clockMin ?? 360) {
-  const totalDays = Math.floor(mins / 1440);
-  const dayOfMonth = 25 + totalDays;
+  let dayOffset = Math.floor(mins / 1440);
+  let year = 2274;
+  let monthIdx = 6; // July
+  let day = 25 + dayOffset;
+  while (day > PIPBOY_MONTHS_2274[monthIdx][2]) {
+    day -= PIPBOY_MONTHS_2274[monthIdx][2];
+    monthIdx++;
+    if (monthIdx >= 12) { monthIdx = 0; year++; }
+  }
+  while (day < 1) {
+    monthIdx--;
+    if (monthIdx < 0) { monthIdx = 11; year--; }
+    day += PIPBOY_MONTHS_2274[monthIdx][2];
+  }
+  const [monthFull, monthAbbr] = PIPBOY_MONTHS_2274[monthIdx];
   const m = ((mins % 1440) + 1440) % 1440;
   const hh = String(Math.floor(m / 60)).padStart(2, '0');
   const mm = String(m % 60).padStart(2, '0');
-  return { date: 'JULY ' + dayOfMonth + ', 2274', time: hh + ':' + mm, hour: Math.floor(m / 60) };
+  const hol = PIPBOY_HOLIDAYS_2274.find(([mo, dy]) => mo === monthIdx && dy === day);
+  return {
+    date: monthFull + ' ' + day + ', ' + year,
+    time: hh + ':' + mm,
+    hhmm: hh + mm,
+    hour: Math.floor(m / 60),
+    day,
+    monthIdx,
+    monthAbbr,
+    year,
+    holiday: hol ? hol[2] : ''
+  };
 }
+
+let pipIdleTimer2274 = null;
+let pipSaverRaf2274 = 0;
+let pipSaverCleanup2274 = null;
+
+function stopPipBoyIdle2274() {
+  if (pipIdleTimer2274) { clearTimeout(pipIdleTimer2274); pipIdleTimer2274 = null; }
+  if (pipSaverRaf2274) { cancelAnimationFrame(pipSaverRaf2274); pipSaverRaf2274 = 0; }
+  if (pipSaverCleanup2274) { pipSaverCleanup2274(); pipSaverCleanup2274 = null; }
+}
+window.stopPipBoyIdle2274 = stopPipBoyIdle2274;
+
+function buildPipBoyDrums2274(str) {
+  return [...String(str)].map(ch => '<span class="pip21-drum">' + ch + '</span>').join('');
+}
+
+function buildPipBoyShell2274(tab, crtInnerHtml, clk = formatClock21()) {
+  const dayStr = String(clk.day ?? 25).padStart(2, '0');
+  const monStr = String(clk.monthAbbr || 'JUL').slice(0, 3).toUpperCase();
+  const yrStr = String(clk.year ?? 2274).padStart(4, '0');
+  const timeDigits = String(clk.hhmm || (clk.time || '06:00').replace(':', '')).padStart(4, '0');
+  return '<div class="pip21-shell">' +
+    '<div class="pip21-clock" aria-label="Pip-Boy Date ' + clk.date + ' ' + clk.time + '">' +
+      '<div class="pip21-odo pip21-odo-day" aria-hidden="true">' + buildPipBoyDrums2274(dayStr) + '</div>' +
+      '<div class="pip21-odo pip21-odo-mon" aria-hidden="true"><span class="pip21-drum">' + monStr + '</span></div>' +
+      '<div class="pip21-odo pip21-odo-year" aria-hidden="true">' + buildPipBoyDrums2274(yrStr) + '</div>' +
+      '<div class="pip21-odo pip21-odo-time" aria-hidden="true">' + buildPipBoyDrums2274(timeDigits) + '</div>' +
+    '</div>' +
+    '<div class="pip21-tubes" aria-hidden="true"></div>' +
+    '<div class="pip21-tabs" role="tablist">' +
+      '<button type="button" data-ptab="rest" class="' + (tab === 'rest' ? 'on' : '') + '" title="Alarm Clock — Rest (Z)" aria-label="Alarm Clock">' +
+        '<span class="pip21-sr">ALARM CLOCK</span>' +
+      '</button>' +
+      '<button type="button" data-ptab="status" class="' + (tab === 'status' ? 'on' : '') + '" title="Status & Quests" aria-label="Status">' +
+        '<span class="pip21-led" aria-hidden="true"></span><span class="pip21-sr">STATUS</span>' +
+      '</button>' +
+      '<button type="button" data-ptab="map" class="' + (tab === 'map' ? 'on' : '') + '" title="Automaps" aria-label="Automaps">' +
+        '<span class="pip21-led" aria-hidden="true"></span><span class="pip21-sr">AUTOMAPS</span>' +
+      '</button>' +
+      '<button type="button" data-ptab="archives" class="' + (tab === 'archives' ? 'on' : '') + '" title="Archives & Holodisks" aria-label="Archives">' +
+        '<span class="pip21-led" aria-hidden="true"></span><span class="pip21-sr">ARCHIVES</span>' +
+      '</button>' +
+    '</div>' +
+    '<button type="button" class="pip21-clues" data-pip-clues="1" title="CLUES module damaged beyond repair" aria-label="Clues module damaged">' +
+      '<span class="pip21-sr">CLUES (Damaged)</span>' +
+    '</button>' +
+    '<button type="button" class="pip21-hwbtn pip21-closebtn" data-pip-close="1" title="Close Pip-Boy (Esc / P)" aria-label="Close Pip-Boy">' +
+      '<span class="pip21-led" aria-hidden="true"></span><span class="pip21-sr">CLOSE</span>' +
+    '</button>' +
+    '<div class="pip21-crt-wrap">' +
+      '<div class="pip21-crt">' + crtInnerHtml + '</div>' +
+      '<canvas class="pip21-saver" width="480" height="540" aria-label="Pip-Boy 2000 Screensaver"></canvas>' +
+    '</div>' +
+  '</div>';
+}
+window.buildPipBoyShell2274 = buildPipBoyShell2274;
+
+function pipBoySplashHtml2274(clk = formatClock21()) {
+  return '<div class="pip21-splash">' +
+    (clk.holiday ? '<div class="pip21-holiday">' + clk.holiday + '</div>' : '') +
+    '<svg viewBox="0 0 220 218" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<circle cx="110" cy="94" r="80" stroke="#36d436" stroke-width="2.2" stroke-dasharray="6 4"/>' +
+      '<circle cx="110" cy="94" r="70" stroke="#248a24" stroke-width="1.4"/>' +
+      '<path d="M84 48 C84 30 136 30 136 48 L138 66 C138 86 126 96 110 96 C94 96 82 86 82 66 Z" stroke="#58ff58" stroke-width="2.4" fill="rgba(48,220,48,.09)"/>' +
+      '<path d="M82 48 C88 32 118 26 135 39 C124 38 102 42 86 52 Z" stroke="#58ff58" stroke-width="2" fill="rgba(64,255,64,.16)"/>' +
+      '<circle cx="99" cy="62" r="3.2" fill="#58ff58"/><circle cx="121" cy="62" r="3.2" fill="#58ff58"/>' +
+      '<path d="M97 76 Q110 86 123 76" stroke="#58ff58" stroke-width="2.3" stroke-linecap="round"/>' +
+      '<path d="M74 152 L80 110 C82 102 92 98 110 98 C128 98 138 102 140 110 L146 152" stroke="#58ff58" stroke-width="2.4" fill="rgba(48,220,48,.08)"/>' +
+      '<path d="M100 100 L110 118 L120 100 M110 118 L110 152" stroke="#36d436" stroke-width="2"/>' +
+      '<path d="M142 116 L164 106 L166 86 C166 79 174 79 174 87 L174 112 L150 128" stroke="#58ff58" stroke-width="2.4" stroke-linejoin="round" fill="rgba(48,220,48,.1)"/>' +
+      '<line x1="34" y1="184" x2="186" y2="184" stroke="#36d436" stroke-width="1.8"/>' +
+      '<text x="110" y="206" text-anchor="middle" fill="#6eff5e" font-family="monospace" font-size="14" font-weight="700" letter-spacing="3">ROBCO INDUSTRIES</text>' +
+    '</svg>' +
+    '<div class="pip21-splash-title">PIP-BOY 2000</div>' +
+    '<div class="pip21-splash-sub">PERSONAL INFORMATION PROCESSOR · MODEL 2000-VC<br>VAULT-TEC APPROVED · © 2077 ROBCO INDUSTRIES</div>' +
+    '<div class="pip21-log" style="margin-top:.4cqw">' + clk.date + ' · ' + clk.time + '</div>' +
+  '</div>';
+}
+window.pipBoySplashHtml2274 = pipBoySplashHtml2274;
+
+function startPipBoyScreensaver2274(cv) {
+  if (!cv || !cv.isConnected || reduced) return;
+  if (pipSaverRaf2274) { cancelAnimationFrame(pipSaverRaf2274); pipSaverRaf2274 = 0; }
+  cv.classList.add('on');
+  const g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  // Authentic Fallout 2 pipboyRenderScreensaver: 16 falling phosphor bombs drifting diagonally down-left
+  const bombs = Array.from({ length: 16 }, (_, idx) => ({
+    x: ((idx * 97 + 40) % (W + 80)) - 10,
+    y: ((idx * 73 + 25) % (H - 50)),
+    vx: -(0.85 + (idx % 4) * 0.22),
+    vy: 1.25 + (idx % 5) * 0.24,
+    sc: 0.78 + (idx % 3) * 0.2
+  }));
+  const drawBomb = (x, y, s) => {
+    g.save();
+    g.translate(x, y);
+    g.rotate(0.58);
+    g.scale(s, s);
+    g.strokeStyle = '#48ff48';
+    g.fillStyle = 'rgba(48,255,48,.16)';
+    g.lineWidth = 1.6;
+    // Bomb body
+    g.beginPath();
+    g.ellipse(0, 0, 7, 13, 0, 0, Math.PI * 2);
+    g.fill(); g.stroke();
+    // Tail fins
+    g.beginPath();
+    g.moveTo(-5, -11); g.lineTo(-9, -19); g.lineTo(9, -19); g.lineTo(5, -11);
+    g.stroke();
+    g.beginPath(); g.moveTo(0, -13); g.lineTo(0, -20); g.stroke();
+    // Nose band
+    g.beginPath(); g.moveTo(-6, 5); g.lineTo(6, 5); g.stroke();
+    g.restore();
+  };
+  const step = () => {
+    if (!cv.isConnected || !cv.classList.contains('on')) { pipSaverRaf2274 = 0; return; }
+    g.fillStyle = 'rgba(2, 12, 3, 0.28)';
+    g.fillRect(0, 0, W, H);
+    for (const b of bombs) {
+      b.x += b.vx; b.y += b.vy;
+      if (b.y > H + 30 || b.x < -30) { b.x = 60 + Math.random() * (W + 80); b.y = -24; }
+      drawBomb(b.x, b.y, b.sc);
+    }
+    g.fillStyle = '#38d838';
+    g.font = 'bold 13px monospace';
+    g.textAlign = 'center';
+    g.fillText('PIP-BOY 2000 STANDBY · MOVE OR PRESS ANY KEY', W / 2, H - 18);
+    pipSaverRaf2274 = requestAnimationFrame(step);
+  };
+  g.fillStyle = '#020c03';
+  g.fillRect(0, 0, W, H);
+  pipSaverRaf2274 = requestAnimationFrame(step);
+}
+
+function mountPipBoyShell2274(onTab) {
+  stopPipBoyIdle2274();
+  modal.dataset.plate = 'ui_pipboy2000_plate';
+  const shell = pane.querySelector('.pip21-shell');
+  if (!shell) return;
+  // Clear native <dialog>.showModal() auto-focus ring from top-left Alarm Bell when opening other tabs
+  if (modal.contains(document.activeElement)) document.activeElement.blur();
+  requestAnimationFrame(() => {
+    if (document.activeElement && modal.contains(document.activeElement) && !tabFocus) {
+      document.activeElement.blur();
+    }
+  });
+  pane.querySelectorAll('[data-ptab]').forEach(b => {
+    b.onclick = () => onTab(b.dataset.ptab);
+  });
+  const closeBtn = pane.querySelector('[data-pip-close]');
+  if (closeBtn) closeBtn.onclick = () => { audio.play('ui'); hide(); };
+  const cluesBtn = pane.querySelector('[data-pip-clues]');
+  if (cluesBtn) {
+    cluesBtn.onclick = () => {
+      audio.play('denied');
+      const crt = pane.querySelector('.pip21-crt');
+      if (!crt) return;
+      let toast = crt.querySelector('.pip21-toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.className = 'pip21-toast';
+        crt.prepend(toast);
+      }
+      toast.textContent = 'ERR 0x04 — CLUES module socket damaged beyond repair. Contact Vault-Tec Robotics.';
+      crt.scrollTop = 0;
+    };
+  }
+  const saver = pane.querySelector('.pip21-saver');
+  const armIdle = () => {
+    if (pipIdleTimer2274) clearTimeout(pipIdleTimer2274);
+    if (saver && saver.classList.contains('on')) {
+      saver.classList.remove('on');
+      if (pipSaverRaf2274) { cancelAnimationFrame(pipSaverRaf2274); pipSaverRaf2274 = 0; }
+    }
+    if (!reduced && saver && shell.isConnected) {
+      pipIdleTimer2274 = setTimeout(() => {
+        if (modal.open && saver.isConnected) startPipBoyScreensaver2274(saver);
+      }, 60000);
+    }
+  };
+  const onActivity = () => armIdle();
+  shell.addEventListener('pointerdown', onActivity);
+  shell.addEventListener('pointermove', onActivity);
+  shell.addEventListener('wheel', onActivity, { passive: true });
+  window.addEventListener('keydown', onActivity);
+  pipSaverCleanup2274 = () => {
+    shell.removeEventListener('pointerdown', onActivity);
+    shell.removeEventListener('pointermove', onActivity);
+    shell.removeEventListener('wheel', onActivity);
+    window.removeEventListener('keydown', onActivity);
+  };
+  window.triggerPipBoySaver2274 = () => { if (saver && saver.isConnected) startPipBoyScreensaver2274(saver); };
+  armIdle();
+}
+window.mountPipBoyShell2274 = mountPipBoyShell2274;
+
+function renderPipAutomap2274(cv) {
+  if (!cv) return;
+  const g = cv.getContext('2d');
+  const CW = cv.width || 540, CH = cv.height || 304;
+  const z = window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID] || window.SERVANTS_ZONES?.processingGate;
+  const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
+  const hasSensor = (state?.bag?.motionSensor || 0) > 0;
+  g.fillStyle = '#031103';
+  g.fillRect(0, 0, CW, CH);
+  const plateEl = (typeof art !== 'undefined' && state?.room && !z && art.room) ? art.room : $('#plate');
+  if (plateEl && (plateEl.naturalWidth || plateEl.width)) {
+    g.save();
+    g.filter = 'grayscale(1) sepia(1) hue-rotate(68deg) saturate(3.2) contrast(1.38) brightness(.52)';
+    g.drawImage(plateEl, 0, 0, CW, CH);
+    g.restore();
+  }
+  // Phosphor tactical grid lines
+  g.strokeStyle = 'rgba(54, 212, 54, 0.14)';
+  g.lineWidth = 1;
+  for (let gx = 45; gx < CW; gx += 45) { g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, CH); g.stroke(); }
+  for (let gy = 38; gy < CH; gy += 38) { g.beginPath(); g.moveTo(0, gy); g.lineTo(CW, gy); g.stroke(); }
+  const sx = CW / W, sy = CH / H;
+  const mark = (x, y, c, name, r = 5.5) => {
+    const mx = Math.max(22, Math.min(CW - 22, x * sx));
+    const my = Math.max(20, Math.min(CH - 12, y * sy));
+    g.fillStyle = c; g.strokeStyle = '#041004'; g.lineWidth = 3;
+    g.beginPath(); g.arc(mx, my, r, 0, Math.PI * 2); g.stroke(); g.fill();
+    if (name) {
+      g.font = 'bold 12px monospace'; g.textAlign = 'center';
+      const tw = g.measureText(name).width;
+      const tx = Math.max(tw / 2 + 8, Math.min(CW - tw / 2 - 8, mx));
+      const ty = Math.max(15, my - 9);
+      g.strokeText(name, tx, ty); g.fillText(name, tx, ty);
+    }
+  };
+  if (z) {
+    if (window.ACTIVE_ZONE_ID === 'processingGate') {
+      for (const [id, name] of Object.entries({ dose: 'Toma', cache: 'Locker', hatch: 'Annex', console: 'Terminal', keeper: 'Vance' })) {
+        const t = targets?.[id]; if (t) mark(t.x, t.y, '#68ff5c', name);
+      }
+      if (typeof foeAlive === 'function' && foeAlive()) mark(state.combat.foe.x, state.combat.foe.y, '#ff5c42', 'Scorpion');
+      if (typeof getLivingHostiles === 'function') {
+        for (const nt of getLivingHostiles(window.ACTIVE_ZONE_ID)) if (nt.isNpc) mark(nt.x, nt.y, '#ff5c42', nt.name.split(' ')[0]);
+      }
+    } else if (window.ACTIVE_ZONE_ID === 'processingAnnex') {
+      for (const [id, name] of Object.entries({ hatch: 'Exit', console: 'Intake', pump: 'Conduit' })) {
+        const t = fittings?.[id]; if (t) mark(t.x, t.y, '#68ff5c', name);
+      }
+    } else {
+      for (const pr of Object.values(z.zoneProps || {})) mark(pr.x, pr.y, '#68ff5c', pr.name.split(' ')[0]);
+    }
+    if (hasSensor && typeof getZoneHumanCombatants === 'function') {
+      for (const nt of getZoneHumanCombatants(window.ACTIVE_ZONE_ID)) {
+        if (!nt || nt.dead || nt.hp <= 0) continue;
+        mark(nt.x, nt.y, nt.hostile ? '#ff3b30' : '#4ce0ff', nt.name.split(' ')[0], 4.5);
+      }
+      for (const cp of (typeof companionsPresentHere2274 === 'function' ? companionsPresentHere2274() : [])) {
+        if (cp && !cp.dead) mark(cp.x, cp.y, '#64ffda', cp.name.split(' ')[0], 5);
+      }
+      for (const tr of (state.traps || [])) {
+        if (tr.armed && !tr.hidden && tr.zoneId === window.ACTIVE_ZONE_ID) mark(tr.x, tr.y, '#ffaa33', 'Trap', 4.5);
+      }
+    }
+    for (const ex of (z.exits || [])) mark(ex.x, ex.y, ex.kind === 'world' ? '#ff7c48' : '#78ff88', ex.label || 'EXIT', 5);
+  } else {
+    for (const [id, name] of Object.entries({ pump: 'Wheel', cache: 'Drums', hatch: 'Doors', console: 'Terminal' })) {
+      if (state.room && !fittings?.[id]) continue;
+      const t = targets?.[id]; if (t) mark(t.x, t.y, '#68ff5c', name);
+    }
+    if (!state.room) {
+      for (const dr of (state.drops || [])) mark(dr.x, dr.y, '#64e6ff', '', 4);
+      if (typeof hasHostile === 'function' && hasHostile()) mark(state.combat.foe.x, state.combat.foe.y, '#ff5c42', 'Hostile');
+    }
+  }
+  if (typeof player !== 'undefined' && player) {
+    const px = Math.max(22, Math.min(CW - 22, player.x * sx));
+    const py = Math.max(20, Math.min(CH - 12, player.y * sy));
+    g.strokeStyle = '#fff066'; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(px, py, 11, 0, Math.PI * 2); g.stroke();
+    mark(player.x, player.y, '#fff066', 'YOU', 5.5);
+  }
+}
+window.renderPipAutomap2274 = renderPipAutomap2274;
 
 function syncSky21() {
   let el = $('#sky21');
@@ -3900,22 +4225,7 @@ function openPipBoy21(tab = pipTab21) {
       '</div>';
   }
 
-  const html = `<div class="pip21-shell">
-    <div class="pip21-side">
-      <div class="pip21-clock">
-        <div class="date21">${clk.date}</div>
-        <div class="time21">${clk.time}</div>
-        <div class="hp21">HP ${state.hp}/${state.maxHP} · <span class="money24" aria-hidden="true"></span> $${state.caps ?? 150}</div>
-      </div>
-      <div class="pip21-tabs" role="tablist">
-        <button type="button" data-ptab="status" class="${tab === 'status' ? 'on' : ''}">Status</button>
-        <button type="button" data-ptab="map" class="${tab === 'map' ? 'on' : ''}">Automaps</button>
-        <button type="button" data-ptab="archives" class="${tab === 'archives' ? 'on' : ''}">Archives</button>
-        <button type="button" data-ptab="rest" class="${tab === 'rest' ? 'on' : ''}">Rest</button>
-      </div>
-    </div>
-    <div class="pip21-crt">${body}</div>
-  </div>`;
+  const html = buildPipBoyShell2274(tab, body, clk);
 
   const choices = [
     ...(goalId && !inBattle() ? [[goal, () => { hide(); go(goalId); }, 'gold']] : []),
@@ -3923,35 +4233,12 @@ function openPipBoy21(tab = pipTab21) {
     ['Close Pip-Boy.', hide]
   ];
   show('PIP-BOY 2000   /   ROBCO INDUSTRIES', 'Personal Information Processor', '', choices, html, 'pip21');
-
-  pane.querySelectorAll('[data-ptab]').forEach(b => {
-    b.onclick = () => openPipBoy21(b.dataset.ptab);
-  });
+  mountPipBoyShell2274(nextTab => openPipBoy21(nextTab));
   pane.querySelectorAll('[data-rest]').forEach(b => {
     b.onclick = () => restPipBoy21(Number(b.dataset.rest), b.dataset.uh === '1');
   });
   if (tab === 'map') {
-    const cv = $('.auto16');
-    if (cv) {
-      const g = cv.getContext('2d');
-      g.filter = 'grayscale(1) contrast(1.3) brightness(.5)';
-      g.drawImage(state.room ? art.room : $('#plate'), 0, 0, 836, 470);
-      g.filter = 'none';
-      const mark = (x, y, c, name) => {
-        g.fillStyle = c; g.strokeStyle = '#0c120b'; g.lineWidth = 5;
-        g.beginPath(); g.arc(x / 2, y / 2, 10, 0, 7); g.stroke(); g.fill();
-        if (name) { g.font = '25px Panel'; g.textAlign = 'center'; g.strokeText(name, x / 2, y / 2 - 17); g.fillText(name, x / 2, y / 2 - 17); }
-      };
-      for (const [id, name] of Object.entries({ pump: 'Wheel', cache: 'Drums', hatch: 'Doors', console: 'Terminal' })) {
-        if (state.room && !fittings[id]) continue;
-        const t = targets[id]; mark(t.x, t.y, '#98ef6a', name);
-      }
-      if (!state.room) {
-        for (const dr of (state.drops || [])) mark(dr.x, dr.y, '#64e6ff', '');
-        if (hasHostile()) mark(state.combat.foe.x, state.combat.foe.y, '#ff6145', '');
-      }
-      mark(player.x, player.y, '#ffcd51', 'You');
-    }
+    renderPipAutomap2274($('.auto16'));
   }
 }
 
