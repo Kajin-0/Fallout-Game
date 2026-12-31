@@ -31,13 +31,23 @@ boot(async({p,assert,pass})=>{
   const water=await observe()
   assert.deepEqual(water.slice(0,4),[42,42,12,[]])
   assert(water[4].some(s=>s.includes('dawn')))
-  await d.ev(()=>{
-    runZoneAction('vcCouncil','cnLegal')
-    runZoneAction('vcCouncil','cnLegal')
-  })
-  const prompt=await d.ev(()=>[modal.open,...floats16.filter(f=>f.kind==='bark').map(f=>f.span)])
-  assert.deepEqual(prompt,[false,4])
-  pass('Two low-IN requests keep one nonmodal caption',prompt)
+  // The P11B review clerk takes petitions during the morning sitting.
+  // Test both sides of that shift and a flavor-only witness on the floor.
+  await d.ev(()=>runZoneAction('vcCouncil','cnLegal'))
+  assert(await d.ev(()=>modal.open&&!!pane.querySelector('.th-stage .th-npc')&&
+    pane.innerText.includes('Who takes a petition?')))
+  await d.key('Escape')
+  await d.still()
+  for(const [id,minute] of [['cnEngineer',535],['cnLegal',454]]){
+    const prompt=await d.ev(([id,minute])=>{
+      state.clockMin=minute
+      runZoneAction('vcCouncil',id)
+      runZoneAction('vcCouncil',id)
+      return [modal.open,...floats16.filter(f=>f.kind==='bark').map(f=>f.span)]
+    },[id,minute])
+    assert.deepEqual(prompt,[false,4])
+    pass('Two low-IN requests keep one nonmodal caption for '+id,prompt)
+  }
   await d.ev(()=>{state.clockMin=904})
   const coats=await observe()
   assert.deepEqual(coats.slice(0,4),[42,42,12,[]])
