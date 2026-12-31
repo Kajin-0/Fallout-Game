@@ -1,0 +1,65 @@
+"""Read-only measurements for two masks on a common orthographic grid.
+
+Coordinates are never fitted. Boundary percentiles use the pooled distances
+in both directions, so every boundary sample gets equal weight.
+"""
+import numpy as np
+from scipy.ndimage import binary_erosion, distance_transform_edt
+from scipy.spatial.transform import Rotation
+
+HEADINGS = ('NE', 'E', 'SE', 'SW', 'W', 'NW')
+
+
+def validate_grid(rows, subjects):
+    """Require one independent row per requested subject and game direction."""
+    if not subjects or len(set(subjects)) != len(subjects):
+        raise ValueError('Supply unique subjects')
+    expected = {(s, d) for s in subjects for d in HEADINGS}
+    actual = [(row['model'], row['view']) for row in rows]
+    if set(actual) != expected or len(actual) != len(expected):
+        raise ValueError('Unexpected, missing or duplicate comparison cells')
+
+
+def boundary(mask):
+    return mask & ~binary_erosion(mask, np.ones((3, 3), bool))
+
+
+def compare(a, b, samples_per_pixel=1):
+    """Compare reference a to b. The area delta is signed, b minus a."""
+    a, b = np.asarray(a, bool), np.asarray(b, bool)
+    scale = float(samples_per_pixel)
+    if not np.isfinite(scale) or scale <= 0:
+        raise ValueError('Invalid sample density')
+    if a.ndim != 2 or b.shape != a.shape or not a.any() or not b.any():
+        raise ValueError('Two nonempty masks must use the same 2D canvas')
+    ab, bb = boundary(a), boundary(b)
+    distances = np.concatenate([distance_transform_edt(~bb)[ab],
+                                distance_transform_edt(~ab)[bb]]) / scale
+    shared = np.count_nonzero(a & b)
+    ref, obj = np.count_nonzero(a), np.count_nonzero(b)
+    area = scale * scale
+    return dict(iou=shared / (ref + obj - shared),
+                ref_px2=ref / area, model_px2=obj / area,
+                shared_px2=shared / area, ref_only_px2=(ref - shared) / area,
+                model_only_px2=(obj - shared) / area,
+                delta_px2=(obj - ref) / area, delta_pct=100 * (obj / ref - 1),
+                mean_px=float(distances.mean()), p95_px=float(np.percentile(distances, 95)))
+
+
+def angle(a, b):
+    """Unsigned angle in degrees, undefined for zero-length links."""
+    a, b = np.asarray(a), np.asarray(b)
+    if not np.linalg.norm(a) or not np.linalg.norm(b):
+        return None
+    return float(np.degrees(np.arctan2(np.linalg.norm(np.cross(a, b)), a @ b)))
+
+
+def rotation_gap(a, b):
+    """Geodesic angle in degrees. Reject reflected, scaled or skew frames."""
+    m = np.array([a, b], dtype=float)
+    if (m.shape != (2, 3, 3) or not np.isfinite(m).all()
+            or not np.allclose(m @ m.transpose(0, 2, 1), np.eye(3), atol=1e-5)
+            or (np.linalg.det(m) <= 0).any()):
+        raise ValueError('Expected two proper rotations')
+    r = Rotation.from_matrix(m)
+    return float(np.degrees((r[0].inv() * r[1]).magnitude()))
