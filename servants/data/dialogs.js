@@ -160,6 +160,10 @@ window.initServantsModule = function initServantsModule() {
       }
       update('Day 2 dawns over Vault City: a Redding–Mojave regional caravan rolls into the Outer Courtyard, Bram restocks fresh gear, and grim whispers spread about Citizen Calloway’s probate clerk on Citizen’s Walk.');
     }
+    if (newDay >= 2 && !s.audited && !s.act1Outcome && !s.missedRollCallFlagged && !isNpcDead('clerk', 'processingGate')) {
+      s.missedRollCallFlagged = true;
+      addHeat(1, 'Missed Day 1 roll call — Clerk Lindner flagged collar Lot #09 (+1 Heat). Check in at Intake.');
+    }
     if (newDay >= 3 && prevDay < 3) {
       update('Day 3 — Auction Day! Central Council’s bell echoes across Vault City as Lot #09 is called to the block.');
     }
@@ -1585,16 +1589,24 @@ window.initServantsModule = function initServantsModule() {
     const exposed = suitExposed();
     const foeDead = state.combat?.foe && state.combat.foe.hp <= 0;
     const burned = isBurned('vance');
-    const intro = s.annexAccess || state.bag.annexCard
+    const rollWarn = !s.audited && !s.act1Outcome && (formatClock21().hour >= 12 || s.day >= 2)
+      ? 'Lindner still hasn’t checked your collar off roll call, 13 — report in at Intake before I log an incident. '
+      : '';
+    const intro = rollWarn + (s.annexAccess || state.bag.annexCard
       ? 'Your Annex clearance is logged, 13. Keep your business inside quick and stay clear of the Citizen files.'
       : burned
         ? 'You’ve already wasted my time once, 13. Back behind the yellow line unless you brought me something useful.'
         : exposed
           ? 'Hold it, 13. Your collar plate says UNVERIFIED — auction pending ' + daysLeftText() + '. Wearing vault blue near the Annex gate makes the Council nervous. State your business.'
-          : 'Stop at the yellow line. Collar plate — let’s see it. Covering your issue suit doesn’t erase your file.';
-    const choices = [['“Where am I allowed to go on this pass?”', () => speakAs('Processing Gate', 'Gate Guard Vance', 'Vault',
-      'Lindner has you running yard and barracks errands—show your tag on the way back and make roll call, or I send Corrections. The Annex, tunnels, and Inner Gate are off-limits. Keep weapons out of your hands around patrols; what stays buried in your pack isn’t my business unless Stark searches you or you draw Heat.',
-      [['“Got it.”', hide]])]];
+          : 'Stop at the yellow line. Collar plate — let’s see it. Covering your issue suit doesn’t erase your file.');
+    const choices = [
+      ['“Where am I allowed to go on this pass?”', () => speakAs('Processing Gate', 'Gate Guard Vance', 'Vault',
+        'Lindner has you unchained on outer-ring errand detail—Yard, Stacks, Courtyard barracks, and stalls. Show your tag on the way back and make roll call, or I send Corrections. The Annex, tunnels, and Inner Gate are off-limits, and stepping past the South Highway wire with a live collar gets you flagged as a runaway. Keep weapons out of your hands around patrols; what stays buried in your pack isn’t my business unless Stark searches you or you draw Heat.',
+        [['“Got it.”', hide]])],
+      ['“If Vault City owns my contract, why aren’t I in chains?”', () => speakAs('Processing Gate', 'Gate Guard Vance', 'Vault',
+        'Chains slow down laundry crews, 13. Why waste iron when we’ve got automated turrets on the perimeter fence, Sergeant Stark locking the Inner Gate, roll call at Intake, and a two-hundred-cap bounty on any active collar spotted past the south road wire? Run if you like—saves me the paperwork.',
+        [['“Point taken.”', hide]])]
+    ];
     if (isLowInt()) {
       choices.push(['“Me shiny blue! Door open?”', () => speakAs('Vault City Patrol   /   Checkpoint', 'Gate Guard Vance', 'Vault',
         'Great… another wasteland half-wit in a vault suit. Walk back toward the tarps before I write a report.',
@@ -1857,6 +1869,16 @@ window.initServantsModule = function initServantsModule() {
             ]);
         }, 'good']);
       }
+      choices.push([isLowInt() ? '“Me owned like brahmin?”' : '“Call it what it is, Lindner — am I a slave?”', () => {
+        speakAs('Acquisition Office   /   Charter Section 9', 'Clerk Lindner', 'Vault',
+          'Watch that ugly word, 13 — especially with NCR observers walking Downtown. Slavery is what those savages in The Den practice. Under Charter Section 9, you are a bonded servant: sheltered under canvas, fed rations, permitted pocket coin from yard errands, and held in municipal trust until a Citizen assumes your contract. Entirely civilized.',
+          [['“Back.”', () => shiftTalk('clerk')], ['“Sure, Lindner.”', hide]]);
+      }]);
+      choices.push(['“Who was Citizen Calloway, and why am I back on the auction block?”', () => {
+        speakAs('Acquisition Office   /   Estate Lot #09', 'Clerk Lindner', 'Vault',
+          'Citizen Calloway purchased Lot #09 two winters ago after patrol brought you in wearing Vault 13 blue with no Vault 8 papers. Instead of posting you to waste-scrubbing, Calloway kept you on light estate errands and filed a nuisance Charter objection—then died before the Council heard it. The NCR census just lifted the two-year estate freeze, so Central Council liquidates your bond ' + daysLeftText() + '.',
+          [['“Back.”', () => shiftTalk('clerk')], ['“Got it.”', hide]]);
+      }]);
       choices.push(['“Who’s bidding on Lot #09 at Central Council?”', () => {
         speakAs('Acquisition Office', 'Clerk Lindner', 'Vault',
           'Councilor Adeline Marsh filed an estate inquiry — she was friendly with your late patron, though Councilor Halvorsen’s hardliners want you assigned permanently to outer maintenance. NCR’s Deputy Commissioner Castellano has also been snooping around Downtown.',
@@ -1984,6 +2006,9 @@ window.initServantsModule = function initServantsModule() {
             [['“I’ll check on Toma.”', hide, 'good']]);
         }]);
       }
+      choices.push(['“Lindner insists we aren’t slaves—just ‘bonded servants.’ What’s the real difference?”', () => speakAs('The Ledger   /   Marta Kowalski', 'Marta Kowalski', 'Skirt',
+        'Stationery. Free caravaneers like Mira sign for a parcel at the counter and walk out the south arch before dusk. A bonded servant needs a Citizen’s signature to rent a room, cross the Inner Gate, or step past the road wire—and when your owner dies, Central Council auctions you off again like a rusted pump.',
+        [['“Back.”', () => shiftTalk('cook')], ['“Understood.”', hide]])]);
       choices.push(['“Tell me about Old Sneed and Roxy.”', () => speakAs('The Ledger   /   Marta Kowalski', 'Marta Kowalski', 'Skirt',
         'Old Sneed wants to smuggle families out through the old Gecko service tunnels. Roxy wants to cut Vault City’s power and burn the guard barracks. Both have nerve — neither thinks about what happens the morning after.',
         [['“Back.”', () => shiftTalk('cook')], ['“Understood.”', hide]])]);
@@ -2096,6 +2121,11 @@ window.initServantsModule = function initServantsModule() {
             [['“I’ll look into it.”', hide, 'good']]);
         }]);
       }
+      choices.push(['“They let us walk all over the Courtyard and Stacks—what stops someone from just hiking out the south gate?”', () => {
+        speakAs('The Gate   /   Old Sneed', 'Old Sneed', 'LongHairJacket',
+          'The south road wire, kid. Automated turrets sweep the fence, road tallymen log every wagon, and Den bounty hunters collect two hundred caps for every active collar plate they drag back to Corrections. That’s why the Courtyard feels open—the desert and the patrol guns are the real bars. You want out without a Citizen’s signature, you go under the wall.',
+          [['“Now I see why you dig.”', hide]]);
+      }]);
       choices.push(['“What do you know about Gate Guard Vance?”', () => {
         speakAs('The Gate   /   Old Sneed', 'Old Sneed', 'LongHairJacket',
           'Lazy, proud, and hates filing paperwork. Lindner runs his Intake desk until twenty hundred sharp — know the routine if you try talking past him, because Vance only falls for a bluff once.',
@@ -2254,6 +2284,9 @@ window.initServantsModule = function initServantsModule() {
           [['Pocket the Molotov Cocktail.', hide]]);
       }]);
     }
+    choices.push(['“Why does seeing my Vault 13 jumpsuit bother everyone in the Stacks?”', () => speakAs('The Bell   /   Roxy', 'Roxy', 'Vest',
+      'Because to every servant under these tarps, blue-and-yellow means the Citizens behind the blast wall who stamp lot numbers on our necks. Doesn’t matter if your back says 13 instead of 8—to half the Stacks you look like a Citizen’s favorite pet until you throw wasteland leather over it or draw blood for your own side.',
+      [['“Fair enough.”', hide]])]);
     choices.push(['“Easy, Roxy. I’m just looking around.”', hide]);
     localTalk('walker21', 'The Bell   /   The Stacks', 'Roxy', 'Vest', line, choices);
   };
@@ -2596,10 +2629,10 @@ window.initServantsModule = function initServantsModule() {
         'One false step and you’re headed to Corrections.',
         'Keep moving, Thirteen. I’m watching you.'
       ] : [
-        'Move along.',
+        'Free traders left line—bondservants wait behind the stripe.',
         'Keep your weapons holstered inside Vault City.',
-        'State your business or clear the lane.',
-        'No Jet, no rotgut, no trouble.'
+        'Two hundred caps on any runaway collar past the south post.',
+        'Don’t say “slavery” near NCR observers—say bonded service.'
       ];
     }
     if (role === 'servant') {
@@ -2613,11 +2646,11 @@ window.initServantsModule = function initServantsModule() {
       return exp ? [
         'Careful flashing Citizen blue down here, Thirteen.',
         'Second auction’s ' + daysLeftText() + '. Keep your head low.',
-        'Where’d a Vault 13 suit come from anyway?',
-        'Don’t let the guards catch us talking.'
+        'Unchained for errands, owned past the wire—same old deal.',
+        'Don’t miss Lindner’s roll call or Vance logs Heat.'
       ] : [
         'Allocation shift starts before dawn again.',
-        'Word says NCR clerks are counting every bunk.',
+        'Caravaneers walk out the south arch; we stay inside the wire.',
         'Keep your voice low near the guards.',
         'Good move covering that blue weave.'
       ];
@@ -2625,7 +2658,7 @@ window.initServantsModule = function initServantsModule() {
     if (role === 'resident') {
       return [
         'Turrets keep the raiders out — if you can pay the levies.',
-        'Citizens treat us like Brahmin dung outside the inner wall.',
+        'Citizens treat free outsiders poorly; servants have it worse.',
         'Careful near Old Skeev’s booth at The Spittoon.',
         'Heard the NCR’s taking Vault City by vote before winter.'
       ];
@@ -2964,6 +2997,9 @@ window.initServantsModule = function initServantsModule() {
             'Keep that black composite under your coat! That’s an old Navarro-grade military relay shard — drivers coming south from Redding swear an unmanned hill transmitter is still looping “America the Beautiful” and encrypted squad codes on that exact band. Someone’s still maintaining it out there.',
             [['“Good to know.”', hide]])]);
         }
+        bramChoices.push(['“You’re not a Citizen either—how do Courtyard traders stay free while I wear a collar?”', () => speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
+          'Easy: I pay Vault City’s stall tariff, sleep outside the Inner Wall, and keep Redding caravan papers in my boot so Acquisition can’t call me “unverified.” Citizens tolerate free outsiders because somebody has to haul meat and brass out here. Bonded servants? You’re city property on paper—though whatever errand caps you scrape together spend the same at my counter.',
+          [['“Good to know.”', hide]])]);
         bramChoices.push(['“Heard any talk about Enclave patrols out west?”', () => speakAs('Outer Courtyard   /   General Store', 'Bram', 'LongHairJacket',
           'Shh — keep your voice down. Acquisition guards love blaming “Enclave infiltrators” whenever they want to toss a servant bunk. Still… a Redding driver swore he saw four figures in black insect-helm power armor watching a brahmin road at dusk.',
           [['“Thanks for the warning.”', hide]])]);
@@ -3068,6 +3104,9 @@ window.initServantsModule = function initServantsModule() {
           }
         }
         clinicQuestions(s, fOpts, helpedHer);
+        fOpts.push(['“How do Vault City’s rules actually divide people out here?”', () => speakAs('Outer Courtyard   /   Followers Tent', 'Dr. Lin', 'Skirt',
+          'Three rungs, Thirteen. Inside Vault 8 sit First-Tier Citizens with Auto-Docs and clean water. Out here in the Courtyard sit free outsiders—traders, caravaneers, Followers—tolerated for trade, barred past the Inner Gate after dark. At the bottom sit bonded servants under Section 9: unchained so you can haul their laundry and sweep their drains, owned on paper so you can never leave.',
+          [['“That makes the picture clear.”', hide]])]);
         fOpts.push(['“What supplies are you shortest on?”', () => speakAs('Outer Courtyard   /   Followers Tent', 'Dr. Lin', 'Skirt',
           'Two things: Radscorpion venom sacs to synthesize antivenom for the Stacks, and real broad-spectrum antibiotics from Vault 8’s medical depot inside Inner Downtown. One of their supply officers — Dr. Hollis — used to slip us surplus before Security tightened the Inner Gate.',
           [['“I’ll keep my eyes open.”', hide]])]);
@@ -3107,9 +3146,11 @@ window.initServantsModule = function initServantsModule() {
       if (id === 'barracksServant') {
         return barkNpc('outerCourtyard', id, s.chiefServant
           ? ['You sold us out. Stay off my bunk.', 'Wash your own sheets.']
-          : ['Laundry tag. Here and back, that’s it.',
-             'No detail? Allocation keeps you locked up.',
-             suitExposed() ? 'I’d cover that blue if I were you.' : 'Field Post shuts at twenty hundred.']);
+          : ['They leave us unchained so we haul laundry and spend errand caps at Bram’s.',
+             'Try walking past the south road wire with a live collar—patrol brings you back in irons.',
+             'No work detail? Allocation keeps you locked behind the bars.',
+             'Two winters here. Call it “bond service”—still can’t leave town.',
+             suitExposed() ? 'I’d cover that Vault blue if I were you.' : 'Field Post shuts at twenty hundred.']);
       }
       if (id === 'fieldClerk') {
         const opts = [];
@@ -3135,6 +3176,9 @@ window.initServantsModule = function initServantsModule() {
             }
           }]);
         }
+        opts.push(['“Why did that caravaneer sign a slip and walk off while I wait behind the yellow stripe?”', () => speakAs('Courtyard Field Post', 'Clerk Taggart', 'Vault',
+          'Because Mira carries free freight papers from Redding, servant. She signs for a parcel and walks out the south arch at dusk. You are Estate Lot #09—you don’t sign anything without a Citizen’s counter-signature, and you don’t leave the Courtyard until Central Council decides who holds your contract.',
+          [['“Step back.”', hide]])]);
         opts.push(['“What’s the word on the NCR annexation vote?”', () => speakAs('Courtyard Field Post', 'Clerk Taggart', 'Vault',
           courtMap() && !s.act1Outcome && !s.vcLockdown
             ? 'Castellano wants a head count for the NCR. Halvorsen wants “city property” at the top. Same bunk tally. Your wash tag gets you back to barracks. Work releases go through Intake. I stamp till eight.'
@@ -3357,6 +3401,11 @@ window.initServantsModule = function initServantsModule() {
           opts.unshift(['“BIG SHINY TOWN! Me got pretty blue pajamas! Open big wall?”', () => speakAs('Outer Courtyard   /   Inner City Checkpoint', 'Sergeant Stark', 'Vault',
             '…*long sigh*… Look, pal. No stamped Day Pass, no walking inside the shiny town. Go ask Bram for a cookie and stay off my turrets.',
             [['“Okay, shiny metal man!”', hide]])]);
+        }
+        if (!cleared) {
+          opts.push(['“I’m already walking around the Courtyard—why can’t I step through this gate?”', () => speakAs('Outer Courtyard   /   Inner City Checkpoint', 'Sergeant Stark', 'Vault',
+            'The Courtyard and Stacks are the servant yard and outsider corral, 13. Past my turrets is Vault City Proper—First-Tier Citizens only, or an escorted Day Pass that locks out at twenty hundred sharp. No weapons drawn, no chems, no loitering. Simple enough even for Vault 13.',
+            [['“Understood.”', hide]])]);
         }
         opts.push(['“Step back.”', hide]);
         return localTalk('innerGateGuard', 'Outer Courtyard   /   Inner City Checkpoint', 'Sergeant Stark', 'Vault',
@@ -6434,18 +6483,33 @@ window.initServantsModule = function initServantsModule() {
       }
       audio.play('ui');
       const clockDays = s.act1Outcome === 'scandal' ? 55 : 60;
-      const handoffLine = s.act1Outcome
-        ? 'Act I complete (' + s.act1Outcome.toUpperCase() + ') — Out on the frontier road, Barnaby Fitch is waiting with a forged Death Certificate and a live ' + clockDays + '-day countdown (' + (clockDays + 12) + '-day max if delayed). You’ll need a living witness to swear your real name before Vault City’s District Registrar before time runs out—and if you let Fitch live, he’ll keep hunting you down the highway.'
-        : 'Finish your Second Auction inside Vault City first — once Act I wraps up, Act II opens on the northern wasteland road with Barnaby Fitch waiting and a ticking countdown.';
-      show('World Map   /   NW Nevada & Northern California (2274)', 'Leaving Vault City — Act II Preview',
-        'Beyond Vault City’s southern gate lies the Northwestern Nevada and Northern California wasteland (Act II — ' + (s.act1Outcome ? clockDays : '55 or 60') + '-Day Probate & Annexation Clock on Calloway’s Northern Reclamation District claim):\n\n' +
-        '• GECKO — Ghoul reactor town powering Vault City’s grid (Lenny & Dottie running the plant; Harold’s old chair sits empty).\n' +
-        '• MODOC & KLAMATH — Hardscrabble farms, Toxic Caves, and trapper trails.\n' +
-        '• THE DEN & NEW RENO — Bounty hunters, desperate crime families, and Van Graff plasma guns.\n' +
-        '• REDDING & BROKEN HILLS — Gold-mine squeeze, NCR troop trucks, dead uranium shafts, and Marcus’s trail east.\n' +
-        '• SIERRA ARMY DEPOT, VAULT 26 & NAVARRO RUINS — Pre-war killboxes and surviving Enclave ghosts.\n\n' +
-        handoffLine,
-        [['Return inside Vault City.', hide]]);
+      const showRoadPreview = () => {
+        const handoffLine = s.act1Outcome
+          ? 'Act I complete (' + s.act1Outcome.toUpperCase() + ') — Out on the frontier road, Barnaby Fitch is waiting with a forged Death Certificate and a live ' + clockDays + '-day countdown (' + (clockDays + 12) + '-day max if delayed). You’ll need a living witness to swear your real name before Vault City’s District Registrar before time runs out—and if you let Fitch live, he’ll keep hunting you down the highway.'
+          : 'Finish your Second Auction inside Vault City first — once Act I wraps up, Act II opens on the northern wasteland road with Barnaby Fitch waiting and a ticking countdown.';
+        show('World Map   /   NW Nevada & Northern California (2274)', 'Leaving Vault City — Act II Preview',
+          'Beyond Vault City’s southern gate lies the Northwestern Nevada and Northern California wasteland (Act II — ' + (s.act1Outcome ? clockDays : '55 or 60') + '-Day Probate & Annexation Clock on Calloway’s Northern Reclamation District claim):\n\n' +
+          '• GECKO — Ghoul reactor town powering Vault City’s grid (Lenny & Dottie running the plant; Harold’s old chair sits empty).\n' +
+          '• MODOC & KLAMATH — Hardscrabble farms, Toxic Caves, and trapper trails.\n' +
+          '• THE DEN & NEW RENO — Bounty hunters, desperate crime families, and Van Graff plasma guns.\n' +
+          '• REDDING & BROKEN HILLS — Gold-mine squeeze, NCR troop trucks, dead uranium shafts, and Marcus’s trail east.\n' +
+          '• SIERRA ARMY DEPOT, VAULT 26 & NAVARRO RUINS — Pre-war killboxes and surviving Enclave ghosts.\n\n' +
+          handoffLine,
+          [['Return inside Vault City.', hide]]);
+      };
+      if (!s.act1Outcome) {
+        show('South Perimeter Checkpoint   /   Active Collar Lot #09', 'Leaving Vault City — Perimeter Hold',
+          'Sentry sweeps your tag (LOT #09 — ACTIVE BOND): “Back inside, 13. Live collars past the wire draw turrets and a 200-cap runaway bounty.”',
+          [
+            ['Step back inside the Courtyard wire.', hide],
+            ['“How does a bonded servant ever get past this road?”', () => show('South Perimeter Checkpoint   /   Breaking the Leash', 'Leaving Vault City — Ways Out',
+              '“Legally? Beat your Second Auction at Central Council—Citizen travel bond, Charter proof, or Mercer’s Citizenship Exam. Off the books? Old Sneed’s Gecko tunnels under the wall, or Roxy killing the floodlights.”',
+              [['Step back inside the Courtyard wire.', hide], ['Survey the wasteland road ahead (Act II Notes).', showRoadPreview]])],
+            ['Survey the wasteland road ahead (Act II Notes).', showRoadPreview]
+          ]);
+        return false;
+      }
+      showRoadPreview();
       return false;
     }
     if (crossingGate(ex.to)) {
@@ -6725,12 +6789,28 @@ window.initServantsModule = function initServantsModule() {
           : (s.heat >= 4 || s.passRevoked)
             ? 'Flagged'
             : 'Clean';
+      const legalStanding = s.act1Outcome
+        ? ('Bond resolved (' + s.act1Outcome.toUpperCase() + ')')
+        : s.citizenshipPassed
+          ? 'Provisional First-Tier Citizen (Mercer Exam passed — awaiting Lot #09 session)'
+          : s.chiefServant
+            ? 'Chief Servant Nominee (Inner City Pass granted; Stacks alienated)'
+            : 'Bonded Servant — Lot #09 (City property under Section 9 · Re-auction ' + daysLeftText() + ')';
+      const leashZones = s.act1Outcome
+        ? 'Perimeter cleared — Vault City & northern frontier road'
+        : s.citizenshipPassed || state.bag.vault8Pass
+          ? 'Outer Ring, Inner Downtown & Vault 8 Level 1 (South Highway barred until Lot #09 closes)'
+          : innerPapers(s)
+            ? 'Yard, Stacks, Outer Courtyard & Inner Downtown (20:00 curfew; South Highway barred to active collars)'
+            : 'Outer Ring only (Yard, Stacks & Courtyard errands; Inner Gate needs Day Pass; South Highway barred by turrets & 200-cap runaway bounty)';
       crtHtml = '<h4>Act I — Vault City Status</h4>' +
         quests.map(q =>
           '<div class="pip21-quest ' + (q.done ? 'done21' : '') + '"><strong>' + (q.failed ? '✗ ' : q.done ? '✓ ' : '• ') + q.title + '</strong><span>' + q.note + '</span></div>'
         ).join('') +
         '<div class="pip21-archive"><b>File &amp; Standing (' + dateStr + ' · ' + (window.isNight2274() ? 'NIGHT SHIFT' : 'DAY SHIFT') + ')</b>' +
         'Subject: ' + pName + ' (Age ' + pAge + ' · Level ' + pLv + (pTraits.length ? ' · ' + pTraits.join(', ') : '') + ')<br>' +
+        'Legal Status: ' + legalStanding + '<br>' +
+        'Permitted Zones: ' + leashZones + '<br>' +
         'Origin: ' + originLabel(s.origin) + '<br>' +
         'Garment: ' + (suitExposed() ? 'Exposed Vault 13 Jumpsuit (high Citizen scrutiny, low Stacks trust)' : 'Covered (' + outfit() + ')') + '<br>' +
         'Papers &amp; Keys: ' + (papers.length ? papers.join(' · ') : 'None') + '<br>' +
@@ -6811,7 +6891,7 @@ window.initServantsModule = function initServantsModule() {
         (s.courtScraps?.mug?'<div class="pip21-archive"><b>Spittoon · old clipping, 2241</b>Would the gentleman who borrowed the tin cup kindly bring it back. Only one left with a handle. — Cassidy</div>':'') +
         (s.courtScraps?.hem?'<div class="pip21-archive"><b>Stacks · letter in a locker</b>Ma, the clinic put down two hours off my bond for washing sheets. Processing took three for missing roll call. Tell the little one I still like the job.</div>':'') +
         readableDocs +
-        '<div class="pip21-archive"><b>Vault City Servant Rules (Section 9)</b>Vault-born outsiders without Vault 8 Citizenship get collared as city servants until auction. Damaging your Vault jumpsuit draws guards’ attention.</div>' +
+        '<div class="pip21-archive"><b>Vault City Servant Rules (Section 9)</b>Vault City never uses the word “slavery,” but under Section 9 bonded servants are legally city property. Three tiers divide town: First-Tier Citizens inside Vault 8, free Courtyard outsiders/traders tolerated outside the Inner Wall, and bonded servants kept unchained inside the outer wire to run laundry and water errands. Missing roll call draws Heat; crossing the Inner Gate requires a stamped Day Pass (20:00 curfew); stepping onto the South Highway with a live collar triggers automated turrets and a 200-cap runaway bounty.</div>' +
         '<div class="pip21-archive"><b>Connar’s Failed Rebellion (2268)</b>Three Stacks factions — The Ledger (petitions), The Gate (tunnels), and The Bell (sabotage) — fractured when Security raided the perimeter fence. Only Connar’s locker ledger survived.</div>';
     }
     const tabsHtml = [['status', 'STATUS'], ['map', 'AUTOMAPS'], ['rest', 'REST'], ['archives', 'ARCHIVES']]
@@ -6928,8 +7008,8 @@ window.initServantsModule = function initServantsModule() {
       pool = [
         ...(aliveGate('cook') ? [[crew[0], 'Keep the petitions off the curb.']] : []),
         ...(aliveGate('fitter') ? [[crew[1], 'Watch the grate at nightfall.']] : []),
-        ...(aliveGate('clerk') ? [[crew[2], 'Lot #09: UNVERIFIED…']] : []),
-        ...(!state.story.workStreet && aliveGate('keeper') ? [[npc, 'Keep your collar plate visible.']] : []),
+        ...(aliveGate('clerk') ? [[crew[2], state.story?.audited ? 'Lot #09: UNVERIFIED… auction ' + daysLeftText() + '.' : 'Lot #09 — report for morning roll call!']] : []),
+        ...(!state.story.workStreet && aliveGate('keeper') ? [[npc, state.story?.audited ? 'Keep your collar plate visible.' : 'Lindner’s waiting on your roll call, 13.']] : []),
         ...(typeof walker19 === 'object' && state.companion?.id !== 'kess' && aliveGate('walker21') ? [[walker19, 'Guards double-shifted the gate.']] : []),
         ...(foeAlive() ? [[state.combat.foe, '*Hiss*']] : [])
       ];
@@ -6999,10 +7079,10 @@ window.initServantsModule = function initServantsModule() {
     origRestart(options);
     if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
     state.history = [];
-    update('2274 — Vault City, Servant Yard. Three days until they put you back on the auction block.');
-    update('Lindner has you running errands between the yard, barracks, and Stacks — miss roll call and it’s Corrections.');
-    update('Check your bond papers in Inventory to see where you’re allowed to walk.');
-    update(Z.outerCourtyard.workStart?'Toma’s down under the wash awning. Vance is around the corner from the Processing counter.':'Toma’s slumped under the shack awning, and Clerk Lindner’s watching by the terminal.');
+    update('Lot #09: bonded servant on yard errand detail. 3 days until re-auction.');
+    update(Z.outerCourtyard.workStart
+      ? 'Read Bond Plate in INV. Toma’s under the wash awning; Lindner’s at Intake.'
+      : 'Read Bond Plate in INV. Toma’s under the awning; Lindner’s taking roll call.');
   };
 
   state = newLoadout();
