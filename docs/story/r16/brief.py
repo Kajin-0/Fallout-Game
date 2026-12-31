@@ -37,7 +37,7 @@ def render(task, tasks):
     review = {f"P{i:02}" for i in RELATED.get(name, [])} - direct
     story = check.pages()
     books = {s: check.read(s + ".md") for s in check.BOOKS}
-    rows = {n: list(check.tsv(n + ".tsv")) for n in ("locations", "dialogue", "branches")}
+    rows = {n: list(check.tsv(n + ".tsv")) for n in ("locations", "dialogue", "branches", "legacy")}
     voices = [r for r in check.lines("voices.md") if r.startswith("| V")]
     deps = sorted(dependencies(task))
     print(f"# {name} · {task['owner']}\n")
@@ -57,7 +57,7 @@ def render(task, tasks):
     print("\n**Primary pages** · " + (", ".join(sorted(direct)) or "Cross-cutting task. Follow the whole assignment."))
     print("\n**Related context** · " + (", ".join(sorted(review)) or "See adjacent pages."))
     print("\nRelated pages are context only. For cross-cutting roles these examples never restrict the scope of review.")
-    print("Use the record contract in state.md and test book in validation.md. Text outside the manuscript is draft implementation copy.")
+    print("Read continuity.md. Check legacy.tsv against the planning baseline. Use the record contract in state.md and test book in validation.md. Text outside the manuscript is draft implementation copy.")
     for page in sorted(direct | review):
         print("\n---\n\n**" + page + (" · assigned" if page in direct else " · context") + "**\n")
         print(story[page].strip() + "\n")
@@ -75,7 +75,7 @@ def render(task, tasks):
                 continue
             print("### " + key + ".tsv\n")
             for row in subset:
-                print("- " + " · ".join(str(v) for v in row.values()))
+                print("- " + " · ".join(str(v) for k, v in row.items() if k != "baseline_sha256"))
             print()
         selected = [v for v in voices if f"| {page} |" in v]
         if selected:

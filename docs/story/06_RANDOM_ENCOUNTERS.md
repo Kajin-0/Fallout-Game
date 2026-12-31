@@ -1,6 +1,6 @@
-# Travel and road encounters · Revision 16
+# Travel and road encounters · Revision 16.1
 
-[Books](README.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/06_RANDOM_ENCOUNTERS.md)
+[Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/06_RANDOM_ENCOUNTERS.md)
 
 Use `servants/mapper/frontier/roads.mjs` for current legs. Quote time, price, escorts, exposed cargo and any local appointment the trip will cross. Retain fractional days. Charge only once for a stop on a paid leg. No road scene, delay or rumor starts a campaign countdown.
 

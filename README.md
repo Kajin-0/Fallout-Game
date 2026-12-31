@@ -4,7 +4,7 @@
 
 ## Servants of the Gate
 
-[Approved story · Revision 16](docs/story/README.md) · [Agent implementation plan](docs/story/r16/PLAN.md). These describe the target campaign. The build below still uses the preceding story rules.
+[Story · Revision 16.1](docs/story/README.md) · [Agent implementation plan](docs/story/r16/PLAN.md). These describe the target campaign. The build below still uses the preceding story rules.
 
 Open [the game](servants/index.html) offline. Act I contains the processing gate, annex, outer courtyard, Stacks tenements and maintenance tunnels. The updated Vault player uses a separate sprite set from the residents. Shift-click or double-click to run.
 

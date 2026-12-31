@@ -8,6 +8,8 @@ All tables are **additional draft dialogue**. A row gives ordinary and IN 1 word
 
 ## P23 Second helpings
 
+Keep the Long Odds fish as an optional examination at `tables` by `noon`. The standing floor boss and barmaid supply the context. No new NPC, wager, performance, music or Cass encounter. Russell's existing acceptance of dollars, scrip and IOUs is useful here. Keep the assay test independent of Cass. At `shift-buyer` in `charter/gold.mjs`, expose the illegal chain below the paid shift, out of sight of the visiting patrol. A wage slip alone cannot establish a sale. A witness who gets out can take Niles to the door.
+
 **Reuse** `charter/railhead.mjs:9–50` at `platform` and `siding`, `charter/gold.mjs` at `soup`, `people`, `tables` and `scale`. Leave the practice supper and `r-bess` alone. Halpern works downstairs. Resolve `ladle`, `rail-wash` and `rent-room` as one Beatrice through `charter/yard.mjs`’s `fallen` and her actual whereabouts. Remove the claim, paid hit and regional ration chart from her conversation. She asks about the driver only when the player brings evidence or an accusation.
 
 **Build** the first shift around 200 portions and 300 people. Hand control over when she gets a bandage. Shorten the measure, serve full, combine pots, hand back the ladle or spend a carried meal. Track what remains. A second full bowl comes from that stock. Allow backing out after each decision. Keep `fen-turn`, `ivy-fed`, `paz-fed`, `water-key` and the specific theft of guard stew. A key borrowed to help the line can be given back. Clear retained control on return. Preserve the 3 HP scalded-civilian rescue and possible surrender after an attack.
@@ -52,6 +54,8 @@ Fen’s helper needs an actual served meal and a free hand. Ivy either guides th
 
 ## P26 One man’s fare
 
+Beatrice apportioned fuel for one group leaving Navarro. Una counts the eleven people on her vehicle. Neither woman can account for an entire base. Her escape and the capital she later used to buy one man out of the club are different events. The former site can yield another passenger’s fate, never a definitive timeline of Enclave command.
+
 **Reuse** `charter/trust.mjs` at `upstairs`, `pantry` and the dumbwaiter, `charter/streetlife.mjs:70` at `meal`, `una`, `upstairs-table` and `upstairs-chime`. **Build** an invitation or intentional approach through the service route, independent of surveys, `delivery` and `takeCase`. Preserve the chime clue without a dinner. Keep the empty-hand, 50-cap parley only after actual line violence with a surviving hostile hostess. No abandonment of the flatbed by sitting down.
 
 Use the sock when both sisters are together. At the wash rail Beatrice can describe allocating the fuel to mechanics. At dinner Una corrects the headcount. Eleven including her, six of the other ten with known fates. `charter/storm.mjs`’s `roll` at `roster-order` and `transfer-film-roll` can corroborate one further fate. Separate the evacuation from the Oil Rig. Replace Fitch, tenant and winter conversations with the bought release, next morning’s order and failed patrol intervention. Let the player ask for the man’s receipt instead of accepting the boy’s note as an answer.
@@ -65,6 +69,8 @@ Use the sock when both sisters are together. At the wash rail Beatrice can descr
 
 
 ## P39 Four little holes
+
+Use `gecko/harp.mjs`'s existing clinic chair, peaches, fork and Lenny. When the seat is examined, describe the reach for the jar as a conditional response. If Lenny is absent only the objects remain. Do not add Harold or reveal his destination. Mark a bundle of dressings with the existing Vault City source. The poles illustrate an old power-for-care bargain. Keep the hidden Redding lead separate. Dottie’s lamp beat is an optional examination after her existing turbine introduction. Keep her painted thumbprint, exact recorded words, signal colors and four paths. No radio explanation or confirmed surveillance.
 
 **Reuse** `gecko/harp.mjs`’s `payWater`, `gecko/crossing.mjs`, `gecko/pressure.mjs` at `g-emergency` and `g-line`, `gecko/spares.mjs` at `g-cart` and `g-flange`. **Build** the bath vendor’s one-cap answer after entry or two-cap warning beforehand. Keep the Harp’s 1,200-cap vacancy job and real eviction. The ghoul filling the glass lives there. A saved crew cannot magically restore the housing. Retain Dottie, Lenny and the surgical school. No Harold at the controls.
 
@@ -96,6 +102,8 @@ Play the first stop only aboard his actual run. Let the passenger ask for cover,
 
 ## P41 Everybody’s at the wedding
 
+Use familiar family ties and the old caverns to show the trading settlement. The creditor's attempted proxy vote shows Hattie’s predicament before her later testimony. Before she introduces herself use Hattie Crane in the nameplate, review, captions and journal. Lupe in P41 is the stable speaker ID. Reuse a living landowner with the claim or leave the debt on the existing grain account. Do not award a second vote. If he cannot have reached the gallery, use the paper claim or an established agent. His absence suppresses the gesture, never the known price Lupe pays. Do not resurrect the landowner.
+
 **Reuse** `modoc/holdings.mjs`’s `m-slate`, `modoc/defense.mjs` at `plan`, `duty` and `lastWatch`, `modoc/freight.mjs`, `modoc/cups.mjs` and `modoc/harvest.mjs`. Stage the wedding food, cake guard and couple laying wire before asking for orders. The first fallen raider carries the fire map of twelve houses and the untouched barn. A player who never kills one can still see the false lights.
 
 **Build** the two crew assignments before the night bell. Show costs before accepting local duty. Move the player to the third job on foot if they take it. Unchecked lights lure families, an open bridge lets the mounted gun flank the party, an abandoned station gains a transmitter. Shooting the lamp affects both sides. Pull the planks while the front wheels are on them to leave the truck in the creek. A breached barn moves the actual bins to `scales-m`. Release the brake from below or use the Den flour debt. A lost load leaves only pocket corn.
@@ -110,6 +118,8 @@ Recompute `eligible` from living households and `tally` from one kernel each. Re
 **Bypass and test.** With Della (`jora`) present, show her identify the seller and leave by dawn with the weapon available. Follow to the bend or lose the conversation. Honor her choice, Oren’s safety and a threat to revoke her freedom. Test all three two-crew pairings, the third job, theft and recovery, a dead voter and coerced grain with zero transport.
 
 ## P42 What the guns are worth
+
+P42-L01 is optional conversation with Cass at her actual stop after she has agreed to discuss freight. The heading describes the job, not a mandatory Cass appearance in Klamath. Her twenty-tonne quotation is for pooled teams and successive loads. Give a receipt for each real delivery. Keep the price fixed for the original contract. No simultaneous Cass at the Spittoon and the scale. Preserve the refusal after trafficking and the unattended test weight.
 
 **Reuse** `charter/maize.mjs`’s `wart`, `slough`, `auger` and `fume`. Extend `charter/trappers.mjs` at `acid`, `grain`, `bargain` and `rope`. Keep the 10-cap boots, pressure bypass with Repair 41, sanitation controls with Science 47 and tracks with Sneak 33 where passable. **Build** the sleeping golden gecko across the line. A Mister Handy can clear the obstruction at the risk of waking it. Telegraph the pressure line and leave a retreat to dry ground.
 
@@ -175,6 +185,8 @@ Enter by forged tag, following the scrap gatherers or riding the defective-appli
 
 ## P46 Vault 26
 
+Keep the map and Buzzer's encounter. The painted freight number is on the salvaged sign. A local name survives even when the sign is never turned. A cap fitting has been bolted to the coin box since the war. The printer issues a service refund, honored by living carriers today. This does not establish the original vault number, an official location or a prewar cap economy.
+
 **Reuse** `charter/shed.mjs`, `charter/admissions.mjs`, `charter/deeds.mjs` and `charter/people.mjs`’s `letter`. Keep `snow-road` as a legacy map ID. Change descriptions, approach, lighting and nest copy to a concrete shed in afternoon sun. Drivers call this site Vault 26. **Build** the optional approach without a compulsory bank case, four-day winch job or military visit. A freight code opens `transfer-drop`. Otherwise watch the sign cover the eggs and slip past, use Sneak 50 or ring `trestle-wire` to draw the machines. Crossing once does not solve carrying a litter through the nest later.
 
 At the wicket retain the three-cap air fee, Steal 40 route, 4 HP forced bypass and one rating per visit record. The local 180-second reserve becomes 210 or 150. One star prints a one-cap coupon redeemable once. Show local air danger before commitment. Never charge the region for it. Use `debtors-fan` and `baseboard-pipe` to follow the single flat bird to the weighted inhaler. At `letters-box` take the brass box. Offer an actual collection route at `letters-sender`. Buzzer joins here only. At `porch-hook` keep hand delivery, camp forwarding and route lost through completed delivery distinct.
@@ -190,6 +202,8 @@ Replace `charter/deeds.mjs`’s `cams`, `choices`, `pair`, `pull` and `receipt`,
 
 ## P47 The last good uniform
 
+The knights are recovering one armored sight. The gold is a separate temptation. Keep the hardware choice and the two soldiers physically in the cab. P47-L01 belongs to the patrol captain only when his detachment has actually put someone on northbound runs. Establish May as the local start of that assignment, never as a date for a national order. His men guard supplies on the Redding road. They do not patrol every Reno run. A search needs a route his detachment can reach. The direct City–Reno leg never goes through the Redding post. Offer a buyer a Redding handoff or identify one on an existing run. A patrol cannot interdict the direct leg from its post. Credible evidence lets him act on his side, even if the bullion job was skipped.
+
 **Reuse** `charter/gold.mjs:111–138` at `findBook` and `rookies`, `charter/railhead.mjs`’s `siding` link to `bullion`, `r-safe`, `r-truck` and both knight placements. Keep Lockpick 48, Vern, the coal hatch, a 24-cap night coach seat for the living clerk and sitting on the pan. Find the ledger once for 60 XP. **Build** two Republic rookies in the cab. Remove the three dead uniforms from late copy. Replace `charter/story.mjs`’s silent six-hour expiration with visible local information about the cutting party and a followable trail if the cab is already open.
 
 Use cover to approach the knights, share the hardware, call in Torrence’s actual favor or lift the cab with Repair 44, Strength 6, a cleared crew or a warned 9 HP brace. Track both rookies individually. A split result must not earn trust for bringing both home. Keep the 93-cap gold opportunity and reputation consequences against the actual remaining spill. A witness can still be threatened after an apparent truce.
@@ -199,7 +213,7 @@ Use cover to approach the knights, share the hardware, call in Torrence’s actu
 | “Keep the steel. I want the two in the cab.” / “Steel yours. Men mine.” | Knight, “The one on the left saw my face.” Expose the risk before handing over the hardware. Let the player cover the exit. |
 | “Your orders say the food keeps moving. I have another driver.” / “Food goes. We swap drivers.” | Niles, “Show me the turn. I want the wheels off the road before anybody draws.” Require fuel, plates, hour, jurisdiction, a credible lead and a replacement driver to split arrest from delivery. |
 
-Place Niles at the Republic post using `redding/rail.mjs`. Update `charter/watch.mjs`’s `teams` and `charter/settle.mjs`. A supplied escort covers one specified road. Move guards to the empty tins, witness the handoff, make the arrest beside the actual truck and let the paid load continue only if staffed. Show the fuel brand and Modoc cost if the rancher funds it. A personal rescue alone never grants military command.
+Place Niles at the Republic post using `redding/rail.mjs`. Update `charter/watch.mjs`’s `teams` and `charter/settle.mjs`. A supplied escort covers one specified road. Move guards to the empty tins, witness the handoff, make the arrest beside the actual truck and send the truck on to collect the northbound load only if staffed and paid. The prisoner leg carries no phantom flour. Count it when unloaded at the kitchen. Show the fuel brand and Modoc cost if the rancher funds it. A personal rescue alone never grants military command.
 
 **Bypass and test.** Follow late boot marks, recover one rookie, lose the patrol or arrive with a cropped print. A failed arrest leaves the independent driver, full negative, gallery and direct rescue paths intact. No duplicated gold or patrol on reload.
 

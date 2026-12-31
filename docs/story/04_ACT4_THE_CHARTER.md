@@ -1,6 +1,6 @@
-# Return to Vault City and endings · Revision 16
+# Return to Vault City and endings · Revision 16.1
 
-[Books](README.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/04_ACT4_THE_CHARTER.md)
+[Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/04_ACT4_THE_CHARTER.md)
 
 [P29–38](r16/story.md#p29) · [Scene instructions](r16/return.md). The chamber can be entered, abandoned and entered again. Returning by road, reuniting a family, taking the floor, taking the works and choosing an ending are separate decisions.
 
@@ -16,7 +16,7 @@
 
 |Resolution|Conditions for this resolution|
 | --- | --- |
-|Open Ledger|A public case for ending resale, two surviving votes of three, enforcement by a standing-down or defeated watch and control of the crossing. Protect a name with other evidence. No compulsory public birth name from the player.|
+|Open Ledger|A public case, two surviving votes on the disputed sale, a local end to resale, enforcement by a standing-down or defeated watch and control of the crossing. Protect a name with other evidence. No compulsory public birth name from the player.|
 |Shadow Charter|A usable secret route, willing carriers and control sufficient to keep the works out of the way. The city can retain the auction.|
 |Broken Bell|Workers hold the pumps and break the locks. A named volunteer at the valve is lost. Warn the clinic or keep surprise. Scrap the Chief. Preserve the subsequent peacekeeper consequences.|
 |Quiet Annex|A real Republic command, an agreement and the ability to hold the road. A single arrest never suffices. Preserve Modoc’s commons and Vern’s reputation as costs.|

@@ -1,6 +1,6 @@
-# Vault City and the common scales · Revision 16
+# Vault City and the common scales · Revision 16.1
 
-[Books](README.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/01_ACT1_VAULT_CITY_BRIDGE.md)
+[Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/01_ACT1_VAULT_CITY_BRIDGE.md)
 
 [P03–10](r16/story.md#p03) · [Scene instructions](r16/city.md). Keep every non-conflicting local shift, pass, side route, reward and encounter in the predecessor. The current city is the starting map.
 
@@ -12,9 +12,9 @@
 | --- | --- |
 |Yard and barracks|July 25, 2274 at 08:30. Toma’s first-day injury, key and last Stimpak come first. Doctor 30 or First Aid 35 still matter. Keep roll call, local passes, curfew and Edie’s day-two 20:00 count. Warn before a long action crosses an appointment.|
 |Existing leads|Nadia’s laundry shift can expose the card. Bram, Mira and the actual paving stones can lead there. Retain the sheet wager and painter’s signal as low-Intelligence opportunities. Others get the rigger. A fired painter stays gone. No compulsory new greeter.|
-|The witness|When the city takes somebody as a Vault acquisition, its own classification binds it. Resale requires a contemporaneous Vault 8 witness. Late signatures and a new label cannot repair the original. The second punch proves the original sponsor declined to vouch for intake.|
+|The witness|When the city takes somebody as a Vault acquisition, its own classification binds it. Resale requires a contemporaneous Vault 8 witness. Late signatures and a new label cannot repair the original. The bonus can be challenged at resale. The second punch proves the original sponsor declined to vouch for intake. An unverified original wins discharge when challenged.|
 |Drawer 09|The receipt raises suspicion. Calloway’s challenge identifies the archived original and forces the clerk to compare it. A recovered paper or the learned reference works. The clerk can pull the duplicate even if the player stole the page and lost it. Keep discovery XP once, the cracked die, Edie’s mark and Mercer’s refusal. The die belongs to the sponsorship case only.|
-|Calloway|2272 purchase, fourteen days together, natural rupture, frozen estate, two years on errands, census release. Activating the challenge might help other people. Calloway chose that chance over freeing you privately. You can resent him. The basin and registry tell the story even with memory loss.|
+|Calloway|2272 purchase, fourteen days together, natural rupture, frozen estate, two years on errands, city estate review. Activating the challenge might help other people. Calloway chose that chance over freeing you privately. You can resent him. The basin and registry tell the story even with memory loss.|
 |Hearing|Allow early convening. A day-three 18:00 summons can be deferred at one Heat under existing conditions. No offscreen sale at six. A trip back after judgment uses a new warning or extraction conversation without reopening exhausted city rewards.|
 
 **Baseline references** · [Opening](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/servants/data/items.js#L15) • [Toma and Edie](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/docs/story/01_ACT1_VAULT_CITY_BRIDGE.md) • [Mira](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/servants/data/laundry.js#L52) • [Painter](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/servants/data/signals.js#L35) • [Paving stones](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/servants/data/counterweight.js#L32) • [Two punches](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/servants/data/handovers.js#L18) • [Blank line](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/servants/data/tally.js#L31) • [Drawer](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/servants/data/probate.js#L8) • [Hearing](https://github.com/Kajin-0/Fallout-Game/blob/e0a71951445555837a4c1374bb73453f6b0af4c4/docs/locations/vault-city/p11d.md#L6)
@@ -66,9 +66,9 @@ Drawing alone costs four Heat and starts combat. Murder overrides at the lectern
 |Citizen exam|A badge, a salute and an escort job. Captives can fear the uniform. Keep the exam requirements. A character who fails can still notice a leak over Mercer’s desk.|
 |Vault 8|The local exemption works. A technician may identify the alteration. The bank has its own locks.|
 |Public scandal|Escort and an arrest, no five-day penalty. A frightened creditor may try to recover a copy of the evidence.|
-|Republic bid|Travel openly under escort. Request a search. The militia can object. A sealed deposition has its own cost.|
+|Republic bid|The Republic pays for discharge, then offers paid work and protection. Travel openly under escort. Request a search. The militia can object. A sealed deposition has its own cost.|
 |Forged release|Works until checked against the source. Endanger the maker only if a trace leads to them.|
-|Sneed’s gate|Pipes, map, Rangers and the specific 500-cap pursuit. Keep this distinct from the ordinary live-plate highway bounty of 200. A bypassed plate can work again later.|
+|Sneed’s gate|Pipes, map, Vault City’s Acquisition Rangers and the specific 500-cap pursuit. Keep this distinct from the ordinary live-plate highway bounty of 200. A bypassed plate can work again later.|
 |Bell blackout|Roxy can cover you. Stark can pursue. Remember the outage. A dark lamp alone cannot annul a collar.|
 |Chief Servant|Inner pass and a contact in the Den. Keep the betrayal, including on another exit. No second payment and no automatic Broker Writ.|
 |Outlaw|The lectern reacts to Swanson or Halvorsen dying. Drawing a weapon alone causes a fight. Preserve the deaths if a separate hatch or relay escape succeeds.|

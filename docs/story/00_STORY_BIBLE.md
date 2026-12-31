@@ -1,6 +1,6 @@
-# Servants of the Gate · 2274 · Arrived Safely · Revision 16
+# Servants of the Gate · 2274 · Arrived Safely · Revision 16.1
 
-[Books](README.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/00_STORY_BIBLE.md)
+[Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/00_STORY_BIBLE.md)
 
 Nadia stops paying the tracker because you read her a letter. She wants to take the same truck as her boy. At the scales the next passenger is already writing home about the job she hasn’t started.
 
@@ -28,7 +28,7 @@ These books govern new campaign work. The baseline is the independent audit of t
 
 ## What is true even if you never learn it
 
-- The suit came from Vault 13. The player owns their past and may keep silent. The city bought them, Calloway bought them from the city, and their second sale is challengeable. His natural death and Guthrie’s murder have different causes.
+- The suit came from Vault 13. The player owns their past and may keep silent. The city acquired their service, paid a Vault bonus and sold the claim to Calloway. They can challenge its resale. His natural death and Guthrie’s murder have different causes.
 - The original letter service worked. The deception is releasing selected letters on the return tally without confirming employment. A real hire, a failed attempt and a deliberate betrayal must be distinguishable.
 - The people who witnessed the transaction can be killed. So can the banker. Keep physical evidence, cargo, debt already paid, rival buyers and viable paths to the next victim in the world.
 - The same floor can sell a person twice or let a worker refuse a ride. Make going home playable even if nobody takes power. Keep each local encounter optional except for the actual conditions of a chosen path.

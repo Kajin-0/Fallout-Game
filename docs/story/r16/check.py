@@ -129,7 +129,7 @@ def dialogue(story):
             require(row["speaker"] == "Haskell" and any(
                 f"'{take}':" in line and "“" + row["text"] + "”" in line for line in takes.splitlines()), key)
             audio.add(take)
-    require(not exact and len(seen) == 103 and objects == 11, "Manuscript rows changed")
+    require(not exact and len(seen) == 107 and objects == 11, "Manuscript rows changed")
     require(audio == {"case", "fitch", "wire", "chair"}, "Performance review required")
     voices = [r.strip("|").split("|") for r in lines("voices.md") if r.startswith("| V")]
     for i, fields in enumerate(voices, 1):
@@ -159,12 +159,36 @@ def maps(strict):
             i = int(number) - 1
             require(0 <= i < len(code) and needle in code[i], f"{path}:{number} {needle}")
             verified += 1
-    require(mapped == PAGES and count == 62, "Map coverage")
+    require(mapped == PAGES and count == 64, "Map coverage")
     return dict(stats), verified
 
 
 def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def legacy(strict):
+    rows = list(tsv("legacy.tsv"))
+    require(len(rows) == 48, "Reconcile continuity register")
+    sources, seen = {}, set()
+    for i, row in enumerate(rows, 1):
+        key = row["id"]
+        require(key == f"F{i:03}" and row["page"] in PLAYABLE, key)
+        path = row["path"]
+        index = int(row["line"]) - 1
+        require(index >= 0 and (path, index) not in seen, key)
+        seen.add((path, index))
+        expected = row["baseline_sha256"]
+        require(re.fullmatch("[0-9a-f]{64}", expected), key)
+        if strict:
+            source = (ROOT / path).resolve()
+            require((ROOT / "servants") in source.parents, key)
+            if source not in sources:
+                sources[source] = source.read_text(encoding="utf-8").splitlines()
+            code = sources[source]
+            require(index < len(code) and digest(code[index]) == expected,
+                    f"{key} review changed script at {path}:{index + 1}")
+    return len(rows), len(sources)
 
 
 def export_inventory(directory, story, owners):
@@ -223,6 +247,7 @@ def main():
     print(f"{count} ordered tasks, {paths} referenced paths, {len(headings)} playable pages")
     print("Source lines, object texts, supplementary drafts, paired branches:", *dialogue(story))
     print("Location rows and checked historical anchors:", *maps(args.anchors))
+    print("Continuity instructions and historical files checked:", *legacy(args.anchors))
     for doc in list(HERE.glob("*.md")) + list(HERE.parent.glob("*.md")):
         for url in re.findall(r"\]\(([^)\n]*)\)", doc.read_text(encoding="utf-8")):
             if url.startswith(("http:", "https:", "#")):
