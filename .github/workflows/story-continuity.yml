@@ -14,4 +14,4 @@ jobs:
         with:
           persist-credentials: false
       - run: node --check servants/data/dialogs.js
-      - run: node --test servants/mapper/test_story_bible.mjs servants/mapper/test_roads.mjs servants/mapper/test_lenora.mjs servants/mapper/test_buzzer.mjs servants/mapper/test_latch.mjs servants/mapper/test_return_pipe.mjs servants/mapper/test_dialogue_surface.mjs
+      - run: node --test servants/mapper/test_story_bible.mjs servants/mapper/test_roads.mjs servants/mapper/test_lenora.mjs servants/mapper/test_buzzer.mjs servants/mapper/test_latch.mjs servants/mapper/test_return_pipe.mjs servants/mapper/test_dialogue_surface.mjs servants/mapper/test_survey_stamps.mjs

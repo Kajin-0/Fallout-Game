@@ -65,6 +65,8 @@ Before proposing an improvement, check whether an earlier pass already tried it.
 
 ### Talking heads
 
+**One conversation presenter across the game.** Route NPC speech through `speakAs` or the Mapper dialogue adapter and `dialogueFrame2274`. Keep the same classic controls with a live scene crop if media is absent or fails. No hidden portrait copy, generic system prompt for speech or alternate reply template. Preserve overhead barks, dedicated terminals, two-pane loot and barter returns. Run `node --test servants/mapper/test_dialogue_surface.mjs servants/mapper/test_dialogue_persistence.mjs` and [check the installed game](docs/locations/vault-city/perf01.md) before shipping.
+
 Follow the [talking head production pipeline](docs/talking-heads.md) for every new dialogue portrait and revision. Start with the accepted component versions. Calibrate the five views, fit and review head and clothing geometry separately, then add materials and hair. Keep overhead diagnostic for body fitting. Respect the pass limits and show matched comparisons and measurements before animation. Preserve approved likeness even when clothing scores improve.
 
 For Councilor Halvorsen use V11.1's face, chin and neck with V11.2's shoulders and Council uniform (V11.3). Preserve the originals and keep the rejected V11.2 chin sculpt out of future builds.

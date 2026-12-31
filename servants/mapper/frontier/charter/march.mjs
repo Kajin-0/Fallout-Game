@@ -104,7 +104,7 @@ export function fire(api,zone,extra=[]){
       if(berth&&!broker(id))detail.push(['“Stay at the '+berth+'. I’ll be back.”',change(()=>lodge(s,id,zone))])
       detail.push(['Back.',menu])
       api.show('On the road',company[id],passenger?'Packed and ready — the cargo stays with its owner.':
-        'Stay in town to make room on the next wagon?',detail)
+        'Stay in town to make room on the next wagon?',detail,'ensemble')
     }])
   }
   const housed=Object.entries(t.train?.rooms||{}).filter(([id])=>!barred(s,id))

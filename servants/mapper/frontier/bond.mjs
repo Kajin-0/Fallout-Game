@@ -93,7 +93,7 @@ export function createAppeal(app){
     const silence=reply()
     owner.show('Laundry detail','“Where did you come from?”',
       'A laundry woman picks the lot number off your bag. “Two years I washed this for you. Never thought to ask.”',
-      [...opts,['Let her keep working.',silence]],'',silence)
+      [...opts,['Let her keep working.',silence]],'ensemble',silence)
   }
   function townActions(){
     if(app.field?.map.id!=='scales'||app.locked()||!book().events.crossed)return ''

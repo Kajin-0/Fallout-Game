@@ -64,6 +64,7 @@ boot(async ctx=>{
         modal.classList.contains('loot22'),Object.keys(state.story.courtyardStorage?.[t.courtyard]?.bag||{})]
     },key)
     assert.deepEqual(status.slice(0,4),[true,true,!!reader,!!stock])
+    assert(await d.ev(reader=>reader?modal.classList.contains("terminal")&&!!pane.querySelector(".th-stage .th-npc .tube")&&pane.querySelector(".th-barter").disabled:!pane.querySelector(".th-stage"),reader))
     report.push([key,status[4]])
     if(reader)await d.pick(/Disconnect/)
     else await d.f.locator('.loot22 .done').click()

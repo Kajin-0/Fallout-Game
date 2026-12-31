@@ -203,7 +203,11 @@
         choices.map(([label,...rest])=>[escape(label),...rest]),actor);
     }
     if(kind==='dialogue'&&!actor&&route?.id)kind='interaction';
-    const head=kind==='interaction'?{focus:current?.scene?.ids.get(route?.id)?.o}:{focus:actor};
+    // A conversation with several people keeps its caption and cannot
+    // acquire a personal barter target through a coincidental name match.
+    const group=kind==='ensemble';
+    if(group)kind='dialogue';
+    const head=kind==='interaction'?{focus:current?.scene?.ids.get(route?.id)?.o}:{focus:actor,group};
     show(escape(heading),escape(title),escape(copy).replaceAll('\n','<br>'),
       choices.map(([label,...rest])=>[escape(label),...rest]),'',kind,back,head);
   }

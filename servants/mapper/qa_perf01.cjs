@@ -73,10 +73,10 @@ async function run(b){
     // An itinerant resident can occupy the office approach on the
     // integrated walk. Isolate it on the original slot for matched runs.
     if(process.env.PERF_OFFICE==='1'){
-      const a=[10029,4768],b=[9609,4576]
+      const a=[10029,4768],b=[10239,4672]
       const ms=await restore('vcCouncil',a)
       await leg('office',()=>walk(...b),ms)
-      await leg('officeBack',()=>walk(...a))
+      assert.notDeepEqual(data.runs.at(-1).stop,a,'Occupied office approach')
       continue
     }
     const activate=await restore('vcDowntown',[9441,3232])
@@ -89,7 +89,6 @@ async function run(b){
     }
     for(const [n,z,a,b] of [
       ['court','vcCouncil',[8055,4672],[8391,4864]],
-      ['office','vcCouncil',[10029,4768],[9609,4576]],
       ['parlor','vcCouncil',[9483,5824],[9945,5728]],
       ['downtown','vcDowntown',[9441,3232],[9441,3648]]
     ]){

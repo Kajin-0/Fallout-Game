@@ -94,10 +94,10 @@ export function camp(x,resume){
       for(const person of flag==='no-survey'?['vern']:flag==='map-away'?['g-mort']:['jora','bex'])
         unpaid[person]=r.at
     }
-    api.show('Camp',title,line,[[low?'Go on.':'Back to the fire.',resume]])
+    api.show('Camp',title,line,[[low?'Go on.':'Back to the fire.',resume]],'ensemble')
   }
   const offers=pair.work(x).filter(Boolean)
-  api.show('Camp',title,pair.story,offers.map(o=>[low?o.short:o.full,reply(o)]))
+  api.show('Camp',title,pair.story,offers.map(o=>[low?o.short:o.full,reply(o)]),'ensemble')
 }
 
 // Keep the result legible at a later stop, including a refusal. Don't

@@ -48,6 +48,7 @@ boot(async({engine,p,snap,assert,pass,file})=>{
     const before=await current()
     await d.visit(podium)
     if(id!=='outlaw')await d.pick('Step forward')
+    assert(await d.ev(()=>pane.querySelectorAll(".th-stage").length===1&&!!pane.querySelector(".th-npc")&&!pane.querySelector(".talkrow,#speaker,.cap")))
     if(id==='chiefServant'){
       const body=await d.f.locator('.choices').innerText()
       assert(!/Bell Blackout|Reformist Bid|NCR Bid/.test(body))
