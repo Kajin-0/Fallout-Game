@@ -96,10 +96,17 @@ boot(async({p,pass,assert,snap,open,launchURL})=>{
         else ++backs
       }
     }
-    return {tested,cells,backs,aims,errors}
+    const downtown=SERVANTS_ZONES.vcDowntown
+    const folded=['vcAmenities','vcAllocation']
+    for(const id of folded){
+      if(!downtown.continuous.includes(id)||downtown.exits.some(e=>e.to===id)||
+        !SERVANTS_ZONES[id].exits.some(e=>e.to==='vcDowntown'))errors.push([id,'legacy direction'])
+    }
+    return {tested,cells,backs,aims,errors,folded:folded.length}
   })
   assert.deepEqual(audit.errors,[])
-  assert.equal(audit.tested,21);assert.equal(audit.backs,20)
+  assert.equal(audit.tested+audit.folded,21)
+  assert.equal(audit.backs+audit.folded,20)
   pass('Installed city centres, tested cells and reverse landings',audit)
   await d.ev(()=>travelToZone('processingGate',null,true))
   await d.still()
@@ -137,12 +144,14 @@ boot(async({p,pass,assert,snap,open,launchURL})=>{
   // including the paid prefix of a combat route, up to FIRST contact.
   const aim=await d.ev(()=>{
     const z=SERVANTS_ZONES.outerCourtyard,e=z.exits.find(e=>e.to==='vcDowntown')
+    let closest
     for(const tile of e.tiles){
       const path=accessiblePath(player.cell,tile)
       const i=path.findIndex(c=>e.tiles.includes(c))
       if(i<1||i===path.length-1||Math.abs(tile.x-player.x)>550||Math.abs(tile.y-player.y)>315)continue
-      return {end:[tile.x,tile.y],first:[path[i].x,path[i].y],cost:i+1}
+      if(!closest||i+1<closest.cost)closest={end:[tile.x,tile.y],first:[path[i].x,path[i].y],cost:i+1}
     }
+    return closest
   })
   assert(aim)
   assert.notDeepEqual(aim.first,aim.end)
