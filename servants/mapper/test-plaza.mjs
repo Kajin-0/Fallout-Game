@@ -26,9 +26,11 @@ globalThis.state={story:{},npcCombat:{}}
 for(const id of work.ids)assert(actor(id),id)
 const entrance=cell(150,205),all=paths(entrance).cost
 const hours=new Set([0,540,720,880,1080,1315,1439,...Object.values(rounds).flat().map(a=>a[0])])
-const desk=scene.ids.get('at-auction-podium').o
+const desk=scene.ids.get('survey-84524').o
+assert.equal(desk.counter,'auctionPodium')
+assert(!scene.ids.has('at-auction-podium'))
 const gallery=cell(95,145)
-assert(scene.at(desk)===cell(95,144))
+assert(scene.at(desk)===cell(94,144))
 const live={scene,actors:()=>z.zoneActors,talk:()=>null}
 service(live)
 const host=actor('cnHost')

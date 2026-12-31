@@ -33,10 +33,17 @@ export function civicPage(page,reg){
       // a single occupied tile, with the same shot and access channels.
       fit('correctionsArmory',{proto:'sv-i58-132'})
       break
-    case 'vcCouncil':
-      // The lectern was walkable. Keep the two flanking approaches open.
-      fit('auctionPodium',{x:8055,y:4608,solid:true,foot:[33,16],scale:.96})
+    case 'vcCouncil':{
+      // VCTYCOCL already supplies CCPODIUM at the head of the gallery.
+      // Transfer only the action. Retain the native art, depth and blocker.
+      const stand=objects.find(o=>o.id==='survey-84524'&&o.proto==='sv-s497-485')
+      const intake=counter('auctionPodium')
+      if(stand&&intake&&!stand.counter){
+        objects[objects.indexOf(stand)]={...stand,counter:intake.counter}
+        objects.splice(objects.indexOf(intake),1)
+      }
       break
+    }
     case 'vcVault8':{
       // The central aisle held an extra non-solid operating bench across
       // two chairs and the front window. Put the examination on the actual
