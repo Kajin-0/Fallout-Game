@@ -13,6 +13,7 @@ class RestField(Field):
     def __init__(self, *args, sharp=0.25, compliance=0.72):
         super().__init__(*args)
         self.compliance = compliance
+        self.triangles = args[2]
         r = self.bone.v
         w = self.bone.w.toarray()
         # Repartition only garment samples near moving limb shafts.
@@ -133,12 +134,16 @@ class Corrected:
         from selective import Cushions
 
         self.cushions = Cushions(field)
+        from fabric_crease import Creases
+
+        self.creases = Creases(field.rig, field.v, field.triangles)
 
     def deform(self, xyz, world, response=True):
         v = self.field.deform(xyz, world)
         if response:
             self.library.apply(v, world)
             self.cushions.apply(v, xyz, world)
+            self.creases.apply(v, world)
         return v
 
 
