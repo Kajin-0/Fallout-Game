@@ -247,10 +247,21 @@ export function workday(z,live,ward){
     if(!ward&&!orchard)occupied.add(s.at(s.ids.get('survey-152032').o))
     if(path?.at(-1)!==dest||!at.near.includes(path[0])||occupied.has(path[0])){
       path=route(at,dest,{occupied,limit:110})
+      if(!path&&ward?.yieldDoor){
+        const side=ward.yieldDoor(at,cell,occupied,door=>ids.some(id=>{
+          const other=present(id)
+          return other&&other!==t&&!other.workOrder?.at&&s.at(other)===door
+        }))
+        if(side){
+          path=[side]
+          j.left=2
+        }
+      }
       if(!path)return
       routes.set(t,path)
     }
     const next=path.shift()||dest
+    if(ward?.holdSeat?.(next,cell,occupied))return
     if(edge(next)&&!(goal.exit&&next===dest)||live.siteAt?.(next)==='processingAnnex'||s.trace(a,next,'move'))return
     j.next=[next.col,next.row]
     delete j.at

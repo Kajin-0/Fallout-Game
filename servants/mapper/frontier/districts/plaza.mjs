@@ -220,7 +220,31 @@ export const work={
     return {x,y,face:slot?(y<=145?[96,147]:[94,144]):x===c&&y===r?null:[c,r]}
   }
 }
-export const courtWork={...work,ids:[...work.ids,...Object.keys(guests)]}
+// A person leaving the gallery or the public hall can meet an incoming
+// line head on. Only the outside rank steps aside, off the threshold.
+// Never route a worker through the other person, a leaf or a reserved hex.
+function yieldDoor(at,cell,occupied,passing){
+  const key=at.col+','+at.row
+  let opening,places
+  if(key==='111,155'){
+    opening=[111,154]
+    places=[[112,155],[112,156],[111,156]]
+  }else if(key==='101,147'||key==='102,148'){
+    opening=[101,148]
+    places=key==='101,147'?[[101,146],[102,147],[102,146]]:[[102,147],[103,148]]
+  }else return
+  if(!passing(cell(opening)))return
+  return places.map(cell).find(c=>at.near.includes(c)&&!occupied.has(c))
+}
+// In the third row two chairs bound a two-hex recess. An arriving
+// listener must leave the last way out open for a walker or the player.
+function holdSeat(next,cell,occupied){
+  const left=next.col===101&&next.row===160
+  if(!left&&!(next.col===103&&next.row===159))return false
+  return occupied.has(cell(left?[103,159]:[101,160]))&&
+    (occupied.has(cell([102,159]))||occupied.has(cell([102,160])))
+}
+export const courtWork={...work,ids:[...work.ids,...Object.keys(guests)],yieldDoor,holdSeat}
 
 // Only the original bar top may stand between a guest and the proprietor.
 export function service(m){

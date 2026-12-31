@@ -121,3 +121,25 @@ for(const plazaCalled of [false,true])for(const vcLockdown of [false,true]){
     assert.equal(busy.size,42+4*plazaCalled+2*vcLockdown)
   }
 }
+
+// Head-on counterflow observed after a time skip and a mid-arrival load.
+const at=p=>cell(...p)
+for(const [pad,door] of [[[111,155],[111,154]],[[101,147],[101,148]],[[102,148],[101,148]]]){
+  const busy=new Set([at(door)])
+  const giveWay=()=>courtWork.yieldDoor(at(pad),at,busy,c=>c===at(door))
+  assert.equal(courtWork.yieldDoor(at(pad),at,busy,()=>false),undefined)
+  const first=giveWay()
+  assert(first&&at(pad).near.includes(first)&&!busy.has(first))
+  busy.add(first)
+  assert.notEqual(giveWay(),first)
+  for(const c of at(pad).near)busy.add(c)
+  assert.equal(giveWay(),undefined)
+}
+for(const [next,other] of [[cell(101,160),cell(103,159)],[cell(103,159),cell(101,160)]]){
+  for(const row of [159,160]){
+    const inside=cell(102,row)
+    assert(!courtWork.holdSeat(next,at,new Set([other])))
+    assert(!courtWork.holdSeat(next,at,new Set([inside])))
+    assert(courtWork.holdSeat(next,at,new Set([inside,other])))
+  }
+}
