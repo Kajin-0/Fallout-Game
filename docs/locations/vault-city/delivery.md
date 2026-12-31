@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P10C investigations](p10c.md) await manual review. [P10B](p10b.md) covers services. [P10A](p10a.md) records the original district pass. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
+**Current state** · [P10D integrated play](p10d.md) awaits manual review. [P10C](p10c.md) covers investigations. [P10B](p10b.md) covers services. [P10A](p10a.md) records the original district pass. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
 
 ## Ordered work
 
@@ -93,6 +93,10 @@ Matched private videos show the previous descriptions and the new two-panel sear
 ## P10C · Politics and investigations
 
 31 December 2026 · [Route checks and limits](p10c.md) · From 82e9093 through gameplay checkpoint 97b3095. Review the Commission and Registry separately. Reload while detained, compare release with escape, and try returning with revoked papers. Compare two independent findings with an uncorroborated accusation.
+
+## P10D · Integrated Downtown play
+
+31 December 2026 · Approved from `e3192be`. [Review the six journeys and checks](p10d.md). Valerie now works through the Maintenance street door. The P10B hatch route survives only for returning journals. A detained player may confirm four hours of processing with Barkus or the relay, reclaim property and walk back to the Courtyard. The hearing, the witness and the pass remain separate decisions. Stop for player review.
 
 ## Acceptance instruments
 

@@ -4,11 +4,13 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**VC03 · P10D ready for manual review.** [Integrated Downtown play](docs/locations/vault-city/p10d.md) · Enter the signed Maintenance shop for Valerie, tools, orders and the security log. In Cell B compare serving four hours at no charge with the paid and dangerous alternatives. The six independent journeys stop here.
+
 **J11 · Passenger.** [P08 registration and checks](servants/tools/animation/road106/README.md) · The private M01 game uses the approved actor on the existing 106 road ticket. Check the bowed idle, three steps and reciprocal blows in all six directions. Keep the original strips for uncovered actions and missing pages. No story or encounter changes.
 
-**VC03 · P10C ready for manual review.** [Downtown investigations](docs/locations/vault-city/p10c.md) · Check Stark’s two-way crossing, custody across reload, Della and the Commission, Drawer 09, the walk to Maintenance and the medical delivery. Stop here for User review.
+**VC03 · P10C.** [Downtown investigations](docs/locations/vault-city/p10c.md) · Check Stark’s two-way crossing, custody across reload, Della and the Commission, Drawer 09, the walk to Maintenance and the medical delivery. Stop here for User review.
 
-**VC03 · P10B.** [Downtown services](docs/locations/vault-city/p10b.md) · Check the hatch to Valerie, Cell B, the shops, household letters, gardens and Lyle’s last orders. Six property holds and overnight occupancy remain open. See [P10A geography](docs/locations/vault-city/p10a.md) and [P09 opening](docs/locations/vault-city/p09.md).
+**VC03 · P10B.** [Downtown services](docs/locations/vault-city/p10b.md) · The P10D street shop supersedes the hatch. Check Cell B, the shops, household letters, gardens and Lyle’s last orders. Six property holds and overnight occupancy remain open. See [P10A geography](docs/locations/vault-city/p10a.md) and [P09 opening](docs/locations/vault-city/p09.md).
 
 **VC03 · P08A–F.** [Walk the Courtyard services](docs/locations/vault-city/p08.md). Compare a clinic purchase with Bram’s shop, meet Red at the Spittoon, settle Mira’s freight and read the shelf account in Archives. P07 custody and the existing Act I clock remain in force. Scale and remaster work is parked.
 
