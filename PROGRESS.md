@@ -4,6 +4,8 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**ENV01 · P01–P10 complete** · the User · [Outdoor reference measurements](servants/tools/env01/README.md). Isolated research from c8d3f60. Private illustrated guide, measurements and checks under ENV01. Both downloads verified. No playable changes. Awaiting review.
+
 **VC03 · PERF01 awaits review.** [Council performance and campaign dialogue](docs/locations/vault-city/perf01.md) · The warm gate, gallery and parlor walk went from 24.1 to 41.7 median FPS on software Chromium. Check Claudette across the counter, parlor barter return and the appointment reader. P11B remains available for review.
 
 **VC03 · P11B awaits manual review.** [Council services and property](docs/locations/vault-city/p11b.md) · Try the parlor, appointment computer, east shelves, two homes and watch lockers.
