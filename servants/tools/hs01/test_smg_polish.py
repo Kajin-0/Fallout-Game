@@ -2,6 +2,7 @@
 
 import numpy as np
 from scipy.spatial.transform import Rotation
+
 from smg_exchange import guide, seat
 from smg_fold import hinge
 
@@ -28,14 +29,10 @@ def test():
     print("Hinge and guided exchange passed")
 
 
-if __name__ == "__main__":
-    test()
-
-
-def regression():
-    from smg_review05 import fractions, exchange
-    from smg_patch import Patches
+def test_regression():
     from smg_audit import stance_delta
+    from smg_patch import Patches
+    from smg_review05 import exchange, fractions
 
     bank = np.zeros((16, 2, 12))
     bank[:, :, 3:] = np.eye(3).ravel()
@@ -68,4 +65,5 @@ def regression():
 
 
 if __name__ == "__main__":
-    regression()
+    test()
+    test_regression()

@@ -1,9 +1,10 @@
 """Wrist-relative load path and receiver-local guide for the two removable instances."""
 
 import numpy as np
+
 from smg_body import project
-from smg_track import pose, interpolate
 from smg_grip import socket
+from smg_track import interpolate, pose
 
 
 def seat(base, center, distance=0.0):

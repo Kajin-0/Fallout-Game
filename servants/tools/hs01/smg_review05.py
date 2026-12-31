@@ -1,11 +1,12 @@
 """Review-only surface and removable-part replay. No renderer or asset lookup."""
 
 import numpy as np
+
+from skin76 import smooth
+from smg_exchange import seat
 from smg_fold import Sleeve
 from smg_patch import Patches
-from smg_exchange import seat
 from smg_track import interpolate
-from skin76 import smooth
 
 
 def exchange(bank, key, t, base, center):
@@ -107,7 +108,6 @@ class Dress:
 
     def settle(self, v, prop, part, close):
         # Test articulated and integrated hands against the same rigid component.
-        q = self.q
         if not close:
             return v, 0.0
         t, B = part[:3], part[3:].reshape(3, 3)

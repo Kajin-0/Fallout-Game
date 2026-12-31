@@ -1,6 +1,7 @@
 """Joint tracking and swept clearance constraints for HS01. No length channels."""
 
 import numpy as np
+
 from smg_body import project
 from smg_grip import socket
 
@@ -100,7 +101,7 @@ def refine(
     def fk(rows):
         return motion.evaluate(dict(zip(motion.rest, rows.T)))[:2]
 
-    p0, a0 = fk(old)
+    _, a0 = fk(old)
     goals = target[:, [6, 7, 10, 11, 13, 14, 15, 17, 18, 19]].copy()
     goals[:, [1, 3]] += offset
     wt = np.array([0.36, 1.0, 0.32, 0.79, 0.45, 1.7, 0.82, 0.45, 1.7, 0.82])
