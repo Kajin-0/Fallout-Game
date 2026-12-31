@@ -158,20 +158,24 @@ function drawDialogueWorld2274(actor) {
   const out = pane.querySelector('.th-world');
   if (!out) return;
   const frame = window.mapperViewport?.stats();
-  const subject = Number.isFinite(actor?.x) && Number.isFinite(actor?.y) ? actor : player;
-  const width = window.WORLD_W || canvas.width, height = window.WORLD_H || canvas.height;
+  // A radio call or a restored scene can still refer to an actor outside
+  // the rendered window. Never sample empty pixels beyond that window.
+  const left = frame?.x || 0, top = frame?.y || 0;
+  const width = frame?.w || canvas.width, height = frame?.h || canvas.height;
+  const here = a => a && a.x >= left && a.y >= top && a.x < left + width && a.y < top + height;
+  const subject = here(actor) ? actor : here(player) ? player : {x:left+width/2, y:top+height/2};
   const w = Math.min(740, width, height * out.width / out.height);
   const h = w * out.height / out.width;
-  const x = limit(subject.x - w / 2, 0, width - w);
-  const y = limit(subject.y - h / 2 - 59, 0, height - h);
+  const x = limit(subject.x - w / 2, left, left + width - w);
+  const y = limit(subject.y - h / 2 - 59, top, top + height - h);
   const ctx = out.getContext('2d');
   ctx.clearRect(0, 0, out.width, out.height);
   const plate = $('#plate');
   const paint = () => {
     if (!out.isConnected) return;
     if (plate && (plate.naturalWidth || plate.tagName === 'CANVAS')) {
-      const scaleX = (plate.naturalWidth || plate.width) / width;
-      const scaleY = (plate.naturalHeight || plate.height) / height;
+      const scaleX = (plate.naturalWidth || plate.width) / (window.WORLD_W || width);
+      const scaleY = (plate.naturalHeight || plate.height) / (window.WORLD_H || height);
       ctx.drawImage(plate, x * scaleX, y * scaleY, w * scaleX, h * scaleY, 0, 0, out.width, out.height);
     }
     ctx.drawImage(canvas, x - (frame?.x || 0), y - (frame?.y || 0), w, h, 0, 0, out.width, out.height);

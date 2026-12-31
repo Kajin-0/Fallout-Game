@@ -4,6 +4,8 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**VC03 · PERF01 awaits review.** [Council performance and campaign dialogue](docs/locations/vault-city/perf01.md) · The warm gate, gallery and parlor walk went from 24.1 to 41.7 median FPS on software Chromium. Check Claudette across the counter, parlor barter return and the appointment reader. P11B remains available for review.
+
 **VC03 · P11B awaits manual review.** [Council services and property](docs/locations/vault-city/p11b.md) · Try the parlor, appointment computer, east shelves, two homes and watch lockers.
 
 **VC03 · P11A R1.** [Courtroom and crossings](docs/locations/vault-city/p11a-r1.md) · Follow the north street, observe the water and servant sittings, then call the clerk at the original podium. 44 home identities, four conditional visitors. The final ruling leads straight to the pipeline scales or the playable work cart. Old chamber saves still work. Stop here for review.
