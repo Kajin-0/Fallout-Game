@@ -2,6 +2,7 @@
 // Campaign prerequisites are staged here. Times are world minutes.
 import {readFileSync,readdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {hash} from './frontier/author.mjs'
 import {newRoad} from './frontier/records.mjs'
 import {docket} from './frontier/almanac.mjs'
 import {book} from './frontier/roads.mjs'
@@ -25,7 +26,12 @@ for(const {a,b} of root.routes.links)for(const [from,to] of [[a,b],[b,a]]){
       const card=roadCard(root,JSON.parse(JSON.stringify(c)))
       assert(card&&(!card.routes.length||card.routes.includes(from+'/'+to)))
       assert.equal(card.id,c.id)
-      assert.equal(card.map,'trail-'+c.id+'-'+c.company)
+      const name='trail-'+c.id+'-'+c.company
+      const variant=['flank','hedge','ridge','reserve','yard','bends'].includes(c.company)
+      const circle=['pincer','wreckers'].includes(c.family)
+      const entry=variant?'-z'+(c.east?'e':'w')+(circle?'5t'+hash('flank/'+c.stamp)%6:'0'):''
+      assert.equal(card.map,name+entry)
+      assert.equal(roadCard(root,{...c,approach:undefined}).map,name)
       const record={seed,from,to,id:c.id,map:card.map,minutes:leg.minutes,due:c.due,east:c.east,bypass:c.bypass}
       first[card.map]??=record
       stops[c.company]=(stops[c.company]||0)+1
