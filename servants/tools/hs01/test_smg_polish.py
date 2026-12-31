@@ -30,3 +30,42 @@ def test():
 
 if __name__ == "__main__":
     test()
+
+
+def regression():
+    from smg_review05 import fractions, exchange
+    from smg_patch import Patches
+    from smg_audit import stance_delta
+
+    bank = np.zeros((16, 2, 12))
+    bank[:, :, 3:] = np.eye(3).ravel()
+    bank[11, 0, 0] = -1.0
+    bank[11, 1, 0] = 0.4
+    seat_pos = np.array([0.0, 0.22, -0.08])
+    origin = (np.zeros(3), np.eye(3))
+    for key in range(15):
+        assert 0.5 in fractions("test", "Inspect", key, "Inspect", False)
+        for t in [0.0, 0.125, 0.5, 0.875]:
+            m, c = exchange(bank, key, t, origin, seat_pos)
+            if key == 11 and t == 0:
+                assert c == 2 and m[1, 0] == 0.4 and m[0, 0] == -1.0
+            if key == 11 and t > 0:
+                assert c == 1 and m[0, 0] > 0
+            if key in (2, 12):
+                np.testing.assert_allclose(m[0, 3:], np.eye(3).ravel())
+                assert m[0, 0] == 0
+    r = np.random.default_rng(4).normal(size=(64, 3)) * 0.008
+    f = np.arange(60).reshape(-1, 3)
+    patch = Patches(r, [1, 3], np.arange(64), f)
+    u = r.copy()
+    u[5, 0] += 0.008
+    v = patch.correct(u, np.array([[1, 2], [1, 4]]))
+    np.testing.assert_array_equal(v[[1, 3]], r[[1, 3]])
+    assert np.linalg.norm(r - v) < np.linalg.norm(r - u)
+    pos = np.zeros((76, 3))
+    assert stance_delta(pos, pos + 1, np.zeros(3), np.ones(3), 0) == 0
+    print("Two-part handoff, clearance patch and stance tests passed")
+
+
+if __name__ == "__main__":
+    regression()

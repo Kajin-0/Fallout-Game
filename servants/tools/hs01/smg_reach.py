@@ -175,3 +175,58 @@ def refine(
         x = test[np.arange(n), scores.argmin(1)]
     x[preserve] = old[preserve]
     return x
+
+
+def stance(mo, x, goal, side, quality):
+    """Resolve stance XY before swing height. No correction to root travel."""
+    j = 42 + 32 * side
+    col = np.arange(32, 36) + 37 * side
+    lo, hi = np.asarray([v[:2] for v in mo.rules.values()]).T
+    start = x.copy()
+    lb = np.maximum(start[:, col] - [16, 9, 10, 14], lo[col] + 0.002)
+    ub = np.minimum(start[:, col] + [16, 9, 10, 14], hi[col] - 0.002)
+    n = len(x)
+
+    def fk(rows):
+        return mo.evaluate(dict(zip(mo.rest, rows.T)))[:2]
+
+    p, a = fk(start)
+
+    def res(rows):
+        P, B = fk(rows)
+        target = goal[:, None]
+        err = P[:, j].reshape(n, -1, 3) - target
+        knee = P[:, j - 2].reshape(n, -1, 3) - p[:, None, j - 2]
+        foot = B[:, j].reshape(n, -1, 9) - a[:, None, j].reshape(n, 1, 9)
+        reg = rows.reshape(n, -1, 93)[:, :, col] - start[:, None, col]
+        return np.concatenate(
+            (err * [quality, quality, 0.87], knee * 0.56, foot * 0.072, reg * 0.0018),
+            axis=-1,
+        )
+
+    for i in range(7):
+        y = x[:, None] + np.vstack([np.zeros(93), np.eye(93)[col]])[None] * 0.01
+        flat = y.reshape(-1, 93)
+        ok = mo.inspect(dict(zip(mo.rest, flat.T)))[0].reshape(n, -1)
+        # Use the inward difference on active joint limits.
+        sign = np.where(ok, 1.0, -1.0)
+        y[~ok] = 2 * np.broadcast_to(x[:, None], y.shape)[~ok] - y[~ok]
+        ok = mo.inspect(dict(zip(mo.rest, flat.T)))[0].reshape(n, -1)
+        y[~ok] = np.broadcast_to(x[:, None], y.shape)[~ok]
+        z = res(flat)
+        J = (z[:, 1:] - z[:, :1]) * sign[:, 1:, None] * 100
+        step = np.linalg.solve(
+            J @ J.swapaxes(-1, -2) + np.eye(4) * 3.0e-6, -J @ z[:, 0, :, None]
+        )[:, :, 0]
+        trial = np.repeat(x[:, None], 4, axis=1)
+        trial[:, 1:, col] = np.clip(
+            x[:, None, col]
+            + np.clip(step, -5, 5)[:, None] * np.array([1, 0.48, 0.18])[None, :, None],
+            lb[:, None],
+            ub[:, None],
+        )
+        flat = trial.reshape(-1, 93)
+        ok = mo.inspect(dict(zip(mo.rest, flat.T)))[0].reshape(n, -1)
+        trial[~ok] = np.broadcast_to(x[:, None, :], trial.shape)[~ok]
+        x = trial[np.arange(n), np.linalg.norm(res(flat), axis=2).argmin(1)]
+    return x
