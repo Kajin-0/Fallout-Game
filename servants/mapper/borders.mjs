@@ -160,7 +160,9 @@ function profile(s,spec,span){
     const mean=f=>run.reduce((n,p)=>n+f(p),0)/run.length
     const x=mean(axis),y=mean(normal)
     const slope=clamp(mean(p=>(axis(p)-x)*(normal(p)-y))/(mean(p=>(axis(p)-x)**2)||1),v?-.55:-1,v?.55:1)
-    return {anchor,edge:k=>Math.round(y+slope*(k-x))+(pins.length?0:dir*(spec.trail?2:s.map.id==='reno'?2:v?7:9))}
+    // Reno's service strip ends at a wall before the deeper frontage.
+    const margin=spec.trail||s.map.id==='reno'?2:v?7:9
+    return {anchor,edge:k=>Math.round(y+slope*(k-x))+(pins.length?0:dir*margin)}
   }
   // The Navarro runway has no scroll pins. Its service-track anchor
   // marks the limit of the paved area inside a much larger blank field.
@@ -243,7 +245,8 @@ export function sections(s,specs){
     return [lo,hi,back,front]
   })
   const output=[]
-  let approaches
+  let distance, posts
+  const approaches=new Set()
   for(const spec of specs){
     const {side,kind,trail}=spec,v=vertical(side),dir=sign(side)
     const world=kind==='world',home=W.hex(m,...spec.cell)
@@ -266,20 +269,35 @@ export function sections(s,specs){
       // Maintain the street bearing. For synthesized outdoor approaches
       // prefer the open end of the same frontage away from busy corners.
       const steer=!trail&&!m.indoor&&spec.port==null&&(!m.survey||m.survey.scroll?.length)
-      const lane=steer?approaches??=new Set([s.start,...(m.actors||[]).map(a=>s.at(a))].flatMap(
-        p=>p&&p!==s.start?W.route(s.start,p)||[]:[])):null
       for(const c of s.cells){
+        const k=sideways(c,v)
+        if(Math.abs(k-anchor)>width*2.5)continue
+        const d=(edge(k)-along(c,v))*dir
+        if(d< -2||d>depth+5)continue
         if(reserved.has(c)||c.near.length<2||s.roofCells.has(W.roomAddress(m,c)))continue
-        const k=sideways(c,v),d=(edge(k)-along(c,v))*dir
-        if(d< -2||d>depth+5||Math.abs(k-anchor)>width*2.5)continue
         rows.push({k,d,c})
+      }
+      if(steer&&rows.length&&m.actors?.length){
+        // One distance field for all fronts. Every step on a shortest
+        // approach has a shortest prefix. A step changes either index
+        // by at most one, so a larger lower bound proves a miss. Keep
+        // the original goal-specific tie breaking for possible overlaps.
+        distance??=W.paths(s.start).cost
+        posts??=new Set(m.actors.map(a=>s.at(a)).filter(p=>p!==s.start&&distance.has(p)))
+        for(const p of posts){
+          const budget=distance.get(p)
+          if(!rows.some(({c})=>distance.get(c)+Math.max(
+            Math.abs(c.row-p.row),Math.abs(c.col-p.col))<=budget))continue
+          for(const t of W.route(s.start,p))approaches.add(t)
+          posts.delete(p)
+        }
       }
       // Search along this same edge before stepping inward. Do not put
       // fragments on the far side of a fence or connect through a door.
       search: for(const inset of [0,1,-1,2,3,4,5])for(const shift of [0,2,-2,4,-4,7,-7,10,-10,14,-14,18,-18]){
         const a=anchor+shift
         const group=component(rows.filter(p=>p.d>=inset&&p.d<inset+depth&&p.k>=a-width/2&&p.k<a+width/2).map(p=>p.c),home)
-        const pressure=steer?group.reduce((n,c)=>n+(lane.has(c)?6:0)+
+        const pressure=steer?group.reduce((n,c)=>n+(approaches.has(c)?6:0)+
           Math.max(0,(world?5:4)-(clearance.get(c)??6))*.72,0):0
         const score=group.length-(steer?3*Math.max(0,width*depth*.82-group.length):0)-(trail?24:5)*Math.abs(inset)-(steer ? .42:.72)*Math.abs(shift)-pressure
         if(group.length&&score>best){best=score;tiles=group}
