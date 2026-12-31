@@ -6373,6 +6373,7 @@ window.initServantsModule = function initServantsModule() {
     if (s.imprisoned) return 'Cell B is sealed. Talk to Barkus or inspect the force-field relay.';
     if(s.courtBuildings&&['processingAnnex','vcSpittoon','stacksTenements'].includes(to))return 'Walk in from the Courtyard.';
     if (to === from) return '';
+    if (Z.vcDowntown?.continuous?.includes(to)) return 'Walk in from Citizen’s Walk in Downtown.';
     if (Z[to]?.five && Object.hasOwn(entries,to) && from!==entries[to])
       return 'Use the street entrance from ' + Z[entries[to]].title + '.';
     if (sealed(to)) return 'The Inner Gate has dropped. No traffic in. The road out is still open.';

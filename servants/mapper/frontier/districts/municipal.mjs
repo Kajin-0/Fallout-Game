@@ -5,12 +5,13 @@ import {cityEdges,sections,inside,localPath} from '../../borders.mjs'
 import {posts,reviewOccupations} from './occupations.mjs'
 import {herd,graze,seatStock} from './livestock.mjs'
 import {installTurnout} from './turnout.mjs'
+import * as city from './citizens.mjs'
 import {workday} from './workday.mjs'
 import {staffPosts,workStep} from './duty.mjs'
 import {openStreets} from './arrivals.mjs'
 import * as W from '../../world.mjs'
 import * as R from '../../render.mjs'
-import {manifest,ensure} from '../../project.mjs'
+import {manifest,ensure,unlocked} from '../../project.mjs'
 import {actorSource,zoneFor,passingPlace} from '../../zone.mjs'
 import {surveyTown,migrateLot,pair,shift,free} from './doors.mjs'
 import {clearance} from '../apron.mjs'
@@ -88,6 +89,8 @@ function counters(z,{m,s,refs,signs},approach){
   }
 }
 function runDesk(z,m,key,item){
+  const shutter=m.shopOpen?.(key)
+  if(shutter&&!state.story.imprisoned)return update(shutter)
   if(state.story.workStreet&&z.id==='outerCourtyard'&&!state.story.imprisoned){
     const closed=m.closed?.(key)
     if(closed)return update(closed)
@@ -251,6 +254,20 @@ function configure(table,z,reg,art,regional){
       const ok=c=>c&&grid.has(c.row*4096+c.col)
       live.cells=doors.length?live.scene.allCells.filter(ok):live.scene.cells
       fitCourtyard(z,live,{approach,closeTo})
+      if(city.downtown(m)){
+        city.service(live)
+        live.workday=workday(z,live,city.work)
+        live.openPublic=id=>{
+          const leaf=live.scene.ids.get(id)?.o.door
+          if(!leaf||leaf.locked||leaf.open)return
+          try{
+            live.changeDoor(id,true,[{...player,nextCell:route[0]},...live.actors().map(live.workday.moving)])
+          }catch{return}
+          ;(state.story.cityDoors??={})[z.id+'/'+id]=true
+          window.rebuildZoneGrid(z.id)
+          window.refreshZoneMarkers(true)
+        }
+      }
       if(street&&z.id==='stacksTenements')delete z.zoneProps.cellarHatch
       if(street&&court){
         live.hidden=hidden
@@ -340,6 +357,7 @@ function configure(table,z,reg,art,regional){
       state.story.shopCounter=true
     }
     if(window.ACTIVE_ZONE_ID===z.id)z.turnout?.advance(z.id,0,true)
+    if(city.downtown(m))city.migrate(z)
     migrateLot(state,z.id,live.scene,live.cells,z.zoneActors)
     for(const a of z.herd||[]){
       const saved=state.npcCombat?.[z.id+':'+a.id]
@@ -410,7 +428,15 @@ function configure(table,z,reg,art,regional){
 
 export async function installTown({kit,drafts}){
   const index=surveyTown(drafts,kit.reg,SERVANTS_ZONES,DistrictDetails)
-  const ids=[...new Set(drafts.flatMap(m=>manifest(m,kit.reg).pieces))]
+  const walk=index.get('vcDowntown')
+  if(walk&&city.downtown(walk.m)){
+    city.furnish(walk.m,drafts)
+    walk.s=W.compilePlay(unlocked(walk.m),kit.reg)
+    walk.refs.set('maintenanceDoor',walk.s.ids.get('at-maintenance-door'))
+    walk.gates.set('vcMaintenance',walk.s.at(W.hex(walk.m,135,171)))
+    walk.add=walk.add.filter(e=>!city.lanes.includes(e.to))
+  }
+  const ids=[...new Set([...index.values()].flatMap(({m})=>manifest(m,kit.reg).pieces))]
   if(drafts.some(m=>m.id==='outer-court'&&m.survey?.source==='vctyctyd'))
     ids.push(...[...streetArt,...courtArt].filter(id=>!ids.includes(id)))
   await kit.prepare(ids)
@@ -441,6 +467,11 @@ export async function installTown({kit,drafts}){
       arrive(z,SERVANTS_ZONES)
       return live
     }
+  }
+  if(walk&&city.downtown(walk.m)){
+    const down=SERVANTS_ZONES.vcDowntown
+    city.population(down,walk.m,SERVANTS_ZONES)
+    down.continuous=city.lanes
   }
   const yard=SERVANTS_ZONES.outerCourtyard
   if(yard.workStart){

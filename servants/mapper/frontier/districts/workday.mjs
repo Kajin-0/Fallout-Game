@@ -79,12 +79,13 @@ const active=t=>t&&t.hp>0&&!t.dead&&!t.hostile&&!t.downed&&!t.ko&&!t.prone&&!t.m
 
 // Keep a single hop, its destination and the remaining work time in the
 // ordinary NPC save. Cached routes, reservations and the reply queue are local.
-export function workday(z,live){
+export function workday(z,live,ward){
+  const orderAt=ward?.order||appointment
   const s=live.scene,byId=new Map(z.zoneActors.map(a=>[a.id,a]))
   const cell=([x,y])=>s.at(hex(s.map,x,y))
   const orchard=!!z.visitors
-  const taken=new Set(orchard?[]:reserved.map(cell).filter(Boolean))
-  const ids=orchard?[...z.visitors]:dutyIds
+  const taken=new Set(orchard||ward?[]:reserved.map(cell).filter(Boolean))
+  const ids=ward?ward.ids:orchard?[...z.visitors]:dutyIds
   const routes=new WeakMap(),legs=new WeakMap()
   const leg=(t,c)=>{
     const dest=[c.x,c.y]
@@ -130,10 +131,11 @@ export function workday(z,live){
     j.left=.5
   }
   const goalFor=(a,j)=>{
+    if(ward)return ward.goal(a,j,s)
     if(a.id==='caravanMira'&&j.shift===0&&state.story.bramRestockedDay2&&j.index===0&&present('courtyardTrader'))
       return stop(109,146,'courtyardTrader',10)
     const plan=watches[j.shift][a.id]||[]
-    const round=j.shift===4?null:appointment(a.id,state.clockMin)
+    const round=j.shift===4?null:orderAt(a.id,state.clockMin)
     let goal=round&&round[1]!==null?round[1+j.index]:plan[j.index]
     if(goal===bar&&!open()&&!live.openTap)goal=porch
     if(a.id==='pitPromoter'&&j.shift===4)goal=east
@@ -160,12 +162,12 @@ export function workday(z,live){
       routes.delete(t)
     }
     const period=shift()
-    const order=appointment(a.id,state.clockMin)?.[0]
+    const order=orderAt(a.id,state.clockMin)?.[0]
     if(j.shift!==period||j.day!==state.story.day||j.order!==order){
       // A watch boundary inside one timed assignment is not another
       // delivery. Only inherited rounds change at the four old watches.
       if(order==null||order!==j.order||j.shift===4||period===4||
-        appointment(a.id,state.clockMin)?.[1]===null)j.index=0
+        orderAt(a.id,state.clockMin)?.[1]===null)j.index=0
       j.order=order
       j.day=state.story.day
       j.shift=period
@@ -179,6 +181,7 @@ export function workday(z,live){
         if(fit(at,goal)){live.openBunks();return}
       }else goal=stop(103,171,[104,170])
     }
+    if(ward&&goal)goal=ward.passage(live,a,goal)
     if(!goal)return
     if(!orchard&&a.id==='stServant1'&&!s.ids.get('bunks-152032').o.door.open){
       const inside=live.siteAt(at)==='stacksTenements'
@@ -187,7 +190,7 @@ export function workday(z,live){
         if(fit(at,goal)){live.openBunks();return}
       }
     }
-    if(!orchard&&!open()&&['yardRes2','barCaravan1','pitPromoter','barPatron1','barPatron2'].includes(a.id)){
+    if(!ward&&!orchard&&!open()&&['yardRes2','barCaravan1','pitPromoter','barPatron1','barPatron2'].includes(a.id)){
       const inside=live.siteAt(at)==='vcSpittoon'
       const dest=cell([goal.x,goal.y])
       if(inside!==(live.siteAt(dest)==='vcSpittoon')){
@@ -227,7 +230,7 @@ export function workday(z,live){
     let dest=cell([goal.x,goal.y])
     // The Spittoon and western door have a one-person throat. Yield
     // the outside step to someone coming out before queueing to enter.
-    if(!orchard){
+    if(!ward&&!orchard){
       for(const [x,y,u,v] of [[141,151,141,150],[107,174,106,173]]){
         if(at.col!==x||at.row!==y||!occupied.has(cell([u,v])))continue
         if(!live.siteAt(dest))continue
@@ -240,7 +243,7 @@ export function workday(z,live){
       for(const c of z.turnout.lanes(z.id,s).blocked)if(!goal.exit||c!==dest)occupied.add(c)
     }
     // People crossing the street cannot use a cleared office as a shortcut.
-    if(!orchard)occupied.add(s.at(s.ids.get('survey-152032').o))
+    if(!ward&&!orchard)occupied.add(s.at(s.ids.get('survey-152032').o))
     if(path?.at(-1)!==dest||!at.near.includes(path[0])||occupied.has(path[0])){
       path=route(at,dest,{occupied,limit:110})
       if(!path)return
@@ -267,7 +270,7 @@ export function workday(z,live){
     // Reuse the validated edge while interpolating. A graph rebuild or
     // deserialized worker cannot match the old weak key.
     if(j.next&&legs.get(t)?.key===j.next)return legs.get(t).dest
-    if(j.shift!=null&&(j.shift!==shift()||j.day!==state.story.day||j.order!==appointment(a.id,state.clockMin)?.[0])){
+    if(j.shift!=null&&(j.shift!==shift()||j.day!==state.story.day||j.order!==orderAt(a.id,state.clockMin)?.[0])){
       // A new watch redirects the next errand. Midnight by itself
       // must not restart the last round or send a customer out twice.
       if(j.shift===3&&shift()===3)j.day=state.story.day
@@ -291,7 +294,7 @@ export function workday(z,live){
     return to
   }
   const moving=t=>active(t)&&t.workOrder?.next?{...t,nextCell:cell(t.workOrder.next)}:t
-  return {beginRescue,has:id=>orchard?z.visitors.has(id):Object.hasOwn(day,id)||id==='tomaStacks'&&!!state.story.tomaRecovery,tick,moving,talk:orchard?()=>{}:conversation(z,live,present,shift)}
+  return {beginRescue,has:id=>ward?ids.includes(id):orchard?z.visitors.has(id):Object.hasOwn(day,id)||id==='tomaStacks'&&!!state.story.tomaRecovery,tick,moving,talk:orchard?()=>{}:conversation(z,live,present,shift,ward)}
 }
 
 // Participants must still be at the same work face when the reply is due.
@@ -356,7 +359,7 @@ export function exchange(story,period,atBar,at,absent){
   return lines
 }
 
-function conversation(z,m,present,period){
+function conversation(z,m,present,period,ward){
   let owner,reply,delay=0
   function visible(t,p){
     if(!t||m.hidden(t)||Math.hypot(t.x-p.x,(t.y-p.y)*1.8)>710)return false
@@ -378,7 +381,7 @@ function conversation(z,m,present,period){
     if(owner!==state){owner=state;reply=null;delay=.8}
     if(state.story.imprisoned){reply=null;return}
     const rescue=state.story.tomaRecovery
-    if(rescue&&!rescue.thanked&&!state.npcCombat[z.id+':tomaStacks']?.dead){
+    if(!ward&&rescue&&!rescue.thanked&&!state.npcCombat[z.id+':tomaStacks']?.dead){
       if(rescue.age>=1.62&&!blocked){
         const t=present('tomaStacks')
         if(visible(t,p)){say(t,'Thanks. Let me try my legs.');delay=5}
@@ -389,9 +392,9 @@ function conversation(z,m,present,period){
     delay-=dt
     if(delay>0||blocked)return
     delay=.45
-    const hour=period(),bar=m.siteAt(p.cell)==='vcSpittoon'
+    const hour=period(),bar=!ward&&m.siteAt(p.cell)==='vcSpittoon'
     if(bar&&!reply&&(p.moving||m.reveal.get('eave-58-42')<.95))return
-    const lines=exchange(state.story,hour,bar,at,id=>
+    const lines=ward?ward.chatter():exchange(state.story,hour,bar,at,id=>
       !!state.npcCombat[z.id+':'+id]?.dead||byCondition(id))
     function byCondition(id){
       const a=z.zoneActors.find(a=>a.id===id)
