@@ -89,28 +89,208 @@ function shape(lines){
   }
   return path
 }
-// Extend the paint over the floor beyond invisible movement fences.
-// Do not create crossings or paint over sea, missing floor or scenery.
-// The converter records technical pins separately from drawn solids.
+// Occupancy partitions the survey lattice but doesn't change its floor.
+// In particular a single tree can deny seven cells. It only hides the
+// stipple where its own art has ink. Never use a path test as a stencil.
 export function surface(s){
-  const {pins,water=[]}=s.map.survey
-  const backdrop=new Set(pins.map(([x,y])=>key(x,y)))
-  for(const [x,y] of water)backdrop.delete(key(x,y))
-  return s.allCells.concat(s.denied.filter(t=>backdrop.has(key(t.col,t.row))))
+  const sea=new Set((s.map.survey.water||[]).map(([x,y])=>key(x,y)))
+  return s.allCells.concat(s.denied).filter(t=>!sea.has(key(t.col,t.row)))
 }
-export function apron(s,tiles){
-  let ground,band
-  return (ctx,tm,pattern)=>{
-    ground??=shape(land(surface(s)))
-    band??=shape(strips(s.map.survey.band,tiles))
-    ctx.save()
-    const x=Math.round(tm.e),y=Math.round(tm.f)
-    ctx.setTransform(tm.a,tm.b,tm.c,tm.d,x,y)
-    ctx.clip(ground)
-    ctx.clip(band)
-    ctx.setTransform(1,0,0,1,x%2,y%2)
-    ctx.fillStyle=pattern
-    ctx.fillRect(-2,-2,ctx.canvas.width+4,ctx.canvas.height+4)
-    ctx.restore()
+
+// The terrain renderer paints a continuous plate for a compact outdoor
+// map. A survey instead has a sparse list of 80 x 36 floor diamonds.
+// Coalesce runs on the original tile axes. One nonzero clip has no seams
+// across a row and cannot paint an unallocated square or open sea.
+const openWater=/^(SHORE0[89]|SHORE10|SEAS\d+)$/i
+
+export function groundRuns({map,reg}){
+  if(!map.survey){
+    if(map.indoor&&map.boundary)return [map.boundary]
+    return [[[0,0],[map.width,0],[map.width,map.height],[0,map.height]]]
   }
+  const rows=new Map(),dry=new Map()
+  for(const [at,id] of Object.entries(map.terrain)){
+    if(!dry.has(id)){
+      const name=reg.get(id)?.label
+      dry.set(id,name!=='BLD2043'&&!openWater.test(name))
+    }
+    if(!dry.get(id))continue
+    const [u,v]=at.split(',').map(Number)
+    if(!rows.has(v))rows.set(v,[])
+    rows.get(v).push(u)
+  }
+  const [x,y]=map.origin,point=(u,v)=>[x+126*u+84*v,y-32*u+64*v]
+  const result=[]
+  for(const [v,row] of rows){
+    row.sort((a,b)=>a-b)
+    for(let i=0;i<row.length;i++){
+      const a=row[i]
+      while(row[i+1]===row[i]+1)i++
+      const b=row[i]+1
+      result.push([point(a,v),point(b,v),point(b,v+1),point(a,v+1)])
+    }
+  }
+  return result
+}
+
+export function footprint({x,y}){
+  return [[x,y-64/3],[x+42,y-32/3],[x+42,y+32/3],[x,y+64/3],[x-42,y+32/3],[x-42,y-32/3]]
+}
+
+// Trace the outside of each live mouth in narrow lanes. Keep the inner
+// edge and the ends of the original hexes, including diagonal frontages.
+// A following destination or a new room stops a lane. No convex hull
+// across an entire street, since that would close an unmarked opening.
+export function streetStrips(s,ex,others,roomAt){
+  const {side,tiles}=ex,polys=tiles.map(footprint)
+  if(!side)return polys
+  const vertical=side==='W'||side==='E',sign=side==='W'||side==='N'?-1:1
+  const along=t=>vertical?t.y:t.x,out=t=>sign*(vertical?t.x:t.y)
+  const point=(u,v)=>vertical?[sign*v,u]:[u,sign*v]
+  const start=vertical?s.map.hexY:75
+  const step=vertical?32/3:42,half=vertical?2:1
+  const extent=sign<0?0:vertical?s.map.width:s.map.height
+  const lanes=new Map()
+  for(const t of tiles){
+    const i=Math.round((along(t)-start)/step)
+    for(let k=i-half;k<i+half;k++)lanes.set(k,Math.min(lanes.get(k)??Infinity,out(t)))
+  }
+  const other=others.filter(e=>e!==ex).flatMap(e=>e.tiles)
+  for(const [i,from] of lanes){
+    const a=start+i*step,b=a+step,mid=(a+b)/2
+    let end=extent
+    for(const t of other){
+      if(out(t)<=from||Math.abs(along(t)-mid)>=step*half)continue
+      end=Math.min(end,out(t)-(vertical?42:64/3))
+    }
+    if(roomAt&&s.roofCells.size){
+      const stride=vertical?21:8
+      for(let v=from+stride;v<end;v+=stride){
+        const [x,y]=point(mid,v)
+        if(roomAt(x,y)){end=v;break}
+      }
+    }
+    if(end>from)polys.push(hull([point(a,from),point(b,from),point(a,end),point(b,end)]))
+  }
+  return polys
+}
+
+// One plan per assembled scene, shared by its exits. A door refresh or
+// different set of visible gates builds a fresh plan. Panning and changing
+// zoom only change the transform and the phase of the two-pixel texture.
+export function floorClip(s){
+  let path
+  return ()=>{
+    if(!path){
+      path=shape(groundRuns(s))
+      s=null // The retained floor stencil must not keep a departed town alive.
+    }
+    return path
+  }
+}
+// Keep only the active scene on a given canvas. Use the same integer
+// origin and the same Path2D clips as the direct pass. Bound the cache in
+// backing pixels and skip unseen exits before touching a floor stencil.
+const views=new WeakMap()
+export function carpet(clip,build){
+  let band,left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+  function stamp(g,tm,x,y,pattern){
+    g.save()
+    g.setTransform(tm.a,tm.b,tm.c,tm.d,x,y)
+    if(clip)g.clip(clip())
+    g.clip(band)
+    g.setTransform(1,0,0,1,x%2,y%2)
+    g.fillStyle=pattern
+    g.fillRect(-2,-2,g.canvas.width+4,g.canvas.height+4)
+    g.restore()
+  }
+  return (ctx,tm,pattern,world)=>{
+    if(!band){
+      const lines=build()
+      for(const line of lines)for(const [x,y] of line){
+        left=Math.min(x,left);top=Math.min(y,top)
+        right=Math.max(x,right);bottom=Math.max(y,bottom)
+      }
+      band=shape(lines)
+    }
+    const x=Math.round(tm.e),y=Math.round(tm.f)
+    const {a,b,c,d}=tm,{width,height}=ctx.canvas
+    if(!clip||b||c||a<=0||d<=0||!ctx.canvas.ownerDocument)
+      return stamp(ctx,tm,x,y,pattern)
+    const l=Math.max(-x,Math.floor(left*a)-1),r=Math.min(width-x,Math.ceil(right*a)+1)
+    const t=Math.max(-y,Math.floor(top*d)-1),u=Math.min(height-y,Math.ceil(bottom*d)+1)
+    if(l>=r||t>=u)return
+    const budget=3072*1024
+    const size=(r-l)*(u-t)
+    if(size>budget)return stamp(ctx,tm,x,y,pattern)
+    let view=views.get(ctx)
+    if(view?.clip!==clip||view.a!==a||view.d!==d){
+      view={clip,a,d,tiles:new Map(),pixels:0}
+      views.set(ctx,view)
+    }
+    let tile=view.tiles.get(band)
+    if(!tile||tile.world!==world||l<tile.l||t<tile.t||r>tile.r||u>tile.u){
+      if(tile)view.pixels-=tile.size
+      if(view.pixels+size>budget){
+        view.tiles.clear()
+        view.pixels=0
+      }
+      const cv=ctx.canvas.ownerDocument.createElement('canvas')
+      cv.width=r-l;cv.height=u-t
+      stamp(cv.getContext('2d'),tm,-l,-t,pattern)
+      tile={cv,l,t,r,u,size,world}
+      view.tiles.set(band,tile)
+      view.pixels+=size
+    }
+    ctx.drawImage(tile.cv,x+tile.l,y+tile.t)
+  }
+}
+// A solid object can also suppress a source marker itself. Restore its
+// *paint only* when the original marks form an unbroken axial course
+// bracketed by live crossings. Never propagate from an isolated marker,
+// over a missing source mark, or past the last live cell.
+export function course(s,tiles){
+  const {marks}=s.map.survey.band
+  const live=new Map(tiles.map(t=>[key(t.col,t.row),t]))
+  const blocked=new Map(s.denied.map(t=>[key(t.col,t.row),t]))
+  const runs=new Map(),out=new Set(tiles)
+  for(const [at,i,dx,dy] of marks){
+    if(i>=4)continue
+    const id=cell(at),t=live.get(id)||blocked.get(id)
+    if(!t)continue
+    const x=t.x+dx*84/32,y=t.y+dy*32/12
+    const k=i+':'+(i<2?x:y)
+    if(!runs.has(k))runs.set(k,[])
+    runs.get(k).push({t,at:i<2?y:x,step:i<2?64:84,active:live.has(id)})
+  }
+  for(const run of runs.values()){
+    run.sort((a,b)=>a.at-b.at)
+    let last
+    const pending=[]
+    for(const p of run){
+      if(last&&p.at-last.at>p.step){last=null;pending.length=0}
+      if(p.active){
+        for(const t of pending)out.add(t)
+        pending.length=0
+      }else if(last)pending.push(p.t)
+      else continue
+      last=p
+    }
+  }
+  return [...out]
+}
+
+// A few old charter mouths were authored on a sea tile. Preserve their
+// clickable footprint exactly. Do not fan them out onto open water.
+export function street(s,e,edges,clip,roomAt,tileAt){
+  const offshore=s.map.survey&&e.tiles.some(t=>openWater.test(s.reg.get(s.map.terrain[tileAt(t)])?.label))
+  if(!e.side||offshore){
+    const local=()=>e.tiles.map(footprint)
+    return carpet(null,local)
+  }
+  return carpet(clip,()=>streetStrips(s,e,edges,roomAt))
+}
+
+export function apron(s,tiles,clip=floorClip(s)){
+  return carpet(clip,()=>strips(s.map.survey.band,course(s,tiles)))
 }
