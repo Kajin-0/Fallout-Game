@@ -1621,6 +1621,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (zoneId === 'vcPerimeterRidge') state.story.ridgeDiscovered = true;
     pendingZoneAction = null;
     const from = window.ACTIVE_ZONE_ID;
+    // Let the delegation walk back to reception in view. Retire visiting
+    // posts only after the resolved party actually leaves the district.
+    if (from==='vcCouncil' && zoneId!==from && !restoring && state.story?.act1Outcome)
+      delete state.story.plazaCalled;
     window.ACTIVE_ZONE_ID = zoneId;
     const isAnnex = zoneId === 'processingAnnex';
     z.activate?.();

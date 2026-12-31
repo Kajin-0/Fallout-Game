@@ -5073,66 +5073,67 @@ window.initServantsModule = function initServantsModule() {
       window.travelToZone('vcCouncilChamber', [940, 530]);
     };
     if (gallery && s.plazaCalled && !s.act1Outcome && id === 'councilorMarsh') id = 'chamberMarsh';
-    if (zoneId === 'vcCouncil') {
-      if (id === 'councilorMarsh') {
-        s.metMarsh = true;
-        if (isMarshDisgusted()) {
-          return speakAs('Central Council Plaza', 'Councilor Adeline Marsh', 'Skirt',
-            s.chiefServant
-              ? 'Clerk Lindner tells me you sold out the Stacks for an Inner Pass and caps. Citizen Calloway would be disgusted — do not expect my Caucus to bid on Lot #09.'
-              : 'Blood on Vault City cobblestones and a Security watchfile thick as yours? The Reformist Caucus cannot defend Lot #09 without tearing our coalition apart. My bid is withdrawn — you’re on your own inside.',
-            [
-              [gallery ? 'Where do I report, then?' : 'Enter Central Council Chamber anyway.', enterChamber],
-              ['Step back.', hide]
-            ]);
-        }
-        const charterNote = s.patronCharterFound
-          ? ' Wait — you actually recovered Citizen Calloway’s signed Estate Charter from Drawer 09? Bring that straight inside the Chamber! With Calloway’s brief in your hands, you can challenge Section 9 directly on the floor.'
-          : ' If you haven’t checked the Vault 8 Estate Registry Kiosk back in Inner Downtown yet, Calloway left a probate brief in Drawer 09 that could turn this whole hearing upside down.';
-        const mClues = findings(s);
-        const mPlazaOpts = [
-          [gallery ? 'Where do I report for the Second Auction?' : 'Enter Central Council Chamber now for the Second Auction.', enterChamber]
-        ];
-        if (s.murderStage === 1 && mClues >= 2 && !s.murderOutcome) {
-          mPlazaOpts.unshift(['“Councilor Halvorsen had Citizen Calloway’s probate clerk Guthrie murdered on Citizen’s Walk — here is the proof.”', () => {
-            s.murderStage = 2;
-            s.murderOutcome = 'exposed';
-            addSolidarity('ledger', 2);
-            addRep2274('vaultCity', 2);
-            addRep2274('stacks', 2);
-            addKarma2274(30);
-            audio.play('skillOk');
-            awardXP21(110, 'exposing Councilor Halvorsen’s murder of Probate Clerk Guthrie');
-            update('Exposed Councilor Halvorsen’s murder of Guthrie to Councilor Marsh! Council Scandal victory unlocked at the Second Auction.');
-            speakAs('Central Council Plaza   /   Council Scandal!', 'Councilor Adeline Marsh', 'Skirt',
-              'Guthrie. He’d come to certify the stub. Halvorsen’s aide made it look like somebody out of the Stacks got him. Bring that proof inside. When Swanson calls Lot Nine you’ll have the floor.',
-              [['“Let’s step inside.”', hide]]);
-          }]);
-        }
-        if (s.patronCharterFound && !s.marshVault8Writ && !s.vault8Access) {
-          mPlazaOpts.unshift(['“Citizen Calloway’s Estate Charter references sealed Vault 8 records — counter-sign a Vault 8 Archive Visitor Writ for me.”', () => {
-            s.marshVault8Writ = true;
-            s.vault8Access = true;
-            audio.play('skillOk');
-            awardXP21(55, 'earning Councilor Marsh’s Vault 8 Archive Visitor Writ');
-            update('Councilor Marsh signed a Vault 8 Archive Visitor Writ! You may now enter Vault 8.');
-            speakAs('Central Council Plaza   /   Vault 8 Writ', 'Councilor Adeline Marsh', 'Skirt',
-              'If Calloway left final notes inside Vault 8’s Central Computer, you deserve to read them before the auction. Here — a Council Archive Writ under my seal. Present it at the Vault 8 blast door and the guard will admit you to Level 1.',
-              [['Take Councilor Marsh’s Vault 8 Writ.', hide]]);
-          }]);
-        }
-        mPlazaOpts.push(['“Why did Vault City never fear Vault 13?”', () => speakAs('Central Council Plaza', 'Councilor Adeline Marsh', 'Skirt',
-          'Because Vault City’s myth requires being the ONLY true vault civilization. Vault 13 is a distant rumor to the Council — no army, no treaty, nobody coming over the hills to claim an unclassified vault-born.',
-          [['“Understood.”', () => runZoneAction('vcCouncil', 'councilorMarsh')]])]);
-        mPlazaOpts.push(['“I need more time to prepare.”', hide]);
-        return localTalk('councilorMarsh', 'Central Council Plaza', 'Councilor Adeline Marsh', 'Skirt',
-          'Your late patron Citizen Calloway was a colleague of mine. Calloway bought your Vault 13 bond to prove Section 9’s “UNVERIFIED” loophole was unconstitutional. With the First Citizen’s chair deadlocked since Senior Councilman McClure passed, hardliner Halvorsen has twisted old Section 9 beyond recognition — running off-the-books border sweeps and dragging estate re-auctions straight onto the Council floor before the NCR finishes its census.' + charterNote,
-          mPlazaOpts);
+    function marshOffice() {
+      s.metMarsh = true;
+      if (isMarshDisgusted()) {
+        return speakAs('Central Council Plaza', 'Councilor Adeline Marsh', 'Skirt',
+          s.chiefServant
+            ? 'Clerk Lindner tells me you sold out the Stacks for an Inner Pass and caps. Citizen Calloway would be disgusted — do not expect my Caucus to bid on Lot #09.'
+            : 'Blood on Vault City cobblestones and a Security watchfile thick as yours? The Reformist Caucus cannot defend Lot #09 without tearing our coalition apart. My bid is withdrawn — you’re on your own inside.',
+          [
+            [gallery ? 'Where do I report, then?' : 'Enter Central Council Chamber anyway.', enterChamber],
+            ['Step back.', hide]
+          ]);
       }
+      const charterNote = s.patronCharterFound
+        ? ' Wait — you actually recovered Citizen Calloway’s signed Estate Charter from Drawer 09? Bring that straight inside the Chamber! With Calloway’s brief in your hands, you can challenge Section 9 directly on the floor.'
+        : ' If you haven’t checked the Vault 8 Estate Registry Kiosk back in Inner Downtown yet, Calloway left a probate brief in Drawer 09 that could turn this whole hearing upside down.';
+      const mClues = findings(s);
+      const mPlazaOpts = [
+        [gallery ? 'Where do I report for the Second Auction?' : 'Enter Central Council Chamber now for the Second Auction.', enterChamber]
+      ];
+      if (s.murderStage === 1 && mClues >= 2 && !s.murderOutcome) {
+        mPlazaOpts.unshift(['“Councilor Halvorsen had Citizen Calloway’s probate clerk Guthrie murdered on Citizen’s Walk — here is the proof.”', () => {
+          s.murderStage = 2;
+          s.murderOutcome = 'exposed';
+          addSolidarity('ledger', 2);
+          addRep2274('vaultCity', 2);
+          addRep2274('stacks', 2);
+          addKarma2274(30);
+          audio.play('skillOk');
+          awardXP21(110, 'exposing Councilor Halvorsen’s murder of Probate Clerk Guthrie');
+          update('Exposed Councilor Halvorsen’s murder of Guthrie to Councilor Marsh! Council Scandal victory unlocked at the Second Auction.');
+          speakAs('Central Council Plaza   /   Council Scandal!', 'Councilor Adeline Marsh', 'Skirt',
+            'Guthrie. He’d come to certify the stub. Halvorsen’s aide made it look like somebody out of the Stacks got him. Bring that proof inside. When Swanson calls Lot Nine you’ll have the floor.',
+            [['“Let’s step inside.”', hide]]);
+        }]);
+      }
+      if (s.patronCharterFound && !s.marshVault8Writ && !s.vault8Access) {
+        mPlazaOpts.unshift(['“Citizen Calloway’s Estate Charter references sealed Vault 8 records — counter-sign a Vault 8 Archive Visitor Writ for me.”', () => {
+          s.marshVault8Writ = true;
+          s.vault8Access = true;
+          audio.play('skillOk');
+          awardXP21(55, 'earning Councilor Marsh’s Vault 8 Archive Visitor Writ');
+          update('Councilor Marsh signed a Vault 8 Archive Visitor Writ! You may now enter Vault 8.');
+          speakAs('Central Council Plaza   /   Vault 8 Writ', 'Councilor Adeline Marsh', 'Skirt',
+            'If Calloway left final notes inside Vault 8’s Central Computer, you deserve to read them before the auction. Here — a Council Archive Writ under my seal. Present it at the Vault 8 blast door and the guard will admit you to Level 1.',
+            [['Take Councilor Marsh’s Vault 8 Writ.', hide]]);
+        }]);
+      }
+      mPlazaOpts.push(['“Why did Vault City never fear Vault 13?”', () => speakAs('Central Council Plaza', 'Councilor Adeline Marsh', 'Skirt',
+        'Because Vault City’s myth requires being the ONLY true vault civilization. Vault 13 is a distant rumor to the Council — no army, no treaty, nobody coming over the hills to claim an unclassified vault-born.',
+        [['“Understood.”', () => runZoneAction('vcCouncil', 'councilorMarsh')]])]);
+      mPlazaOpts.push(['“I need more time to prepare.”', hide]);
+      return localTalk('councilorMarsh', 'Central Council Plaza', 'Councilor Adeline Marsh', 'Skirt',
+        'Your late patron Citizen Calloway was a colleague of mine. Calloway bought your Vault 13 bond to prove Section 9’s “UNVERIFIED” loophole was unconstitutional. With the First Citizen’s chair deadlocked since Senior Councilman McClure passed, hardliner Halvorsen has twisted old Section 9 beyond recognition — running off-the-books border sweeps and dragging estate re-auctions straight onto the Council floor before the NCR finishes its census.' + charterNote,
+        mPlazaOpts);
+    }
+    if (zoneId === 'vcCouncil') {
+      if (id === 'councilorMarsh') return marshOffice();
       if (id === 'councilGuard') {
         return barkNpc('vcCouncil', 'councilGuard', [
           'Central Council is in session.',
-          'Lot #09 proceeds directly through the silver airlock.',
+          gallery ? 'The west gallery. Ring for the clerk at the podium.' : 'Lot #09 proceeds directly through the silver airlock.',
           'State your business inside, not on the steps.'
         ]);
       }
@@ -5249,7 +5250,6 @@ window.initServantsModule = function initServantsModule() {
     if (zoneId === 'vcCouncilChamber' || gallery) {
       if (gallery && !s.plazaCalled && !s.act1Outcome && ['chamberHatch','chamberRelay'].includes(id))
         return update('Secured between sittings. The auction docket is on the podium.');
-      if (gallery && id === 'chamberGuard') return barkNpc(zoneId,id,'Right aisle clear, please. Both ways.');
       if (s.act1Outcome && ['auctionClerk','auctionLectern','chamberHatch','chamberRelay'].includes(id)) {
         return show('Estate docket   /   Lot #09', 'The ruling stands',
           'The auctioneer’s book is shut. A clean strip of floorboards marks the place where you stood.',
@@ -5275,6 +5275,9 @@ window.initServantsModule = function initServantsModule() {
             ? 'If Acquisition took you in an unlogged raid, Castellano’s Republic will have a field day with Halvorsen. '
             : '';
         const chMarshBtns = [];
+        // The same woman now works on both sides of the door. Calling
+        // Swanson must not remove access to an unclaimed archive writ.
+        if (gallery) chMarshBtns.push(['Before we begin, about my papers…', marshOffice]);
         if (s.murderStage === 1 && mCluesCh >= 2 && !s.murderOutcome) {
           chMarshBtns.push(['Show Councilor Marsh your proof that Halvorsen murdered Probate Clerk Guthrie.', () => {
             s.murderStage = 2;
@@ -7286,7 +7289,7 @@ window.initServantsModule = function initServantsModule() {
     }
     const shift = window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper?.workday;
     if (shift) {
-      if (st().vcLockdown || window.ACTIVE_ZONE_ID === 'vcCouncil' && st().plazaCalled && !st().act1Outcome) return;
+      if (window.ACTIVE_ZONE_ID === 'vcCouncil' && (st().vcLockdown || st().plazaCalled && !st().act1Outcome)) return;
       // Keep the classic float queue. Suppress speech through a closed roof
       // and never start a second voice on top of a warning or a reply.
       shift.talk(dt, player, floats16.some(fl => fl.kind === 'bark'),
