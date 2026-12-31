@@ -3,11 +3,20 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from smg_exchange import guide, seat
+from smg_exchange import clearance_weight, guide, seat
 from smg_fold import hinge
 
 
 def test():
+    values = np.array([clearance_weight(i / 512) for i in range(256, 385)])
+    np.testing.assert_allclose(values[[0, 64, -1]], [0, 1, 0], atol=1e-12)
+    assert 0.68 < 0.5 + values.argmax() / 512 < 0.69
+    assert np.max(abs(np.diff(values))) < 0.09
+    for t in [0.5, 0.75]:
+        sign = 1 if t == 0.5 else -1
+        assert abs(clearance_weight(t + sign * 1e-6)) < 1e-8
+    with np.testing.assert_raises(ValueError):
+        clearance_weight(0.8)
     center = np.array([0, 0.22, -0.08])
     base = (np.ones(3), Rotation.from_euler("z", 1.0).as_matrix())
     end = seat((np.zeros(3), np.eye(3)), center)

@@ -99,3 +99,23 @@ def align(mo, start, socket_data, left_cloud, advance, depth, forearm=0.0):
             np.linalg.norm(residual(test.reshape(-1, 93)), axis=2).argmin(1),
         ]
     return x
+
+
+def clearance_weight(t):
+    """Workwear free part on Inspect 3 -> 4. No orientation or scale change.
+
+    Interpolate between local lateral and clearance offsets, with a deeper
+    pass beyond the sampled anchor. Stop the additional lift at both ends.
+    The caller supplies the private offsets and validates both surfaces.
+    """
+    from scipy.interpolate import CubicHermiteSpline
+
+    if not 0.5 <= t <= 0.75:
+        raise ValueError("Outside free-part clearance interval")
+    return float(
+        CubicHermiteSpline(
+            [0.5, 0.625, 0.685, 0.706, 0.75],
+            [0, 1, 43 / 28, 36 / 28, 0],
+            [0, 9.2, 0, -32, 0],
+        )(t)
+    )
