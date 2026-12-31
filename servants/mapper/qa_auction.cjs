@@ -53,15 +53,13 @@ boot(async({engine,p,snap,assert,pass,file})=>{
       assert(!/Bell Blackout|Reformist Bid|NCR Bid/.test(body))
     }
     await d.pick(answer)
-    if(id==='reformist'){
-      await d.pick('Leave later')
-      await d.visit(podium)
-      await d.pick('Leave with the road')
-    }else await d.pick('estate cabin')
-    await d.pick(/(?:Follow the (?:water main|southern feeder|blackout)|Show the badge|Cut across|Walk between|Ride to|Take the (?:Modoc trail|supervisor|southern bypass)|Climb out|Walk with the cart)/i)
     if(choose)await d.pick(replies[i])
+    // No travel command, summary page or confirmation between the verdict
+    // (or the player's one origin reply) and a controllable field.
+    await p.waitForFunction(()=>frontierTrial.field&&frontierTrial.free())
     const io=await controls(p,engine,snap)
     await io.idle()
+    assert(!await d.ev(()=>modal.open||state.story.plazaCalled))
     if(id==='indentured'){
       const pen=await current()
       assert.equal(pen.field.visit.here,'chain')
@@ -128,6 +126,14 @@ boot(async({engine,p,snap,assert,pass,file})=>{
       assert.equal(returned.road.filed,r.road.filed)
       assert.equal(returned.field.visit.tokens.cylinder,1)
       await snap('return')
+    }
+    if(!['bell','charter','mainframe'].includes(id)){
+      const at=(await io.read()).at
+      await io.use('part-gallery')
+      await io.pick('Stay on this side')
+      await io.idle()
+      assert.notDeepEqual((await io.read()).at,at)
+      assert.equal((await current()).road.filed,r.road.filed)
     }
     pass('Ruling · '+id,coverage.at(-1))
   }

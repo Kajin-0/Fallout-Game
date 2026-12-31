@@ -1,32 +1,32 @@
 'use strict'
 // Matched histories. Stage only the events in the left column and a death
-// in the combat ledger. Read the journal, offers and actual epilogue.
+// in the combat ledger. Read the journal and offers, then verify the playable city-only result.
 const {boot}=require('./checks.cjs')
 const {north,entry}=require('./north_driver.cjs')
 const fs=require('node:fs')
 const cases=[
-  ['cook','processingGate',{raidLedgerDelivered:true,sealDelivered:true},'Tessa read the names'],
-  ['tessaStacks','stacksTenements',{raidLedgerDelivered:true},'Tessa’s place by the fire'],
-  ['tunnelRunner','maintenanceTunnels',{manifoldStatus:'mapped'},'Without Trix'],
-  ['vexStacks','stacksTenements',{manifoldStatus:'sabotaged'},'put out the lamps for Vex'],
-  ['walker21','processingGate',{manifoldStatus:'sabotaged'},'waited for Roxy’s whistle','Bell Blackout'],
-  ['fitter','processingGate',{manifoldStatus:'mapped'},'runners scattered','Maintenance Escape'],
-  ['joraStacks','stacksTenements',{joraFreed:true},'scratched out VOLUNTARY','NCR Bid'],
-  ['followersMedic','outerCourtyard',{chemDilemma:'delivered'},'read the dosage marks'],
-  ['permitClerk','vcDowntown',{chemDilemma:'blackmailed'},'key to the drug store','Reformist Bid'],
-  ['proconsulExam','vcCouncil',{citizenshipPassed:true},'buried Mercer'],
-  ['drTroy','vcVault8',{vault8ImplantDone:true},'Troy’s pulse stopped'],
-  ['curtisBar','vcSpittoon',{metCass:true},'nobody left to make change'],
-  ['cassVisitor','vcSpittoon',{metCass:true},'bottle down by the door'],
-  ['chamberCorvus','vcCouncilChamber',{murderOutcome:'blackmailed'},'two keys and an empty','Reformist Bid'],
-  ['deputyRook','vcDowntown',{rookBriefed:true},null,'NCR Bid'],
-  ['councilorMarsh','vcCouncil',{},null,'Reformist Bid'],
-  ['auctionClerk','vcCouncilChamber',{},'Blood on the Council Floor','Reformist Bid'],
-  ['courtyardTrader','outerCourtyard',{},null,'Reformist Bid'],
-  ['fieldClerk','outerCourtyard',{},null,'Reformist Bid'],
-  ['clerk','processingGate',{},'My number is still on the block'],
-  ['tomaStacks','stacksTenements',{metToma:true,tomaSaved:true},'He died in the Stacks'],
-  ['stServant2','stacksTenements',{districtLife:{version:1,acts:{pillow:1},meetings:{},outcomes:{bed:'wringer'}}},'bedding went back']
+  ['cook','processingGate',{raidLedgerDelivered:true,sealDelivered:true}],
+  ['tessaStacks','stacksTenements',{raidLedgerDelivered:true}],
+  ['tunnelRunner','maintenanceTunnels',{manifoldStatus:'mapped'}],
+  ['vexStacks','stacksTenements',{manifoldStatus:'sabotaged'}],
+  ['walker21','processingGate',{manifoldStatus:'sabotaged'},'Bell Blackout'],
+  ['fitter','processingGate',{manifoldStatus:'mapped'},'Maintenance Escape'],
+  ['joraStacks','stacksTenements',{joraFreed:true},'NCR Bid'],
+  ['followersMedic','outerCourtyard',{chemDilemma:'delivered'}],
+  ['permitClerk','vcDowntown',{chemDilemma:'blackmailed'},'Reformist Bid'],
+  ['proconsulExam','vcCouncil',{citizenshipPassed:true}],
+  ['drTroy','vcVault8',{vault8ImplantDone:true}],
+  ['curtisBar','vcSpittoon',{metCass:true}],
+  ['cassVisitor','vcSpittoon',{metCass:true}],
+  ['chamberCorvus','vcCouncilChamber',{murderOutcome:'blackmailed'},'Reformist Bid'],
+  ['deputyRook','vcDowntown',{rookBriefed:true},'NCR Bid'],
+  ['councilorMarsh','vcCouncil',{},'Reformist Bid'],
+  ['auctionClerk','vcCouncilChamber',{},'Reformist Bid'],
+  ['courtyardTrader','outerCourtyard',{},'Reformist Bid'],
+  ['fieldClerk','outerCourtyard',{},'Reformist Bid'],
+  ['clerk','processingGate',{}],
+  ['tomaStacks','stacksTenements',{metToma:true,tomaSaved:true}],
+  ['stServant2','stacksTenements',{districtLife:{version:1,acts:{pillow:1},meetings:{},outcomes:{bed:'wringer'}}}]
 ]
 boot(async ctx=>{
   const {assert,pass}=ctx,n=north(ctx),d=await n.desk()
@@ -57,22 +57,31 @@ boot(async ctx=>{
     const blood=lost&&['auctionClerk','chamberCorvus'].includes(id)
     if(!blood)press(/Step forward/)
     const offers=pane.querySelector('.choices').textContent
-    press(blood?/Flee Vault City/:/Estate Charter/)
-    let text=log+pane.textContent
-    for(let j=0;j<2;j++){press(/Next Slide/);text+=pane.textContent}
-    return {offers,text,ending:state.story.act1Outcome}
+    // Isolate the standalone city. qa_auction exercises the installed road.
+    const exit=window.frontierExit
+    try{
+      window.frontierExit=null
+      press(blood?/Flee Vault City/:/Estate Charter/)
+      if(modal.open||!state.story.act1Outcome)throw Error('Blocked after '+id)
+      const earned=state.xpEarned
+      runZoneAction('vcCouncilChamber','auctionLectern')
+      if(modal.open||state.xpEarned!==earned)throw Error('Repeated verdict for '+id)
+      return {offers,log,dead:isNpcDead(id,zone),earned,ending:state.story.act1Outcome}
+    }finally{window.frontierExit=exit}
   },{id,zone,history,lost,start})
   const tested=[]
   for(const row of cases){
-    const [id,,,word,bid]=row
+    const [id,,,bid]=row
     const a=await read(row,false),b=await read(row,true)
     if(bid)assert(a.offers.includes(bid)&&!b.offers.includes(bid),id+' '+bid)
-    if(word)assert(!a.text.includes(word)&&b.text.includes(word),id+' '+word)
+    assert(!a.dead&&b.dead,id+' death carried through ruling')
+    assert(a.earned>=250&&b.earned>=250)
+    if(id==='clerk')assert(!a.log.includes('The clerk is dead')&&b.log.includes('The clerk is dead'))
     assert.equal(a.ending,'charter')
     assert.equal(b.ending,['auctionClerk','chamberCorvus'].includes(id)?'outlaw':'charter')
     if(id==='joraStacks')await n.show('missing-witness')
-    tested.push({id,word,bid})
+    tested.push({id,bid})
   }
   fs.writeFileSync(ctx.file('losses.json'),JSON.stringify(tested,null,2))
-  pass('Paired losses through restore, log, Auction and epilogue',tested.length)
+  pass('Paired losses through restore, log, Auction and standalone play',tested.length)
 },entry)

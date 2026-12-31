@@ -119,7 +119,7 @@ require('../../build22/browser.cjs')(target, out, async ({ p, ev, snap }) => {
   await ev(() => hide());
   console.log('PASS 4: Courtyard cast (Bram, Dr. Lin, Taggart, Stark) + Corrections guard verified');
 
-  // 5. South Highway World Map exit while collared shows in-world Perimeter Hold (and still allows Act II notes + preserves Act I complete path)
+  // 5. South Highway World Map exit while collared shows in-world Perimeter Hold
   await ev(() => {
     restart({ keepCharacter: false }); hide();
     checkZoneExitAccess({ kind: 'world' });
@@ -132,19 +132,13 @@ require('../../build22/browser.cjs')(target, out, async ({ p, ev, snap }) => {
   const waysText = await ev(() => pane.textContent);
   assert(waysText.includes('Second Auction') && waysText.includes('Old Sneed') && waysText.includes('Roxy'),
     'Perimeter sentry explains legal & off-book ways past the south wire');
-  await p.locator('.choices button', { hasText: 'Act II Notes' }).click();
-  assert(await ev(() => pane.textContent.includes('Act II Preview') && pane.textContent.includes('Barnaby Fitch')),
-    'Act II notes remain reachable from Perimeter Hold');
-  await ev(() => hide());
-
-  // Once Act I is resolved, South Highway goes straight to Act II Preview
-  await ev(() => {
+  assert(!waysText.includes('Barnaby Fitch') && !waysText.includes('Act II'), 'No preview in the sentry conversation');
+  await p.locator('.choices button', { hasText: 'Step back inside' }).click();
+  assert(await ev(() => {
     state.story.act1Outcome = 'reformist';
-    checkZoneExitAccess({ kind: 'world' });
-  });
-  assert(await ev(() => pane.textContent.includes('Act I complete (REFORMIST)') && !pane.textContent.includes('ACTIVE BOND')),
-    'Resolved Act I skips Perimeter Hold directly to Act II Preview');
-  await ev(() => hide());
+    return checkZoneExitAccess({ kind: 'world' }) === false && !modal.open &&
+      state.history.at(-1).includes('outside this district');
+  }), 'City-only game stays playable without a preview or a second hold');
   console.log('PASS 5: South Highway in-world collar perimeter hold & resolved Act I handoff');
 
   // 6. Live missed Day 1 roll-call friction: skipping Lindner until Day 2 adds +1 Heat and prompts Vance warning

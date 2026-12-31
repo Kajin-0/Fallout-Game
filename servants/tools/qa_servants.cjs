@@ -505,7 +505,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     return { pathLen: path.length, wc: [wc.x, wc.y] };
   });
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Leaving Vault City'), null, { timeout: 3000 });
-  ok(worldExitPath.pathLen > 0, 'Unobstructed path through stone arch gate onto Red World Map exit triggers Act II preview: ' + JSON.stringify(worldExitPath));
+  ok(worldExitPath.pathLen > 0, 'Unobstructed path through stone arch gate onto Red World Map exit reaches perimeter: ' + JSON.stringify(worldExitPath));
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open);
 
@@ -741,7 +741,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     'Playable Central Council Chamber interior loads cleanly with all 5 Council NPCs (incl. Honor Guard) + 4 props: ' + JSON.stringify(chamberCheck));
   await snap('12_vc_council_chamber');
 
-  // Trigger Live Second Auction at Auction Clerk Swanson -> Beat 1 (convene) -> Beat 2 (bids + 6th Charter path!) -> 4-Slide Epilogue!
+  // Trigger Live Second Auction at Auction Clerk Swanson -> Beat 1 (convene) -> Beat 2 (bids + 6th Charter path!) -> live ruling
   await ev(() => { window.runZoneAction('vcCouncilChamber', 'auctionClerk'); });
   await p.waitForFunction(() => modal.open && pane.textContent.includes('Estate Liquidation Lot #09'));
   await p.locator('.choices button', { hasText: 'Step forward under the golden skylight' }).click();
@@ -749,18 +749,9 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   const auctionChoices = await ev(() => pane.querySelectorAll('.choices button').length);
   ok(auctionChoices >= 5, 'Live Second Auction inside Chamber offers Reformist, Section 9 Charter, Forged, Gate + Step back (' + auctionChoices + ' choices)');
   await p.locator('.choices button', { hasText: 'Article IV Constitutional Manumission' }).click();
-  await p.waitForFunction(() => state.story.act1Outcome === 'charter' && pane.textContent.includes('SLIDE 1 OF 4'));
-  await snap('13_act1_slides');
-  // Step cleanly through Slides 1 -> 4 and close
-  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
-  await p.waitForFunction(() => pane.textContent.includes('SLIDE 2 OF 4'));
-  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
-  await p.waitForFunction(() => pane.textContent.includes('SLIDE 3 OF 4') && pane.textContent.includes('Enclave Relay Fragment'));
-  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
-  await p.waitForFunction(() => pane.textContent.includes('SLIDE 4 OF 4'));
-  await p.locator('.choices button', { hasText: 'Return to Vault City' }).click();
-  await p.waitForFunction(() => !modal.open);
-  ok(true, 'Narrated 4-Slide Fallout 2 Act I Epilogue steps cleanly through Slides 1-4 reflecting actual choices & Enclave relic');
+  await p.waitForFunction(() => state.story.act1Outcome === 'charter' && !modal.open);
+  ok(await ev(() => state.history.some(line => line.includes('Article IV stands')) && state.bag.enclaveFragment),
+    'Standalone charter ruling leaves the chamber playable');
 
   // Round-trip with armor, weapon, quest flags and loot across all zones. Cells must belong to the rebuilt graph.
   const saved = await ev(() => {
@@ -1139,10 +1130,9 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   ok(lossFloor.marshWithdrew && lossFloor.hasCorvusLoss && lossFloor.hasDrawWeapon,
     'Alienating Marsh removes her safety-net bid, leaving Halvorsen Indenture loss state or armed breakout: ' + JSON.stringify(lossFloor));
   await p.locator('.choices button', { hasText: 'Yield to Councilor Halvorsen' }).click();
-  await p.waitForFunction(() => state.story.act1Outcome === 'indentured' && pane.textContent.includes('ACT I DEFEAT'));
-  await p.locator('.choices button', { hasText: 'Skip Epilogue Slides' }).click();
-  await p.waitForFunction(() => !modal.open);
-  ok(true, 'Halvorsen wins Lot #09 and triggers bleak Act I Defeat (The Ledger Burns — Outer-Wall Indenture) epilogue');
+  await p.waitForFunction(() => state.story.act1Outcome === 'indentured' && !modal.open);
+  ok(await ev(() => state.history.some(line => line.includes('Municipal Maintenance'))),
+    'Standalone indentured ruling leaves the chamber playable');
 
   // 13. NEW Act I Expansion: The Spittoon (Curtis/Cass/Skeev/Red), Valerie's Maintenance Center (Weapon Upgrades), Monumental Vault 8 Interior (Dr. Troy/Phyllis/Auto-Doc Implant/Central Computer Mainframe Hack) & Courtyard Auto-Doc!
   await ev(() => {
@@ -1264,21 +1254,16 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await p.locator('.choices button').first().click();
   await p.waitForFunction(() => !modal.open && state.story.vault8ComputerHacked);
 
-  // Verify Ghost in the Mainframe victory at Second Auction + 2274 Harold/Gecko canon slide!
+  // Verify Ghost in the Mainframe victory at Second Auction without a preview.
   await ev(() => {
     travelToZone('vcCouncilChamber', [940, 530]);
     runZoneAction('vcCouncilChamber', 'auctionClerk');
   });
   await p.locator('.choices button', { hasText: 'Step forward' }).click();
   await p.locator('.choices button', { hasText: 'Vault 8 Central Mainframe' }).click();
-  await p.waitForFunction(() => state.story.act1Outcome === 'mainframe' && pane.textContent.includes('Ghost in the Mainframe'));
-  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
-  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
-  await p.locator('.choices button', { hasText: 'Next Slide' }).click();
-  const canonSlide4 = await ev(() => pane.textContent.includes('Lenny and Skeeter’s apprentice Dottie') && pane.textContent.includes('wandered east'));
-  ok(canonSlide4, 'Ghost in the Mainframe ending & 2274 Fallout 3-aligned Harold/Gecko canon slide verified cleanly');
-  await p.locator('.choices button', { hasText: 'Return to Vault City' }).click();
-  await p.waitForFunction(() => !modal.open);
+  await p.waitForFunction(() => state.story.act1Outcome === 'mainframe' && !modal.open);
+  ok(await ev(() => state.history.some(line => line.includes('Vault Eight lists')) && state.story.vault8ComputerHacked),
+    'Standalone mainframe ruling leaves the chamber playable');
 
   // 14. Milestone B: North Overflow Cistern (3-Radscorpion Brood + Trix Backup + Skill Book), Perimeter Ridge & Relay 04 (T-51b Torrence + Enclave APA McAllister Teasers — ZERO free PA!), Della Bounty (Butch Metal Armor), 3-Clue Probate Murder Mystery & Inner Downtown Night Curfew!
   // 14a. Recruit Trix in Maintenance Tunnels -> enter Overflow Cistern -> snap 19_vc_overflow_cistern -> verify 3-Radscorpion brood + Trix ally + Connar's 2268 Footlocker & Guns and Bullets (+8% Small Guns)!
@@ -1441,9 +1426,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
   await ev(() => { travelToZone('vcCouncilChamber', [940, 530]); runZoneAction('vcCouncilChamber', 'auctionClerk'); });
   await p.locator('.choices button', { hasText: 'Step forward' }).click();
   await p.locator('.choices button', { hasText: 'indict Councilor Halvorsen' }).click();
-  await p.waitForFunction(() => state.story.act1Outcome === 'scandal' && pane.textContent.includes('Council Scandal'));
-  await p.locator('.choices button', { hasText: 'Skip Epilogue Slides' }).click();
-  await p.waitForFunction(() => !modal.open);
+  await p.waitForFunction(() => state.story.act1Outcome === 'scandal' && !modal.open);
+  ok(await ev(() => state.history.some(line => line.includes('Confine Councilor Halvorsen')) && state.story.murderOutcome === 'exposed'),
+    'Standalone scandal ruling leaves the chamber playable');
+
   ok(true, '3-clue Probate Murder mystery (Dr. Troy + Maintenance Console + Curtis) exposes Halvorsen and unlocks Council Scandal Auction victory');
 
   // 15. Track 2 & Track 3: Fallout 2 Perks, Faction Reputation & Karma + Barter Scaling, Human Crippling & Non-Lethal KOs, Smart Stimpak AI, Thrown Molotov 2-Hex AOE, Day 1 Toma Rescue & Day 3 Summons, and Cross-Zone Companion Party (Trix/Della/Roxy)!
@@ -2810,7 +2796,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const stacksBystandersFleeing = getZoneHumanCombatants('stacksTenements').some(t => !t.dead && !t.weapon && t.flee && t.shaken === 'murder' && !!t.escape);
     leaveBattle('done');
 
-    // 23d. Spittoon kin-murder profile parity (curtisBar ID), Trix bulkhead text (no stale Bex), and scandal 55-day Act II preview!
+    // 23d. Spittoon kin-murder profile parity (curtisBar ID), Trix bulkhead text (no stale Bex), and standalone perimeter after both rulings.
     restart({ keepCharacter: false }); hide();
     travelToZone('vcSpittoon', [665, 495]);
     const curt = getNpcCombatant('curtisBar', 'vcSpittoon');
@@ -2823,36 +2809,18 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     hide();
     state.story.act1Outcome = 'scandal';
     checkZoneExitAccess({ kind: 'world' });
-    const worldPreviewSynced = modal.open &&
-      pane.textContent.includes('55-Day Probate & Annexation Clock') &&
-      pane.textContent.includes('Barnaby Fitch') &&
-      pane.textContent.includes('Northern Reclamation District') &&
-      pane.textContent.includes('Day 30') &&
-      pane.textContent.includes('Day 45') &&
-      pane.textContent.includes('67-day release ceiling') &&
-      !pane.textContent.includes('72-day') &&
-      pane.textContent.includes('birth name') &&
-      pane.textContent.includes('District Registrar') &&
-      pane.textContent.includes('amended certificates') &&
-      pane.textContent.includes('Clara Penn') &&
-      pane.textContent.includes('VAULT 26');
-    hide();
-    // Rev 15 moves BOTH dates up five days after a scandal. Keep a
-    // non-scandal control so a global replacement cannot pass.
+    const scandalClosed = !modal.open && state.history.at(-1).includes('outside this district');
+    // Campaign deadlines for both cases are tested at filing in test_bond.
     state.story.act1Outcome = 'reformist';
     checkZoneExitAccess({ kind: 'world' });
-    const ordinaryCeiling = modal.open &&
-      pane.textContent.includes('60-Day Probate & Annexation Clock') &&
-      pane.textContent.includes('72-day release ceiling') &&
-      !pane.textContent.includes('67-day');
-    hide();
+    const ordinaryClosed = !modal.open && state.history.at(-1).includes('outside this district');
 
     return {
-      ordinaryCeiling, freeHexWhileWalking, hiddenMidWalkOnRightClick, singleHexWhileIdle,
+      ordinaryClosed, freeHexWhileWalking, hiddenMidWalkOnRightClick, singleHexWhileIdle,
       courtyardPropsVisible, bountyStandingOrderLore,
       valerieRecorded, exitCombatStarted, exitGuardsHostile, exitCitizensFleeing,
       joraRecorded, joraDeadInStacks, stacksHostileOnExit, stacksExitCombat, stacksBystandersFleeing,
-      curtisRecorded, cisternSaysTrix, worldPreviewSynced
+      curtisRecorded, cisternSaysTrix, scandalClosed
     };
   }, courtyardArt);
   ok(Object.values(escalation23).every(Boolean),

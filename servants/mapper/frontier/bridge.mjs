@@ -49,7 +49,7 @@ export async function connect(hooks,tell){
       a.hiddenWhen=()=>previous?.call(a)||!!(hooks.evacuated(map,a.id)&&!state?.npcCombat?.[map+':'+a.id]?.dead)
     }
   }
-  window.frontierExit=hooks.preview?null:{gateClosed:hooks.gateClosed,paused:hooks.paused,offer:hooks.offer,border:hooks.border,road:hooks.road,ruling:hooks.ruling}
+  window.frontierExit=hooks.preview?null:{gateClosed:hooks.gateClosed,paused:hooks.paused,offer:hooks.offer,border:hooks.border,road:hooks.road,prepareRoad:hooks.prepareRoad}
   const passTime=advanceClock21
   window.advanceClock21=minutes=>{
     passTime(minutes)

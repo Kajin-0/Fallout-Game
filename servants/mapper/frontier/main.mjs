@@ -9,7 +9,7 @@ import * as X from '../project.mjs'
 import {$} from '../forms.mjs'
 import {project} from './world.mjs'
 import * as Records from './records.mjs'
-import {createAppeal,leavesCity,appealEffect,ruling} from './bond.mjs'
+import {createAppeal,leavesCity,appealEffect} from './bond.mjs'
 import {tripController,roadFacts,consequences} from './stops.mjs'
 import {roadGate} from './arrival.mjs'
 import {station,position} from './bearing.mjs'
@@ -275,11 +275,7 @@ const pilot=params.get('pilot')==='1'
 const hooks={charter,border,gateClosed:()=>C.gateClosed(active?.road),evacuated:(map,key)=>C.evacuated(active?.road,map,key),
   crossed(){if(!busy&&active){C.disposition(app);checkpoint()}},
   pilot:rebuild?()=>({kit,drafts:root.maps.filter(m=>m.district),edition:5}):pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,
-  ruling:s=>{
-    const ticket=ruling(s)
-    prepareRoad(s.act1Outcome==='indentured'?'chain':'scales')
-    return ticket
-  },clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,homePost:id=>!field&&!!active?.field?.visit?.away[id]}
+  prepareRoad,clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,homePost:id=>!field&&!!active?.field?.visit?.away[id]}
 
 async function engine(){
   const el=document.createElement('iframe')
@@ -350,7 +346,7 @@ async function mountMap(id,restore,reentry=false,entry){
   active.location='field'
   C.disposition(app)
 }
-async function resume(save){
+async function resume(save,continueRuling=true){
   if(busy)return
   busy=true
   $('starting').hidden=false
@@ -418,6 +414,9 @@ async function resume(save){
     await resume(null)
     panel.menu()
     $('result').textContent='Could not reopen the last visit. Try Previous or another slot. '+problem
+  }else if(continueRuling&&save&&!field&&['vcCouncil','vcCouncilChamber','processingGate','outerCourtyard'].includes(live.location)){
+    // Older district saves can already hold a verdict without a road record.
+    app.offer()
   }
 }
 // Enter the mapper on the current Servants instance. No district save, loot
@@ -446,7 +445,7 @@ async function enter(id,node='wells',entry){
     checkpoint()
   }catch(e){
     busy=false
-    await resume(before)
+    await resume(before,false)
     throw e
   }finally{busy=false;frame.inert=false;focus()}
 }
@@ -536,6 +535,7 @@ async function start(){
   let last=performance.now()
   function tick(now){
     if(now-last>=60000){checkpoint();last=now}
+    app.continueJourney()
     auto();requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
