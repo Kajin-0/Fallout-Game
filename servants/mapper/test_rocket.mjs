@@ -156,7 +156,7 @@ test('direct companion fire and attacks on the companion share the arrival gate'
   await w.fieldMotion.prepare()
   const shooter={dir:1,x:25,y:180,skin:'FieldCombat'},recipient={x:646,y:215,hp:90}
   Object.assign(w,{cp:shooter,e:shooter,cpTarget:recipient,target:recipient,wId:'rocketLauncher',
-    partyVolley:null,ammoType:null,burst:false,isRanged:true,shotsUsed:1,cpBurst:false,recover:false,team:null,w:{ammo:[]},c:w.state.combat,
+    choice:{part:"body"},partyVolley:null,ammoType:null,burst:false,isRanged:true,shotsUsed:1,cpBurst:false,recover:false,team:null,w:{ammo:[]},c:w.state.combat,
     Rules:{npcAttack:()=>({hit:true,damage:50})}})
   const next=engine.slice(engine.indexOf('function nextAction('),engine.indexOf('function endTurn('))
   vm.runInContext(next,w)

@@ -96,7 +96,8 @@ export function formations(s){
     const threat=fire.get(e),underFire=threat?.round===c.round&&threat.fight===c.checkpoint
     const others=associates(e,target)
     const mates=others.filter(t=>t.isNpc&&t.hostile&&!t.watch&&t.weapon&&t.faction===e.faction)
-    const broad=e.weapon==='smg10'
+    const broad=!!(w.burstOnly||w.cone||w.burst&&ap>=(w.burstAp??6)&&range(e,target)<=(w.burstRange??w.range))
+    const cost=broad&&w.burst&&!w.burstOnly?w.burstAp??6:w.ap??5
     function lane(p){
       if(range(p,target)>w.range||z.trace(p,target,'shot')||z.trace(p,target,'sight'))return 0
       if(others.some(a=>inLane(p,target,a,broad?72:32,broad?96:0)))return -1
@@ -105,8 +106,8 @@ export function formations(s){
     const at=lane(e)
     if(at===-1)stats.screen++
     const danger=underFire||e.hp<=e.maxHP*.45
-    const after=ap<5
-    const limit=Math.min(3,Math.floor((ap-(after||at!==1||danger?0:5))/price))
+    const after=ap<cost
+    const limit=Math.min(3,Math.floor((ap-(after||at!==1||danger?0:cost))/price))
     if(limit<=0||!danger&&at===1&&!after&&!mates.length&&!api.cover(e,target))return null
     const blocked=W.occupancy(g,others)
     blocked.add(g.at(target))
@@ -116,7 +117,7 @@ export function formations(s){
       const shelter=hidden?50:Math.min(45,api.cover(target,p))
       const exposed=clear===1?api.cover(p,target):0
       let weight=shelter*(danger?1.9:after?1.35:.72)-exposed*.74
-      if(!after&&clear===1&&n*price<=ap-5)weight+=danger?52:96
+      if(!after&&clear===1&&n*price<=ap-cost)weight+=danger?52:96
       if(!after&&clear!==1&&at!==1)weight+=clear===-1?-16:0
       if(after&&at!==1&&clear===1)weight+=8
       // Do not box a rifle in behind its own partner. Leave a tile of

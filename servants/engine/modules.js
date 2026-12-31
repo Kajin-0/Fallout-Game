@@ -2028,7 +2028,7 @@ function rocketRelease(a){
   // NPCs roll on commitment, but the magazine still belongs to the
   // firing actor until the release key.
   if(a.reserveRocket){
-    if(source.rounds==null)source.rounds=goods.rocketLauncher.weapon.capacity;
+    if(source.rounds==null)source.rounds=0;
     if(!source.rounds){a.contact=true;a.result={hit:false,blocked:true,damage:0};return}
     if(window.mapperSession?.tactics)mapperSession.tactics.consume(source,goods.rocketLauncher.weapon);
     else source.rounds--;
@@ -2767,6 +2767,14 @@ function landStrays2274(a,source,result){
 }
 // random.cc tests the absolute game-day quotient. A forced upgrade has
 // its own draw, and no natural critical draw is consumed before day one.
+function combatDice2274(channel,rng){
+  if(!window.mechanicsTrace2274)return rng;
+  return ()=>{
+    const draw=rng();
+    window.mechanicsTrace2274(channel,{draw});
+    return draw;
+  };
+}
 function attackRoll2274(o,rng){
   const {attacker,target,accuracy,weapon,part='body',ranged=false,throwing=false,technique=0}=o;
   const mine=attacker===player||attacker===state;
@@ -2859,6 +2867,7 @@ const Rules = (() => {
       +(typeof chemMod2274==='function'?chemMod2274('crit'):0)
       +(typeof perkRank2274==='function'?perkRank2274('moreCriticals')*5:0)
       +(technique?0:mode.critical||0);
+    rng=combatDice2274('playerAttack',rng);
     const lanes=shotLanes2274(player,tgt,mode.weapon,mode,accuracy,t=>
       chance({...mode,range:localRange(player,t)},'torso',profile,t));
     const result=attackRoll2274({attacker:state,target:tgt,accuracy,part,profile,criticalChance,lanes,
@@ -2903,6 +2912,7 @@ const Rules = (() => {
     const difficulty=combatSettings2274(state.combat.foe);
     const odds = clamp(attack.accuracy + difficulty.hit - armorClass - (crippled ? 25 : 0) - (blind ? 25 : 0));
     if(!odds)return miss();
+    rng=combatDice2274('counter',rng);
     const result=attackRoll2274({attacker:state.combat.foe,target:state,accuracy:odds},rng);
     if(!result.hit)return result;
     const raw = attack.low - 1 + die(rng, attack.high - attack.low + 1);
@@ -2915,7 +2925,7 @@ const Rules = (() => {
   function npcAttack(attacker, armorClass = 25, defense = {}, rng = Math.random, opts = null) {
     const wId = armLocked(attacker?.weapon,attacker) ? null : attacker?.weapon;
     const w = wId && goods[wId]?.weapon;
-    const skill = w ? (attacker.skill ?? 72) : (attacker.skill ?? 58);
+    const skill=actorSkill2274(attacker,w);
     const ammoInfo = opts?.ammoType && typeof AMMO21 === 'object' ? AMMO21[opts.ammoType] : null;
     const targetObj = defense === state ? player : defense;
     const ranged=!!w?.capacity, difficulty=combatSettings2274(attacker);
@@ -2930,7 +2940,9 @@ const Rules = (() => {
       bodies:ranged&&d!=null?crittersInLineOfFire21(t,attacker):0,difficulty:difficulty.hit},trace);
     const aim=penalty[opts?.part]||0;
     const odds=toHit(targetObj,defense,armorClass,dist,aim,opts?.trace);
+    if(opts?.preview)return {odds};
     if(!odds)return miss();
+    rng=combatDice2274('actorAttack',rng);
     const lanes=shotLanes2274(attacker,targetObj,wId,opts,odds,t=>{
       const def=t===player?state:t;
       return toHit(t,def,(def.ac??8)+(t===player?state.combat.guard:def.guard||0),localRange(attacker,t),0);
@@ -3334,12 +3346,17 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
     if(sp.questDrop&&sp.questDrop[1]())loot[sp.questDrop[0]]=1;
     const basePE = sp.perception ?? (sp.faction === 'bos' || sp.faction === 'enclave' || sp.faction === 'ncr' ? 8 : sp.faction === 'vcSecurity' ? 7 : sp.faction === 'caravan' || sp.faction === 'stacksBell' ? 6 : 5);
     const wCap = magazineCapacity18(goods[sp.weapon]?.weapon);
+    if(sp.weapon&&!loot[sp.weapon]&&!sp.noDrop)loot[sp.weapon]=1;
     rec={
       key,zoneId,id,isNpc:true,kind:'human',
       name:src.name,skin:src.skin,appearance:src.appearance||'',
       faction:sp.faction||'neutral',weapon:sp.weapon||null,skill:sp.skill||55,flee:!!sp.flee,brawler:!!sp.brawler,
       hp:sp.hp,maxHP:sp.hp,ac:sp.ac,dt:sp.dt,dr:sp.dr,sizeBonus:0,perception:basePE,endurance:5,agility:6,apMax:sp.faction==='vcSecurity'?10:8,
-      rounds:wCap,_roundsFor:sp.weapon||null,prone:false,
+      rounds:Math.min(wCap,sp.load??wCap),_roundsFor:sp.weapon||null,prone:false,
+      fieldAmmo:sp.fieldAmmo||goods[sp.weapon]?.weapon?.ammo?.[0],aiProfile:sp.profile,
+      intelligence:sp.stats?.intelligence??sp.intelligence??5,strength:sp.stats?.strength??sp.strength??5,
+      luck:sp.stats?.luck??sp.luck??5,runAway:sp.runAway,minHP:sp.minHP,minToHit:sp.minToHit,
+      calledFrequency:sp.calledFrequency,preference:sp.preference,reckless:sp.reckless,noDrop:!!sp.noDrop,
       hostile:false,dead:false,stun:false,blind:false,slow:false,arms:false,
       x:src.x,y:src.y,dir:src.dir??2,scale:src.scale||.90,buildingId:src.buildingId||null,
       xp:sp.xp||50,xpGiven:false,fallT:null,hitT:0,attackPose:null,
@@ -3750,10 +3767,17 @@ function alertNearbyGuards(victim,bark='Halt, thief!'){
   return guards.length;
 }
 function witnessImpact(targets,source,loud,shielded=null){
+  // A sound permits a search of the reported cell. It cannot supply a
+  // firing solution, identify a thief or follow a target through a door.
+  if(loud&&state.combat.active&&source){
+    for(const t of targets)if(t?.isNpc&&t!==source&&!t.dead&&!t.ko&&
+      soundRange2274(source,t)<=Math.max(6,(t.perception??5)*2)&&!window.traceChannel(source,t,'sound'))
+      t.investigate={x:source.x,y:source.y,round:state.combat.round,heard:true};
+  }
   if(rats.localNest()&&rats.incident(targets,source))return;
   const local=window.mapperSession;
   if(local?.sides)return local.sides.witness(targets,source);
-  const party=source===player||source===state.companion;
+  const party=source===player||allCompanions2274().includes(source);
   const victims=targets.filter(t=>party&&t?.isNpc&&t.assaulted&&t.zoneId===window.ACTIVE_ZONE_ID);
   const people=getZoneHumanCombatants().filter(w=>w.faction!=='creature'&&!w.dead&&w.hp>0&&!w.ko&&!w.stun);
   for(const t of victims)if(!t.weapon&&!t.disarmed&&!t.brawler)t.hostile=false;
@@ -4453,6 +4477,7 @@ function combatRows2274(extras=[]){
 }
 function nextRound2274(){
   const c=state.combat;
+  if(!hasEngagedHostile()&&!window.mapperSession?.sides?.queue().length)return leaveBattle('No opponent is pursuing you.');
   c.round++;c.ratsActed=false;
   advanceClock21(5/60,{combat:true});
   if(state.hp<=0||!c.active)return;
@@ -4466,6 +4491,7 @@ function dispatchActor2274(){
   while(c.remaining.length){
     const id=c.remaining.shift(),t=combatActor2274(id);
     if(!t||c.acted.includes(id))continue;
+    if(window.mechanicsTrace2274)window.mechanicsTrace2274('actor',{id,round:c.round});
     c.acted.push(id);
     if(t===player){
       nextAction('handoff',.24);
@@ -4566,6 +4592,7 @@ function leaveBattle(line){
   window.impactMotion.clear();
   const wasActive=c.active;
   c.ratsActed=false;c.opening=false;c.initiative=null;
+  for(const t of getZoneHumanCombatants()){delete t.investigate;delete t.lostSince;}
   c.actorOrder=[];c.acted=[];c.remaining=[];c.openingPair=[];
   for(const t of allCompanions2274())t.guard=0;
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
@@ -5952,6 +5979,126 @@ function queueNpcStep(e,to,pace,cost){
   if(cost>state.combat.enemyAP||!passengerClear(e,to))return advanceEnemyQueue();
   nextAction('npcMove',combatStepSpan(from,to,pace),step);
 }
+// Numeric references from AI.TXT (base packets 12, 136, 2, 33, 21, 48
+// and 133). They describe decisions after engagement, never allegiances.
+const behaviour2274={
+  guard:     {aggression:80,call:5,  min:20,hp:4, distance:20,careful:true},
+  raider:    {aggression:90,call:3,  min:10,hp:1, distance:20,careful:true},
+  scavenger: {aggression:10,call:3,  min:40,hp:15,distance:12,careful:true},
+  civilian:  {aggression:20,call:20, min:30,hp:30,distance:10,careful:true},
+  dog:       {aggression:80,call:600,min:0, hp:0, distance:18},
+  rat:       {aggression:87,call:20, min:0, hp:0, distance:10},
+  predator:  {aggression:90,call:5,  min:10,hp:1, distance:20}
+};
+function behaviourFor2274(e){
+  if(e.isRat)return behaviour2274.rat;
+  if(e.isDog)return behaviour2274.dog;
+  if(e.isWild||e.isFoe||e.faction==='creature'||e.skin==='Radscorpion')return behaviour2274.predator;
+  if(e.flee||e.aiProfile==='civilian')return behaviour2274.civilian;
+  if(e.aiProfile==='scavenger'||e.faction==='scavenger')return behaviour2274.scavenger;
+  if(e.brawler||['vcSecurity','bos','enclave','ncr'].includes(e.faction))return behaviour2274.guard;
+  return behaviour2274.raider;
+}
+function minimumHealth2274(e){
+  const ratios={coward:0,finger_hurts:25,bleeding:40,not_feeling_good:60,tourniquet:75,never:100};
+  const value=ratios[e.runAway];
+  if(value==null)return e.minHP??behaviourFor2274(e).hp;
+  return e.maxHP-Math.floor(e.maxHP*value/100);
+}
+function actorSkill2274(e,w){
+  const k=w?.skill||(!w?'unarmed':w.capacity?'smallGuns':'meleeWeapons');
+  return e.skills?.[k]??e.skill??(w?72:58);
+}
+function stowEnemyWeapon2274(e){
+  const id=e.weapon,w=goods[id]?.weapon;
+  if(!w)return;
+  if(magazineCapacity18(w)){
+    (e.weapons??={})[id]={rounds:e.rounds||0,ammoType:e.fieldAmmo||w.ammo[0],attachment:!!e.attachment,gunMode:0};
+  }
+  e.weapon=null;e.disarmed=true;e.attackPose=null;e.rounds=0;e._roundsFor=null;e.fieldAmmo=null;e.attachment=false;
+}
+function drawEnemyWeapon2274(e,id,load=null){
+  if(!goods[id]?.weapon||!e.loot?.[id]||armLocked(id,e))return false;
+  if(e.weapon)stowEnemyWeapon2274(e);
+  const next=load||e.weapons?.[id]||emptyLoad2274(id);
+  if(e.weapons)delete e.weapons[id];
+  Object.assign(e,{weapon:id,disarmed:false,_roundsFor:id,rounds:next.rounds||0,
+    fieldAmmo:next.ammoType||null,attachment:!!next.attachment});
+  return true;
+}
+function weaponScore2274(e,id,range,load=null){
+  const w=goods[id]?.weapon;
+  if(!w||e.isDog||e.isRat||e.isWild||e.faction==='creature'||armLocked(id,e)||w.throwOnly)return -Infinity;
+  const rounds=load?.rounds??(e.weapon===id?e.rounds:e.weapons?.[id]?.rounds)??0;
+  const ready=!magazineCapacity18(w)||rounds>0;
+  if(!ready&&!w.ammo.some(k=>e.loot?.[k]>0))return -Infinity;
+  const skill=actorSkill2274(e,w),st=e.strength??e.stats?.strength??5;
+  const effective=skill-20*Math.max(0,(goods[id].minST??1)-st);
+  if(effective<=0)return -Infinity;
+  const usable=w.range>=range;
+  const favoured=e.preference===w.skill||e.preference===id;
+  return effective+(usable?15:0)+(favoured?20:0)+(ready?4:0)-Math.max(0,range-w.range);
+}
+function bestBackup2274(e,range){
+  return Object.keys(e.loot||{}).filter(id=>e.loot[id]>0&&id!==e.weapon&&Number.isFinite(weaponScore2274(e,id,range)))
+    .sort((a,b)=>weaponScore2274(e,b,range)-weaponScore2274(e,a,range))[0];
+}
+function npcChoice2274(e,t,ap,burst=false,rng=Math.random){
+  const w=goods[e.weapon]?.weapon,profile=behaviourFor2274(e);
+  const ranged=!!w?.capacity,mode=!!w?.burstOnly||burst;
+  const cost=w?(mode&&!w.burstOnly?w.burstAp??6:w.ap??(ranged?5:4)):3;
+  if(ap<cost||armLocked(e.weapon,e)||magazineCapacity18(w)&&!(e.rounds>0)||
+     w?.throwOnly||localRange(e,t)>(mode?w?.burstRange??w?.range:w?.range??window.sheetCast?.profile(e.skin)?.range??1))return null;
+  const def=t===player?state:t,ac=(def.ac??8)+(t===player?state.combat.guard||0:def.guard||0);
+  const chance=part=>Rules.npcAttack(e,ac,def,rng,{preview:true,burst:mode,part,ammoType:e.fieldAmmo||w?.ammo?.[0]}).odds;
+  const accuracy=chance('body'),min=e.minToHit??profile.min;
+  if(accuracy<=0||accuracy<min)return null;
+  const plan={cost,burst:mode,part:'body',accuracy};
+  // combat_ai.cc checks AP and mode before drawing a frequency, then IN.
+  if(mode||ap===cost||e.isRat||e.isDog||e.isWild||w?.cone||['explode','explosive','fire','emp'].includes(w?.energy))return plan;
+  const frequency=e.calledFrequency??profile.call;
+  rng=combatDice2274('actorChoice',rng);
+  if(frequency<=0||Math.floor(rng()*frequency)!==0)return plan;
+  if((e.intelligence??e.stats?.intelligence??5)<[7,5,3][state.combatDifficulty??1])return plan;
+  const part=['head','leftArm','rightArm','torso','rightLeg','leftLeg','eyes','groin'][Math.floor(rng()*8)];
+  const odds=chance(part);
+  if(odds>0&&odds>=min)return {...plan,cost:cost+1,part,accuracy:odds};
+  return plan;
+}
+function riskyLane2274(e,t,w,burst,team){
+  if(!w?.capacity)return false;
+  if(w.aoe&&!w.cone&&localRange(e,t)<=w.aoe)return true;
+  if(e.reckless&&!w.aoe)return false;
+  if(team?.unsafe(e,t,burst||w.cone))return true;
+  const friends=rocketPeople().filter(p=>p!==t&&p!==e&&
+    (e.hostile?p!==player&&!allCompanions2274().includes(p):p===player||!p.hostile));
+  if(w.aoe&&!w.cone&&friends.some(p=>localRange(t,p)<=w.aoe&&!window.traceChannel(t,p,'damage')))return true;
+  const stops=(a,b)=>window.traceChannel(a,b,'shot');
+  const range=burst?w.burstRange??w.range:w.range;
+  for(const side of burst||w.cone?[0,-1,1]:[0])
+    if(rayActors2274(e,rayCells2274(e,t,range,side),friends,stops).length)return true;
+  return false;
+}
+function observeTarget2274(e,t){
+  const p=behaviourFor2274(e),c=state.combat;
+  const range=localRange(e,t);
+  if((t!==player&&(t.dead||t.downed||t.hp<=0))||range>p.distance||e.blind&&range>1||
+    window.traceChannel(e,t,'sight'))return false;
+  e.investigate={x:t.x,y:t.y,round:c.round,who:combatId2274(t)};
+  return true;
+}
+function searchLastSeen2274(e){
+  const c=state.combat,last=e.investigate;
+  if(last&&last.round+1>=c.round){
+    const dest=activeNearest(last.x,last.y);
+    const path=dest&&dest!==e.cell&&closePath(e.cell,dest);
+    const p=path?.[0];
+    if(p&&c.enemyAP>=moveStepCost2274(e)&&freeGround(p,e)&&!window.traceChannel(e,p,'move')){
+      queueNpcStep(e,p,.46,moveStepCost2274(e));return;
+    }
+  }else if(!e.ko&&!e.prone){e.watch=true;delete e.investigate;}
+  return advanceEnemyQueue();
+}
 function roadsideAction(e,w,team,sides){
   const c=state.combat;
   if(!sides.active(e))return advanceEnemyQueue();
@@ -5961,16 +6108,26 @@ function roadsideAction(e,w,team,sides){
       update(e.name+' reloads.');nextAction('wait',.58);return;
     }
     const putAway=e.weapon;
-    e.disarmed=true;e.weapon=null;w=null;
-    if(e.loot.spear&&!armLocked('spear',e)&&!e.arms){
-      e.weapon='spear';e.disarmed=false;c.enemyAP-=2;
-      update(e.name+' puts the empty gun away and draws a spear.');
+    stowEnemyWeapon2274(e);w=null;
+    const backup=bestBackup2274(e,localRange(e,player));
+    if(backup&&drawEnemyWeapon2274(e,backup)){
+      c.enemyAP-=2;
+      update(e.name+' puts the empty gun away and draws '+goods[backup].name+'.');
       nextAction('wait',.38,{attacker:e,putAway});return;
     }
   }
   const plan=sides.choose(e,w,c.enemyAP,c.attacks);
+  if(window.mechanicsTrace2274)window.mechanicsTrace2274('decision',{id:e.key,ap:c.enemyAP,
+    action:plan?.withdraw?'withdraw':plan?.breaking?'retreat':plan?.step?'step':plan?.target?'attack':'hold',cost:plan?.cost||0});
   if(plan?.withdraw){sides.withdraw(e);return advanceEnemyQueue();}
-  if(!plan||plan.cost<=0||plan.cost>c.enemyAP)return advanceEnemyQueue();
+  if(!plan||plan.cost<=0||plan.cost>c.enemyAP){
+    if(!plan&&sides.canLocate&&!sides.canLocate(e)&&!e.ko&&!e.prone){
+      e.lostSince??=c.round;
+      if(c.round>e.lostSince+1&&e.hostile){e.watch=true;delete e.investigate;}
+    }
+    return advanceEnemyQueue();
+  }
+  delete e.lostSince;
   if(plan.step){
     if(!e.cell.near.includes(plan.step)||!freeGround(plan.step,e)||window.traceChannel(e,plan.step,'move'))return advanceEnemyQueue();
     if(plan.breaking&&!e.breaking){
@@ -5983,12 +6140,14 @@ function roadsideAction(e,w,team,sides){
   }
   const t=plan.target;
   if(!t||!sides.legal(e,t,w)||magazineCapacity18(w)&&!e.rounds)return advanceEnemyQueue();
-  c.enemyAP-=plan.cost;c.attacks++;
+  const choice=npcChoice2274(e,t,c.enemyAP,plan.burst);
+  if(!choice||riskyLane2274(e,t,w,choice.burst,null))return advanceEnemyQueue();
+  c.enemyAP-=choice.cost;c.attacks++;
   e.dir=toward(t.x-e.x,t.y-e.y);
   const victim=t===player?state:t;
   const rocket=e.weapon==='rocketLauncher';
   const shot=rocket?{shots:1,ammoType:e.fieldAmmo||w.ammo[0]}:team.consume(e,w,plan.burst);
-  const pending=Rules.npcAttack(e,(victim.ac??8)+(t===player?c.guard:0),victim,Math.random,shot);
+  const pending=Rules.npcAttack(e,(victim.ac??8)+(t===player?c.guard:victim.guard||0),victim,Math.random,{...shot,part:choice.part});
   const mark=t===player?null:t,weapon=e.weapon;
   const look=player.dir>0?1+player.row:4-player.row;
   const reaction=mark?null:counterReaction(pending.hit,look,toward(e.x-t.x,e.y-t.y));
@@ -5999,7 +6158,7 @@ function roadsideAction(e,w,team,sides){
   e.attackPose=w?.capacity?'pistol/High:3':w?'spear/Thrust:3':animal?1:cityCast.has(e.skin)?'punch':113;
   syncNpcVisual(e);
   if(!w?.capacity)audio.play(rad?'sting':animal?'impact':w?'spearThrust':'punch');
-  nextAction(w?.capacity?'npcShoot':'npcPunch',span,{attacker:e,weapon,wind,contact:false,pending,reaction,mark,
+  nextAction(w?.capacity?'npcShoot':'npcPunch',span,{attacker:e,weapon,wind,contact:false,pending,reaction,mark,part:choice.part,shots:shot?.shots,burst:choice.burst,
     ...(rocket?{reserveRocket:true,rocketAmmo:shot.ammoType}:{}),
     radSting:rad&&!e.young&&Math.random()<.35});
 }
@@ -6098,16 +6257,26 @@ function npcEnemyAction(e){
     spawnFloat16(e,'ARM DISABLED','bark');
   }
   // Authentic Fallout 2 AI: disarmed/unarmed human fighters pick up an adjacent dropped weapon or draw a backup weapon from inventory (2 AP)!
-  if(!e.weapon&&!e.flee&&!e.arms&&e.skin!=='Radscorpion'&&!e.isRat&&!e.isWild&&c.enemyAP>=2&&!window.mapperSession?.sides){
-    const nearDropIdx=(state.drops||[]).findIndex(d=>d&&d.zoneId===ACTIVE_ZONE_ID&&goods[d.id]?.weapon&&!armLocked(d.id,e)&&dist(d.x-e.x,d.y-e.y)<=1.6*HEX_DX);
+  if(e.weapon&&!e.flee&&!e.breaking&&c.enemyAP>=2&&e.loot){
+    const gap=localRange(e,player),better=bestBackup2274(e,gap);
+    if(better&&weaponScore2274(e,better,gap)>weaponScore2274(e,e.weapon,gap)+10){
+      if(drawEnemyWeapon2274(e,better)){
+        c.enemyAP-=2;update(e.name+' draws '+goods[better].name+'.');
+        nextAction('wait',.35);return;
+      }
+    }
+  }
+  if(!e.weapon&&!e.flee&&crippledArmCount2274(e)<2&&e.faction!=='creature'&&!e.isRat&&!e.isDog&&!e.isWild&&c.enemyAP>=2){
+    const range=localRange(e,player);
+    const nearDropIdx=(state.drops||[]).findIndex(d=>d&&d.zoneId===ACTIVE_ZONE_ID&&localRange(e,d)<=1&&
+      Number.isFinite(weaponScore2274(e,d.id,range,d.loads?.[0]||{}))&&!window.traceChannel(e,d,'interact'));
     if(nearDropIdx>=0){
       const picked=state.drops[nearDropIdx];
       if((picked.qty||1)>1)picked.qty--;
       else state.drops.splice(nearDropIdx,1);
       const load=picked.loads?.shift()||emptyLoad2274(picked.id);
-      e.weapon=picked.id;e.disarmed=false;e._roundsFor=picked.id;
-      e.rounds=load.rounds;e.fieldAmmo=load.ammoType;e.attachment=!!load.attachment;
       e.loot??={};e.loot[picked.id]=(e.loot[picked.id]||0)+1;
+      drawEnemyWeapon2274(e,picked.id,load);
       c.enemyAP-=2;
       renderDrops21();
       audio.play('pickup');
@@ -6115,14 +6284,8 @@ function npcEnemyAction(e){
       update(e.name+' snatches up the '+goods[picked.id].name+'!');
       nextAction('wait',.52);return;
     }
-    const backupId=Object.keys(e.loot||{}).find(k=>{
-      if(!(e.loot[k]>0)||!goods[k]?.weapon||armLocked(k,e))return false;
-      const bw=goods[k].weapon;
-      if(!magazineCapacity18(bw))return true;
-      return (bw.ammo||[]).some(a=>(e.loot?.[a]||0)>0);
-    });
-    if(backupId){
-      e.weapon=backupId;e.disarmed=false;e._roundsFor=backupId;e.rounds=0;e.fieldAmmo=goods[backupId].weapon.ammo?.[0];
+    const backupId=bestBackup2274(e,range);
+    if(backupId&&drawEnemyWeapon2274(e,backupId)){
       c.enemyAP-=2;
       audio.play('pickup');
       spawnFloat16(e,'DRAWS BACKUP!','bark');
@@ -6133,12 +6296,18 @@ function npcEnemyAction(e){
   const wId=e.weapon,w=wId&&goods[wId]?.weapon;
   const NPC_BURST_2274=new Set(['smg10','combatShotgun','greaseGun','tommyGun','hkP90c','hkG11','pancorJackhammer','bozar','lightSupportWeapon','m60','vindicatorMinigun','gatlingLaser']);
   const npcAtkCost=(spec,burst=false)=>!spec?3:!spec.capacity?(spec.ap??4):burst&&!spec.burstOnly?(spec.burstAp??6):(spec.ap??5);
-  const npcCanBurst=(id,spec,rngHex,tgtObj)=>!!spec?.burstOnly||!!(spec?.burst&&NPC_BURST_2274.has(id)&&rngHex<=(spec.burstRange||spec.range)&&(e.rounds??spec.capacity)>=Math.min(3,spec.burst)&&c.enemyAP>=npcAtkCost(spec,true)&&!(team&&team.unsafe(e,tgtObj,true)));
+  const npcCanBurst=(id,spec,rngHex,tgtObj)=>!!spec?.burstOnly||!!(spec?.burst&&NPC_BURST_2274.has(id)&&
+    rngHex<=(spec.burstRange||spec.range)&&e.rounds>0&&c.enemyAP>=npcAtkCost(spec,true)&&
+    (behaviourFor2274(e).aggression>=50||rngHex<=3)&&!riskyLane2274(e,tgtObj,spec,true,team));
   const team=window.mapperSession?.tactics;
   if(window.mapperSession?.sides)return roadsideAction(e,w,team,window.mapperSession.sides);
-  // Authentic Fallout 2 morale: critically wounded non-fanatic humans without Stimpaks panic and fall back (turn-based AP)!
-  if(e.skin!=='Radscorpion'&&!e.flee&&!['vcSecurity','bos','enclave','creature'].includes(e.faction)&&
-     e.hp<=e.maxHP*.22&&!(e.loot?.shot>0)&&c.enemyAP>=(moveStepCost2274(e))&&e.cell){
+  const visible=observeTarget2274(e,player);
+  const cpTarget=companionsPresentHere2274().filter(t=>!t.downed&&!t.waitingZone&&
+    (t.tactic==='aggressive'||!visible||localRange(e,t)<localRange(e,player))&&observeTarget2274(e,t))
+    .sort((a,b)=>localRange(e,a)-localRange(e,b))[0];
+  if(!visible&&!cpTarget)return searchLastSeen2274(e);
+  // Retreat policy belongs to the actor and never changes its faction.
+  if(visible&&!e.flee&&e.hp<minimumHealth2274(e)&&!(e.loot?.shot>0)&&c.enemyAP>=(moveStepCost2274(e))&&e.cell){
     const away=pushCell16(player.cell,e.cell,1);
     const escapeStep=(away.moved&&away.cell!==e.cell&&!window.traceChannel(e,away.cell,'move')&&freeGround(away.cell,e))
       ? away.cell
@@ -6148,39 +6317,27 @@ function npcEnemyAction(e){
       // Movement costs one action per hex. The same retreat is one shout.
       if(c.attacks===0&&(!window.mapperSession||!floats16.some(b=>b.who===e&&b.kind==='bark')))
         spawnFloat16(e,'I’m out of here!','bark');
+      window.mechanicsTrace2274?.('decision',{id:e.key,ap:c.enemyAP,action:'retreat',cost:moveStepCost2274(e)});
       queueNpcStep(e,escapeStep,.44,moveStepCost2274(e));
       window.castMotion?.shelter(e,c.action);
       audio.play('bootStep');return;
     }
   }
-  const losBlocked=window.traceChannel(e,player,w?.capacity?'shot':'interact');
+  const losBlocked=!visible||window.traceChannel(e,player,w?.capacity?'shot':'interact');
   const hexDist=cellRangeToTarget2274(e,player);
   // Authentic Fallout 2 enemy weapon reloading (2 AP when magazine runs empty — finite ammo even in base districts!)
   if(magazineCapacity18(w)){
     if(e._roundsFor!==wId||e.rounds==null){
-      e.rounds=w.capacity;e._roundsFor=wId;
-      // A dropped weapon's ammunition must never carry over to a backup.
+      e.rounds=0;e._roundsFor=wId;
       e.fieldAmmo=w.ammo.includes(e.ammoType)?e.ammoType:w.ammo[0];
     }
     if(e.rounds<=0){
       if(c.enemyAP>=2){
-        if(team){
-          if(!team.reload(e,w)){
-            e.disarmed=true;e.weapon=null;e.attackPose=null;
-            spawnFloat16(e,'Empty!','bark');
-            nextAction('wait',.32);return;
-          }
-        }else{
-          if(!reloadDistrictStock18(e,w)){
-            if(e._reserveMags==null)e._reserveMags=2;
-            if(!w.chargeCapacity&&e._reserveMags>0){e._reserveMags--;e.rounds=w.capacity;e.fieldAmmo=w.ammo[0];}
-            else{
-              e.disarmed=true;e.weapon=null;e.attackPose=null;
-              spawnFloat16(e,'Empty!','bark');
-              update(e.name+'’s '+goods[wId].name+' clicks dry — out of ammo!');
-              nextAction('wait',.32);return;
-            }
-          }
+        if(!(team?team.reload(e,w):reloadDistrictStock18(e,w))){
+          stowEnemyWeapon2274(e);
+          spawnFloat16(e,'Empty!','bark');
+          update(e.name+' is out of compatible ammunition.');
+          nextAction('wait',.32);return;
         }
         c.enemyAP-=2;
         audio.play(weaponSfx2274(wId).reload);
@@ -6191,9 +6348,7 @@ function npcEnemyAction(e){
       return advanceEnemyQueue();
     }
   }
-  const cpTarget=typeof companionPresentHere==='function'?companionPresentHere():null;
-  const wantsPartner=cpTarget&&!cpTarget.downed&&!cpTarget.waitingZone&&
-    (cpTarget.tactic==='aggressive'||localRange(e,cpTarget)<localRange(e,player));
+  const wantsPartner=!!cpTarget;
   if(team&&w?.capacity&&c.attacks<2){
     const partnerLane=wantsPartner&&!window.traceWall(e,cpTarget)&&!team.unsafe(e,cpTarget,wId==='smg10'||w.burstOnly);
     const cell=team.actorStep(e,partnerLane?cpTarget:player,w,c.enemyAP,c.attacks);
@@ -6204,7 +6359,7 @@ function npcEnemyAction(e){
     }
   }
   // A single-step fallback for district actors.
-  if((!team||!w?.capacity)&&w&&losBlocked&&e.cell?.near?.length&&c.enemyAP>=(moveStepCost2274(e))&&c.attacks<2){
+  if(visible&&(!team||!w?.capacity)&&w&&losBlocked&&e.cell?.near?.length&&c.enemyAP>=(moveStepCost2274(e))&&c.attacks<2){
     const clearCell=e.cell.near.find(nc=>nc!==player.cell&&!window.traceChannel(e,nc,'move')&&!window.traceWall(nc,player)&&freeGround(nc,e));
     if(clearCell){
       e.moved=true;
@@ -6213,7 +6368,7 @@ function npcEnemyAction(e){
     }
   }
   // Panicked unarmed civilians try to back away when wounded (turn-based AP!)
-  if(!w&&e.flee&&e.hp<=e.maxHP*.6&&c.enemyAP>=(moveStepCost2274(e))&&e.cell){
+  if(!w&&e.flee&&e.hp<minimumHealth2274(e)&&c.enemyAP>=(moveStepCost2274(e))&&e.cell){
     const away=pushCell16(player.cell,e.cell,1);
     const escapeStep=(away.moved&&away.cell!==e.cell&&!window.traceChannel(e,away.cell,'move')&&freeGround(away.cell,e))
       ? away.cell
@@ -6221,6 +6376,7 @@ function npcEnemyAction(e){
     if(escapeStep&&escapeStep!==e.cell){
       e.moved=true;
       if(c.attacks===0)spawnFloat16(e,'Help! Guards!','bark');
+      window.mechanicsTrace2274?.('decision',{id:e.key,ap:c.enemyAP,action:'retreat',cost:moveStepCost2274(e)});
       queueNpcStep(e,escapeStep,.42,moveStepCost2274(e));
       window.castMotion?.shelter(e,c.action);
       audio.play('bootStep');return;
@@ -6231,16 +6387,16 @@ function npcEnemyAction(e){
     const compLos=window.traceChannel(e,cpTarget,w?.capacity?'shot':'interact');
     const compHex=cellRangeToTarget2274(e,cpTarget);
     const cpBurst=w?npcCanBurst(wId,w,compHex,cpTarget):false;
-    const cpCost=npcAtkCost(w,cpBurst);
-    if(!compLos&&!(w?.capacity&&team?.unsafe(e,cpTarget,cpBurst))&&((w&&compHex<=w.range&&c.enemyAP>=cpCost)||(!w&&compHex<=1&&c.enemyAP>=3))){
+    const choice=npcChoice2274(e,cpTarget,c.enemyAP,cpBurst),cpCost=choice?.cost??Infinity;
+    if(choice&&!compLos&&!riskyLane2274(e,cpTarget,w,cpBurst,team)&&((w&&compHex<=w.range&&c.enemyAP>=cpCost)||(!w&&compHex<=1&&c.enemyAP>=3))){
       c.attacks++;c.enemyAP-=cpCost;
       e.dir=toward(cpTarget.x-e.x,cpTarget.y-e.y);syncNpcVisual(e);
       if(w?.capacity)team?.volley(e,wId);
       const cpShots=cpBurst?npcBurstRounds2274(w,e.rounds):1;
       if(!team&&w?.chargeCapacity)dischargeMelee18(w,e);
-      if(!team&&w?.capacity&&wId!=='rocketLauncher')e.rounds=Math.max(0,(e.rounds??w.capacity)-cpShots);
+      if(!team&&w?.capacity&&wId!=='rocketLauncher')e.rounds=Math.max(0,(e.rounds??0)-cpShots);
       const shot=team?.consume(e,w,cpBurst)||{shots:cpShots,burst:cpBurst,ammoType:e.fieldAmmo||e.ammoType||w?.ammo?.[0]};
-      const res=Rules.npcAttack(e,cpTarget.ac??10,cpTarget,Math.random,shot);
+      const res=Rules.npcAttack(e,(cpTarget.ac??10)+(cpTarget.guard||0),cpTarget,Math.random,{...shot,part:choice.part});
       if(wId==='rocketLauncher'){
         if(!team)e.rounds=Math.max(0,(e.rounds??1)-1);
         if(res.fumble){update(resolveFailure2274(shot,e,cpTarget,res,wId));nextAction('wait',.64);return;}
@@ -6274,18 +6430,20 @@ function npcEnemyAction(e){
   }
   // Ranged & melee armed NPCs attack using weapon-specific AP costs & expanded burst weapons!
   const wantsBurst=w?npcCanBurst(wId,w,hexDist,player):false;
-  const wCost=w?npcAtkCost(w,wantsBurst):3;
+  if(!visible)return searchLastSeen2274(e);
+  const choice=npcChoice2274(e,player,c.enemyAP,wantsBurst);
+  const wCost=choice?.cost??Infinity;
   if(w&&!losBlocked&&hexDist<=w.range&&c.enemyAP>=wCost&&c.attacks<6){
-    if(w.capacity&&team?.unsafe(e,player,wantsBurst)){
-      team.hold();return advanceEnemyQueue();
+    if(riskyLane2274(e,player,w,wantsBurst,team)){
+      team?.hold();return advanceEnemyQueue();
     }
     c.attacks++;c.enemyAP-=wCost;
     const rocket=wId==='rocketLauncher';
     const burstRounds=wantsBurst?npcBurstRounds2274(w,e.rounds):1;
     if(!team&&w.chargeCapacity)dischargeMelee18(w,e);
-    if(!team&&w.capacity&&!rocket)e.rounds=Math.max(0,(e.rounds??w.capacity)-burstRounds);
+    if(!team&&w.capacity&&!rocket)e.rounds=Math.max(0,(e.rounds??0)-burstRounds);
     const shot=rocket?{shots:1,ammoType:e.fieldAmmo||e.ammoType||w.ammo[0]}:(team?.consume(e,w,wantsBurst)||{shots:burstRounds,burst:wantsBurst,ammoType:e.fieldAmmo||e.ammoType||w.ammo?.[0]});
-    const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random,shot);
+    const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random,{...shot,part:choice.part});
     if(!w.capacity){
       const look=player.dir>0?1+player.row:4-player.row;
       const reaction=counterReaction(pending.hit,look,toward(e.x-player.x,e.y-player.y));
@@ -6301,14 +6459,14 @@ function npcEnemyAction(e){
     const eHold=energyShotLife2274(wId);
     const shootSpan=eHold?Math.max(.88,.32+eHold+.38):.88;
     window.fieldMotion?.preparePlayer?.(wId);
-    nextAction('npcShoot',shootSpan,{attacker:e,weapon:wId,wind:.32,energyHold:eHold,contact:false,pending,reaction,
+    nextAction('npcShoot',shootSpan,{attacker:e,weapon:wId,shots:shot.shots,part:choice.part,burst:wantsBurst,wind:.32,energyHold:eHold,contact:false,pending,reaction,
       ...(rocket?{reserveRocket:true,rocketAmmo:shot.ammoType}:{})});
     return;
   }
   // Melee unarmed NPCs (and multi-zone Radscorpions) strike if within reach (up to full AP pool!)
-  if(!w&&isInMeleeReach(e)&&c.enemyAP>=3&&c.attacks<6){
-    c.attacks++;c.enemyAP-=3;
-    const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random);
+  if(!w&&choice&&isInMeleeReach(e)&&c.enemyAP>=wCost&&c.attacks<6){
+    c.attacks++;c.enemyAP-=wCost;
+    const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random,{part:choice.part});
     const look=player.dir>0?1+player.row:4-player.row;
     const incoming=toward(e.x-player.x,e.y-player.y);
     const reaction=counterReaction(pending.hit,look,incoming);
@@ -6555,6 +6713,7 @@ function resolveFailure2274(a,source,original,hit,id){
   audio.play('fumble');
   if((mask&F.ammo)&&mag){
     hit.lostAmmo=mag.rounds||0;mag.rounds=0;
+    window.mechanicsTrace2274?.('lostAmmo',{actor:combatId2274(source),id,count:hit.lostAmmo,reason:'failure'});
     line+=' Lost '+hit.lostAmmo+' rounds.';
   }
   if(mask&F.dud)line+=' A dud.';
@@ -6603,8 +6762,12 @@ function dropCombatWeapon(actor,id,destroy=false){
     if(actor.loot?.[id]&&!--actor.loot[id])delete actor.loot[id];
     }
   }
-  if(destroy){spawnFloat16(actor,'DESTROYED!','fumble');renderSlot();return true;}
-  (state.drops??=[]).push({id,qty:1,loads,zoneId:ACTIVE_ZONE_ID,x:spot.x,y:spot.y,cellIdx:activeGrid().indexOf(spot)});
+  if(destroy){
+    const count=loads.reduce((n,v)=>n+(v.rounds||0),0);
+    window.mechanicsTrace2274?.('lostAmmo',{actor:combatId2274(actor),id,count,reason:'destroyed'});
+    spawnFloat16(actor,'DESTROYED!','fumble');renderSlot();return true;
+  }
+  (state.drops??=[]).push({id,qty:1,loads,owner:combatId2274(actor),zoneId:ACTIVE_ZONE_ID,x:spot.x,y:spot.y,cellIdx:activeGrid().indexOf(spot)});
   audio.play('fumble');spawnFloat16(actor,'DROPPED!','fumble');
   renderDrops21();renderSlot();return true;
 }

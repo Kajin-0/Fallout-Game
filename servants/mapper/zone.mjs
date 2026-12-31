@@ -74,6 +74,8 @@ export function actorSource(a){
     scale:a.scale||.96,dir:a.dir??2,examine:a.examine||a.name,fieldSpec:{
       hp:a.hp??(15+3*(st.endurance??5)),ac:a.ac??(st.agility??6),dt:a.dt||0,dr:a.dr||0,
       perception:st.perception,agility:st.agility,endurance:st.endurance,apMax:5+Math.floor((st.agility??6)/2),
+      profile:a.profile,runAway:a.runAway,load:a.load,fieldAmmo:a.fieldAmmo,minToHit:a.minToHit,
+      minHP:a.minHP,calledFrequency:a.calledFrequency,preference:a.preference,reckless:a.reckless,
       stats:{...st},skills:{...skill},weapon:a.weapon||null,skill:skill[oreWeapons.includes(a.weapon)?'bigGuns':a.weapon==='spear'?'meleeWeapons':a.weapon?'smallGuns':'unarmed']??55,flee:a.ai==='flee',brawler:a.ai==='guard',
       hostile:a.ai==='hostile'||a.hostile||false,loot:{...a.bag},caps:a.caps||0,xp:a.xp??0,faction:a.faction||'neutral'
     }}

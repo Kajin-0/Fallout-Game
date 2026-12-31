@@ -23,7 +23,9 @@ export function decide(ctx){
   const leash=a.isWild?Math.max(p.leash,(home.reach||0)+1):p.leash
   const mates=all.filter(t=>t!==a&&spec(t)?.side===home.side)
   const lost=mates.filter(t=>t.dead&&distance(t,a)<=7&&!blocked(a,t,'sight')).length
-  const flee=a.hp/a.maxHP<=p.breakAt+Math.min(2,lost)*p.loss||home.charge||a.breaking
+  const explicit=a.runAway!=null||a.minHP!=null
+  const min=explicit&&globalThis.minimumHealth2274?globalThis.minimumHealth2274(a):a.minHP
+  const flee=(min!=null?a.hp<min:a.hp/a.maxHP<=p.breakAt+Math.min(2,lost)*p.loss)||home.charge||a.breaking
   if(!visible.length)return flee?{withdraw:true}:undefined
   const charge=p.protect&&mates.find(t=>spec(t).charge&&!t.dead)
   const score=t=>distance(a,t)+(charge?distance(charge,t)*2:0)+(p.focus?(t.weapon?-4:0)+
