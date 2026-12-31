@@ -1,0 +1,9 @@
+# Ordinary desert travel
+
+Only the private M01 installation registers the twelve level-zero desert surveys. The game loads their layout records when opening the campaign. Images still pass through the streaming kit for the active scene. An older charter without a survey book keeps its existing range fields.
+
+Road and free travel choose encounters in the usual order. After an ordinary desert card and its occupants and detection check have been chosen, the game stamps a deterministic survey number from the appointment and base card ID. This uses no travel dice. A save records the number and approach. The field resolver checks the stamp and recreates the map from the trusted installation. A ticket without the number still resolves to the old scene. Story stops, one-time discoveries, repercussions, non-desert cards and existing camps retain their authored pages. The source world map's regional encounter tables do not replace the campaign deck.
+
+The source survey supplies the ground, structures, doors, cover, scroll limits and entry. The road party retains its equipment, roles and relative offsets. The placement search translates the group together when a cell is obstructed, isolated, an exit or too close to the player. Historical actors, scripts, loot tables and nested inventories do not enter play. The mapper uses the reachable original exit hexes as a single passage back to the booked trip. Walk to the highlighted perimeter and continue on the world map. Home centers the view on the player.
+
+Run `node servants/mapper/test_desert.mjs /path/to/kit` on an authorized installation. This pairs seeded ticket draws with and without the book, checks portable ticket resolution and exercises every desert, eligible party and approach against the actual walking and shooting graphs. Run the survey geometry, mileage, detection, range, company and save tests alongside this check.
