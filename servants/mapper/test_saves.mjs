@@ -4,7 +4,7 @@ import * as W from './world.mjs'
 import * as X from './project.mjs'
 import {initialState,localState} from './session.mjs'
 import {station} from './specimen.mjs'
-import {snapshot,decodeSave,repository} from './saves.mjs'
+import {snapshot,decodeSave,hydrate,repository} from './saves.mjs'
 const reg=W.prototypes(JSON.parse(readFileSync(process.argv[2]+'/catalog.json','utf8')))
 const root=station(reg),map=X.page(root),visit=initialState(root),r=localState(visit)
 const world=JSON.stringify(root)
@@ -35,6 +35,23 @@ function refuse(label,fn){
   console.log('PASS rejected ·',label)
 }
 legal('closed cage, merchant, equipped pistol',()=>{})
+const cycle={_baseCaps:55,_baseBag:{ammo:5},_lastRestockMin:600}
+const stall={...state.merchants['stall-engineer'],...cycle}
+const saved=decode(snapshot({...s,api:{...s.api,state:{...state,merchants:{'stall-engineer':stall}}}},10))
+assert.deepEqual(saved.shops.engineer,stall)
+const loaded={root,visit:saved.visit,api:{state:{merchants:{}}}}
+hydrate(loaded,saved)
+const restored=loaded.api.state.merchants['stall-engineer']
+assert.deepEqual(restored,{...stall,name:restored.name,barter:restored.barter})
+restored.bag.ammo--
+assert.equal(restored._baseBag.ammo,5)
+assert.equal(saved.shops.engineer.bag.ammo,3)
+assert.equal(loaded.api.state.clockMin,960)
+legal('active restock clock and original reserves',v=>Object.assign(v.shops.engineer,cycle))
+refuse('partial restock data',v=>v.shops.engineer._baseCaps=55)
+refuse('future restock',v=>Object.assign(v.shops.engineer,cycle,{_lastRestockMin:v.visit.minute+1}))
+refuse('invalid restock item',v=>Object.assign(v.shops.engineer,cycle,{_baseBag:{counterfeit:3}}))
+refuse('negative reserve',v=>Object.assign(v.shops.engineer,cycle,{_baseCaps:-1}))
 legal('basement arrival',region)
 legal('revisit after latch and storage use',v=>{
   region(v);v.visit.here='apron';area(v).visits=2
