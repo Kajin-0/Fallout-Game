@@ -29,6 +29,8 @@ A stolen replacement fitted before inspection avoids the deduction but risks a t
 
 ## P12 • One piano, four men
 
+Keep a visible check on any mover under guard. A free alley and no one watching is a valid opportunity. Honor an opening before dispatch. In the idle shed the workers still take ordinary orders. The press is chained to the floor pending its actual release, independent of the day of arrival.
+
 Use Virgin Street for the public offer and the Second Street service approach for the transfer. A passerby sees working men and a piano hire. Track access to the holding room separately. A selected showing relocates captives into the private area under guard. A public-facing business can remain busy throughout. No claim about control of the whole city or the parentage of the current Bishop.
 
 Keep the shoe buyer at `heel` and the exchange discount distinct from the cobblers at `soles`. Stage the Second Street shed at `reno-freight-goods` with a locked work gate, debt chalk, copied receipt, the private buyer's destination and a sight line to dispatch. Open the `piano` entry from observation as well as conversation. Show Caleb Greer, the fighter, the man with the bad knee and the youngest doing recurring jobs together. The seven caps reduce the chalk debt. Caleb was checked out as a loader. The receiving warehouse conceals a private resale with a copy. Give Halvorsen a lead if the player carries that evidence home.
@@ -57,11 +59,13 @@ Resolve cargo and bodies separately. The empty ramp drops the press. With men ab
 | 13a | “A hundred. You open the pen and take a walk.” | “Hundred. Open cage. Go.” | Guard, “Street gate's your problem.” | Live cooperative `pen-man`, occupied locked pen. Show bolt state before spending. At 99 caps leave the pen shut. |
 | 13b | “Can you hold the gate with this?” | “Hold gate? Take bar.” | Caleb, “Get the others moving. I can't do it all day.” | Able, willing Caleb on the escape path, inside or outside, with pry bar. If absent or down when released, use actual bolt state. |
 
-At release resolve each present survivor against an open bolt or that active helper. With neither, record recapture immediately and show the transfer cart. A late bolt changes access only. Replace `receipts`'s retrospective `people-out` logic, `escape`'s guessed helper, `proof.mjs`'s binary lot checks, journal conclusion and ambient lines. No cuffs left in triumph, stair access or rescue XP for recapture. A genuine cart rescue can earn the rescue once, capped at 96 XP across the group. Tune partial awards separately.
+At release resolve each present survivor against an open bolt or that active helper. With neither, check each route. A free but blocked survivor can wait under cover or take a tool and try the bolt. Only captors in reach can actually regain custody. A cart, driver and usable route are needed to move them. A late bolt cannot reverse a completed capture. Without captors, opening it lets waiting people try the route. Replace `receipts`'s retrospective `people-out` logic, `escape`'s guessed helper, `proof.mjs`'s binary lot checks, journal conclusion and ambient lines. No cuffs left in triumph, stair access or rescue XP for recapture. A genuine cart rescue can earn the rescue once, capped at 96 XP across the group. Tune partial awards separately.
 
-**Test** gate first, release first with helper, release first with Caleb alive but away, and release first after killing Caleb. In the last case spend 100, reload, open the bolt, revisit the bank, then intercept the cart. Maximum three men recovered. Check the difference before and after interception in `test_shark.mjs` and `test_escrow.mjs`.
+**Test** gate first, release first with helper, release first with Caleb alive but away, and release first after killing Caleb. In the last case with an active buyer, escort and cart spend 100, reload after capture, open the bolt, revisit the bank, then intercept the cart. Repeat after removing the escort and buyer, then with a blocked cart. Maximum three men recovered. Check the difference before and after interception in `test_shark.mjs` and `test_escrow.mjs`.
 
 ## P14 • Across the street
+
+Use different marks for paid Four and the balance on Six. A previous, closed job left matching halves of a split payment ticket, one on the spike, the second around the pawned ring at the mill. Both ends identify the same paid transaction by tear, net amount and flour print. Date it a month before Caleb left, a previous run of Four. It cannot pay Six or be the money from Caleb. Turn the club half over for the collar numbers and purchase prices and the mill half for the freight credit. Leave both physically reachable after deaths. Together they demonstrate past funding, never the fate of Caleb, a current sale or payment for Six. If one is destroyed, retain only facts already learned. Let the player keep or steal the gold without reissuing credit.
 
 Keep the sight line from the service door across the street. The player can see money changing hands from cover. The miller sees a driver settling a balance. He cannot identify a captive he has never seen. Inspect the Modoc teamster’s quote at the delivery point or omit it if nobody is unloading. Grain exists and ordinary commerce continues. Named kitchens lose cheap transport. A cash settlement here does not establish a continent-wide monetary system.
 
@@ -77,6 +81,8 @@ Let the player shadow a different real sale, rob the runner, return the proceeds
 **Test** follow a paid run with INT 1 and no dialogue. Stop a sale, pay the guard, see no whistle. Steal another purse, settle once, then reload at the whistle. Confirm a single load. Kill Haskell with a paid order outstanding. Compare it with the next unfunded request.
 
 ## P15 • The other side of the card
+
+The family agreed whom to send before Caleb left. He knows the hat, never a payment made in his absence. His advance card was genuine writing before departure. Fitch said the driver would post it on payday. Record whether the warning is on its reverse or on a separate sack. A fresh reply dates contact only.
 
 At the shed's alley door place the tracker with the red hat, boots and shotgun only if retained and able to travel. Offer Caleb the read-card exchange or the question about his promise. Use the approved Sundays exchange and warning. Preserve the original face of the card. If missing, use a square of sack. The spoon drawing identifies him. Nadia chooses a fresh private question and meeting point. A good answer establishes recent contact. Only his chance to leave or meet privately tests the conditions there. Keep the safe address confidential by default.
 
@@ -132,6 +138,8 @@ If contracted, a solvent Haskell can settle and buy her out from the current hol
 
 ## P19 • What fits in a lunch bag
 
+The fracture dispute explains why the bank keeps uncropped originals. A glove alone is a lead. Require recognition of the subject, independent proof of free status and an actual link to the sale for an identified case. The photograph can predate the visit. No scene of a dead or absent Haskell fitting a collar. A second print of the same strip is no second witness.
+
 Use the existing public clerk to check the steel key. Checking or handing a key across the counter does not deliver anyone. Commit only after the buyer has actual custody behind the door and the player accepts the transaction. Keep the 180 and the upstairs five independent. A public witness to the key can report a meeting. Only someone who saw the transfer or received evidence can report a sale.
 
 **Sierra Escrow.** Put the delivery prints and negatives near the real transport route to `drum`. Allow an employed courier, service entrance or P16 entry. Contrast the neck crop with the whole strip held to light. The picture records a collar being fitted to a free traveler and the darn. Identify the face or hand only from observations the player can make. If the known traveler never went, use a genuine prior delivery or leave the face unknown. Separate the negative, route drum, tracing, case, buyer list, firearm support and stolen authority in inventory and saves. A clean film theft permits leaving with the relief committee. Getting caught has a witness and escape route.
@@ -164,6 +172,8 @@ Allow a service key, usable drain, purchased passage or intercepted detail immed
 
 ## P21 • Bring them home
 
+Draw separate receipts for a warehouse buyout, the city’s discharge and transport. Authority at the reader must be in place before the cab passenger crosses. If interrupted between payments keep the real release from the holder and the live plate. Show them waiting short of the guns or let them choose another destination. Honoring a previously paid discharge does not need Haskell alive. Exposing the pitch cannot undo it.
+
 A guard can seek the player after a real inquiry only while Haskell can honor a deal. Find Caleb by current custody. Buy him from the warehouse or actual subsequent owner, clear the bond and put him beside the driver. If already free, buy safe passage. If dead, unreachable or unwilling, ask which other actual person can travel. Before commitment show the cost to the company and duty to unload publicly. No substitute bearing Caleb's name.
 
 | ID | Player | Low INT | Reply | Condition and result |
@@ -191,6 +201,8 @@ Offer dismantling, balcony lowering and a drunk's separate wager on riding downs
 **Test** no crew, no gala and no apprentice. Trace the plates. A stolen sample permits a demonstration only. Obtain recurring supply, restore power and sell at a real price. Cut power or lose the casino customer and require restoration or another actual buyer before a further profitable run. Never pay both dismantling and balcony contracts.
 
 ## P28 • The driver gets an offer
+
+The loaders’ lock, not a copy of the company key, gives them the power to reject an unobserved departure. At the siding show both locks on the bar. A spare to Beatrice’s warehouse opens neither the loaders’ lock nor a truck. Keep lock custody and the ability to refuse separate from price. A cut or captured lock removes that protection unless it is restored. Use receipts for this kitchen and this next order. Two loads ten days apart cannot prove daily coverage. Record the delivery window, usable amount and covered service from real routes and opening stock. Present future gaps without a regional countdown. The exact scope of a cancellation is one replaced order. A funded convoy can work.
 
 Carry the P40 knotted-strap driver's actual first run and two-knock promise forward. On a **second** dispatch with him hired and a live, solvent Haskell, disclose the offer if his daughter is already safe. Otherwise a company car for the daughter can draw him to the yard. No daughter to rescue means no fabricated pickup. A coerced driver can leave the siding. Let other drivers work without inheriting his family.
 

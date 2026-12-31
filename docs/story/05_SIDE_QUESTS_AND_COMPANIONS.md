@@ -1,4 +1,4 @@
-# Independent work and companions · Revision 16.1
+# Independent work and companions · Revision 16.2
 
 [Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/05_SIDE_QUESTS_AND_COMPANIONS.md)
 

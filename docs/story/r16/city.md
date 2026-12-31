@@ -70,6 +70,8 @@ Use `playback` in `data/dialogs.js:1890` with tape in hand, +2 cell solidarity a
 
 ## P05 Good news
 
+Lay P05-L04 out in three lines, one complete sentence per line. Same text in Review. Keep reading the letter, standing down the tracker, renewing his search and buying relief for the shift separate. Nadia has the price of relief on her shift. Her packs stay hers. Standing the tracker down frees them for the relief worker. A player warning is free and can come first. Read, listen, question, decline and leave never cancel the search. Offer the P05 decision after reading either way. A three-pack renewal is a separate player expense. If she stays and her packs are unspent, offer “Send him instead.” / “Red hat goes.” She can choose to spend her three herself. Those same packs cannot also hire relief. Only actual payment keeps him on for Reno. Never require a second fee after either renewal.
+
 **Keep** `outerCourtyard:courtyardTrader` (Bram), `caravanMira` at the hitch and `barracksServant` (Nadia) at the wash. `data/counterweight.js:32`, `kinship.js:23`, `handovers.js`, `laundry.js:52–76`, `signals.js:35`, `dialogs.js:3009,3288`. Weigh the three sacks. Keep the paving stones inside. Wet sheets teach the weight trick, blue cord identifies city property. Allow direct inspection during the laundry shift. Preserve `washDetail` in `data/handovers.js:20` with receipt, no chief or custody, 60 minutes, +1 Stacks and strict finish before minute 2640. Keep the card independently accessible to a trusted visitor after the shift closes. These leads work in either order.
 
 **Build** P05's wager into the existing low-IN scene, with living Bram, `metBram`, guest access and `drinkPrice` or `cork`. Keep `underWheel`, cushion answer `loaf`, and `corners` at 15 minutes and +1 caravan. Pay half an orange once on the successful fold. Keep `shirtPocket` leading to Lin with `pillow` and living Edie. Keep the low-IN painter's sheet signal, other builds' rigger and the fired painter's absence.
@@ -79,14 +81,16 @@ Use `playback` in `data/dialogs.js:1890` with tape in hand, +2 cell solidarity a
 | Guard | Player / low IN | Nadia and result |
 | --- | --- | --- |
 | Before decision | “Why hire a tracker?” / “Who feeds him?” | “I paid for his breakfast here. Then I got a bill for his breakfast there. Boy's good, but he's never been that good.” No payment. |
-| Read straight | “Sundays. Tell the tracker he's found work.” / “Sundays. Call him back.” | “I'll catch him before he saddles up.” Stand the tracker down. |
-| Three cigarette packs in hand | “Let him look anyway. My treat.” / “Three packs. Keep looking.” | “Now I can afford to be wrong.” Deduct once, retain tracker for the later service door. Stolen packs spend normally, witnessed theft still counts. |
-| Short or undecided | “Give me time to find the rest.” / “I'll get more.” | “I'll keep the iron off it.” Leave unresolved. No tracker advantage yet. |
-| Willing Nadia, after either answer | “May I borrow it?” / “Can I take it?” | “Keep it flat.” Transfer the physical card once. Refusal or a later loss preserves what was heard. |
+| Explicit stand-down, renewal unpaid | “Sundays. Tell the tracker he's found work.” / “Sundays. Call him back.” | “I'll catch him before he saddles up.” Stand the tracker down. |
+| Three cigarette packs in hand, renewal unpaid | “Let him look anyway. My treat.” / “Three packs. Keep looking.” | “Now I can afford to be wrong.” Deduct once, retain tracker for the later service door. Stolen packs spend normally, witnessed theft still counts. |
+| No renewal paid, short or undecided | “Give me time to find the rest.” / “I'll get more.” | “I'll keep the iron off it.” Leave unresolved. No tracker advantage yet. |
+| Willing Nadia, after a decision | “May I borrow it?” / “Can I take it?” | “Keep it flat.” Transfer the physical card once. Refusal or a later loss preserves what was heard. |
 
 **Test** ask, steal, refuse, read aloud, let Nadia read, leave short at two packs and come back with three. Verify the tracker only at the service door when paid. Respect chief hostility and dead or absent contacts. Skipping every scene still leaves the table, hook and road available.
 
 ## P06 Fourteen days
+
+Numbers repeat. Every successful drawer route shows the fish filed on the case and the box with that mark behind the lectern. Use `patronCharterFound` for the remembered reference, never a text-entry puzzle. Felt, high IN and reading the archive are unnecessary. The second punch cuts the witness thumb space on the sealed original and the copy. The release challenge attaches only at resale. A late signature cannot restore missing paper.
 
 Keep the bonus local to Halvorsen’s acquisition practice. A trader can collect it without being the player's captor. His interest in Vault families explains the incentive, never the character’s actual biology. The blue overalls are local gossip about why the city started checking for false bonuses. No additional family quest or witness required. It only compares the intake copy when challenged. The seller cannot fill in the line after the original was punched. Preserve the result of comparing genuine originals. Nobody needs to explain a statute.
 
@@ -105,13 +109,15 @@ Use P06's sunlight exchange as an optional remembered event. For amnesia or a pl
 
 | Guard | Player / low IN | Reply and effect |
 | --- | --- | --- |
-| Receipt only | “Can I stop the sale with this?” / “Two holes. I'm free?” | Lindner, “You're free to tell Swanson which drawer to open. Know the number?” Keep registry lead. |
+| Receipt only | “Can I stop the sale with this?” / “Two holes. I'm free?” | Lindner, “Nine was a wheelbarrow on Tuesday. Find me the mark on his objection.” Keep registry lead. |
 | Case known, Mercer after P06 | “He could have turned me loose.” / “He could've let me go.” | Mercer, “Yes. He thought you'd say yes too.” Allow resentment without forfeiting release. |
-| Lost copy at hearing | “Compare Nine with the registry original.” / “Nine. Check the other one.” | Swanson, “Same holes. No witness. Take the clamp off.” Commit only when selecting release. |
+| Lost copy at hearing | “Calloway’s objection. Try the box with the fish.” / “Fish box. Look.” | Swanson, “Same holes. No witness. Take the clamp off.” Commit only when selecting release. |
 
 **Test** all routes, including receipt alone and lost copy. Award 80 XP once. Accept `patronCharterFound` or bag `patronCharter`. Try all origins and the silent player without requiring Vault 8 entry, Mercer, a die or a solved killing.
 
 ## P07 Somebody did kill the clerk
+
+Guthrie caught Pass 04 by its cord. His assailant left with the loose papers. Players can infer a struggle from the frayed loop. Carry office identification on every knife path, independent of the gate cache. Autopsy plus knife can support an inquiry. No pair proves who stabbed him or triggers an immediate arrest off the floor.
 
 **Optional ridge.** Preserve `handovers.js` at `matchCall`. Use the disk, live set, lowered aerial and return jack. When the corporal is alive, nearby, willing to approach and able to hear the local monitor, his throat clearing comes back after two seconds. P07-L04 needs him to hear the echo. Restore the aerial, silence the set, leave or give the disk to Torrence through current options. Interruption never invents a voice, award or command. This test proves a local replay. It neither accounts for every old broadcast nor names a distant sender. No remote order, compulsory confession, skill tax or new recording requirement. Test disk absent, already given away, hostile, silent, dead and restored. Apply [the old-script corrections](continuity.md#legacy-copy) at R04 and R28.
 
@@ -122,7 +128,7 @@ Use P06's sunlight exchange as an optional remembered event. For amnesia or a pl
 | Key | Alternatives | Limit |
 | --- | --- | --- |
 | `autopsy` | Doctor 31 and 20 minutes or Troy in Vault 8 Medical | Sedative before the planted wound. No killer identified. |
-| `knife` | PE 7 notch, Curtis `curtisBar` at Spittoon or `oldSkeev` for seven caps | Blade traces to a buyer in blue. |
+| `knife` | PE 7 notch, Curtis `curtisBar` at Spittoon or `oldSkeev` for seven caps | Notch exposes the blue office braid under the grip. All three methods trace the purchase to Halvorsen’s office. Nobody identifies a killer from cloth. |
 | `doorLog` | Repair 35 with Valerie and an unused `probateBadge` cache, independent maintenance audit or existing Halvorsen slip | Pass 04 was used. The office assignment and 02:38 override implicate Halvorsen. A pass cannot name its bearer. |
 
 Use P07 at `clockSlip` (`data/handovers.js:111`). Show the 40 minutes and warn about erasing the badge cache before reuse. Two identical 02:15 prints prove a stuck reader. Never award a lead for that alone. Disable `doorTeeth` after reuse but retain evidence already learned and the independent gate record.
@@ -141,6 +147,8 @@ Keep the 200-cap alternative. Framing Hollis needs a live `permitClerk`, `chemDi
 **Test** with `node --test servants/mapper/test_vault8.mjs` from repo root. Include a repeated source for one clue, each pair, badge used first, all three filed quietly, scandal declined, damaged clinic, lost chip, unread archive and ridge skipped. Check arrest, absence and XP through return.
 
 ## P08 Everybody else is sitting
+
+Before confirming Marsh’s 600, show her requirement that the player accept the road detail. Refusal withdraws that bid. Split the `ncr` result into the discharge at the lectern followed by a job offer. After the snap let the player take work with “I’ll take wages.” / “Pay me.” or decline with “We’re square.” / “No.” Grant 18 caps, badge, escort and access to the job search once on acceptance alone. On refusal the discharge stands. After refusal or interruption read actual employment, never just `act1Outcome`. For sold players, replace the steam result at `pipeline.mjs:41` with the ankle text in P08-Q03. Check against line 84. The neck plate survives.
 
 Show the two Citizen seats and the NCR observer in their current positions. If asked about the bare chair, P08-L04 is Swanson's joke. It can be skipped. The observer can challenge a shipment and attend a local sale challenge under a bargain the city made for road access. He has no seat on the Council. If the NCR offer wins, payment buys discharge. The clerk voids the work tag before the existing paid escort terms take effect. Keep the city’s collar hardware and court record distinct. No NCR ownership, extra free exit, second fee or new hearing.
 
@@ -166,7 +174,7 @@ Day three at 18:00, queue notice until free, including after combat, custody and
 | `citizenExam` | `citizenshipPassed` | “Read my score.” / “My badge.” Salute, guard work, captives may fear uniform. |
 | `mainframe` | `vault8ComputerHacked` | “Check my status.” / “Read it again.” Local exemption, traceable alteration, no bank access. |
 | `scandal` | `murderOutcome` equals `exposed` | “Call the guard for Halvorsen.” / “Take him.” Arrest, escort, creditor, no shortened calendar. |
-| `ncr` | Living Castellano across both placements, no chief, `raidLedgerCopied`, `rookBriefed` or `willingWitness(s)`. Della must still be available, alive, freed and unsold to testify. | “I'll take wages.” / “Pay me.” Escort and 18 caps once. Can request search. |
+| `ncr` | Living Castellano across both placements, no chief, `raidLedgerCopied`, `rookBriefed` or `willingWitness(s)`. Della must still be available, alive, freed and unsold to testify. | “Break the tag.” / “Snap it.” Discharge first. Accept work to request a search. |
 | `forged` | Bag `notarySeal` or `stampLifted` | “It's stamped. Read it.” / “See stamp?” Effective until checked. Require a trace to implicate maker. |
 | `gate` | Live `fitter`, no chief or sabotage, plus `conduitOpened`, bag `tunnelMap` or mapped manifold | “Take Sneed's hatch.” / “Down the pipe.” +4 Heat, map, Vault City’s Acquisition Rangers, 500-cap pursuit. |
 | `bell` | Live `walker21`, no chief, neither mapped nor tapped, plus sabotage, `bellRelayReported` or Bell solidarity ≥2 | “Cut the lights.” / “Now, Roxy!” +6 Heat, cover, Stark pursuit, plate survives. |
@@ -181,6 +189,8 @@ Mercer's single sitting requires IN 9, then PE 9 or PE 8 with Science 50, then I
 **Test** run `node --test servants/mapper/test_lot09.mjs` from repo root and installed `qa_lot09.cjs`, `qa_gallery_routes.cjs`, `qa_docket.cjs`. Include heat 6/7, withdrawal recalled, revoked testimony with separate filing, deaths under both aliases, save mid-arrival, jammed door with escorts and every cart method. Keep downtown accessible after backing out.
 
 ## P09 A free ride
+
+Fitch promises to send it on payday and return it if no job comes through. A clean blank identifies the pitch alone. Lock the pouch with the laundry claims and one half of a freshly split tally. The driver takes the mate. A private no-show leaves the untouched card in the batch. An open cancellation can retrieve or flag it. Prove false delivery only if the real trip returned, the writer never rode and the unaltered card actually came through. The reader compares the break as well as the truck number. A different run of Four cannot release this one. An intercepted letter proves only what was actually observed.
 
 **Change the crossing transaction first.** In `mapper/frontier/bond.mjs` separate “entered scales” from “passed highway post”. Replace the `filed` sentinel in both `createAppeal` and `leavesCity` with committed arrival (`events.crossed` already guards the return). Keep the pending owner check, slot and custody deferral, cold restart and retry dialogue. Eleven judgments enter `scales`. Only indenture calls `work-cart` and needs `chain-free`. Award `pipe-receipt` once with the real pass (`pass-` plus lowercase outcome), preserved wages, allies, signed obligations and crimes. Remove `docket`, cylinder, signature, automatic death, compulsory hunter and `early-grave` from this transaction. Replace their downstream assumptions in `appealEffect`, `pipeline.mjs:96–143`, `pursuit.mjs` and journal together for revised saves.
 
@@ -198,6 +208,8 @@ Mercer's single sitting requires IN 9, then PE 9 or PE 8 with Science 50, then I
 **Test** dispatch, return, match truck and run, unlock once, then deliver. Only the intact original released by its matching return without the writer supports the full demonstration. A broken latch, swapped note, stolen original, wrong tally, stopped truck or dead writer has its own physical result. No return means no release. The tool check points to Second Street even after a disrupted sale. Never require waiting, a card or a living Fitch to travel.
 
 ## P10 Somebody else's collar
+
+The warehouse pays continuing hire, sometimes out of a buyer’s payment withheld from the worker. Compare an older worker’s successive prints with Caleb’s first, including the same copied fly’s leg, then check the empty hook at the shed. Preserve prior payment records after a sale. No new receipts after discharge or a stopped payment. Show the fee for getting an active plate through separately from the advertised fare and later fabricated board. A private warning reaches listeners only.
 
 **Build** a reversible approach from the scales to the post. Show a paid guard, checked loader and stopped follower in sequence, with a safe observation point before the guns swivel. Separate authorization for the person, state of the plate, knowledge of the route and outstanding crimes. Check every physical and map exit, including fast travel, against the same crossing rules. A coat helps approach. It cannot silence a reader.
 

@@ -57,7 +57,7 @@ def render(task, tasks):
     print("\n**Primary pages** · " + (", ".join(sorted(direct)) or "Cross-cutting task. Follow the whole assignment."))
     print("\n**Related context** · " + (", ".join(sorted(review)) or "See adjacent pages."))
     print("\nRelated pages are context only. For cross-cutting roles these examples never restrict the scope of review.")
-    print("Read continuity.md. Check legacy.tsv against the planning baseline. Use the record contract in state.md and test book in validation.md. Text outside the manuscript is draft implementation copy.")
+    print("Read the staging guidance in questions.md and the evidence in continuity.md. Check legacy.tsv against the planning baseline. Use the record contract in state.md and test book in validation.md. Text outside the manuscript is draft implementation copy.")
     for page in sorted(direct | review):
         print("\n---\n\n**" + page + (" · assigned" if page in direct else " · context") + "**\n")
         print(story[page].strip() + "\n")
@@ -69,6 +69,8 @@ def render(task, tasks):
             if s:
                 print(f"Read {book}.md for the scene’s shared rules.\n")
                 print(s + "\n")
+        print("### Player challenges · demonstrate in play\n")
+        print(section(check.read("questions.md"), page) + "\n")
         for key, records in rows.items():
             subset = [r for r in records if r.get("page", r.get("id", "")[:3]) == page]
             if not subset:

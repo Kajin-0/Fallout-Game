@@ -13,7 +13,7 @@
 |3. Kill Fitch, burn the mail, dismiss the guide.|The highway, visible cargo mark and ordinary dock exploration remain. The driver can identify the company. No new claim from a dead man.|
 |4. Open a truck in front of the hunter.|A passenger can ask for the door shut. The hunter can follow. Clear the platform before coming back and nobody conjures a replacement.|
 |5. Go to Reno first. Request a private showing.|No surveys. One set of men at the club. The press fight can still happen. A bank visit spends no ramp choice. Check a reload on either side of the move.|
-|6. Kill Caleb. Pay before opening the gate.|Recapture persists in all conversations, rewards and the bank stair. Opening late changes only the bolt. Intercept the transfer for a real second attempt.|
+|6. Kill Caleb. Leave the buyers and cart ready. Pay before opening the gate.|Recapture persists in all conversations, rewards and the bank stair. Opening late changes only the bolt. Intercept the transfer for a real second attempt.|
 |7. Pay for two trips or take the drain.|Nadia can leave before the strike. Reunite the family if possible. End personally or return for others. A second trip costs actual resources. An empty laundry stays empty.|
 |8. Expose Haskell. Kill both principals.|End their offers, cut future advances and retain paid loads. No automatic call or blade. An independent buyer requires actual access.|
 |9. Sell a crew. Come back as Chief Servant.|Survivors know what they saw. A distant companion learns later. Keep a route through force, backing or stolen access. No double commission or second Writ.|
@@ -61,7 +61,7 @@ At the planning snapshot, Node 24.24.0 ran the 19 baseline modules with 49 passi
 | Receipt | Seven answer states × two intelligence groups × four evidence masks. All 42 evidence cases could claim, no offer in the 14 empty cases. | Keep the 56 outcomes. Paper or the learned reference can lead to comparison. Preserve the optional origin. |
 | Departure | 12 results all recorded death. Eleven received 60 days, scandal received 55. | Zero compulsory death records or campaign deadlines in all 12. Indenture alone enters the cart. Retain independent custody and crime. |
 | Direct Reno | One of 32 five-flag combinations allowed the old delivery. | All 32 can reach the ordinary dock while physically able. No free award, fabricated survey or automatic case. Recheck for both orders of bank and street. |
-| Two locks | With Caleb dead, bribe before bolt left journal lost. Opening the bolt afterward flipped rescue and enabled the stair. | Journal, evidence, stair and person records stay consistent through late bolt. Only a successful interception can free the recaptured crew. |
+| Two locks | With Caleb dead and an active capture party, bribe before bolt left journal lost. Opening the bolt afterward flipped rescue and enabled the stair. | Journal, evidence, stair and person records stay consistent through late bolt. Only a successful interception can free the recaptured crew. |
 | Freight | Equivalent cooperation passed the old day 69 predicate and failed day 70. | Same paid, delivered cargo has equal value across these dates. A lost shipment remains lost. No repeated credit for the trial. |
 | Restore | Old validator rejects an early delivery, missing counterfoil and unregistered watch. | An earned equivalent action loads without any retired token. Impossible combinations still fail without replacing the running save. |
 | Settlement | Old `standing` used the same late safety gate across the five branches. | Remove each controlling fact individually. Only a physically viable result can be accepted. No obligatory watch number. |
@@ -113,3 +113,22 @@ Run at R04 for the text and again at R28 with a save before each interaction. Ca
 | P13–21, P47 | Enter the service door early. Try to set a patrol on the direct road, then arrange a Redding delivery. | Evidence can precede a card. No open slave market under Republic guard. Only a reachable handoff allows the arrest. Follow either rookie after delay. |
 | P23, P39–46 | Reach the bar without Cass. Try the empty chair, the lamp and the number on the sign. Skip all four. | No forced companion or second Cass. The lamp has no bearing on the reactor. Harold stays absent. The sign gives no official vault assignment. No ending requires a reference. |
 | P26–38 | Expose the trade with no replacement food, then with a delivered load. Lose a known later traveler. | Serve different meals. Never count a quote as a delivery. Keep the dead absent and report any divergence without predicting distant events. |
+
+## Revision 16.2 · challenge fixtures
+
+[Player questions](questions.md) covers every playable scene. A repair can be as small as letting someone see a broken clip. These counts classify writing and design, not engine defects. Test the scene first with no hint. If the answer is already visible, keep the optional line out. Never create a bark that explains a secret the speaker could not know.
+
+Run `python3 -B docs/story/r16/challenge.py` to check the consistency of 427 expected outcomes. Add `--jsonl` to stream them, one object per line. Each has a page, assignment, starting facts and expected observations. The script does not import the game. In R01 use failing examples to drive the new tests. The scene owner maps each starting fact to a real setup. R29 independently replays each applicable outcome against the candidate. Keep expected data separate from actual execution. Never copy the reference calculations into the assertion that reads the result.
+
+| Page | Cases | Conditions held fixed for these cases |
+| --- | ---: | --- |
+| P09 | 64 | One hooked pouch. The player can see the returned card. Actual absence and evidence of absence are distinct. Only a hidden no-show leaves the original intact in the sack. |
+| P13 | 64 | One survivor at pen release. A helper is in reach with a bar. A hostile in the fixture is able to recapture that person if blocked. A late opening includes an unopposed exit for anyone who waited. Check the other three IDs separately. |
+| P21 | 16 | No forged pass or alternative bypass. A city release permits the ordinary reader route. Physical freedom permits a voluntary stop outside. |
+| P28 | 128 | One kitchen, no opening stock, 1,800 kg need, first trial complete. The second run has its own delivered usable weight by service. Prepaid orders stand. |
+| P31 | 64 | The bank, buyer, private phone and real leverage exist. Only identifications and disclosures actually heard count. Also test a dead seller and a cut private line separately. |
+| P33 | 27 | A valid motion. Each of three seats is absent, opposed or in favor. This is the hearing alone. Test enforcement separately. |
+| P35 | 32 | Test activation and an operator death immediately after the turn. No other stop has happened. Test the wet gallery and abort separately. |
+| P37 | 32 | A proposed permanent train agreement, including survey terms. One arrest or one funded run never commits it. |
+
+For each case keep the baseline SHA, build, save ID, page, Q ID where applicable, input facts, chosen action, observed change, receipt, actors in view, post-load result and any failure. The R17 route must include stopping every sale, finding the two ticket halves without a speaker and returning on foot. For the first reader test ask “What paid for the flour?” before mentioning the tickets. If they believe Caleb financed a trip that already happened, revisit the dates and the chalk on Six.

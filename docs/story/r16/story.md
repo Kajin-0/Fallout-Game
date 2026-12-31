@@ -2,7 +2,7 @@
 
 *Complete revised storyline • 2274*
 
-**Revision 16.1 · Arrived Safely** · [Books](../README.md) · [Continuity](continuity.md) · [Implementation](PLAN.md) · [Routes](#p22). Page identifiers follow the approved manuscript. These scenes describe the target campaign.
+**Revision 16.2 · Arrived Safely** · [Books](../README.md) · [Continuity](continuity.md) · [Player questions](questions.md) · [Implementation](PLAN.md) · [Routes](#p22). Page identifiers follow the approved manuscript. These scenes describe the target campaign.
 
 ---
 
@@ -14,7 +14,7 @@
 
 *While you’re waiting for Vault City to sell you a second time, a woman asks you to read her a letter. Her son made it to New Reno. He found work. He gets Sundays off.*
 
-She stops paying a man to look for him. She wants a seat on the same truck.
+She can afford one more trip for the man looking for him. She’d rather go herself.
 
 Out at the freight scales a girl is writing home to say she made it too. She’s sitting on her toolbox in the dirt. She hasn’t left yet.
 
@@ -130,7 +130,7 @@ On a good day you can win half an orange here.
 
 Nadia, the woman at the barracks, used to call weights for the caravan master. She paid him off years ago. He’s still collecting on her bond.
 
-When you find her, she’s got two irons on the corners of a damp card. It came in with the last wash.
+Two irons hold down a damp card from the last wash. Three lines in her son’s hand. He’s crowded them into a corner to leave room for a stamp.
 
 **ARRIVED SAFELY     /     NEW RENO     /     TRUCK 4**
 
@@ -138,11 +138,13 @@ When you find her, she’s got two irons on the corners of a damp card. It came 
 >
 > **Nadia** Just that last bit again, would you?
 
-She knows her son’s hand. She wants to hear somebody say it. If the words give you trouble, she reads them to you.
+She wants to hear somebody say it. If the words give you trouble, she reads them to you.
 
 Caleb Greer was a loader. He signed on for a run south after a friend got hired there and sent home his first week’s wages. The kitchen here is still charging her for his meals. The warehouse says it feeds him too. She hired a tracker to find out where he actually eats.
 
-Read it straight and she calls the tracker off. Pay him another three packs of cigarettes and he keeps looking. You can steal those, too. She’ll lend you the card if you ask.
+She sets three packs of cigarettes on the ironing board. That buys another trip for the tracker. Or it buys the girl on nights to stand her shift while she goes herself.
+
+If she stays, she can send him. If she goes, she’ll call him off. Put up three packs of your own and you can cover both. You can steal those, too. She’ll lend you the card if you ask.
 
 > **Nadia** Some of us are going down after him. Want me to save you a place?
 
@@ -176,7 +178,7 @@ He could have freed you quietly. Instead he asked the Council to rule on the pra
 
 A blood vessel burst in his head at the washhouse. The woman who held the basin still uses it to catch drips. The city froze his estate. Allocation sent you back to work the next morning. It took the Council two years to get around to selling you.
 
-In Drawer 09 downtown there’s a copy of the challenge. Slip it out through the coin tray. Get the key. Sit by the machine yelling your lot number until somebody opens it for you.
+They use the lot numbers over again. In Drawer 09 downtown there’s a copy of the challenge. Inside the fold is a little drawing of a fish. Look along the shelves behind Swanson’s chair and you’ll find the same fish on a box of originals. Slip it out through the coin tray. Get the key. Sit by the machine yelling your lot number until somebody opens it for you.
 
 Under the felt are a cracked die, a test impression of Edie’s old bunk peg and a mark from the examiner’s ring. Calloway tried other people first. The examiner turned him down.
 
@@ -198,7 +200,7 @@ Calloway’s clerk was on his way to bring the challenge to your hearing. He’d
 
 Councilor Halvorsen could afford to lose one worker. He sent his aide for the list. The aide took Guthrie’s papers, burned them and tucked a cheap knife beside the body. The original challenge is still in the registry. None of the other names are on it.
 
-A doctor can tell you what stopped Guthrie’s heart before the knife went in. Somebody at the Spittoon knows who bought the blade. His collar hides a Council pass.
+A doctor can tell you what stopped Guthrie’s heart before the knife went in. Somebody at the Spittoon knows who bought the blade. Lift Guthrie’s collar. A torn loop of blue cord runs from his fist to a Council pass.
 
 > **Valerie** Two fifteen. Try it again.
 >
@@ -206,7 +208,7 @@ A doctor can tell you what stopped Guthrie’s heart before the knife went in. S
 >
 > **Valerie** Beautiful. We’ve solved what time it is in this machine.
 
-Look at the gate record instead. Somebody used the aide’s pass. Halvorsen cleared the override at 02:38. Two good leads will get Marsh to act. You can sell Halvorsen your silence, buy protection for a dispensary or pin it on the man who runs it.
+Look at the gate record instead. Somebody used the aide’s pass. Halvorsen cleared the override at 02:38. Under the knife’s grip there’s a blue fleck of the same office braid. The man who bought it charged it to Halvorsen’s office. Two good leads will get Marsh to call for an arrest at the sale. You can sell Halvorsen your silence, buy protection for a dispensary or pin it on the man who runs it.
 
 ### Other business
 
@@ -240,7 +242,7 @@ Or walk up to the lectern before anybody summons you. You don’t have to solve 
 
 Tell him your legs hurt instead. He sends for a chair. The bids fall until he makes you walk around it. It’s heavy enough to jam the service door.
 
-Four hundred for Municipal Maintenance. Six hundred if Marsh takes an interest. You’ll receive neither sum.
+Four hundred for Municipal Maintenance. Six hundred if Marsh takes an interest and you agree to travel for her. Decline and she folds her paddle. You’ll receive neither sum.
 
 If Castellano’s sitting up front, his chair’s the only one without a cushion. Ask what a Republic man’s doing in the gallery.
 
@@ -284,11 +286,11 @@ There’s a whole stack of blanks under his elbow. Every last one is stamped **A
 
 ### Where the letters wait
 
-Follow the sack. Under the wash cart are locked hooks for the spare linen. Each truck’s pouch hangs there until the driver brings the matching tally back. A wash runner like you gets the opened sack at the barracks.
+Follow the sack. Under the cart, locked pouches hold claims for lost washing. The driver takes half a tally. When he brings it back, a clerk fits the halves together and empties the whole pouch into the wash. He checks the break in the tally. Watch what happens if you change the passengers.
 
 These letters never leave Vault City. You can take a blank. Send it, sell it, hang on to it.
 
-Pull the girl off the truck and let it make the trip without her. If you left her card in the pouch, you can be there when the right tally comes back.
+Wait for the hook to click. Talk the girl down and let Four make the trip without her. If you left her card in the pouch, you can be there when the right tally comes back.
 
 She asks if she can deliver this one herself.
 
@@ -312,9 +314,9 @@ The caravan master calls the loader’s number. A watchman slips his plate into 
 
 This is how Caleb went out. The master took a fee and told him he’d be working his way free at a warehouse in Reno. Truck 4 came back with the warehouse foreman’s thumbprint beside Caleb’s number.
 
-The guard knows which warehouse owes the city a loader. Nadia wants to know who’s got her son.
+Look at the stack for the last loader they sent. Every week a little money and the very same thumbprint. Right down to the fly’s leg stuck in the ink. There’s the leg again on Caleb’s. The watchman counts the money. Nadia wants to know who’s got her son.
 
-Fitch keeps his table just short of the guns. He books free travelers, too. For runaways he sells a place past the post. The fare comes out of their first wages, he says.
+Fitch keeps his table just short of the guns. He books free travelers, too. For runaways he sells a place past the post. The ride’s free. Getting past those guns will come out of your first wages.
 
 ### Your turn
 
@@ -348,7 +350,7 @@ Past the last shack a man with a polished rifle steps into the road. He has a po
 
 The driver shows him the kitchen seal on a load of empty tins. There’s an escort rifle pointing at each of the hunter’s boots. He takes his hat off and waves them on. He’s got a friend on the next wagon. He knows where the trucks stop.
 
-The truck starts to roll. Two knocks. The driver brakes to check the load.
+The truck starts to roll. Two knocks. The driver brakes and puts his palm against the sealed door. Nothing rattles. Then the door knocks back.
 
 Get a look in back and the woman nearest the door catches your sleeve.
 
@@ -382,7 +384,9 @@ Around the corner, at the shed on Second Street, a man calls for a piano. Four m
 
 Caleb really did get a warehouse job. He found out what kind the first time he asked to go out for cigarettes. The foreman locked the gate and offered him seven caps to go back to work. He paid by knocking seven off a chalked-up debt for the free ride.
 
-The buyers take single men away under guard. Caleb talked the foreman into hiring the four of them out together. One likes to fight, one’s got a bad knee, one’s barely old enough to shave. They’ve moved stoves, safes, a tub with a customer still in it. So far, no pianos.
+The youngest tests the alley with one foot. A short chain tugs at the fighter’s wrist. The escort grins. The buyers take single men away under guard. Caleb talked the foreman into hiring the four of them out together. One likes to fight, one’s got a bad knee, one’s barely old enough to shave. They’ve moved stoves, safes, a tub with a customer still in it. So far, no pianos.
+
+On a peg beside the gate there’s a stack of pay envelopes for men the foreman sold. Open one. Vault City still gets its share. The buyer pays it out of the man’s wages.
 
 > **Caleb** When they ask you if I can lift a piano, please, for the love of God, say yes. If you say you’ve heard me play one we’re all going to be here till we die.
 
@@ -418,7 +422,7 @@ There are two locks. Brass opens the pen. Steal the steel delivery key and you c
 
 A wrench can free that bolt. A hundred will get the guard to turn his back and pop the pen. Or pull the hinge pins when the boxing crowd comes out. Set Caleb loose with a pry bar and he can hold it for the others.
 
-Leave it locked with nobody there and the buyers catch them. You can still hit the transfer cart. Opening the gate after they’re gone lets the next person through.
+Leave it barred and the buyers can catch them at the gate. You can still hit the transfer cart. Kill the guards or steal the cart first and see who’s standing there kicking the bolt when you get round the other side.
 
 ---
 
@@ -446,13 +450,17 @@ Six is still parked there. The driver has taken the engine cover off so the boss
 
 Tail another sale. Steal the cash off the runner. Pay the miller yourself. If the whole trade’s shut down, he’ll show you what the last driver left as security. A wedding ring in a twist of paper.
 
-The kitchens have paid for the grain and a little toward the ride. Show the price to a teamster unloading Modoc corn. He’ll beat it by a cap. Tell him that includes delivery to Vault City. He takes the paper back and looks for a decimal point.
+The other half of that paper’s on a spike behind the club’s service door. Four names under PIANO HIRE. Beside each name, a collar number and the price to own him outright. The club took its cut. On the mill half, the exact balance credited to Truck 4 for fuel and wages. Hold them together. One floury thumbprint runs across the tear.
+
+The date’s a month before Caleb left. It paid for somebody else’s supper.
+
+The kitchens have paid for the grain and a little toward the ride. The miller puts up the rest for fuel and drivers. He won’t do it twice till the last trip’s paid off. Show the price to a teamster unloading Modoc corn. He’ll beat it by a cap. Tell him that includes delivery to Vault City. He takes the paper back and looks for a decimal point.
 
 **The trucks carry flour north. On the way back they sell people.**
 
 One name on the doors. Lenora Haskell. She gets the kitchen escorts, first use of the covered lane and a steady supply of people desperate to cross it. One man waited so long for a turn at that gate he sold one of his brahmin to feed the other.
 
-Leave Six stranded and a clerk finally runs over with money from the bank’s reserve. Six leaves. At the next missed sale the bank takes a guard off the road to make up the loss.
+If the bank’s still advancing money, a clerk runs over with enough to get Six moving. At the next missed sale the bank takes a guard off the road to make up the loss.
 
 ---
 
@@ -462,7 +470,7 @@ Leave Six stranded and a clerk finally runs over with money from the bank’s re
 
 **Act II / The freight shed**
 
-*Caleb wants to know if his mother is still paying that idiot with the red hat to find him. If she is, the idiot’s waiting at the alley door with a sawed-off shotgun and the right size boots.*
+*Before he left, Ma made Caleb promise to look out for an idiot in a red hat if she ever had to send for him. If you kept the tracker on, the idiot’s at the alley door with a sawed-off shotgun and the right size boots.*
 
 If you read the card, tell him. Otherwise ask what he promised his mother.
 
@@ -474,6 +482,8 @@ If you read the card, tell him. Otherwise ask what he promised his mother.
 
 He turns the card over or tears a clean square off a flour sack. Draws a spoon wired in place of middle C on the old barracks piano. He made that repair for his mother. Underneath it he writes, **Ma, don’t take the ride.**
 
+Fitch told him to write his card before boarding. The driver was supposed to send it on payday.
+
 He stops you just as you start to fold it.
 
 > **Caleb** I need to put something on there she’ll believe.
@@ -484,7 +494,7 @@ He stops you just as you start to fold it.
 
 ### Send her a question
 
-Let Nadia ask where her tracker can meet him alone. She picks a new question to go with it. A good answer tells her he’s alive. Turning up tells her something else. Bring him yourself and save the postage. He’ll go if he can leave the rest of the crew in good hands.
+Let Nadia ask where her tracker can meet him alone. She picks a new question to go with it. A good answer tells her he was alive to hear the question. Turning up tells her something else. Bring him yourself and save the postage. He’ll go if he can leave the rest of the crew in good hands.
 
 If you sold him, the buyer has an address. If he died, a porter remembers the boy stealing a spoon from the canteen. If you never learned what happened, you can say that.
 
@@ -544,7 +554,7 @@ She offers you one guaranteed place on every truck you help her fill. You choose
 
 Ask about the friend who sent Caleb his wages. The money came from a real job. Haskell paid for his tools. He’s brought her six passengers already. He has no idea.
 
-For most of your two years the drivers brought real mail from Reno. Some still do. A few of the letters made it home with things in them like **Get me a gun**. A few months back Fitch started slipping advance cards into the pouches. A widow in Modoc got one after she buried her husband. Haskell bought her a stove.
+For most of your two years the drivers brought real mail from Reno. Some still do. A few of the letters made it home with things in them like **Get me a gun**. Fitch gets paid by the seat. A few months ago he started getting the letters written while people still liked him. A widow in Modoc got one after she buried her husband. Haskell bought her a stove.
 
 If the washhouse threw you out, Haskell can still use a gun or a thief. If you’ve given her reason to fear you, she won’t meet you without protection.
 
@@ -592,7 +602,7 @@ What if you take the good seat for her and stop everyone else from boarding? She
 
 *The easiest way to rob Sierra Escrow is to get hired to carry the thing you want to steal.*
 
-The bank photographs deliveries so a buyer can’t come back and claim somebody sold him a man with a broken arm. On the prints they give the clerk, everybody’s head is missing. Hold a full negative up to the light. There’s the face. Someone’s fitting a collar to a free traveler. You may know the face from the scales. On the thumb of the glove, a little black star.
+A buyer sent a man back with a broken arm. The bank still has a picture of him carrying a safe into the buyer’s house. Since then they’ve kept the negatives. On the prints they give the clerk, everybody’s head is missing. Hold a full negative up to the light. There’s the face. Someone’s fitting a collar to a free traveler. You may know the face from the scales. On the thumb of the glove, a little black star. A good place to start asking questions about the hand inside it.
 
 The bank also keeps its route seals on a brass drum. Lift it and steel shutters come down. The armored Assessor in the lobby has an excellent view of the front door. The relay above its head is just within reach of the chandelier.
 
@@ -648,7 +658,7 @@ If nobody warned the washhouse, someone else must get the news through or the wo
 
 *If Haskell still has something to sell you, a guard comes looking for the person who wanted to know where Caleb sleeps.*
 
-She’ll buy Caleb out of the warehouse or pay his new owner. Clear his bond. Put him in the cab beside the driver on a load of flour going straight home. If you already freed him, she’ll buy him safe conduct. If he’s beyond her reach, ask whom she actually has.
+She’ll buy Caleb out of the warehouse or pay his new owner. Settle separately with Vault City. Put him in the cab beside the driver. Stop just short of the guns and make the watchman test his plate before he steps down. If you already freed him, she’ll buy him safe conduct. If he’s beyond her reach, ask whom she actually has.
 
 There’s one job. Ride in with the load. Unload it in front of the families. Let them see who gets down.
 
@@ -724,7 +734,7 @@ A stolen water train, a nesting deathclaw and two stranded Republic soldiers.
 
 > **Beatrice** One ninety-eight, one ninety-nine. Two hundred. Right. Three hundred people. Let’s see how you do.
 
-She goes to get a bandage. You have the pot.
+She goes to get a bandage. She offers you the ladle. Pass it back and the cook steps over from the stove.
 
 Fen wants seconds for a man with a fever. Ivy, who rents spoons out of a string bag, has gone to the back of the line to get one back. Paz is on watch till the hatch closes. Behind him the guards have better stew.
 
@@ -764,17 +774,17 @@ Haskell delivered every sack. Beatrice can show you the receipt. The mine takes 
 
 The boss fires the driver on the spot. Apologizes. Hands the man his hat.
 
-The loader walks over to the next truck. Somebody’s painted EMPTY across the doors. He climbs in, pulls them shut and knocks twice.
+The loader walks over to the next truck. Somebody’s painted EMPTY across the doors. He puts a man on the outside latch in plain sight of the boss. He climbs in, pulls the doors shut and knocks twice.
 
 Everybody stands there.
 
 At last the boss goes over and lets him out.
 
-The loaders put a chair in the road. One of them rides in back on every sealed run from now on. Two knocks and the driver stops. Haskell’s office sends over a new freight price. Beatrice turns the paper over and does a little figuring on the back.
+The loaders put a chair in the road. They want one of their own riding in back on every sealed run. Two knocks and the driver stops. The loaders snap their own padlock through the dispatch bar beside the company’s. Haskell’s office sends over a new freight price. Beatrice turns the paper over and does a little figuring on the back.
 
 ### The condemned yard
 
-Beatrice needs the lane for replacement crews. Families are living in the cars along the track. She gives the order to open the evacuation paths and sends a man to turn the clearance key.
+The picket has the only clear way through. To get a fresh crew around it Beatrice wants the old siding opened. Families are living in the cars along the track. She gives the order to open the evacuation paths and sends a man to turn the clearance key.
 
 Steal it. Get the loaders a carrier who’ll take their rider. Walk the escape line with a wheelbarrow and show Beatrice where her map’s missing the second track. If the wheel jams in front of her, she’ll call a halt. If you come back to the wreckage, she’s out there trying it herself.
 
@@ -836,7 +846,7 @@ Una knows what happened to six of the other ten. Go down to the ruined base and 
 
 Beatrice paid out of her own pocket to free a man she recognized at the Shark Club. The next morning she ordered another run at the cheap rate.
 
-Once she tipped off a patrol. They rescued a boy. They held the whole fleet at the transfer yard, including the loaded trucks waiting to come north. She’ll show you the boy’s thank-you note. Ask for the man’s receipt instead.
+Once she tipped off a patrol. They rescued a boy. They held the whole fleet at the transfer yard, including the loaded trucks waiting to come north. She keeps the boy’s thank-you note folded into the kitchen book. The next page is a list of all the people she turned away without a meal. Ask for the man’s receipt instead.
 
 > **You** How often did you go back to the club?
 >
@@ -868,7 +878,7 @@ The bank buys broken machines for scrap and rents them back when they run. Its r
 
 Find the warehouse by the marks on the piano, the tools the company took from the apprentice or the auction over at the bank. Take a sample to Gecko. Get the casino to buy a rebuilt motor directly. Steal the stock, win it at the gala or buy the junk from under Haskell’s nose. A working shop can take orders from other houses.
 
-The heavy scrap rides north in space you pay for. The working motors come south where the prisoners rode. A brahmin team runs the short leg between Gecko and Vault City. Get a real price from the buyer. If it won’t cover repairs, wages and the gap on the food, you’ve still got one hell of a piano.
+The heavy scrap rides north in space you pay for. If the truck’s full you’ll be unloading flour to make room. Try finding an empty flatbed. The working motors come south where the prisoners rode. A brahmin team runs the short leg between Gecko and Vault City. Get a real price from the buyer. If it won’t cover repairs, wages and the gap on the food, you’ve still got one hell of a piano.
 
 ---
 
@@ -890,9 +900,9 @@ If the driver was yours by force you may come back to an empty siding. If Haskel
 
 There are other ways to cover the fare. Recover the mine’s stolen dinner money and make the company keep paying it to the kitchen. Persuade Citizens to pay more. Fund a whole convoy yourself. Take the cattle baron’s fuel and give him the scales.
 
-On a trial run you put one load of corn into a kitchen that doesn’t trust you. It would feed the whole relief circuit for less than a day. A loader finds weevils. Let him refuse the sack. Make the mill replace it. Then stand back and see if the next truck comes in without you paying the difference.
+On a trial run you put one load of corn into a kitchen that doesn’t trust you. It would feed the whole relief circuit for less than a day. A loader finds weevils. Beatrice tries her spare on his padlock. He lets her try it twice. Let him refuse the sack. Make the mill replace it. Then stand back and see if the next truck comes in without you paying the difference. Line up a third and ask the cook how many mouths you’ve covered. She’ll show you the other pots.
 
-That’s when Beatrice will cancel the next cheap order, if the loaders still hold the second key. Show her full shelves and keep every key yourself and she has a different answer.
+That’s when Beatrice will cancel the next cheap order, if the loaders can still lock the dispatch bar. Show her full shelves and keep every key yourself and she has a different answer.
 
 > **Beatrice** That’s my plan. You just want me out of the chair.
 
@@ -910,7 +920,7 @@ A deal in Redding opens one lane. Vault City has to decide for itself.
 
 Come home as often as you like. A visit can end with a drink at the Spittoon, a visit to a cell or two people slipping out through the grille. A child in the Stacks may show you the nail Edie put in the wall for a coat of her own.
 
-If you want to break the trade, pick a departure. Find the master’s work cart, take the unloading job or put your own rig in the covered lane. **Flour is a ticket through the gate.** A kitchen expecting a delivery can demand the watch admit the load. A drum from the bank can put the right seal on the wrong truck.
+If you want to break the trade, pick a departure. Find the master’s work cart, take the unloading job or put your own rig in the covered lane. **Flour is a ticket through the gate.** A kitchen expecting a delivery can demand the watch admit the load. Try riding on the running board with a live warrant. They’ll let the flour in. A drum from the bank can put the right seal on the wrong truck.
 
 ### Hang out the washing
 
@@ -968,7 +978,7 @@ If the master’s still in business he has another shift on his books.
 
 **Act IV / The call box**
 
-*The call box rings. The woman on the other end asks whether the wash crew still trusts you.*
+*When her man spots you, he cranks the call box and holds out the receiver. The woman on the other end asks whether the wash crew still trusts you.*
 
 If there’s still a price she can put on somebody’s safety, Haskell makes an offer. An escort through the hunters. Flour at the old rate. Her truck goes first. No rider in back.
 
@@ -982,7 +992,7 @@ Her guard holds the barrier in front of your truck. He’ll let your friends thr
 >
 > **Passenger** Did he get the job?
 
-Only you can hear Haskell. Everybody can hear you.
+Only you can hear Haskell. Everybody can hear you. You can finish reading or hang up.
 
 ### Keep talking
 
@@ -990,7 +1000,7 @@ If Caleb made the trip back and wants to speak, put him on.
 
 > **Caleb** Made it to New Reno. Lot Fourteen.
 
-If you freed him at the ramp he describes the cage. If you sold him a survivor can name your fee. Without the card, Haskell asks for your word. Without your friends in danger, the offer loses its teeth.
+If he never reached the club, let him tell them what happened at the ramp or the shed. Read his warning on the back if he wrote one. If you sold him a survivor can name your fee. Without the card, Haskell asks for your word. Without your friends in danger, the offer loses its teeth.
 
 Vouch for her and a willing driver pulls away. You can still follow him. Take the escort and double-cross her. The mill holds the next unpaid load. If you already paid for one, show the receipt and take it anyway.
 
@@ -1004,9 +1014,9 @@ Expose her early and the passengers can walk. Clear the lane or kill Haskell and
 
 **Act IV / An open microphone**
 
-*If you took Haskell’s ride home, she asks for Caleb instead. All she wants him to do is tell the truth.*
+*If you took Haskell’s ride home and Caleb’s willing, she asks for him instead. All she wants him to do is tell the truth.*
 
-If he agrees, people press close to hear him. He got work in Reno. The bank paid his way out. Here’s his mother. Ask her yourself.
+If he agrees, people press close to hear him. If the bank paid his way out, he can say so. If he was free already, it bought him a ride. Ask what the job paid. He can hold up seven fingers. He got to keep none of it.
 
 A woman on the bottom step raises her hand.
 
@@ -1060,7 +1070,7 @@ Give Marsh the backing of the Stacks. Get Mercer to compare the holes in those r
 
 Challenge the whole sale. It takes two votes to strike the lots and close the floor. Watch the guards look up when the second hand goes up. Now somebody has to get them to put down their guns.
 
-If Lupe came from Modoc to speak for you, here’s the price. For nine years she’s answered to Hattie Crane. The man who lent Hattie the seed still holds the deed. If Lupe admits in public that she isn’t Hattie, he keeps the farm. She points him out to you before she puts her heels on the strip.
+Count the raised hands before you ask Lupe to speak. If she came from Modoc, here’s the price. For nine years she’s answered to Hattie Crane. The man who lent Hattie the seed still holds the deed. If Lupe admits in public that she isn’t Hattie, he keeps the farm. She points him out to you before she puts her heels on the strip.
 
 > **Lupe** Lupe Ortega. I haven’t said that out loud since my mother could hear it.
 
@@ -1088,7 +1098,7 @@ For the first time in this room the bids are getting cheaper.
 
 > **Worker** Can I bring the dog?
 
-The cheapest man says no.
+The cheapest man says no. The second has a full cab. The first opens his passenger door and whistles.
 
 She takes the first offer.
 
@@ -1124,7 +1134,9 @@ From the wet gallery, ground the turret feeds and put a burst into the hired gun
 
 A little Bailiff from a chapel near Modoc can present itself for inspection. Its supervisor stops to count it. You have room to get somebody across.
 
-If Roxy blows the locks, the clinic needs warning. Ring the second bell. The guards will hear it too. Somebody has to hold the relief valve until the ward is clear. The wheel must be held from the wet side. On this route Sneed stays, or another volunteer does. They won’t be coming back.
+If Roxy blows the locks, the clinic needs warning. Ring the second bell. The guards will hear it too. The blade can be dead for a week and there’s still a wall of water behind those locks. Try a jack on the relief pedal. It holds. The needle climbs past the red line on the other side.
+
+Somebody has to ride that needle as the gates burst, easing off, pressing down. The hook drops the engine through the wet gallery. Sneed offers to stay if he’s there. Before you touch the hook you can call him back and move the stretchers. Drop it with him down there and you know exactly where he’ll be.
 
 ### Above
 
@@ -1148,7 +1160,7 @@ If you took her offer she can produce the letters you let her copy. Give her the
 
 A driver who saw her can put her at the handoff. An uncut negative puts the bank there. Get the evidence to Captain Niles of the Republic and his patrol can catch her agent taking a delivery. Help him bring her in or cut a deal for the passengers he can get back. Some people would rather you take her out behind the mill.
 
-If all you do is shoot her, the paid runs keep rolling. The next driver who needs an advance waits at a locked window. The club still buys people. Empty the pens, break the recruiting office and give the kitchen other terms and you can put the company out of business with Haskell still sitting at her desk.
+If all you do is shoot her, the paid runs keep rolling. The next driver who needs an advance waits at a locked window. The club still buys people. Empty the pens, turn away the buyers and break the recruiting office. You can put her out of the passenger business with Haskell still at her desk. Go and see what the kitchen can afford without her.
 
 ### The chair
 
@@ -1176,7 +1188,7 @@ She’s at the end of the queue. She’s brought her own spoon.
 
 ### The Open Ledger
 
-Win the gallery and get the watch out of the way. The workers carry the bidding rail downstairs. When the Council agrees to end resale and open the books, the rail’s already been cut up for benches. People line up to find the names they were born with. A woman asks you to tear out a page full of names borrowed from the clinic. If it’s your only evidence against a buyer, he’ll walk. If you got his photograph, you can let her tear it out herself.
+Win the gallery and get the watch out of the way. The workers carry the bidding rail downstairs. When the Council agrees to end resale and open the books, the rail’s already been cut up for benches. People line up to find the names they were born with. A woman asks you to tear out a page full of names borrowed from the clinic. If it’s your only evidence against a buyer, he’ll walk. Try the pencil first. Can you still prove what he bought with the names blacked out? If you got his photograph, you can let her tear it out herself.
 
 ### The Shadow Charter
 
@@ -1188,7 +1200,9 @@ Workers take the pumps, scrap the Chief and release the collars. Their first vot
 
 ### The Quiet Annex
 
-The Republic takes the crossing under the agreement you struck. The pens open. The first supply train comes in under guard. At the far end a rancher’s agent sets up a hiring table. He’s offering wages to the families who used to grow food on the land he’s just acquired.
+They unroll the railway map on the hood of the first truck. The spur runs through Modoc’s common fields. Modoc’s people have signed away the strip in return for a permanent train. Vern found a way round, on the rancher’s side of the fence. The Council wants his copy sealed. You can still wave the train back.
+
+Give the order and the Republic takes the crossing. The pens open. The first supply train comes in under guard. At the far end a rancher’s agent sets up a hiring table. He’s offering wages to the families who used to grow food on the land he’s just acquired.
 
 ### The New Director
 
@@ -1340,7 +1354,7 @@ Keep the seed, feed the miners or split it. A runaway wants a turn. One of the l
 >
 > **Lupe** I meant with seed in it.
 
-You can put a gun to the vote. That gets you forty tonnes of corn in a barn. The drivers stand up, put on their hats and leave.
+You can put a gun to the vote. If all the bins made it home, that gets you forty tonnes of corn in a barn. The drivers stand up, put on their hats and leave.
 
 If Della’s with you, she’s just seen the man who sold her changing carts outside. By dawn she’ll have gone after him.
 
@@ -1356,7 +1370,7 @@ Somebody brings out the cake. A very small piece is missing from the back.
 
 *Cass wants fifteen hundred caps to haul twenty tonnes of grain. Tell her somebody else can do it cheaper and she asks what they’re taking south.*
 
-She can get you that much in several trips if you’ll pay for the teams. You ask how many belong to Cassidy Caravans.
+That price covers several trips and the teams she has to hire. You ask how many belong to Cassidy Caravans.
 
 > **Cass** Depends. You asking before or after I pay ’em?
 
@@ -1430,7 +1444,7 @@ He’s an ex-Unity mutant. He files the sharp edges off tin cups. He says he nev
 
 ### An election near the Den
 
-At a weather station Roy has been elected, sworn in and impeached 8,411 times. You can break the streak. If you win you inherit the night shift.
+At a weather station Roy has been elected, sworn in and impeached 8,411 times. The condenser counts a vote every time somebody pumps the handle. Roy insists on a fresh vote before he turns the water back on. You can break the streak. If you win you inherit the night shift.
 
 ---
 
@@ -1456,7 +1470,7 @@ Get the choir to hold the last note while you disengage the drive. Remove the fl
 
 A ghoul with a shotgun and a county map accurate to half a gatepost wants to take you to the courthouse in Reno. It’s flooded. He shoots through a glass case to rescue a grocery list and brings the scavengers down on both of you.
 
-Dry the deed to his wife’s farm. Or save the wax cylinder. Two minutes of wind and somebody laughing behind a door. Mort won’t say if it’s her.
+You can fish out the deed to his wife’s farm and the wax cylinder. The last dry pad in the courthouse press is big enough to save one. On the cylinder, two minutes of wind and somebody laughing behind a door. Mort won’t say if it’s her.
 
 Offer to draw the orchard from his description. He puts the trees in twice. Once in blossom, once bare.
 
@@ -1490,7 +1504,9 @@ A courier called Buzzer has been marking the same love letter undeliverable sinc
 
 The bank men who broke in five years ago left their Klamath guide, Maren Holt, in a suspension bed. Her bill is paid. The machine won’t wake her without a discharge clerk. Her mitten’s slit lengthwise to admit the line.
 
-Two charges left. Restore a dispatch wire to the camps. Print the service approach below Vault City. Send down the rescue cradle for Maren.
+Two charges left. Two ceramic links in the rack. The empty socket has the remains of somebody’s attempt to bridge it with a fistful of coins.
+
+Restore a dispatch wire to the camps. Print the service approach below Vault City. Send down the rescue cradle for Maren.
 
 You can stabilize her and carry her yourself. You’ll have to get a litter through the nest. The sign is still lying across the hole.
 

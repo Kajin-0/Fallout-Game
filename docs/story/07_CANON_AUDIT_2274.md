@@ -1,4 +1,4 @@
-# Continuity and evidence · 2274 · Revision 16.1
+# Continuity and evidence · 2274 · Revision 16.2
 
 [Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/07_CANON_AUDIT_2274.md)
 

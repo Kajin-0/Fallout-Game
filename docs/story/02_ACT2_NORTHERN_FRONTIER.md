@@ -1,4 +1,4 @@
-# Redding, the freight road and other towns · Revision 16.1
+# Redding, the freight road and other towns · Revision 16.2
 
 [Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/02_ACT2_NORTHERN_FRONTIER.md)
 

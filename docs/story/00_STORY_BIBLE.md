@@ -1,4 +1,4 @@
-# Servants of the Gate · 2274 · Arrived Safely · Revision 16.1
+# Servants of the Gate · 2274 · Arrived Safely · Revision 16.2
 
 [Books](README.md) · [Continuity pass](r16/continuity.md) · [Story](r16/story.md) · [Implementation](r16/PLAN.md) · [Frozen predecessor](../story-r15/00_STORY_BIBLE.md)
 

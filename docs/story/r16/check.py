@@ -167,6 +167,31 @@ def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def questions():
+    seen, ids, pages_used = set(), set(), []
+    counts = collections.Counter()
+    local = collections.Counter()
+    for s in lines("questions.md"):
+        if s.startswith("## P"):
+            pages_used.append(s.split()[1])
+        if not s.startswith("| P"):
+            continue
+        fields = [v.strip() for v in s.strip("|").split("|")]
+        require(len(fields) == 5 and all(fields), s)
+        ref, question = fields[:2]
+        key, kind = ref.split(" · ")
+        page = pages_used[-1]
+        local[page] += 1
+        require(key == f"{page}-Q{local[page]:02}" and key not in ids, key)
+        require(question.endswith("?") and question.casefold() not in seen, question)
+        seen.add(question.casefold())
+        ids.add(key)
+        counts[kind] += 1
+    require(pages_used == sorted(PLAYABLE) and set(local) == PLAYABLE, "Question coverage")
+    require(counts == {"repair": 75, "retain": 57}, counts)
+    return len(ids), dict(counts)
+
+
 def legacy(strict):
     rows = list(tsv("legacy.tsv"))
     require(len(rows) == 48, "Reconcile continuity register")
@@ -247,6 +272,7 @@ def main():
     print(f"{count} ordered tasks, {paths} referenced paths, {len(headings)} playable pages")
     print("Source lines, object texts, supplementary drafts, paired branches:", *dialogue(story))
     print("Location rows and checked historical anchors:", *maps(args.anchors))
+    print("Player challenges and dispositions:", *questions())
     print("Continuity instructions and historical files checked:", *legacy(args.anchors))
     for doc in list(HERE.glob("*.md")) + list(HERE.parent.glob("*.md")):
         for url in re.findall(r"\]\(([^)\n]*)\)", doc.read_text(encoding="utf-8")):

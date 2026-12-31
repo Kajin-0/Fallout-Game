@@ -8,6 +8,8 @@ All tables are **additional draft dialogue**. A row gives ordinary and IN 1 word
 
 ## P23 Second helpings
 
+The cook still minds the pot. Offer the handle, allow a refusal and show the result of missing supplies before assigning blame. Paz can respond to an empty stew tin without knowing the thief. Name a thief only from a witnessed act or report.
+
 Keep the Long Odds fish as an optional examination at `tables` by `noon`. The standing floor boss and barmaid supply the context. No new NPC, wager, performance, music or Cass encounter. Russell's existing acceptance of dollars, scrip and IOUs is useful here. Keep the assay test independent of Cass. At `shift-buyer` in `charter/gold.mjs`, expose the illegal chain below the paid shift, out of sight of the visiting patrol. A wage slip alone cannot establish a sale. A witness who gets out can take Niles to the door.
 
 **Reuse** `charter/railhead.mjs:9–50` at `platform` and `siding`, `charter/gold.mjs` at `soup`, `people`, `tables` and `scale`. Leave the practice supper and `r-bess` alone. Halpern works downstairs. Resolve `ladle`, `rail-wash` and `rent-room` as one Beatrice through `charter/yard.mjs`’s `fallen` and her actual whereabouts. Remove the claim, paid hit and regional ration chart from her conversation. She asks about the driver only when the player brings evidence or an accusation.
@@ -25,6 +27,8 @@ Keep the Long Odds fish as an optional examination at `tables` by `noon`. The st
 **Test.** Hand the pot back early, reenter at another door and account for every serving. Try full bowls, shared bowls and stolen stew with and without a personal dinner. Kill Vern or lose Cass’s business. The unattended evidence must still lead to both the lunch and the bullion.
 
 ## P24 The empty truck
+
+Show the picket blocking the working lane, the old spur on the map and a second loader at the latch. The rider is a demand. Show the independent padlock at the bar if the crew is in a position to fit it. A replacement crew must go around or break it. A credible warning before the key turn can halt the order. Keep the wheelbarrow route and real evacuation after a start.
 
 **Reuse** `charter/railhead.mjs:94`, `charter/yard.mjs` at `summons`, `toll`, `meeting` and `closeYard`, plus `charter/register.mjs`’s `line`, `kiln` and `wash` entries. **Build** an optional inspection at a parked vehicle. Show the blindfold, dismissal and return of the hat only if the people involved are still there. Give the player control when the loader shuts himself in the next truck. Wait for two knocks. Let the player open it, call the boss over or stand aside. Show what the company does when someone insists on riding behind the door. Only a working company quotes a new rate.
 
@@ -102,6 +106,8 @@ Play the first stop only aboard his actual run. Let the passenger ask for cover,
 
 ## P41 Everybody’s at the wedding
 
+Compute seized and voted stock from recovered bins, with forty tonnes the intact ceiling. Split the surviving stock, never a full barn that was lost. The coercion route supplies no willing drivers.
+
 Use familiar family ties and the old caverns to show the trading settlement. The creditor's attempted proxy vote shows Hattie’s predicament before her later testimony. Before she introduces herself use Hattie Crane in the nameplate, review, captions and journal. Lupe in P41 is the stable speaker ID. Reuse a living landowner with the claim or leave the debt on the existing grain account. Do not award a second vote. If he cannot have reached the gallery, use the paper claim or an established agent. His absence suppresses the gesture, never the known price Lupe pays. Do not resurrect the landowner.
 
 **Reuse** `modoc/holdings.mjs`’s `m-slate`, `modoc/defense.mjs` at `plan`, `duty` and `lastWatch`, `modoc/freight.mjs`, `modoc/cups.mjs` and `modoc/harvest.mjs`. Stage the wedding food, cake guard and couple laying wire before asking for orders. The first fallen raider carries the fire map of twelve houses and the untouched barn. A player who never kills one can still see the false lights.
@@ -113,7 +119,7 @@ Use familiar family ties and the old caverns to show the trading settlement. The
 | “He sleeps here. Give him my cup.” / “He gets cup.” | Landowner, “Keep mine, too.” If the camp qualifies and takes a seat, remove Briar’s household before counting. |
 | “How much comes back for sowing?” / “Seeds back?” | Lupe, addressed publicly as Hattie Crane, “I want to see a wagon on the other side of that scale.” A signed promise can influence her terms. Seed stock changes on delivery. |
 
-Recompute `eligible` from living households and `tally` from one kernel each. Retain legitimate persuasion and tie handling. No extra vote for an already counted household. Forty tonnes kept, forty offered to the kitchens or twenty reserved and twenty offered. Amend `conclude`’s forced result. The stock stays at the barn and willing drivers walk. Finding another carrier is a separate job. Invite Lupe only if willing. A bunk, the trip and public testimony are distinct.
+Recompute `eligible` from living households and `tally` from one kernel each. Retain legitimate persuasion and tie handling. No extra vote for an already counted household. With all bins recovered, forty tonnes kept, forty offered to the kitchens or twenty reserved and twenty offered. Amend `conclude`’s forced result. The stock stays at the barn and willing drivers walk. Finding another carrier is a separate job. Invite Lupe only if willing. A bunk, the trip and public testimony are distinct.
 
 **Bypass and test.** With Della (`jora`) present, show her identify the seller and leave by dawn with the weapon available. Follow to the bend or lose the conversation. Honor her choice, Oren’s safety and a threat to revoke her freedom. Test all three two-crew pairings, the third job, theft and recovery, a dead voter and coerced grain with zero transport.
 
@@ -170,6 +176,8 @@ Vent the methane before firing. Retain the downhill trolley and switch, gas clue
 
 ## P45 The fine print
 
+Allow a second pair of hands to recover both objects at court. Show the single use left in the court press before the player chooses what to dry. At the chapel distinguish an exempt resident from a visitor and never create a victim to meet a date.
+
 **Build** 05 I as a foothill chapel off Modoc. Reuse the district registration pattern in `charter/plans.mjs` and `charter/index.mjs`. The `bailiff-free` reads in `charter/control.mjs` do not establish recruitment. The preacher’s paired shoes and drum document the fourteen-day custom. Avoid a calendar-driven visitor death outside the encounter. Give each surrendered witness a real identity and remove that person from later testimony.
 
 Enter by forged tag, following the scrap gatherers or riding the defective-appliance cradle. Opening the drum during the hymn leaves two active escorts. Telegraph the exposed firing lanes. Fight for the voice box and lose protection, steal the registry key and leave the next reckoning, reveal the custom, accept the Den contract or keep the final note sounding while disabling the drive. Remove the flamer before adoption. Keep 05’s `bailiff7_outcome` and `bailiff7_pet` consistent with the single physical machine. Only an adopted unit that actually traveled can distract the Chief. Spend its inspection once.
@@ -184,6 +192,8 @@ Enter by forged tag, following the scrap gatherers or riding the defective-appli
 **Bypass and test.** Leave and load Mort’s gun or skip the courthouse entirely. Try an absent Mort and a dry weapon. No attack on an empty room. Attempt harvest after adoption, then approach the bridge without the pet. Neither second reward nor inspection should occur.
 
 ## P46 Vault 26
+
+A refund requires an actual paid, unused ticket. Mark the rating spent on selection. A stolen entry or forced opening cannot print free cash. A bypass may still change local air once. Show the spent ceramic sockets before committing a pull. Cells cannot repair a missing link. Preview loss of Buzzer’s home trail before closing the only open delivery.
 
 Keep the map and Buzzer's encounter. The painted freight number is on the salvaged sign. A local name survives even when the sign is never turned. A cap fitting has been bolted to the coin box since the war. The printer issues a service refund, honored by living carriers today. This does not establish the original vault number, an official location or a prewar cap economy.
 
