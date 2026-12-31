@@ -5,6 +5,7 @@ import {hash,mix} from './author.mjs'
 import {lay} from './wilds.mjs'
 import {paths,compile,hex,HEX} from '../world.mjs'
 
+import {desertField,desertAddress,destination,stampDesert} from './desert.mjs'
 import {companies,bookCompany,oreCompany} from './companies.mjs'
 const fields=new Map(),options=new Map()
 export const families=[]
@@ -49,16 +50,16 @@ family('ford','One dry stone','pipeline ruts flats range alkali ridge highway co
 export const enabled=root=>root.charter===1&&!!root.encounters
 export function roadCard(root,c){
   const card=enabled(root)&&cards.get(c.id)
-  if(!card)return c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
+  if(!card)return c.desert===undefined&&c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
   if(c.reason!==false||c.family!==card.family||c.variant!==card.variant||
     !/^\d+\/(leg|mile)\/\d+$/.test(c.stamp))return
-  if(c.company===undefined)return card
+  if(c.company===undefined)return destination(root,c,card)
   // The field has its own map and actor namespace. The road book and
   // mileage ledger must still see the original booked encounter ID.
   const field=options.get(c.id).find(o=>o.company===c.company)
-  return field&&{...field,id:card.id}
+  return field&&destination(root,c,{...field,id:card.id})
 }
-export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={}){
+export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root){
   const stamp=r.seed+'/'+(leg?'leg':'mile')+'/'+(leg||r.survey.walked)
   const dice=mix(hash('traffic/'+stamp+'/'+bearing))
   // The existing exposure roll has already succeeded. Partition it instead
@@ -93,11 +94,16 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={}){
   const ticket={id:card.id,family:f.id,variant:card.variant,stamp,east:dice()<.5,reason:false}
   const company=ore||bookCompany(options.get(card.id),bearing,stamp)
   if(company)ticket.company=company
-  return reserve(ticket,stamp,bestTracker(s,skill))
+  return stampDesert(root,reserve(ticket,stamp,bestTracker(s,skill)),card)
 }
 
-export function terrainFor(id,reg){
+export function terrainFor(id,reg,root){
   if(!id?.startsWith('trail-range-'))return
+  const address=desertAddress(id)
+  if(address){
+    if(fields.get(address.original.slice(6))?.land!=='desert')return
+    return desertField(root,id,address,terrainFor(address.original,reg),reg)
+  }
   const card=fields.get(id.slice(6))
   if(!card)return
   // Generate the same ground and cover from the original card.
@@ -135,7 +141,7 @@ export function terrainFor(id,reg){
 // underlying field. A second party must never inherit someone's corpse.
 export function retireRange(visit,state,keep){
   for(const id of Object.keys(visit.regions)){
-    if(id===keep||!id.startsWith('trail-range-')||!fields.has(id.slice(6)))continue
+    if(id===keep||!id.startsWith('trail-range-')||!fields.has((desertAddress(id)?.original||id).slice(6)))continue
     delete visit.regions[id]
     const zone='mapper-'+id
     for(const k of Object.keys(state.npcCombat||{}))if(k.startsWith(zone+':'))delete state.npcCombat[k]

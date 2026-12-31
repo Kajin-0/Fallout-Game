@@ -73,6 +73,8 @@ function bearing(map,e,other,back){
 
 export function fieldEdges(root,map){
   if(!root.m01||map.district||map.elevation<0)return []
+  if(map.perimeter)return [{id:'desert-edge',kind:'world',trail:true,
+    cell:map.trailEnds[0],label:'Leave the desert',perimeter:map.perimeter}]
   if(map.trailEnds)return map.trailEnds.map((cell,i)=>({
     id:i?'road-east':'road-west',kind:'world',trail:true,side:i?'E':'W',cell,
     label:i?'East trail':'West trail'
@@ -230,7 +232,8 @@ export function sections(s,specs){
     const span=axes[+v],{anchor,edge}=profile(s,spec,span)
     let tiles=[],best=-Infinity
     const pins=civicPins(m,spec)
-    if(pins.length){
+    if(spec.perimeter)tiles=spec.perimeter.map(pair=>at(s,pair)).filter(Boolean)
+    else if(pins.length){
       // Keep the connected, usable street front. Isolated back pins are
       // inside the old scroll fence or behind the actual crossing.
       const candidates=new Set(pins.map(p=>at(s,p)).filter(c=>c&&c.near.length&&
