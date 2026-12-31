@@ -6,6 +6,7 @@ import {posts,reviewOccupations} from './occupations.mjs'
 import {herd,graze,seatStock} from './livestock.mjs'
 import {installTurnout} from './turnout.mjs'
 import * as city from './citizens.mjs'
+import {options,stall} from './everyday.mjs'
 import {workday} from './workday.mjs'
 import {staffPosts,workStep} from './duty.mjs'
 import {openStreets} from './arrivals.mjs'
@@ -230,6 +231,9 @@ function configure(table,z,reg,art,regional){
     if(z.herd){
       live.graze=(...args)=>graze(live.scene,...args,live.actors,player,route,toward)
       live.seatStock=at=>seatStock(z.herd,live.scene,at,state.npcCombat,z.id)
+    }
+    if(city.downtown(m)||z.id==='vcMaintenance'){
+      live.everyday=(ctx,book)=>options({...ctx,shop:()=>stall(ctx.id,ctx.actor,book)})
     }
     live.workStreet=street
     live.buildings=buildings

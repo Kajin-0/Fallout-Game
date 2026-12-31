@@ -31,6 +31,14 @@ boot(async ctx=>{
   await d.still()
   assert(await d.ev(()=>ACTIVE_ZONE_ID==='vcDowntown'&&state.story.imprisoned&&state.story.passRevoked&&
     !state.bag.pistol&&state.correctionsStock.pistol===1&&!state.bag.downtownPass))
+  assert(await d.ev(()=>{
+    const m=SERVANTS_ZONES.vcDowntown.mapper,s=m.scene
+    const woman=s.at(getNpcCombatant('prisonerJora'))
+    return player.cell.col===135&&player.cell.row===111&&woman.col===134&&woman.row===110&&
+      s.ids.has('survey-94372')&&!s.cells.includes(player.cell)&&!s.cells.includes(woman)&&
+      s.cells.includes(s.at(getNpcCombatant('correctionsGuard')))
+  }))
+  pass('The prisoner and the arrest landing share Cell B behind the solid field')
   for(const id of ['vcCouncil','outerCourtyard','vcGarden','vcMaintenance'])assert.equal(await check(id),false)
   await d.ev(()=>runZoneAction('vcDowntown','correctionsGuard'))
   await d.pick(/hundred caps/)
@@ -38,6 +46,10 @@ boot(async ctx=>{
   await d.still()
   assert(await d.ev(()=>!state.story.imprisoned&&state.story.correctionsArmoryOpen&&
     state.caps===10&&state.correctionsStock.pistol===1))
+  await d.wait(()=>{
+    const m=SERVANTS_ZONES.vcDowntown.mapper
+    return !m.scene.ids.has('survey-94372')&&m.scene.cells.includes(player.cell)
+  })
   pass('Warrant, Cell B, locked travel, separate property and paid release')
   assert.equal(await check('vcVault8'),false)
   await d.ev(()=>{state.bag.vault8Pass=1})
@@ -51,7 +63,7 @@ boot(async ctx=>{
     return {units:props.length,roster:z.zoneActors.length,orders:z.zoneActors.filter(a=>m.workday.has(a.id)).length,
       links:z.exits.map(e=>e.to).sort(),surfaces:['box','watering','serve-cold'].map(id=>m.scene.ids.get(id).o.action.apply.once)}
   })
-  assert.deepEqual(result,{units:31,roster:52,orders:27,links:['outerCourtyard','vcCouncil','vcGarden'],
+  assert.deepEqual(result,{units:31,roster:52,orders:29,links:['outerCourtyard','vcCouncil','vcGarden'],
     surfaces:['assignments-box','gardens-watering','shops-serve-cold']})
   pass('Medical check, working floor and distinct terrace',result)
   for(const minute of [540,720,990,1200,120]){
@@ -79,6 +91,7 @@ boot(async ctx=>{
     s.courtyardStorage['citizens/0/survey-168376']={caps:1,bag:{}}
     s.courtyardStorage['citizens/0/survey-165912']={caps:0,bag:{}}
     state.caps--
+    s.citizenNotes={coat:'held',repair:'wash',fruit:'given',round:true}
     s.vcLockdown=true
   })
   await d.frames(4)

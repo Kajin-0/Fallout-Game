@@ -2,7 +2,7 @@
 // select a destination, never a new position. See VC03 P10A for the room key.
 import {hex,occupancy,paths} from '../../world.mjs'
 import {actorSource} from '../../zone.mjs'
-import {watch} from './duty.mjs'
+import {counterGoods} from './everyday.mjs'
 
 export const lanes=['vcAllocation','vcAmenities']
 const formerHosts=['vcGarden',...lanes]
@@ -74,6 +74,7 @@ export function population(z,map,wards){
       ambientRole:guard?'guard':'resident'})
   }
   for(const a of z.zoneActors){
+    counterGoods(a)
     if(posts[a.id])Object.assign(a,station(map,posts[a.id]))
     if(fixed.has(a.id)&&!rounds[a.id])a.watchDir=a.dir
     if(posts[a.id]||rounds[a.id]){delete a.patrol;delete a.anchor;delete a.duty}
@@ -164,7 +165,11 @@ const rounds={
   linenDetail:[[0],[431,at(95,158,94,158,10)],[723,at(95,155,95,154,14)],[994]],
   tapHand:[[0],[641,at(144,191,142,190,10)],[735],[1025,at(145,195,145,196,12),at(142,192,139,197,12)],[1375]],
   'shops-bar':[[0,at(139,199,137,198)],[647],[1390,at(139,199,137,198)]],
-  tapDriver:[[0,at(142,188,141,188)],[669],[960,at(143,190,142,190,9)],[1097,at(140,194,139,197,14)],[1360]],
+  // The freight crews use the public bar door, never the staff wicket.
+  // Leave the tables for the next shift and report to the watch or rail.
+  tapBuyer:[[0,at(138,220,139,218)],[704],[1368,at(138,220,139,218)]],
+  tapMason:[[0,at(113,195,114,194)],[421,at(123,186,122,185)],[728],[827,at(123,186,122,185)],[1091],[1297,at(113,195,114,194)]],
+  tapDriver:[[0,at(140,224,140,222)],[669],[960,at(143,190,142,190,9)],[1097,at(140,194,139,197,14)],[1360,at(140,224,140,222)]],
   familyCook:[[0],[412,at(103,177,104,177,9)],[697],[1080,at(103,173,105,174,11)],[1210]],
   familyCarer:[[0],[462,at(106,179,104,177,10)],[700,at(108,184,110,182,10)],[1065,at(105,185,104,186,13)],[1170]],
   teaHand:[[0],[459,at(122,165,122,163,10)],[720,at(124,164,123,159,9)],[1143]],
@@ -243,7 +248,7 @@ export const work={
 export function passage(m,a,goal){
   const s=m.scene,cell=s.at(a),dest=s.at(hex(s.map,goal.x,goal.y))
   let id,inRoom,outside,inside
-  if(a.id==='dtCitizen1'){
+  if(['dtCitizen1','tapDriver','tapBuyer','tapMason'].includes(a.id)){
     id='survey-263696'; inRoom='eave-44-62';outside=[133,200];inside=[135,198]
   }else if(a.id==='tapHand'){
     id='survey-252464'

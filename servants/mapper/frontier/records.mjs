@@ -90,6 +90,12 @@ function validateState(s,rules,root,location){
   check(!s.story?.act1Outcome||outcomes.includes(s.story.act1Outcome),'Unknown Auction ruling')
   check(!s.story||object(s.story),'Invalid district record')
   check(validCourtyard(s.story?.courtyardStorage,items),'Invalid Courtyard inventory')
+  const notes=s.story?.citizenNotes
+  check(notes==null||object(notes)&&Object.entries(notes).every(([k,v])=>
+    k==='fruit'?['given','taken'].includes(v):
+    k==='coat'?['held','returned'].includes(v):
+    k==='repair'?['beds','wash'].includes(v):
+    ['pattern','hem','round','past','delivered','scan'].includes(k)&&typeof v==='boolean'),'Invalid Downtown service record')
   for(const key of ['cityDoors','townWorks','districtGrid','visitedCity']){
     const changes=s.story?.[key]
     check(changes==null||object(changes)&&Object.entries(changes).every(([k,v])=>

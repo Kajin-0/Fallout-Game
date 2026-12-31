@@ -738,10 +738,26 @@ window.initServantsModule = function initServantsModule() {
     return speakAs(Z[ACTIVE_ZONE_ID].title,name,'LongHairJacket',line,[['Back away.',hide]]);
   }
 
+  // The live mapper can supply neighbourhood replies. Leave each existing
+  // root responsible for eligibility, re-entry, evidence and critical choices.
+  function dailyOptions(id,zoneId,title,name,skin){
+    const zone=Z[zoneId];
+    if(!zone?.mapper?.everyday||zoneId!==ACTIVE_ZONE_ID)return [];
+    return zone.mapper.everyday({
+      id,s:state,actor:zone.zoneActors.find(a=>a.id===id),low:isLowInt(),skill:hasSkill,
+      stat:hasStat,blue:suitExposed(),minutes:workMinutes,close:hide,consume,soda:goods.soda.heal,
+      carry:key=>totalWeight21()+stackWeight(key,1)<=carryWeight21(),
+      say:(line,choices)=>speakAs(title,name,skin,line,choices),
+      refresh:()=>{renderSlot();renderStatus16();}
+    },courtStock);
+  }
+
   function localTalk(id,title,name,skin,lines,options,opts) {
     const isReturning = !!(returningTalk2274 || (window.inDialogueReply2274 && activeConv2274?.id === id));
     const prevIntro = isReturning && activeConv2274?.id === id ? activeConv2274.lastIntro : null;
     const zoneId = activeZoneAction2274?.id === id ? activeZoneAction2274.zoneId : (localSite() || ACTIVE_ZONE_ID);
+    const extra=dailyOptions(id,zoneId,title,name,skin);
+    if(extra.length)options=[...extra,...options];
     const builtinCount = options.filter(c => c[1] !== hide).length;
     const conv = {
       id,
@@ -5753,7 +5769,7 @@ window.initServantsModule = function initServantsModule() {
         return window.travelToZone('vcDowntown', [1455, 950]);
       }
       if (id === 'maintTerminal') {
-        const mTermOpts = [];
+        const mTermOpts = dailyOptions(id,zoneId,'Maintenance','Load test','Vault');
         if (s.murderStage === 1 && !(s.murderClues || {}).doorLog) {
           mTermOpts.push(['Cross-reference Bloodstained Council Door Key (AIDE PASS #04 — 02:15).', () => {
             s.murderClues ||= {};
