@@ -10,6 +10,7 @@ import {outdoors} from './frontier/camps.mjs'
 import {newRoad} from './frontier/records.mjs'
 import {docket} from './frontier/almanac.mjs'
 import {deal} from './frontier/deck.mjs'
+import {tripController} from './frontier/stops.mjs'
 import {quote} from './frontier/roads.mjs'
 import {families,roadCard,terrainFor,retireRange} from './frontier/range.mjs'
 import {companies} from './frontier/companies.mjs'
@@ -56,6 +57,12 @@ for(let i=0;i<6000;i++){
   }
 }
 assert.equal(found.size,12)
+const prompts=tripController({root,active:{road:r},live:{skill:()=>25}})
+for(const c of found.values()){
+  const message=prompts.advisory({...c,state:'at'})
+  assert.match(message,/Reach an outdoor exit grid/)
+  assert.doesNotMatch(message,/road marker|desert perimeter/)
+}
 const parties=families.flatMap(f=>f.variants).filter(c=>['ford','roadblock','overlook','patrol'].includes(c.family)).flatMap(c=>[c,...companies(c)])
 const stats={forms:parties.length,fields:0,people:0,shifted:0,edges:0,indoor:0,cameras:0,clear:0,blocked:0,doors:0}
 const stable=({x,y,id,shifts,...a})=>a

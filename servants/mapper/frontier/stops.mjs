@@ -90,7 +90,7 @@ export function tripController(app,crossOver){
     const bearings=trail?'<small>Outdoorsman '+Math.floor(skill)+'%</small><div class="small">'+
       'Fresh tracks approach from the '+(trail.east?'east':'west')+'. '+(c.danger?'Someone broke into a run — expect trouble.':'A steady pace — looks peaceful.')+'</div>':''
     return '<h3>'+esc(c.title)+'</h3><p>'+esc(c.hint)+'</p>'+
-      (blocked?'<p class="warning">'+(call.ruin?'Walk to the edge of the ruins':call.highland?'Reach an outdoor exit grid':call.desert?'Walk to the desert perimeter':'Walk to either road marker at the trail edge')+
+      (blocked?'<p class="warning">'+(call.ruin?'Walk to the edge of the ruins':(call.highland||call.coast)?'Reach an outdoor exit grid':call.desert?'Walk to the desert perimeter':'Walk to either road marker at the trail edge')+
         ' to continue (shake off enemies first).</p>':'')+
       bearings+
       (at?'<button class="depart" id="leaveStop" '+(blocked?'disabled':'')+'>Continue down the road</button>':
@@ -149,7 +149,7 @@ export function tripController(app,crossOver){
     ensure(next?.id===call.id&&next.state==='warned','Road appointment changed during entry.')
     next.state='at'
     announce(active,app.live.state.clockMin,c.title+'. '+c.hint)
-    app.flash('Road stop · '+c.title+(call.ruin?' · F2 at the edge of the ruins to continue.':call.highland?' · F2 at an outdoor exit to continue.':m.perimeter?' · F2 on the desert perimeter to continue.':' · F2 near either marker to continue.'))
+    app.flash('Road stop · '+c.title+(call.ruin?' · F2 at the edge of the ruins to continue.':(call.highland||call.coast)?' · F2 at an outdoor exit to continue.':m.perimeter?' · F2 on the desert perimeter to continue.':' · F2 near either marker to continue.'))
   }
   function actions(call,run){
     if(call.state==='warned'){
