@@ -25,7 +25,7 @@ class Measurements(unittest.TestCase):
 
     def test_missing_sector_and_plane(self):
         v, f = tube()
-        r, idx = sample(v, f[12:], [1., 3.], 64)
+        r, idx = sample(v, f[np.arange(len(f)) % 64 >= 12], [1., 3.], 64)
         self.assertTrue(np.isnan(r[0]).any())
         self.assertTrue((idx[-1] == -1).all())
         self.assertTrue(np.isnan(envelope(r, [1., 3.])[1]))
