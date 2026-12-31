@@ -96,10 +96,11 @@
     {id:'measurePaper',from:'copyPaper',when:c=>c.d.felt&&!c.d.askedFirst,
       ask:'Show him the ring mark on Calloway’s charter. “Could you have helped pull my file through?”',apply:c=>{c.d.askedFirst=1;},
       line:'I could have interfered with the Registry machine — and I didn’t. Show that mark to Councilor Marsh when you report Guthrie’s murder.'},
-    {id:'cheatPaper',from:'foldPaper',ask:'Draw a neat straight pencil line right across every answer row, using up your one attempt.',
+    {id:'cheatPaper',from:'foldPaper',when:c=>!window.DistrictLife.examination(c.p).hold,
+      ask:'Draw a neat straight pencil line right across every answer row, using up your one attempt.',
       set:{citizenshipAttempted:true,lowIntMercer:true},xp:25,reason:'drawing a boundary on the Citizenship Test',
       line:'The scanner reads a straight row of nines — remarkably neat, and wrong on every single question. My condolences. Leave the pencil.'}
-  ],c=>!c.s.citizenshipAttempted&&!c.s.citizenshipPassed);
+  ],c=>!c.s.citizenshipAttempted&&!c.s.citizenshipPassed&&!c.s.citizenshipPaper);
   little('oldSkeev',[
     {id:'cityWord',ask:'“Show me one of your fake passes! I like the fancy letters.”',
       line:'Sixty caps, and you can admire the header all day. Sharpest printing in Vault City — folks all the way to the river will recognize it.'},
