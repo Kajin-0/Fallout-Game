@@ -32,7 +32,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   window.nearestExitCell2274 = function nearestExitCell2274(ex, pt) {
     if (!ex || !currentZone()?.exits?.includes(ex)) return null;
     const start = player.moving && route.length ? route[0] : player.cell;
-    const cost = typeof moveStepCost2274 === 'function' ? moveStepCost2274() : (state.crippled==='leg' ? 2 : 1);
+    const cost = typeof moveStepCost2274 === 'function' ? moveStepCost2274() : (state.crippled==='leg' ? 4 : 1);
     const steps = inBattle() ? Math.floor((state.combat.ap+(state.combat.freeMoveAP||0))/cost) : Infinity;
     const distance = c => (c.x-pt.x)**2+2.4*(c.y-pt.y)**2;
     const candidates = (ex.tiles || activeGrid().filter(c=>onExitPt(ex,c.x,c.y))).slice();

@@ -1029,3 +1029,16 @@ Object.assign(window.SERVANTS_ITEMS, {
     description: 'An electronic security key, color-coded yellow.'
   }
 });
+
+// Gameplay classes from the supplied prototype fields. The held model
+// remains a separate, reviewed choice. Throwing spear uses the spear class.
+for (const [id, [animationCode, failureClass]] of Object.entries({
+  spear:[4,1], throwingSpear:[4,1], sharpenedSpear:[4,1], crowbar:[2,1], ripper:[1,1],
+  smg10:[6,2], huntingRifle:[7,2], pistol14mm:[6,2], pistol223:[6,2], sniperRifle:[7,2],
+  flamer:[8,6], rocketLauncher:[10,5], plasmaRifle:[8,3], plasmaPistol:[5,3],
+  fragGrenade:[0,4], plasmaGrenade:[0,4], pulseGrenade:[0,4], molotov:[0,4], flare:[0,0],
+  gatlingLaser:[9,3], laserRifle:[8,3], combatShotgun:[7,2], tommyGun:[7,2], hkP90c:[6,2],
+  bozar:[8,2], hkG11:[6,2], pancorJackhammer:[7,2], lightSupportWeapon:[8,2], m60:[8,2],
+  needlerPistol:[5,2], gaussRifle:[7,2], gaussPistol:[5,2], vindicatorMinigun:[9,2],
+  pulsePistol:[5,3], pulseRifle:[8,3], laserRifleExt:[8,3], megaPowerFist:[0,0], greaseGun:[6,2]
+})) Object.assign(window.SERVANTS_ITEMS[id].weapon, {animationCode, failureClass});

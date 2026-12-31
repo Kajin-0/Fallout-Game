@@ -78,7 +78,7 @@ export function formations(s){
   }
   function actorStep(e,target,w,ap,attacks){
     const c=api.state.combat
-    const z=here(),g=z.scene,h=g.at(e),price=e.slow?2:1
+    const z=here(),g=z.scene,h=g.at(e),price=globalThis.moveStepCost2274?.(e)??(e.slow?4:1)
     if(!h||!w?.capacity||ap<price)return null
     const token=order.get(e)
     // A queued flank is a plan for this turn only. An occupied step ends it.

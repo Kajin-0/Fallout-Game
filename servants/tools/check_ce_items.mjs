@@ -1,12 +1,12 @@
 // Optional local-only comparison. Read numeric fields, never extract files.
 // Use the embedded PID: for example, 00000001.PRO is not item 1.
 import assert from 'node:assert/strict'
-import {openSync,closeSync,fstatSync,readSync,readFileSync} from 'node:fs'
-import {inflateSync} from 'node:zlib'
+import {readFileSync} from 'node:fs'
+import {effectiveItems} from './ce_records.mjs'
 import vm from 'node:vm'
 import {pathToFileURL} from 'node:url'
 import {resolve,sep} from 'node:path'
-const [, , archive, source]=process.argv
+const [, , archive, source,...overlays]=process.argv
 assert(archive,'Pass the original MASTER.DAT and optionally the installed servants directory')
 const root=source?pathToFileURL(resolve(source)+sep):new URL('../',import.meta.url)
 const read=file=>readFileSync(new URL(file,root),'utf8')
@@ -35,40 +35,13 @@ const weapons={
   lightSupportWeapon:355,m60:387,needlerPistol:388,gaussRifle:392,gaussPistol:394,vindicatorMinigun:395,
   pulsePistol:396,pulseRifle:397,laserRifleExt:401,megaPowerFist:407,greaseGun:332
 }
-function prototypes(file) {
-  const fd=openSync(file,'r'),size=fstatSync(fd).size,records=new Map()
-  function at(offset,length){
-    assert(offset>=0&&length>=0&&length<=16*1024*1024&&offset+length<=size)
-    const b=Buffer.alloc(length)
-    assert.equal(readSync(fd,b,0,length,offset),length)
-    return b
-  }
-  try {
-    const footer=at(size-8,8),length=footer.readUInt32LE(0)
-    assert.equal(footer.readUInt32LE(4),size,'Invalid DAT archive length')
-    const index=at(size-8-length,length)
-    let cursor=4
-    for(let i=0;i<index.readUInt32LE(0);i++){
-      const n=index.readUInt32LE(cursor)
-      cursor+=4
-      const key=index.toString('latin1',cursor,cursor+n).replaceAll('\\','/')
-      cursor+=n
-      const z=index[cursor],bytes=index.readUInt32LE(cursor+1),packed=index.readUInt32LE(cursor+5),offset=index.readUInt32LE(cursor+9)
-      cursor+=13
-      if(!/^proto\/items\/\d+\.pro$/i.test(key))continue
-      const data=at(offset,packed),b=z?inflateSync(data,{maxOutputLength:65536}):data
-      assert.equal(b.length,bytes)
-      records.set(b.readInt32BE(0),b)
-    }
-    assert.equal(cursor,length)
-  } finally {closeSync(fd)}
-  return records
-}
-const records=prototypes(archive)
+const {records,changes,collisions}=effectiveItems([archive,...overlays])
+for(const event of changes)console.log(JSON.stringify(event))
+if(collisions.size)process.exitCode=1
 const failed=new Set(),mapping={...ammo,...weapons}
 for(const [id,pid] of Object.entries(mapping)){
   const item=ctx.items[id],b=records.get(pid)
-  assert(item&&b,'Missing item '+id)
+  if(!item||!b){failed.add(id);console.error('Missing item',id,pid);continue}
   const num=i=>b.readInt32BE(57+4*i)
   function check(field,actual,expected){
     if(actual===expected)return
@@ -87,6 +60,8 @@ for(const [id,pid] of Object.entries(mapping)){
     continue
   }
   const w=item.weapon,flags=b.readUInt32BE(24)
+  check('animation class',w.animationCode,num(0))
+  check('failure class',w.failureClass,num(10))
   check('two hands',!!w.twoHanded,!!(flags&0x200))
   check('burst only',!!w.burstOnly,(flags&255)===7)
   check('min',w.min,num(1))
@@ -100,7 +75,7 @@ for(const [id,pid] of Object.entries(mapping)){
     check('burst range',w.burstRange,num(5)||num(4))
     check('burst AP',w.burstAp??6,num(9)||num(8))
   }
-  for(const type of w.ammo)check('caliber '+type,records.get(ammo[type]).readInt32BE(57),num(13))
+  for(const type of w.ammo)check('caliber '+type,records.get(ammo[type])?.readInt32BE(57),num(13))
 }
 const total=Object.keys(mapping).length
 console.log('Matched '+(total-failed.size)+'/'+total+' records on selected fields')

@@ -1275,7 +1275,7 @@ function throwRange2274(limit,strength){
  return Math.min(limit,3*Math.min(10,strength));
 }
 function attackMoveAP2274(steps){
- const cost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1);
+ const cost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?4:1);
  return Math.max(0,steps*cost-(state.combat.freeMoveAP||0));
 }
 function mode18(id=handAction(state),target=activeTarget()){
@@ -2187,7 +2187,7 @@ const goods = {
   metal:{name:'Metal Armor',kind:'Armor',skin:'Metal',pid:2,weight:35,value:1100,ac:10,dt:4,dr:30,st:0,equippable:false,
    resist:{normal:[4,30],laser:[6,75],fire:[4,10],plasma:[4,20],electrical:[0,0],explosive:[4,25]},
    description:'Spiked steel plates. Heavy, with strong laser protection.'},
-  pistol:{weapon:{min:5,max:12,range:25,capacity:12,ammo:['ammo','ammoAP'],skill:'smallGuns'},name:'10mm pistol',kind:'Small Guns',verb:'SHOOT',weight:3,value:250,minST:3,description:'Colt 6520 10mm autoloader. Dmg 5–12, Rng 25, Min ST 3. Press D for aimed fire or reload. R reloads directly.'},
+  pistol:{weapon:{animationCode:5,failureClass:2,min:5,max:12,range:25,capacity:12,ammo:['ammo','ammoAP'],skill:'smallGuns'},name:'10mm pistol',kind:'Small Guns',verb:'SHOOT',weight:3,value:250,minST:3,description:'Colt 6520 10mm autoloader. Dmg 5–12, Rng 25, Min ST 3. Press D for aimed fire or reload. R reloads directly.'},
   ammo:{name:'10mm JHP rounds',kind:'Ammo',box:24,weight:1,value:75/24,equippable:false,description:'Jacketed hollow-point 10mm rounds. Target DR +25%, Dmg ×2.'},
   ammoAP:{name:'10mm AP rounds',kind:'Ammo',box:24,weight:1,value:100/24,equippable:false,description:'Armor-piercing 10mm rounds. Target DR −25%, Dmg ×0.5.'},
   power: {name:'T-51b power armor',kind:'Armor',skin:'T51b',weight:85,value:12500,radRes:30,ac:25,dt:12,dr:40,st:3,equippable:false,
@@ -3706,7 +3706,7 @@ function queueCombatLoot2274(dest, openFn, reachPx = 152, chargesOwnAP = true) {
   let path = accessiblePath(player.cell, dest);
   if (!path.length && dest !== player.cell) path = closePath(player.cell, dest) || [];
   if (!path.length) return warn('No path to loot target.');
-  const stepCost = typeof moveStepCost2274 === 'function' ? moveStepCost2274() : (state.crippled === 'leg' ? 2 : 1);
+  const stepCost = typeof moveStepCost2274 === 'function' ? moveStepCost2274() : (state.crippled === 'leg' ? 4 : 1);
   const netMoveCost = Math.max(0, path.length * stepCost - (c.freeMoveAP || 0));
   if (netMoveCost + lootAP > c.ap) {
     return warn('Need ' + netMoveCost + ' AP to reach + ' + lootAP + ' AP to loot (' + c.ap + ' AP available).');
@@ -4173,7 +4173,7 @@ function leaveBattle(line){
   }
   if(c.foe)delete c.foe.fallT;
   delete c.death;delete c.faceDown;
-  Object.assign(c,{active:false,action:null,queue:null,pendingLoot:null,target:null,enemyQueue:[],activeEnemy:null,turn:'free',ap:0,guard:0,checkpoint:null,attackMode:false});
+  Object.assign(c,{active:false,action:null,queue:null,pendingLoot:null,target:null,enemyQueue:[],activeEnemy:null,turn:'free',ap:0,freeMoveAP:0,guard:0,checkpoint:null,attackMode:false});
   setYardMode16('move',true);previewAP16(0);
   if(wasActive){audio.play('shutterClose');syncMusicZone16();}
   hint('');positionFoe();update(line);
@@ -4319,7 +4319,7 @@ function requestStrike(mode,part,target=activeTarget()){
 }
 function moveCombat(path,allowPartial=false,exit){
   if(!inBattle()||!canManage()||!path.length)return;
-  const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1);
+  const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?4:1);
   const totalMovePool=state.combat.ap+(state.combat.freeMoveAP||0);
   const maxSteps=Math.floor(totalMovePool/stepCost);
   if(!maxSteps)return spend(stepCost);
@@ -4391,8 +4391,7 @@ function nextAction(kind,span,extra={}){
 function endTurn(){
   if(!canManage()||!inBattle()||modal.open)return;
   const c=state.combat;
-  const hthEvade=typeof hasPerk2274==='function'&&hasPerk2274('hthEvade')&&!state.hands[0]&&!state.hands[1];
-  c.guard=hthEvade?c.ap*2:c.ap;c.ap=0;c.turn='enemy';hint('');
+  c.guard=turnGuard2274(c.ap,state.hands,hasPerk2274('hthEvade'));c.ap=0;c.freeMoveAP=0;c.turn='enemy';hint('');
   const hostiles=orderedHostiles();
   if(hostiles.some(t=>t.isNpc)){
     window.actorTakes?.watchPartner?.(state.companion);
@@ -5700,14 +5699,11 @@ function npcEnemyAction(e){
   }
   if(e.stun){e.stun=false;c.enemyAP=0;update(e.name+' is stunned and cannot act.');return advanceEnemyQueue();}
   if(e.prone){
-    if(c.enemyAP>=2){
-      e.downDir??=e.dir;c.enemyAP-=2;
+      e.downDir??=e.dir;c.enemyAP-=standCost2274(c.enemyAP);
       audio.play(e.skin==='Radscorpion'?'foeStand':'humanStand');
       spawnFloat16(e,'STANDS UP','bark');
       update(e.name+' scrambles back to their feet.');
       nextAction('npcStand',window.impactMotion.riseTime(e,reduced ? .12 : e.faceDown ? .77 : 1.02),{attacker:e});return;
-    }
-    c.enemyAP=0;return advanceEnemyQueue();
   }
   if(e.skin==='MutantPlant'&&!window.mapperSession?.sides&&
      !e.cell.near.includes(player.cell))return advanceEnemyQueue();
@@ -5715,7 +5711,7 @@ function npcEnemyAction(e){
   // Turn-based fleeing for panicked non-hostile bystanders (strictly spends AP on their own turn!)
   if(!e.hostile&&!window.mapperSession?.sides){
     const esc=e.escape;
-    const stepCost=e.slow?2:1;
+    const stepCost=moveStepCost2274(e);
     if(esc?.to&&c.enemyAP>=stepCost){
       const dest=activeNearest(esc.to.x,esc.to.y);
       if(dest&&dest!==e.cell&&!window.traceChannel(e,dest,'move')&&freeGround(dest,e)){
@@ -5784,7 +5780,7 @@ function npcEnemyAction(e){
   if(window.mapperSession?.sides)return roadsideAction(e,w,team,window.mapperSession.sides);
   // Authentic Fallout 2 morale: critically wounded non-fanatic humans without Stimpaks panic and fall back (turn-based AP)!
   if(e.skin!=='Radscorpion'&&!e.flee&&!['vcSecurity','bos','enclave','creature'].includes(e.faction)&&
-     e.hp<=e.maxHP*.22&&!(e.loot?.shot>0)&&c.enemyAP>=(e.slow?2:1)&&e.cell){
+     e.hp<=e.maxHP*.22&&!(e.loot?.shot>0)&&c.enemyAP>=(moveStepCost2274(e))&&e.cell){
     const away=pushCell16(player.cell,e.cell,1);
     const escapeStep=(away.moved&&away.cell!==e.cell&&!window.traceChannel(e,away.cell,'move')&&freeGround(away.cell,e))
       ? away.cell
@@ -5794,7 +5790,7 @@ function npcEnemyAction(e){
       // Movement costs one action per hex. The same retreat is one shout.
       if(c.attacks===0&&(!window.mapperSession||!floats16.some(b=>b.who===e&&b.kind==='bark')))
         spawnFloat16(e,'I’m out of here!','bark');
-      queueNpcStep(e,escapeStep,.44,e.slow?2:1);
+      queueNpcStep(e,escapeStep,.44,moveStepCost2274(e));
       window.castMotion?.shelter(e,c.action);
       audio.play('bootStep');return;
     }
@@ -5845,21 +5841,21 @@ function npcEnemyAction(e){
     const cell=team.actorStep(e,partnerLane?cpTarget:player,w,c.enemyAP,c.attacks);
     if(cell){
       e.moved=true;
-      queueNpcStep(e,cell,.46,e.slow?2:1);
+      queueNpcStep(e,cell,.46,moveStepCost2274(e));
       audio.play('bootStep');return;
     }
   }
   // A single-step fallback for district actors.
-  if((!team||!w?.capacity)&&w&&losBlocked&&e.cell?.near?.length&&c.enemyAP>=(e.slow?2:1)&&c.attacks<2){
+  if((!team||!w?.capacity)&&w&&losBlocked&&e.cell?.near?.length&&c.enemyAP>=(moveStepCost2274(e))&&c.attacks<2){
     const clearCell=e.cell.near.find(nc=>nc!==player.cell&&!window.traceChannel(e,nc,'move')&&!window.traceWall(nc,player)&&freeGround(nc,e));
     if(clearCell){
       e.moved=true;
-      queueNpcStep(e,clearCell,.46,e.slow?2:1);
+      queueNpcStep(e,clearCell,.46,moveStepCost2274(e));
       audio.play('bootStep');return;
     }
   }
   // Panicked unarmed civilians try to back away when wounded (turn-based AP!)
-  if(!w&&e.flee&&e.hp<=e.maxHP*.6&&c.enemyAP>=(e.slow?2:1)&&e.cell){
+  if(!w&&e.flee&&e.hp<=e.maxHP*.6&&c.enemyAP>=(moveStepCost2274(e))&&e.cell){
     const away=pushCell16(player.cell,e.cell,1);
     const escapeStep=(away.moved&&away.cell!==e.cell&&!window.traceChannel(e,away.cell,'move')&&freeGround(away.cell,e))
       ? away.cell
@@ -5867,7 +5863,7 @@ function npcEnemyAction(e){
     if(escapeStep&&escapeStep!==e.cell){
       e.moved=true;
       if(c.attacks===0)spawnFloat16(e,'Help! Guards!','bark');
-      queueNpcStep(e,escapeStep,.42,e.slow?2:1);
+      queueNpcStep(e,escapeStep,.42,moveStepCost2274(e));
       window.castMotion?.shelter(e,c.action);
       audio.play('bootStep');return;
     }
@@ -5971,11 +5967,11 @@ function npcEnemyAction(e){
   // Once in range with insufficient AP left, keep the covered position (unused AP carries over as enemy AC!).
   if(team&&w?.capacity&&!losBlocked&&hexDist<=w.range)return advanceEnemyQueue();
   // Otherwise move closer along walkable hex grid
-  if(e.cell&&c.enemyAP>=(e.slow?2:1)&&c.attacks<6){
+  if(e.cell&&c.enemyAP>=(moveStepCost2274(e))&&c.attacks<6){
     const path=closePath(e.cell,player.cell);
     if(path?.length&&path[0]!==player.cell&&!window.traceChannel(e,path[0],'move')&&freeGround(path[0],e)){
       e.moved=true;
-      queueNpcStep(e,path[0],e.skin==='Radscorpion'?.42:.46,e.slow?2:1);
+      queueNpcStep(e,path[0],e.skin==='Radscorpion'?.42:.46,moveStepCost2274(e));
       audio.play(e.skin==='Radscorpion'?'scuttle':'bootStep');return;
     }
   }
@@ -6000,8 +5996,7 @@ function enemyAction(){
       return;
     }
     if(state.playerProne){
-      const baseStand=typeof hasPerk2274==='function'&&hasPerk2274('quickRecovery')?1:2;
-      const standCost=Math.min(c.ap,baseStand);
+      const standCost=standCost2274(c.ap,hasPerk2274('quickRecovery'));
       c.ap=Math.max(0,c.ap-standCost);
       state.playerProne=false;
       audio.play('humanStand');
@@ -6020,26 +6015,25 @@ function enemyAction(){
 
   const f=c.foe;
   if(f.stun){f.stun=false;c.enemyAP=0;update('Radscorpion is stunned and cannot act.')}
-  if(f.prone&&c.enemyAP>=2){
-    c.enemyAP-=2;
+  if(f.prone){
+    c.enemyAP-=standCost2274(c.enemyAP);
     nextAction('stand',window.impactMotion.riseTime(f,.30));
     audio.play('foeStand');
     update('Radscorpion struggles back to its feet.');
     return;
   }
-  if(f.prone)c.enemyAP=0;
   if(!f.cell.near.includes(player.cell)||window.traceWall(f,player)){
     const path=closePath(f.cell,player.cell);
-    const stepCost=f.slow?2:1;
+    const stepCost=moveStepCost2274(f);
     if(c.enemyAP>=stepCost&&path?.length){
       c.enemyAP-=stepCost;
       nextAction('scuttle',combatStepSpan(f.cell,path[0],.42),{from:f.cell,to:path[0]});
       audio.play('scuttle');return;
     }
-  }else if(f.hp<=8&&(f.tail||f.claws||f.slow||f.blind)&&!f.retreated&&c.enemyAP>=2&&c.attacks>0){
+  }else if(f.hp<=8&&(f.tail||f.claws||f.slow||f.blind)&&!f.retreated&&c.enemyAP>=moveStepCost2274(f)&&c.attacks>0){
     const away=pushCell16(player.cell,f.cell,1);
     if(away.moved){
-      f.retreated=true;c.enemyAP-=f.slow?2:1;
+      f.retreated=true;c.enemyAP-=moveStepCost2274(f);
       nextAction('scuttle',combatStepSpan(f.cell,away.cell,.42),{from:f.cell,to:away.cell});
       audio.play('scuttle');spawnFloat16(f,'RETREAT','bark');update('Radscorpion skitters back defensively.');return;
     }
@@ -6866,8 +6860,7 @@ function battleTick(dt,walkDt=dt){
       nextAction('wait',.72);return;
     }
     if(!opening&&state.playerProne){
-      const baseStand=typeof hasPerk2274==='function'&&hasPerk2274('quickRecovery')?1:2;
-      const standCost=Math.min(c.ap,baseStand);c.ap=Math.max(0,c.ap-standCost);state.playerProne=false;
+      const standCost=standCost2274(c.ap,hasPerk2274('quickRecovery'));c.ap=Math.max(0,c.ap-standCost);state.playerProne=false;
       audio.play('humanStand');spawnFloat16(player,'STANDS UP (−'+standCost+' AP)','bark');
       update('You scramble back to your feet (−'+standCost+' AP). Round '+c.round+'.');
       renderSlot();renderVitals();return;
@@ -7594,7 +7587,7 @@ function paintRoute(){
     if(!tp.length)return;
     ctx.save();ctx.fillStyle=hexRed;ctx.strokeStyle=hexEdge;ctx.lineWidth=1.6;
     for(const cell of tp.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
-    const end=tp.at(-1),stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1),cost=tp.length*stepCost,over=cost>c.ap;
+    const end=tp.at(-1),stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?4:1),cost=Math.max(0,tp.length*stepCost-(c.freeMoveAP||0)),over=cost>c.ap;
     if(!onPlayerFoot(end))drawHex(end,'active');
     const shown=over?(c.ap>=stepCost?Math.floor(c.ap/stepCost)*stepCost:'×'):cost;
     ctx.font='bold 24px CRT';ctx.textAlign='center';ctx.fillStyle=shown==='×'?'#ff895c':'#dbffa9';ctx.lineWidth=4;
@@ -7614,7 +7607,7 @@ function paintRoute(){
     const bp=near&&near!==player.cell?accessiblePath(player.cell,near):[];
     for(const cell of bp.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
     drawHex(live,'active');
-    const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1),cost=bp.length*stepCost,over=cost>c.ap;
+    const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?4:1),cost=Math.max(0,bp.length*stepCost-(c.freeMoveAP||0)),over=cost>c.ap;
     const label=near===player.cell?'':(bp.length?(over?(c.ap>=stepCost?String(Math.floor(c.ap/stepCost)*stepCost):'×'):String(cost)):'×');
     if(label){
       ctx.font='bold 24px CRT';ctx.textAlign='center';ctx.fillStyle=label==='×'?'#ff895c':'#dbffa9';ctx.lineWidth=4;ctx.strokeStyle=hexEdge;
@@ -8440,6 +8433,10 @@ function advance(dt){
  let budget=dt/(player.running?.18:.32);
  while(budget>0&&route.length){
    const dest=route[0],dx=dest.x-player.x,dy=dest.y-player.y;
+   if(inBattle()&&attackMoveAP2274(1)>state.combat.ap){
+     player.x=player.cell.x;player.y=player.cell.y;route.length=0;
+     player.moving=false;state.combat.queue=null;return warn('Not enough Action Points.');
+   }
    if(state.story?.courtBuildings&&window.ACTIVE_ZONE_ID==='outerCourtyard'&&
       SERVANTS_ZONES.outerCourtyard.mapper.stoppedAtOffice(player.cell,dest)){
      route=[];player.moving=false;player.step=-1;player.phase=0;
@@ -8470,19 +8467,13 @@ function advance(dt){
    budget-=d;if(f<1)break;
    const previousCell=player.cell;
    player.cell=route.shift();player.x=dest.x;player.y=dest.y;
+   if(inBattle()){
+     payWalkStep2274(state.combat,moveStepCost2274());
+     renderVitals();
+   }
    if(typeof checkTrapTrigger2274==='function'&&checkTrapTrigger2274(player)){route.length=0;break;}
    if(state.story?.courtBuildings&&window.ACTIVE_ZONE_ID==='outerCourtyard')
      window.courtStep2274?.(previousCell,player.cell);
-   if(inBattle()){
-     let stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1);
-     if(state.combat.freeMoveAP>0){
-       const usedFree=Math.min(state.combat.freeMoveAP,stepCost);
-       state.combat.freeMoveAP-=usedFree;
-       stepCost-=usedFree;
-     }
-     if(stepCost>0)state.combat.ap=Math.max(0,state.combat.ap-stepCost);
-     renderVitals();
-   }
    if(!inBattle()&&window.mapperSession?.sides&&resumeWatch())break;
    if(checkHostileRange())break;
    if(!route.length){arrive();break}
@@ -8509,7 +8500,7 @@ function drawHex(p,style='active'){
     // Authentic Fallout 2 (game_mouse.cc:805-833): show movement AP cost (or red X) inside the red hex during combat
     if(style==='active'&&inBattle()&&state.combat.turn==='player'&&!state.combat.action&&!player.moving&&yardMode16==='move'){
       const path=accessiblePath(player.cell,p);
-      const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?2:1);
+      const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?4:1);
       const reqAP=path.length?Math.max(0,path.length*stepCost-(state.combat.freeMoveAP||0)):99;
       const canReach=path.length>0&&reqAP<=state.combat.ap;
       const txt=canReach?String(reqAP):'X';
@@ -11177,8 +11168,8 @@ function character(back=null,pending=[]){
     if(i===2&&cripMap.eye)return 'Eye Damage: −25% accuracy and −12%/hex at range until treated with Doctor, Doctor’s Bag, or an Auto-Doc.';
     if(i===3&&cripMap.rightArm)return 'Crippled Right Arm: −20% accuracy and two-handed weapons locked'+(cripMap.leftArm?' (both arms crippled — weapons unusable!)':'')+' until treated with Doctor or an Auto-Doc.';
     if(i===4&&cripMap.leftArm)return 'Crippled Left Arm: −20% accuracy and two-handed weapons locked'+(cripMap.rightArm?' (both arms crippled — weapons unusable!)':'')+' until treated with Doctor or an Auto-Doc.';
-    if(i===5&&cripMap.rightLeg)return 'Crippled Right Leg: running is disabled and combat movement costs '+(cripMap.leftLeg?3:2)+' AP/hex until treated with Doctor or an Auto-Doc.';
-    if(i===6&&cripMap.leftLeg)return 'Crippled Left Leg: running is disabled and combat movement costs '+(cripMap.rightLeg?3:2)+' AP/hex until treated with Doctor or an Auto-Doc.';
+    if(i===5&&cripMap.rightLeg)return 'Crippled Right Leg: running is disabled and combat movement costs '+(cripMap.leftLeg?8:4)+' AP/hex until treated with Doctor or an Auto-Doc.';
+    if(i===6&&cripMap.leftLeg)return 'Crippled Left Leg: running is disabled and combat movement costs '+(cripMap.rightLeg?8:4)+' AP/hex until treated with Doctor or an Auto-Doc.';
     if(i===7&&addList.length)return 'Addicted to '+addList.join(', ')+'. Withdrawal penalizes stats when the chem wears off. Cure with Dr. Lin, Dr. Troy, Jet Antidote, or 7 clean days (non-Jet).';
     return 'No signs of this condition.';
   };

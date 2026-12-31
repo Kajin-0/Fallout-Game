@@ -1518,7 +1518,22 @@ function clearCrippled2274(limb = null, s = state) {
 }
 function moveStepCost2274(s = state) {
   const legs = crippledLegCount2274(s);
-  return legs >= 2 ? 3 : legs === 1 ? 2 : 1;
+  return legs >= 2 ? 8 : legs || s.slow ? 4 : 1;
+}
+function standCost2274(ap, quick = false) {
+  return Math.min(Math.max(0, ap), quick ? 1 : 3);
+}
+function turnGuard2274(ap, hands, evade) {
+  // CE stat.cc checks both weapon animation codes, including the inactive hand.
+  if (!evade || hands.some(id => goods[id]?.weapon && goods[id].weapon.animationCode !== 0)) return ap;
+  return 2 * ap + Math.floor(skillVal16('unarmed') / 12);
+}
+function payWalkStep2274(c, price) {
+  const free = Math.min(c.freeMoveAP || 0, price);
+  if (price - free > c.ap) return false;
+  c.freeMoveAP = (c.freeMoveAP || 0) - free;
+  c.ap -= price - free;
+  return true;
 }
 window.crippledMap2274 = crippledMap2274;
 window.isLimbCrippled2274 = isLimbCrippled2274;
@@ -5623,8 +5638,8 @@ const PERKS2274 = [
   { id: 'quickRecovery',   name: 'Quick Recovery',     maxRank: 1, minLevel: 6, reqText: 'AG 5',
     req: s => (s.profile?.agility ?? 5) >= 5,
     icon: 'art/vaultboy/walking.webp', artIdx: 35,
-    effectShort: 'Stand up from knockdown for 1 AP (was 2)',
-    desc: 'You roll cleanly back onto your feet after being knocked prone, spending only 1 Action Point instead of 2.' },
+    effectShort: 'Stand up from knockdown for 1 AP (was 3)',
+    desc: 'You roll cleanly back onto your feet after being knocked prone, spending only 1 Action Point instead of 3.' },
   { id: 'stonewall',       name: 'Stonewall',          maxRank: 1, minLevel: 3, reqText: 'ST 6',
     req: s => baseStrength2274(s) >= 6,
     icon: 'art/vaultboy/perk_toughness.webp', artIdx: 31,
@@ -5703,8 +5718,8 @@ const PERKS2274 = [
   { id: 'hthEvade',        name: 'HtH Evade',          maxRank: 1, minLevel: 12, reqText: 'Unarmed 75%',
     req: () => skillVal16('unarmed') >= 75,
     icon: 'art/vaultboy/perk_dodger.webp', artIdx: 31,
-    effectShort: '+2 AC per unused AP when both hands unarmed',
-    desc: 'When both active item slots are empty at turn end, every unspent Action Point grants +2 Armor Class instead of +1.' },
+    effectShort: '+2 AC per unused AP plus Unarmed ÷ 12',
+    desc: 'With both hands free of drawn weapons, gain 2 Armor Class per unused AP plus 1 per 12 points of Unarmed until your next turn. A power fist qualifies.' },
   { id: 'tagPerk',         name: 'Tag!',               maxRank: 1, minLevel: 12, reqText: 'Three tagged skills',
     req: s => (s.profile?.tags?.length || 3) < 4,
     icon: 'art/vaultboy/thumbs_up.webp', artIdx: 28,
