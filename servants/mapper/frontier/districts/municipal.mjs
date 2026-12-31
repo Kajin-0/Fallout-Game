@@ -248,6 +248,12 @@ function configure(table,z,reg,art,regional){
       for(const o of doors){
         const t=z.zoneProps['part-'+o.id]
         if(t&&o.cutaway){t.y=t.goal.y-34;t.hit[1]=68}
+        // D07's stair is 42 units west of the jamb. Once the leaf is
+        // open keep its Close target on the right half of the frame.
+        if(t&&city.downtown(m)&&o.id==='survey-226576'&&live.scene.ids.get(o.id).o.door.open){
+          t.x=t.goal.x+15
+          t.hit[0]=50
+        }
       }
       // Preserve both sides of a shut door, but never land on a stray
       // hex behind a window or inside the thickness of a corner.

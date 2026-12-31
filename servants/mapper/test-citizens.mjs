@@ -9,6 +9,7 @@ import {downtown,furnish,population,migrate,service,work} from './frontier/distr
 import {fitCourtyard,validCourtyard,trackDepositDelta} from './frontier/districts/courtyard.mjs'
 import {downtownStorage} from './frontier/districts/citizen-storage.mjs'
 import {roofAt} from './render.mjs'
+import {workday} from './frontier/districts/workday.mjs'
 
 const read=id=>JSON.parse(readFileSync(join(process.argv[2],id+'.json')))
 const kit=read('catalog'),reg=W.prototypes({...kit,pieces:kit.pieces.concat(read('survey/pieces'))})
@@ -97,3 +98,46 @@ for(const a of z.zoneActors){
   }
 }
 console.log({roster:z.zoneActors.length,rounds:work.ids.length,stops,units:downtownStorage.size,reachable:cost.size})
+
+// Resolve one graph edge per tick, as in test-workday. Start with shut
+// doors and no permission to toggle a private or security leaf.
+globalThis.toward=(x,y)=>Math.atan2(y,x)
+state.story.day=1
+for(const a of z.zoneActors){
+  a._homeX=a.x
+  a._homeY=a.y
+  a.hp=20
+  state.npcCombat[z.id+':'+a.id]=a
+}
+let jobs
+const opened=new Set(),moved=new Set(),stopped=new Set()
+const plan=scene=>workday(z,{scene,actors:m.actors,roomAt:p=>[...roofAt(scene,p)][0],
+  openPublic(id){
+    assert(['survey-263696','survey-252464'].includes(id))
+    opened.add(id)
+    live=W.changeDoor(scene,id,true,z.zoneActors)
+    jobs=plan(live)
+  }},work)
+let live=closed
+jobs=plan(live)
+for(const minute of [300,540,720,750,990,1100,1200,1260,1410,120]){
+  if(minute===120)state.story.day++
+  state.clockMin=minute
+  for(let n=0;n<95;n++)for(const a of z.zoneActors){
+    if(!jobs.has(a.id))continue
+    const start=live.at(a),p=jobs.tick(a,a,1,false,live.start,()=>false)
+    if(a.workOrder.at)stopped.add(a.id+'/'+a.workOrder.at)
+    if(!p)continue
+    const end=live.at({x:p[0],y:p[1]})
+    assert(start.near.includes(end)&&!live.trace(start,end,'move'),a.id+' crossed a wall')
+    assert(!z.zoneActors.some(q=>q!==a&&live.at(q)===end),a.id+' occupied post')
+    moved.add(a.id)
+    ;[a.x,a.y]=p
+    delete a.workOrder.next
+  }
+}
+assert.equal(opened.size,2)
+assert(stopped.has('dtCitizen1/138,194')&&stopped.has('tapHand/144,191'))
+assert(!moved.has('prisonerJora'))
+assert.equal(moved.size,work.ids.length)
+console.log({moved:moved.size,stopped:stopped.size,opened:[...opened]})
