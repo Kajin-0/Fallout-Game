@@ -39,6 +39,14 @@ boot(async ctx=>{
       s.cells.includes(s.at(getNpcCombatant('correctionsGuard')))
   }))
   pass('The prisoner and the arrest landing share Cell B behind the solid field')
+  await north(ctx).quick('custody')
+  await p.reload()
+  d=await district(p)
+  await d.still()
+  assert(await d.ev(()=>state.story.imprisoned && state.story.passRevoked &&
+    player.cell.col===135 && player.cell.row===111 && state.correctionsStock.pistol===1 &&
+    !state.bag.pistol && SERVANTS_ZONES.vcDowntown.mapper.scene.ids.has('survey-94372')))
+  pass('Restored detention uses the surveyed bunk room and retains the sealed property')
   for(const id of ['vcCouncil','outerCourtyard','vcGarden','vcMaintenance'])assert.equal(await check(id),false)
   await d.ev(()=>runZoneAction('vcDowntown','correctionsGuard'))
   await d.pick(/hundred caps/)

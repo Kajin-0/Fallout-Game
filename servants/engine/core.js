@@ -5077,7 +5077,11 @@ function loadSlot21(slotIdx = 0) {
     }
     if (a) { a.x = nt.x; a.y = nt.y; a.dir = nt.dir; }
   }
-  window.travelToZone(zoneId, stranded ? [745,420] : [data.player.x, data.player.y], true);
+  // Restoring normally bypasses district arrivals. The pre-survey cell
+  // address would put a prisoner behind the wrong walls on VCTYDWTN.
+  window.travelToZone(zoneId, stranded
+    ? window.SERVANTS_ZONES[zoneId]?.entryFrom?.(null, [745,420]) || [745,420]
+    : [data.player.x, data.player.y], true);
   for (const nt of Object.values(state.npcCombat || {})) syncNpcVisual(nt);
   const cell = !stranded && data.zoneId && (state.room ? house : cells)[data.player.cellIdx];
   // A changed footprint can renumber the grid. Keep travelToZone's legal
