@@ -220,7 +220,10 @@ function release(map,opts){
     }
   }
   map.objects=map.objects.filter(o=>!drop.has(o.id))
-  for(const [k,id] of Object.entries(old.under))if(!lock.has(k)&&opts.zones?.[k]!=='keep'&&Object.hasOwn(map.terrain,k))map.terrain[k]=id
+  // A newly authored object or a dragged member may now stand on a
+  // previously painted tile. Preserve the actual surface under it.
+  const occupied=new Set(map.objects.map(o=>W.address(map,o)))
+  for(const [k,id] of Object.entries(old.under))if(!occupied.has(k)&&!lock.has(k)&&opts.zones?.[k]!=='keep'&&Object.hasOwn(map.terrain,k))map.terrain[k]=id
   opts.lock=[...lock]
   delete map.landscape
 }

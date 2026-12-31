@@ -64,12 +64,18 @@ if(process.argv[2]){
       const touched=structuredClone(a.map)
       const g=touched.landscape.groups[0],first=touched.objects.find(o=>o.bundle===g.id)
       first.label='Manual'
+      const moved=Object.keys(touched.landscape.under).find(k=>a.plan.tiles.get(k).legal&&
+        !touched.objects.some(o=>W.address(touched,o)===k))
+      const pos=W.project(touched,...moved.split(',').map(Number))
+      first.x=pos.x+84;first.y=pos.y-5
+      assert.equal(W.address(touched,first),moved)
       const gone=touched.landscape.groups[1]
       touched.objects=touched.objects.filter(o=>o.bundle!==gone.id)
       const tile=Object.keys(touched.landscape.under)[0],paint=palette(reg)('edg4001')
       touched.terrain[tile]=paint
       const next=compose(touched,reg,make,{profile,seed:70}).map
       assert.deepEqual(next.objects.find(o=>o.id===first.id),first)
+      assert.equal(next.terrain[moved],touched.terrain[moved])
       assert.equal(next.terrain[tile],paint)
       for(const o of gone.objects)assert(next.landscape.lock.includes(W.address(next,o)))
       const track=a.plan.paths[0]
