@@ -13,6 +13,8 @@ export const slots=['auto','quick',...journals]
 const fields=s=>s.split(' ')
 const playerKeys=fields('bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison rads firstAidUses doctorUses chems traps drops companion')
 const actorKeys=fields('x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm aided withdrawn breaking')
+// Old visits and stalls that haven't ticked yet have no restock cycle.
+const restockKeys=['_baseCaps','_baseBag','_lastRestockMin']
 const copy=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
 const array=(v,n)=>Array.isArray(v)&&v.length<=n
 const check=X.ensure
@@ -72,7 +74,7 @@ export function snapshot(s,now=Date.now()){
       if(t&&!v.away[a.id])saved.actors[a.id]=actorDelta(t,m)
       else if(v.away[a.id])delete saved.actors[a.id]
       const shop=p.merchants['stall-'+a.id]
-      if(a.shop&&shop)shops[a.id]=copy(shop,['bag','caps'])
+      if(a.shop&&shop)shops[a.id]=copy(shop,['bag','caps',...restockKeys])
     }
   }
   return serializable({format,version,project:root.id,revision:root.revision,updated:now,visit,shops,hero,
@@ -185,7 +187,10 @@ export function validateSave(save,root,reg,{campaign=false,stock=supplies}={}){
   check(values(v.journal,Object.keys(root.quests||{}),(j,k)=>stages.includes(j?.state)&&
     (!j.ending||j.state!=='open'&&Object.hasOwn(root.quests[k].endings||{},j.ending))&&integer(j.since,0,v.minute)&&
     integer(j.updated,j.since,v.minute)),'Invalid job log')
-  check(values(save.shops,all.filter(a=>a.shop).map(a=>a.id),s=>integer(s?.caps,0,1000000)&&counts(s.bag,stock)),'Invalid shop')
+  check(values(save.shops,all.filter(a=>a.shop).map(a=>a.id),s=>
+    integer(s?.caps,0,1000000)&&counts(s.bag,stock)&&
+    (!restockKeys.some(k=>Object.hasOwn(s,k))||
+      integer(s._baseCaps,0,1000000)&&counts(s._baseBag,stock)&&integer(s._lastRestockMin,0,v.minute))),'Invalid shop')
   check(X.coord(at?.cell)&&[-1,1].includes(at.dir)&&integer(at.row,-1,1),'Invalid player facing or address')
   // The campaign carries one fully validated Servants inventory across
   // both map families. Its regional delta must never contain another one.

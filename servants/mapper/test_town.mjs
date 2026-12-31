@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as W from './world.mjs'
 import * as X from './project.mjs'
-import {fascia,roofAt,overhead} from './render.mjs'
+import {actorHeight,kitX} from './survey/grid.mjs'
+import {artwork,fascia,roofAt,overhead} from './render.mjs'
 import {crossesOpening} from './spatial.mjs'
 import {destination} from './zone.mjs'
 import {initialState} from './session.mjs'
@@ -45,15 +46,45 @@ for(const f of r.maps){
   assert.equal(occupied.size,m.actors.length)
   const start=W.paths(s.start,{occupied})
   assert.equal(start.cost.size,s.cells.length-occupied.size,'Disconnected by an initial resident on '+m.id)
+  // Follow the incoming link as session.cross does. A projection across
+  // a boot can call for a local fade without putting anyone in a room.
+  const planes=new Map(s.roofs.map(e=>[e.group,{}]))
+  const paint=artwork(s,new Map(),{base:{},roofs:planes})
   for(const link of m.exits){
-    const point=W.hex(m,...link.cell)
-    const covers=overhead(s,point)
-    if(m.id==='works'&&link.id==='lift')assert(roofAt(s,point).has('pump'))
-    else assert(!covers.size,'Roof over arrival '+m.id+' / '+link.id)
+    const label=m.id+' / '+link.id
+    const back=X.landing(r,link).dest
+    const arrival=X.landing(r,back)
+    assert.equal(arrival.map.id,m.id)
+    assert.deepEqual(arrival.cell,link.cell,label)
+    const point=arrival.point,cell=s.at(point)
+    assert(cell&&start.cost.has(cell)&&!occupied.has(cell),label)
+    assert(W.route(cell,s.start,{occupied}),label)
+    const lift=m.id==='works'&&link.id==='lift'
+    const bay=m.id==='yard'&&link.id==='square'
+    assert.deepEqual([...roofAt(s,cell)],lift?['pump']:[],label)
+    assert.deepEqual([...overhead(s,cell)],lift?['pump']:bay?['bay']:[],label)
+    // Sample every pixel up all three sightlines. Only the bay lip
+    // projects over a boot, 4px at centre and 9px at the right edge.
+    // Offset the screen point so a height of 194 never aliases W.ROOF.
+    if(!lift)for(const side of [-1,0,1]){
+      const lip=bay ? [0,4,9][side+1] : 0
+      for(let h=1;h<=actorHeight;h++){
+        const p={x:cell.x+side*13*kitX,y:cell.y-h}
+        const cover=s.roofCells.get(W.address(m,p,W.heightOfRoof(m)))
+        assert.equal(cover,h<=lip?'bay':undefined,label+' height '+h+' side '+side)
+      }
+    }
+    // Exercise the real fade queue without rasterizing the registered art.
+    paint.enqueue([],{},cell,.3)
+    for(const group of planes.keys()){
+      assert.equal(paint.reveal.get(group),Number(lift&&group==='pump'),label)
+      const fade=(bay&&group==='bay')||(lift&&group==='pump')
+      assert.equal(paint.behind.get(group),fade ? .98 : 0,label)
+    }
   }
   if(m.id==='square'){
     const corner=W.hex(m,9,32)
-    assert(!roofAt(s,corner).size&&!roofAt(s,corner,W.ROOF-26).size)
+    assert(!roofAt(s,corner).size&&!roofAt(s,corner,W.heightOfRoof(m)-26).size)
     assert(overhead(s,corner).has('counter'))
     pass('Service counter eave clears the torso without revealing its room')
   }
@@ -104,7 +135,19 @@ for(const f of r.maps){
   }
   assert.deepEqual(new Set(roofs.keys()),rooms)
   for(const e of s.fittings)assert.equal(roofAt(s,e.o).values().next().value,e.group)
-  for(const band of fascia(s).values())assert(band>=6&&band<40)
+  // Registered courses rise to 256 instead of the old 194 draft plane.
+  // The band is the scaled masonry shortfall plus three pixels of overlap.
+  assert.equal(W.heightOfRoof(m),m.id==='under'?194:256)
+  const masonry={square:['clinic',162],works:['lease',168]}[m.id]
+  const bands=new Map()
+  if(masonry){
+    const [room,height]=masonry
+    const face=s.groundObjects.find(e=>e.group===room&&e.o.cutaway&&e.course&&
+      Math.abs(e.course.height-height*256/194)<1e-6)
+    assert(face,room)
+    bands.set(room,Math.ceil(256-face.course.height)+3)
+  }
+  assert.deepEqual(fascia(s),bands,m.id)
   pass(m.title+' · bidirectional apertures with occupants and all adjacent edges',{free:start.cost.size,rooms:Object.fromEntries(roofs),routes})
 }
 
