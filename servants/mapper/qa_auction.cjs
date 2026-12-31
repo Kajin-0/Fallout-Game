@@ -12,7 +12,7 @@ const rules={
   outlaw:[{},'Flee Vault'],indentured:[{},'Yield to']
 }
 const origins=['voluntary','raided','slaver','outsideBorn','expelled','dontRemember']
-const replies=['key on','tent down','price of me','sleeves','shut it on','washer']
+const replies=['key on the table','packed the tents down','bought my contract','hand-me-down sleeves','held the door','cloth tumbling in a wash tub']
 boot(async({engine,p,snap,assert,pass,file})=>{
   let d=await district(p)
   await d.pick(/^Take /);await d.still()
