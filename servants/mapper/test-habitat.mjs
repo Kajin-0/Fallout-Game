@@ -1,0 +1,57 @@
+// No kit, project or historical map required.
+import assert from 'node:assert/strict'
+import {random} from './environment/shapes.mjs'
+import {joins,finish} from './environment/joins.mjs'
+import {tufts,habitat,rows} from './environment/habitat.mjs'
+
+const tiles=new Map(),list=['edg5001','edg5002','edg6003','edg2003','edg4005','edg1002']
+for(let v=-6;v<6;v++)for(let u=-7;u<=6;u++){
+  const k=[u,v].join(),paint=Math.abs(u)<3&&Math.abs(v)<3&&u!==v
+  const a=paint?'edg5000':list[(u+12)%6]
+  tiles.set(k,{k,u,v,paint,a})
+}
+assert.equal(joins(new Map()),undefined)
+const model=joins(tiles)
+assert.deepEqual(model.edges[0],model.edges[2].map((_,i)=>model.edges[2][i%5*5+Math.floor(i/5)]))
+assert.notDeepEqual(model.edges[0],model.edges[1])
+function run(seed,base='edg5000'){
+  const t=structuredClone(tiles)
+  for(const a of t.values())if(a.paint)a.a=base
+  assert.deepEqual(joins(t),model)
+  const terrain={}
+  finish(t,{terrain},a=>a,random(seed),.55)
+  for(const {k,a,paint} of tiles.values()){
+    assert.equal(Object.hasOwn(terrain,k),paint)
+    assert.equal(t.get(k).a,paint?terrain[k]:a)
+  }
+  return terrain
+}
+assert.deepEqual(run(123),run(123,'edg4006'))
+assert.notDeepEqual(run(123),run(456))
+console.log('PASS signed neighbours, mutable exclusion, replay, alternate seed, protected diagonal')
+
+const p={cells:new Map(),tiles:new Map()}
+function patch(addr,a,opts={}){
+  p.tiles.set(addr,{a,...opts})
+  for(let row=0;row<20;row++){
+    const c={addr,row,col:Math.floor(row/2),legal:row!==9,type:'play',edge:10}
+    p.cells.set(addr+'/'+row,c)
+  }
+}
+patch('furrows','gar2001')
+patch('stone','edg5007')
+patch('frozen','edg5007',{excluded:true})
+patch('edge','edg5007',{zone:'keep'})
+patch('road','road001')
+const land=habitat(p)
+assert.deepEqual([land.earth,land.plants,land.bed,land.play],[19,19,20,20])
+const strips=rows(p,23)
+assert(strips.length)
+for(const {cells} of strips){
+  assert(cells.every(c=>c.addr==='furrows'&&c.legal))
+  assert(cells.every(c=>c.row<9)||cells.every(c=>c.row>9))
+}
+const exposure={...land,earth:1024,plants:0}
+assert(tufts({...exposure,beach:1024})<tufts(exposure))
+assert(tufts(exposure)<tufts({...exposure,verge:1024}))
+console.log('PASS usable soil, beds, no bridging, protected margins and salt exposure')

@@ -19,7 +19,7 @@ const roles=read('roles')
 const set=await setup(kit,old),{reg}=set
 const logs=load(join(prior,'manifest.json')),reference=load(join(prior,'measure.json'))
 const rows=[],manifest=[]
-const seeds=mode==='holdout'?[24,85,917,329]:[seed]
+const seeds=mode==='holdout'?[24,85,917,329,101,4321,6283]:[seed]
 for(const [i,brief] of briefs.entries()){
   const log=logs[i],raw=read(brief[0]),id=log.name
   const base=prepare(set,brief,raw)
