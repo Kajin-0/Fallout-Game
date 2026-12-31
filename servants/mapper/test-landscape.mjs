@@ -83,6 +83,19 @@ if(process.argv[2]){
       const test={...m,spawn,actors:[{id:'helper',name:'Helper',...W.hex(m,...npc)}],exits:[{id:'out',cell:exit}]}
       const p=plan(test,reg,{crossings:[cross],keep:[keep],work:[track[25]]})
       for(const c of [spawn,exit,npc,cross,keep])assert.equal(p.cells.get(String(c)).legal,false)
+      // A brush stroke changes authoring eligibility only. It cannot
+      // create a wall, a walkable floor outside the footprint or a door.
+      const eligible=[...a.plan.tiles.values()].filter(t=>t.paint&&t.legal)
+      const zones=Object.fromEntries(['clear','keep','inside','back','sparse','grove','wear']
+        .map((z,i)=>[eligible[i].k,z]))
+      const brush=compose(m,reg,make,{...recipe,constraints:{zones}})
+      for(const {k} of eligible.slice(0,4))assert(!brush.plan.tiles.get(k).legal)
+      for(const {k} of eligible.slice(1,4))assert.equal(brush.map.terrain[k],m.terrain[k])
+      assert.equal(brush.plan.tiles.get(eligible[4].k).mass,.08)
+      assert.equal(brush.plan.tiles.get(eligible[5].k).mass,1)
+      const nextScene=W.compilePlay(brush.map,reg)
+      for(const k of brush.plan.route)assert(nextScene.byHex.has(k))
+      assert.deepEqual(Object.keys(brush.map.terrain),Object.keys(m.terrain))
       assert.throws(()=>compose(sites.klatrap,reg,make,recipe))
       assert.throws(()=>run({...m,indoor:true}))
       assert.throws(()=>compose(m,reg,make,{...recipe,seed:-1}))
