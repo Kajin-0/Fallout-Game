@@ -1394,6 +1394,9 @@ window.initServantsModule = function initServantsModule() {
     const propInfo = meta?.prop || window.SERVANTS_ZONES?.[z]?.zoneProps?.[rawId] || targets?.[rawId] || null;
     const targetLabel = meta?.label || npcTgt?.name || propInfo?.name || (rawId === 'enemy' ? 'the radscorpion' : rawId === 'companion' ? (state.companion?.name || 'your companion') : rawId === 'player' ? 'yourself' : rawId === 'ground' ? 'the ground' : rawId);
 
+    if (skill === 'lockpick' && ACTIVE_ZONE_ID === 'vcCouncil' && propInfo?.courtyard)
+      return window.SERVANTS_ZONES.vcCouncil.mapper.pickCouncilLock(propInfo);
+
     // 1. Self & Companion medical shortcuts
     if (rawId === 'player') {
       if (skill === 'firstAid') return useFirstAid16('self');

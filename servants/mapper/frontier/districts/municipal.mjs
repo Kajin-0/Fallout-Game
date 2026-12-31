@@ -19,7 +19,8 @@ import {surveyTown,migrateLot,pair,shift,free} from './doors.mjs'
 import {clearance} from '../apron.mjs'
 import {streetMap,streetArt,start,staffStreet,bindStreet,paintStreet,publicReturn,door} from './work-street.mjs'
 import {courtArt,courtPlan,movePosts,bindCourt,rooms,bunkDoor} from './buildings.mjs'
-import {fitCourtyard,searchCourtyard} from './courtyard.mjs'
+import {closed,councilOptions,readCouncil} from './council-services.mjs'
+import {fitCourtyard,searchCourtyard,pickCouncilLock} from './courtyard.mjs'
 
 const xy=c=>({x:c.x,y:c.y})
 const text=t=>String(t).replace(/[<>&]/g,'')
@@ -122,6 +123,7 @@ function runDesk(z,m,key,item){
   if(state.story.imprisoned||!key.startsWith('part-'))return window.runZoneAction(z.id,key,item)
   const o=m.scene.ids.get(item.subject)?.o
   if(!o)return
+  if(item.councilReader)return reachFixture2274(item,()=>readCouncil(m,item))
   if(item.courtyard)return reachFixture2274(item,()=>searchCourtyard(z,m,item))
   if(o.door){
     try{
@@ -161,6 +163,11 @@ function fixPosts(z,m,scene){
     // The ordinary approach, reach and clearance checks still apply.
     if(scene.map.survey&&t?.goal&&t.subject){
       const part=scene.ids.get(t.subject)?.o
+      // The old generated labels sit on an office shelf, its end and
+      // the exam computer. Suppress only when the real surface is live.
+      if(plaza.matches(scene.map)&&t.look&&(
+        (t.subject==='see-wash-tub'||t.subject==='see-skirt')&&z.zoneProps['part-see-wash-tub']?.courtyard||
+        t.subject==='see-shroud'&&z.zoneProps['part-see-shroud']?.councilReader))return true
       if(part?.counter==='spittoonDoor'||part?.counter==='vault8Gate')return false
     }
     if(!scene.map.survey&&t?.id==='stampPress')return (m.reveal.get('field')??0)<.18
@@ -297,6 +304,9 @@ function configure(table,z,reg,art,regional){
       }
       if(plaza.matches(m)){
         plaza.service(live)
+        live.everyday=(ctx,book)=>councilOptions(live,ctx,book)
+        live.shopOpen=id=>id==='cnHost'&&closed(live,state)
+        live.pickCouncilLock=item=>pickCouncilLock(z,live,item)
         live.workday=workday(z,live,z.gallery?plaza.courtWork:plaza.work)
       }
       if(city.downtown(m)||plaza.matches(m)){

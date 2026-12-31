@@ -1,0 +1,93 @@
+// node test-council-services.mjs <installed kit>. Only read the kit.
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {compile,hex,prototypes,paths,occupancy} from './world.mjs'
+import {edition} from './survey/edition.mjs'
+import {matches,households,populate} from './frontier/districts/plaza.mjs'
+import {councilFixtures,councilKeys} from './frontier/districts/council-storage.mjs'
+import {fitCourtyard,validCourtyard,applyCourtyardWitness} from './frontier/districts/courtyard.mjs'
+import {notice,councilOptions,closed} from './frontier/districts/council-services.mjs'
+
+const read=id=>JSON.parse(readFileSync(join(process.argv[2],id+'.json')))
+const kit=read('catalog'),reg=prototypes({...kit,pieces:kit.pieces.concat(read('survey/pieces'))})
+const floor=edition(read('charter-'+kit.charterHash),reg,read('survey/bound')).maps.find(matches)
+const z={id:'vcCouncil',zoneProps:{},zoneActors:Object.values(households).flat().filter(a=>!a[4]).map(([id])=>({id}))}
+populate(z,floor)
+assert.equal(z.zoneActors.length,44)
+assert.equal(councilKeys.size,20)
+assert.equal(councilFixtures.size,26)
+for(const opened of [false,true]){
+  const s=compile({...floor,objects:floor.objects.map(o=>o.door?{...o,door:{...o.door,open:opened}}:o)},reg)
+  const m={scene:s,trace:s.trace,actors:()=>z.zoneActors}
+  z.zoneProps={}
+  fitCourtyard(z,m)
+  const start=s.at(hex(floor,150,205))
+  const {cost}=paths(start,{occupied:occupancy(s,z.zoneActors)})
+  let served=0
+  for(const [id,u] of councilFixtures){
+    const t=z.zoneProps['part-'+id]
+    assert(t,id)
+    assert.equal(t.courtyard,u.key)
+    assert.equal(t.councilReader,u.reader)
+    assert(!m.closeTo(t,{cell:start}))
+    const c=m.approach(t,start)
+    if(c){
+      assert(cost.has(c)&&m.closeTo(t,{cell:c}),id)
+      served++
+    }
+    if(u.key)assert(validCourtyard({[u.key]:{bag:{},caps:0}},{}))
+    if(u.end)assert(!z.zoneProps['part-'+u.end[0]]?.courtyard)
+    if(opened)assert(c,'Blocked '+id)
+  }
+  if(!opened)assert.equal(served,0)
+  console.log('Doors',opened,'reachable',served)
+}
+assert(!validCourtyard({'plaza/0/see-wash-tub':{bag:{},caps:0}},{}))
+assert.equal(councilFixtures.get('see-wash-tub').key,'plaza/0/survey-123288')
+const state=globalThis.state={story:{heat:0},clockMin:540,bag:{},merchants:{},hp:1,maxHP:20,caps:0}
+globalThis.player={}
+globalThis.goods={soda:{heal:5},meatJerky:{heal:4}}
+const host={id:'cnHost',hp:10},m={actors:()=>[host],atCounter:()=>true}
+const answers=[]
+const make=()=>councilOptions(m,{s:state,id:'cnHost',skill:()=>false,refresh(){},close(){},say:l=>answers.push(l)},
+  (key,stock)=>state.merchants[key]??=stock())
+const till=()=>state.merchants['booth-cnHost']
+make()[0][1]()
+assert.equal(till().bag.soda,3)
+assert.equal(state.hp,1)
+state.caps=10
+make()[0][1]()
+assert.deepEqual([state.caps,state.hp,till().caps,till().bag.soda],[5,6,53,2])
+state.clockMin=1410
+assert.equal(make().length,0)
+state.clockMin=390
+assert(!closed(m,state))
+host.dead=true
+assert.equal(make().length,0)
+host.dead=false
+m.atCounter=()=>false
+assert(closed(m,state))
+state.story.vcLockdown=true
+assert.equal(make().length,0)
+assert.match(notice(state,()=>false).session,/suspended/)
+delete state.story.vcLockdown
+assert.match(notice(state,()=>false).exam,/unavailable/)
+for(const [key,word] of [['day3Summoned','served'],['plazaCalled','called'],['act1Outcome','Decision']]){
+  state.story[key]=true
+  const copy=structuredClone(state)
+  assert(notice(state,()=>true).caseFile.includes(word))
+  assert.deepEqual(state,copy)
+}
+const guard={id:'cnSergeant',hp:32,x:5,y:1,faction:'vcSecurity'}
+const item=councilFixtures.get('survey-238348')
+const take=()=>applyCourtyardWitness(z,m,item,item.key,{x:0,y:1})
+assert(!take())
+m.actors=()=>[guard]
+m.trace=()=>true
+assert(!take())
+m.trace=()=>false
+assert.equal(take(),guard)
+assert(!take())
+assert.equal(state.story.heat,2)
+console.log('Council notices, service, custody and save keys passed')

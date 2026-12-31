@@ -1,5 +1,6 @@
 // Bind only the surveyed Courtyard. The fixture owns its inventory even if
 // the display label, sprite, door state or the district's live grid changes.
+import {councilKeys,councilFixtures} from './council-storage.mjs'
 import {citizenKeys,downtownStorage} from './citizen-storage.mjs'
 import {transfer} from '../../transfer.mjs'
 export {transfer}
@@ -210,11 +211,11 @@ export function ensureCourtyardSeed(story,rng=Math.random){
 
 export function validCourtyard(book,items){
   return book===undefined||object(book)&&Object.entries(book).every(([key,stock])=>
-    (keys.has(key)||citizenKeys.has(key))&&object(stock)&&integer(stock.caps,0,1000000)&&counts(stock.bag,Object.keys(items)))
+    (keys.has(key)||citizenKeys.has(key)||councilKeys.has(key))&&object(stock)&&integer(stock.caps,0,1000000)&&counts(stock.bag,Object.keys(items)))
 }
 
 function available(o,u){
-  return o?.proto===u.proto&&o.detail===u.detail&&(!u.alias||u.key==='outer-court/0/'+o.sourceId)&&
+  return o?.proto===u.proto&&o.detail===u.detail&&(!u.alias||(u.source||u.key.split('/').at(-1))===o.sourceId)&&
     !o.door&&!o.counter&&!o.action&&!o.container&&!o.contents&&!o.lock&&!o.locked&&!o.jammed&&
     !o.trap&&!o.owner
 }
@@ -232,14 +233,15 @@ export function fitCourtyard(z,m,ordinary=m){
   const {map,ids}=m.scene
   if(map.elevation!==0)return
   const downtown=z.id==='vcDowntown'&&map.id==='citizens'&&map.survey?.source==='vctydwtn'
-  if(!downtown&&(z.id!=='outerCourtyard'||map.id!=='outer-court'||map.survey?.source!=='vctyctyd'))return
-  const fixtures=downtown?downtownStorage:units
+  const council=z.id==='vcCouncil'&&map.id==='plaza'&&map.survey?.source==='vctycocl'
+  if(!council&&!downtown&&(z.id!=='outerCourtyard'||map.id!=='outer-court'||map.survey?.source!=='vctyctyd'))return
+  const fixtures=council?councilFixtures:downtown?downtownStorage:units
   for(const [id,u] of fixtures){
     const e=ids.get(id),o=e?.o
     if(!available(o,u))continue
     if(u.end){
       const [id,proto]=u.end,end=ids.get(id)?.o
-      if(!available(end,{proto})||end.x!==o.x+84||end.y!==o.y+64)continue
+      if(!available(end,{proto,detail:id==='see-skirt'?'skirt':undefined})||end.x!==o.x+84||end.y!==o.y+64)continue
     }
     if(u.support){
       const base=ids.get(u.support)?.o
@@ -249,22 +251,26 @@ export function fitCourtyard(z,m,ordinary=m){
     const [x,y,w,h]=u.hit||[.5,.5,.78,.7]
     const sides=faces(m,o,u)
     if(!sides.length)continue
-    z.zoneProps[key]={...z.zoneProps[key],name:u.name,label:'Search '+u.name,
+    const end=council&&u.end&&ids.get(u.end[0]).rect
+    const width=end?end.x+end.w-r.x:r.w
+    const height=end?end.y+end.h-r.y:r.h
+    const verb=u.reader?'Read ':u.locked?'Check lock on ':'Search '
+    z.zoneProps[key]={...z.zoneProps[key],name:u.name,label:verb+u.name,
       examine:o.examine||'You see a '+u.name.toLowerCase()+'.',look:false,
-      x:r.x+r.w*x,y:r.y+r.h*y,hit:[r.w*w,r.h*h],subject:id,
-      reach:u.low?'pickup':'use',anchor:[sides[0].x,sides[0].y],goal:{x:o.x,y:o.y,id},courtyard:u.key}
+      x:r.x+width*x,y:r.y+height*y,hit:[width*w,height*h],subject:id,
+      reach:u.low?'pickup':'use',anchor:[sides[0].x,sides[0].y],goal:{x:o.x,y:o.y,id},courtyard:u.key,councilReader:u.reader}
   }
   // Always delegate to the original methods, including after a door rebuild.
   const {approach,closeTo}=ordinary
   m.approach=(item,start)=>{
-    if(!item.courtyard)return approach(item,start)
+    if(!item.courtyard&&!item.councilReader)return approach(item,start)
     const occupied=occupancy(m.scene,m.actors())
     const sides=faces(m,ids.get(item.subject).o,fixtures.get(item.subject)).filter(c=>!occupied.has(c))
     if(sides.includes(start))return start
     const {cost}=paths(start,{occupied})
     return sides.filter(c=>cost.has(c)).sort((a,b)=>cost.get(a)-cost.get(b))[0]
   }
-  m.closeTo=(item,p)=>item.courtyard
+  m.closeTo=(item,p)=>item.courtyard||item.councilReader
     ?faces(m,ids.get(item.subject).o,fixtures.get(item.subject)).includes(p.cell)
     :closeTo(item,p)
 }
@@ -356,22 +362,37 @@ const lining=new Map([
   ['survey-121472','mug'],
   ['shared','hem']
 ])
+export function pickCouncilLock(z,m,item){
+  const u=councilFixtures.get(item?.subject)
+  if(!u?.locked||item.courtyard!==u.key||z.mapper!==m||
+      window.ACTIVE_ZONE_ID!==z.id||z.zoneProps['part-'+item.subject]?.courtyard!==u.key||
+      state.story.imprisoned||inBattle()||m.hidden(item)||!m.closeTo(item,player))
+    return warn('No lock in reach.')
+  if(state.story.councilLocks?.[u.key])return update('Already unlocked.')
+  const result=skillRoll16('lockpick')
+  if(result.ok)(state.story.councilLocks??={})[u.key]=true
+  audio.play(result.ok?'skillOk':'tick')
+  update(result.ok?'The lock clicks open.':'The pins slip back into place.')
+}
+
 export function searchCourtyard(z,m,item){
-  const fixtures=z.id==='vcDowntown'?downtownStorage:units
+  const fixtures=z.id==='vcCouncil'?councilFixtures:z.id==='vcDowntown'?downtownStorage:units
   const u=fixtures.get(item.subject),key=item.courtyard,owner=state
   const canUse=()=>state===owner&&window.ACTIVE_ZONE_ID===z.id&&z.mapper===m&&
     !state.story.imprisoned&&!inBattle()&&z.zoneProps[item.id]?.courtyard===key&&
     key===u?.key&&!m.hidden(item)&&m.closeTo(item,player)
   if(!canUse())return warn('Move close to the clear side first.')
+  if(u.locked&&!state.story.councilLocks?.[key])
+    return warn('Locked. Select Lockpick (2) and try the lock.')
   const book=state.story.courtyardStorage??={}
   const isNew=!Object.hasOwn(book,key)
   if(isNew){
-    book[key]=fixtures===downtownStorage
+    book[key]=fixtures!==units
       ?{bag:u.stock&&Object.hasOwn(goods,u.stock)?{[u.stock]:1}:{},caps:0}
       :seedCourtyardUnit(key,ensureCourtyardSeed(state.story),goods)
   }
   const stock=book[key]
-  const scrap=lining.get(item.subject)
+  const scrap=fixtures===units&&lining.get(item.subject)
   if(scrap&&!state.story.courtScraps?.[scrap]){
     ;(state.story.courtScraps??={})[scrap]=true
     update('Handwriting on the lining. Copied to Pip-Boy Archives.')
