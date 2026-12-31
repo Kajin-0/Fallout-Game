@@ -217,7 +217,7 @@ export function outdoors(root,reg){
     if(!legal.has(id)){
       if(!enabled(root)||!id?.startsWith('trail-range-'))return
       if(!pages.has(id)){
-        const m=terrainFor(id,reg)
+        const m=terrainFor(id,reg,root)
         if(!m)return
         if(pages.size>=24)pages.delete(pages.keys().next().value)
         pages.set(id,m)
