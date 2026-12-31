@@ -7,6 +7,7 @@ import {paths,compile,hex,HEX} from '../world.mjs'
 
 import {desertField,desertAddress,destination,stampDesert} from './desert.mjs'
 import {stampHighland,highlandDestination,highlandAddress,highlandField,sameStop} from './highlands.mjs'
+import {pavement,ruinAddress,ruinDestination,ruinField,stampRuin} from './ruins.mjs'
 import {companies,bookCompany,oreCompany} from './companies.mjs'
 const fields=new Map(),options=new Map()
 export const families=[]
@@ -51,10 +52,10 @@ family('ford','One dry stone','pipeline ruts flats range alkali ridge highway co
 export const enabled=root=>root.charter===1&&!!root.encounters
 export function roadCard(root,c){
   const card=enabled(root)&&cards.get(c.id)
-  if(!card)return c.highland===undefined&&c.desert===undefined&&c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
+  if(!card)return c.ruin===undefined&&c.highland===undefined&&c.desert===undefined&&c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
   if(c.reason!==false||c.family!==card.family||c.variant!==card.variant||
     !/^\d+\/(leg|mile)\/\d+$/.test(c.stamp))return
-  const resolve=party=>highlandDestination(root,c,destination(root,c,party))
+  const resolve=party=>ruinDestination(root,c,highlandDestination(root,c,destination(root,c,party)))
   if(c.company===undefined)return resolve(card)
   // The field has its own map and actor namespace. The road book and
   // mileage ledger must still see the original booked encounter ID.
@@ -96,11 +97,19 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root)
   const ticket={id:card.id,family:f.id,variant:card.variant,stamp,east:dice()<.5,reason:false}
   const company=ore||bookCompany(options.get(card.id),bearing,stamp)
   if(company)ticket.company=company
-  return stampHighland(root,stampDesert(root,reserve(ticket,stamp,bestTracker(s,skill)),card),card)
+  reserve(ticket,stamp,bestTracker(s,skill))
+  stampDesert(root,ticket,card)
+  stampHighland(root,ticket,card)
+  return stampRuin(root,ticket,card)
 }
 
 export function terrainFor(id,reg,root){
   if(!id?.startsWith('trail-range-'))return
+  const city=ruinAddress(id)
+  if(city){
+    if(!pavement(fields.get(city.original.slice(6))))return
+    return ruinField(root,id,city,terrainFor(city.original,reg),reg)
+  }
   const upland=highlandAddress(id)
   if(upland)return highlandField(root,id,upland,fields.get(upland.original.slice(6)),()=>terrainFor(upland.original,reg),reg)
   const address=desertAddress(id)
@@ -146,7 +155,7 @@ export function terrainFor(id,reg,root){
 export function retireRange(visit,state,keep){
   for(const id of Object.keys(visit.regions)){
     if(sameStop(id,highlandAddress(keep)?.entry||keep)||!id.startsWith('trail-range-'))continue
-    const original=highlandAddress(id)?.original||desertAddress(id)?.original||id
+    const original=ruinAddress(id)?.original||highlandAddress(id)?.original||desertAddress(id)?.original||id
     if(!fields.has(original.slice(6)))continue
     delete visit.regions[id]
     const zone='mapper-'+id

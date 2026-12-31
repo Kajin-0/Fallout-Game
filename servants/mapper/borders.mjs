@@ -79,8 +79,8 @@ export function fieldEdges(root,map){
       cell:map.trailEnds[0],label:'Return to the road',perimeter:map.perimeter})
     return grids
   }
-  if(map.perimeter)return [{id:'desert-edge',kind:'world',trail:true,
-    cell:map.trailEnds[0],label:'Leave the desert',perimeter:map.perimeter}]
+  if(map.perimeter)return [{id:map.ruin?'ruin-edge':'desert-edge',kind:'world',trail:true,
+    cell:map.trailEnds[0],label:map.ruin?'Leave the ruins':'Leave the desert',perimeter:map.perimeter}]
   if(map.trailEnds)return map.trailEnds.map((cell,i)=>({
     id:i?'road-east':'road-west',kind:'world',trail:true,side:i?'E':'W',cell,
     label:i?'East trail':'West trail'

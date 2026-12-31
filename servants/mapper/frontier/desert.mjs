@@ -57,13 +57,26 @@ const key=p=>p.col+','+p.row
 export function desertField(root,id,address,company,reg){
   const source=books.get(root)?.[address.index]
   if(!source)return
+  return perimeterField(source,id,address,company,reg)
+}
+export function perimeterField(source,id,address,company,reg){
   const m={...source,id,title:company.title,range:company.range}
   const scene=compile(m,reg),edges=perimeter(source,scene)
-  if(!scene.start||!edges.size)throw Error('No desert passage '+id)
+  if(!scene.start||!edges.size)throw Error('No surveyed passage '+id)
   const ordered=[...edges.values()].sort((a,b)=>a.x-b.x)
   m.perimeter=ordered.map(cell)
   m.trailEnds=[cell(ordered[0]),cell(ordered.at(-1))]
   return placeCompany(m,scene,edges,company,address.east)
+}
+// The old city perimeter sometimes cuts across a continuous road.
+// A seat on the far side can be connected in the editor but unreachable
+// in play, where intermediate exit cells cannot be traversed.
+function interior(start,edges){
+  const open=new Set([start])
+  for(const p of open)for(const q of p.near){
+    if(!open.has(q)&&!edges.has(key(q)))open.add(q)
+  }
+  return open
 }
 export function placeCompany(m,scene,edges,company,east){
   const {id}=m
@@ -71,7 +84,7 @@ export function placeCompany(m,scene,edges,company,east){
   // the procedural terrain. Translate as a unit if a wall or a rock
   // occupies a home. Preserve every internal offset and initial bearing.
   const from=hex(company,...company.trailEnds[Number(east)])
-  const to=scene.start,open=new Set(scene.cells)
+  const to=scene.start,open=m.ruin?interior(to,edges):new Set(scene.cells)
   const gap=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.32)
   const near=scene.cells.filter(p=>gap(p,to)<1100).sort((p,q)=>gap(p,to)-gap(q,to))
   for(const origin of near){

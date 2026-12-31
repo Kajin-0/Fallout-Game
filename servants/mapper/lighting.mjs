@@ -116,7 +116,7 @@ function mask(scene){
   if(!m){
     const {width:w,height:h}=scene.map
     // Large surveyed scenes only use this mask for low-frequency light.
-    const divisor=scene.map.highland?6:3
+    const divisor=scene.map.highland||scene.map.ruin?6:3
     const image=surface(Math.ceil(w/divisor),Math.ceil(h/divisor))
     const g=image.getContext('2d')
     g.scale(image.width/w,image.height/h)
