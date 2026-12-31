@@ -44,3 +44,13 @@ class GapTest(unittest.TestCase):
         slab = [self.base + [0, 0, i] for i in range(20)]
         self.check(slab, [[[1, 1, -1], [1, 1, 21], [3, 1, 3]]], 20, 0)
         self.check(slab, self.base + [0, 0, 23], 0, 4)
+
+    def test_skew_edges_closest_only_in_their_interiors(self):
+        # Both long edges are interior to the projected overlap. No vertex
+        # of either triangle projects onto the other triangle.
+        a = [[-3, 0, 0], [3, 0, 0], [2, 0, -1]]
+        b = [[0, -2, 0.04], [0, 2, 0.04], [0, 1, 2]]
+        self.check(a, b, 0, 0.04)
+
+    def test_empty_input_is_rejected(self):
+        self.assertEqual(self.gap(0, None, 0, None, None), -1)
