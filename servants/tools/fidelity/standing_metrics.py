@@ -67,3 +67,56 @@ def rotation_gap(a, b):
     """Geodesic angle in degrees. Reject reflected, scaled or skew frames."""
     r = Rotation.from_matrix([frame_axes(a), frame_axes(b)])
     return float(np.degrees((r[0].inv() * r[1]).magnitude()))
+
+
+def audit_masks(folder, subjects, reference, samples_per_pixel):
+    """Independently replay measurements from a review's two-bit PNGs."""
+    import csv
+    from pathlib import Path
+
+    from PIL import Image
+
+    root = Path(folder)
+    masks = root / 'Masks'
+    with (root / 'Data' / 'Silhouettes.csv').open(newline='') as stream:
+        rows = list(csv.DictReader(stream))
+    validate_grid(rows, subjects)
+    if reference not in subjects:
+        raise ValueError('Missing reference subject')
+    expected = {masks / subject / (heading + '.png')
+                for subject in subjects for heading in HEADINGS}
+    if expected != set(masks.rglob('*.png')):
+        raise ValueError('Mask directory differs from requested grid')
+    references = {}
+    shape = None
+    for row in rows:
+        subject, direction = row['model'], row['view']
+        with Image.open(masks / subject / (direction + '.png')) as im:
+            if im.mode not in ('L', 'P'):
+                raise ValueError('Expected indices, not RGB')
+            raw = np.array(im)
+        if shape is None:
+            shape = raw.shape
+        if shape != raw.shape or raw.max() > 3:
+            raise ValueError('Invalid mask canvas or bit encoding')
+        a, b = raw & 1 > 0, raw & 2 > 0
+        if not np.array_equal(references.setdefault(direction, a), a):
+            raise ValueError(f'Reference changed in {direction}')
+        if subject == reference and not np.array_equal(a, b):
+            raise ValueError(f'Failed identity in {direction}')
+        for name, result in compare(a, b, samples_per_pixel).items():
+            if not np.isclose(result, float(row[name]), atol=5.1e-7, rtol=0):
+                raise ValueError(f'Invalid {name} for {subject} {direction}')
+    return len(rows)
+
+
+if __name__ == '__main__':
+    import argparse
+
+    parser = argparse.ArgumentParser(description=audit_masks.__doc__)
+    parser.add_argument('folder')
+    parser.add_argument('reference')
+    parser.add_argument('subjects', nargs='+', help='Include the reference once')
+    parser.add_argument('--samples-per-pixel', type=float, required=True)
+    count = audit_masks(**vars(parser.parse_args()))
+    print(f'Validated {count} pairs including {len(HEADINGS)} identity cells.')

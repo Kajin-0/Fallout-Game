@@ -46,3 +46,29 @@ class StandingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             rotation_gap(np.eye(3), 1.001 * np.eye(3))
         self.assertAlmostEqual(rotation_gap(np.eye(3), 1.000008 * np.eye(3)), 0)
+
+    def test_mask_replay(self):
+        import csv
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from PIL import Image
+
+        from standing_metrics import audit_masks
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'Data').mkdir()
+            masks = root / 'Masks' / 'sample'
+            masks.mkdir(parents=True)
+            stats = compare(self.a, self.a, 2)
+            with (root / 'Data' / 'Silhouettes.csv').open('w', newline='') as output:
+                writer = csv.DictWriter(output, fieldnames=['model', 'view', *stats])
+                writer.writeheader()
+                for direction in HEADINGS:
+                    writer.writerow(dict(model='sample', view=direction, **stats))
+                    Image.fromarray(self.a.astype('B') * 3).save(masks / (direction + '.png'))
+            self.assertEqual(audit_masks(root, ['sample'], 'sample', 2), 6)
+            Image.fromarray(self.a.astype('B')).save(masks / 'W.png')
+            with self.assertRaises(ValueError):
+                audit_masks(root, ['sample'], 'sample', 2)
