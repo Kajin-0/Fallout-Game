@@ -4,6 +4,8 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**ENV01 · P11–P16** · the User · Bounded Mapper authoring pass from 25eba34. The repeated desert edge positions in ENV01 motivate seeded, editable groups with native supports. Check original sites, reserved approaches, save/reopen, F5 and private overlays on disposable floors. Evidence in ENV01-P11-P16. Stop for review at P16.
+
 **ENV01 · P01–P10 complete** · the User · [Outdoor reference measurements](servants/tools/env01/README.md). Isolated research from c8d3f60. Private illustrated guide, measurements and checks under ENV01. Both downloads verified. No playable changes. Awaiting review.
 
 **VC03 · PERF01 awaits review.** [Council performance and campaign dialogue](docs/locations/vault-city/perf01.md) · The warm gate, gallery and parlor walk went from 24.1 to 41.7 median FPS on software Chromium. Check Claudette across the counter, parlor barter return and the appointment reader. P11B remains available for review.

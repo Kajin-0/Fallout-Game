@@ -12,6 +12,7 @@ import * as X from './project.mjs'
 import * as B from './construction.mjs'
 import {archive,regional} from './regional-store.mjs'
 import {materials,collection} from './frontier/districts/blocks.mjs'
+import {adjustGround} from './environment/edit.mjs'
 import {sections} from './survey/drafts.mjs'
 import {workspace} from './studio.mjs'
 import {comparison} from './survey/comparison.mjs'
@@ -492,6 +493,7 @@ function edit(change,select=selection(),active=doc.id) {
     const next=structuredClone(root),map=X.page(next,doc.id),prev=checkpoint()
     change(map,next)
     if(doc.spatial)B.moveFloor(doc,map,kit.reg)
+    if(doc.survey&&references)adjustGround(doc,map,kit.reg)
     if(locked(root,next))throw Error('Show and unlock the affected layers first.')
     if(D.roofOverlap(map,kit.reg)&&!D.roofOverlap(doc,kit.reg))throw Error('Roof tiles already occupy that space.')
     const serialized=JSON.stringify(next)
