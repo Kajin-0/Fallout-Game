@@ -26,8 +26,6 @@ ANALOGUE={
     'smg10/Snap':(74,69),'smg10/Inspect':(67,62),
     'smg10/RaiseHigh':(72,67),'smg10/FireHigh':(75,70),
 }
-for f in ('pistol','huntingRifle','smg10','spear'):
-    ANALOGUE[f+'/Run']=(11,11)
 for f in ('pistol','huntingRifle','smg10','spear','knife','heavy','rocketLauncher','minigun'):
     ANALOGUE[f+'/React']=(6,6)
 

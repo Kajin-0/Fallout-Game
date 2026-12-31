@@ -1,4 +1,8 @@
 """Derive camera transforms and original source-space locations, including old numeric banks."""
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from motion_registry import active
 from sculpts import *
 from camera5 import basis
 from rig import Rig
@@ -44,14 +48,15 @@ def frames(name):
  table=json.loads((O/(name+'-table.json')).read_text());moves=json.loads((O/(name+'-motion.json')).read_text())
  density=191.25 if vault else 127.5
  for key,take in table.items():
+  if not active(key):continue
   for j,row in enumerate(take):
    yield key+':'+str(j),mats[key][j],moves[key][j],density,[['human/'+r[0],*r[1:7]] for r in row]
  run=np.load(R10/(name+'-run.npz'))
  for k,record in json.loads((R10/(name+'-run.json')).read_text()).items():
-  path='run/'+name+'-'+k+'-0.webp'
+  if k!='free':continue
   for j,frame in enumerate(record):
-   frame['prop']=run[k+'_props'][j].tolist() if k!='free' else None
-   yield k+'/Run:'+str(j),run[k+'_mat'][j],frame,density,runrects(name,k,j)
+   frame['prop']=None
+   yield 'free/Run:'+str(j),run['free_mat'][j],frame,density,runrects(name,k,j)
 def runrects(name,k,j):
  global runs,runSheets
  if 'runs' not in globals():

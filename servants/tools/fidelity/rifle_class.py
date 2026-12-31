@@ -1,6 +1,6 @@
 """Use the same registered held rifle on the one outfit with a legacy fork.
 
-All inherited tracks, including run phases and the last seated walk keys,
+All retained tracks
 retain timing, hand shapes, grip, weapon transform and markers. A local
 right-arm solution lets the cuff pass clear of the wider standard stock.
 The editable angles rotate the elbow and hand around fixed contact points.
@@ -14,7 +14,7 @@ from rig import align
 from tracks import load_takes,write_takes,revision,encode,Take
 
 NATIVE={'Idle':15,'Walk':8,'Equip':6,'Raise':5,'RaiseHigh':5,
-        'Fire':8,'FireHigh':8,'Run':20,**{'Stop'+str(i):4 for i in range(8)}}
+        'Fire':8,'FireHigh':8,**{'Stop'+str(i):4 for i in range(8)}}
 POSES=dict(NATIVE,Dodge=8,Draw=9,Unequip=9)
 
 

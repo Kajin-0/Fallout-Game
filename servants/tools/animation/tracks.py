@@ -8,7 +8,7 @@ import re
 import time
 
 import numpy as np
-from body_motion import Take,read_tracks,PARENTS
+from body_motion import active,Take,read_tracks,PARENTS
 from banks_io import landing
 from control_audit import analyse
 from dopesheet import clock,paths
@@ -81,7 +81,7 @@ def write_takes(folder,takes):
     meta={}
     pose={}
     for key,take in sorted(takes.items()):
-        if not re.fullmatch(r'[A-Za-z0-9_]+/[A-Za-z0-9_]+',key):
+        if not active(key) or not re.fullmatch(r'[A-Za-z0-9_]+/[A-Za-z0-9_]+',key):
             raise ValueError(key)
         meta[key]=dict(meta=take.meta,source=take.source,revision=revision(take))
         pose[key]=take.pose
@@ -98,6 +98,7 @@ def load_takes(folder):
     out={}
     with np.load(folder/'poses.npz',allow_pickle=False) as pose:
         for key,t in meta.items():
+            if not active(key):continue
             take=Take(pose[key],t['meta'],t['source'])
             if revision(take)!=t['revision']:
                 raise ValueError('Changed controller buffers '+key)

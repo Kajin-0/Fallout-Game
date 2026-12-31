@@ -7,7 +7,7 @@ ref=np.load(O/'before.npz')
 inv=np.linalg.inv(src['bind'])
 clips={k:m for k,m in np.load(O/'Vault-keys.npz').items() if '/' in k}
 clips.update(dict(np.load(O/'classic-poses.npz')))
-clips.update({k[:-4]+'/Run':m for k,m in np.load(R/'proof/Vault-run.npz').items() if k.endswith('_mat')})
+clips.update({k[:-4]+'/Run':m for k,m in np.load(R/'proof/Vault-run.npz').items() if k=='free_mat'})
 T=np.vstack(list(clips.values()))@inv
 results=[]
 for j,side in [(12,1),(16,-1)]:

@@ -152,18 +152,17 @@ function registeredCast(data){
  // travelling clock belong to the original move.
  const retreats=new WeakSet(),runs=new WeakMap();
  function escaping(t){
-  if(!own(t.skin)||reduced||t.slow||t.prone||t.ko||t.downed||t.dead||Appearance.clean(t.appearance))return;
+  if(!own(t.skin)||t.slow||t.prone||t.ko||t.downed||t.dead||Appearance.clean(t.appearance))return;
   const k='free/Run';
   return bank(t.skin)?.[k]?k:null;
  }
- // Other fitted citizens use their issued R10 cells, with the same
- // head view, hand and six running projections as the equipped bank.
- const fitted=new Set(['Vault','Jacket','Leather','Metal','Combat','Peasant']);
+ // Flight always uses the fitted body's own free run, even with a drawn item.
+ const fitted=new Set(['Vault','Jacket','Leather','Metal','Combat','Peasant','T51b']);
  const steps=new WeakMap();
  function fleeing(t,a,u,distance){
   if(t.roadDog)return yardDog.flight(t,a,u,distance,retreats.has(a)||t.escape?.seg===a);
   if(!fitted.has(t.skin))return;
-  if((!retreats.has(a)&&t.escape?.seg!==a)||reduced||t.dead||t.ko||t.prone||
+  if((!retreats.has(a)&&t.escape?.seg!==a)||t.dead||t.ko||t.prone||
      t.slow||t.downed||t===state.companion){steps.delete(t);return}
   const last=steps.get(t);
   const cycle=10*runPace[t.skin]*armorSize*(t.scale||.92)*127.5/232.5;
@@ -175,20 +174,18 @@ function registeredCast(data){
  }
  function flight(t,pose){
   const v=steps.get(t);
-  const boundary=v?.a===state.combat.action&&v?.u===0;
-  if(!v||(!t.movingPose&&!boundary)||t.hitT>0||t.attackPose||t.prone||t.dead||reduced||
+  const boundary=v?.u===0;
+  if(!v||(!t.movingPose&&!boundary)||t.hitT>0||t.attackPose||t.prone||t.dead||t.ko||t.downed||
      (v.a!==state.combat.action&&v.a!==t.escape?.seg))return;
-  const family='free';
+  // A held walk, idle or gear overlay cannot cover the first escape step.
+  // Preserve combat responses and genuine action poses.
   if(typeof pose==='string'){
-   const walk=/^(pistol|smg10|huntingRifle|spear)\/Walk:\d+$/.exec(pose);
-   const start=boundary&&/^(pistol|smg10|huntingRifle|spear)\/Idle:\d+$/.exec(pose);
-   if(!walk&&!start)return;
-  }else if(!(pose>0&&pose<=16)&&!(boundary&&pose===0))return;
-  const skin=t.skin,k=family+'/Run:'+v.i;
-  if(!runCells[skin]?.[family]?.[v.i]||
+   if(!/^@?[a-zA-Z0-9]+\/(Walk|Idle|Ready|Equip|Draw|Unequip):\d+$/.test(pose))return;
+  }else if(!(pose>0&&pose<=16)&&pose!==0)return;
+  const skin=t.skin,k='free/Run:'+v.i;
+  if(!runCells[skin]?.free?.[v.i]||
      Appearance.clean(t.appearance)&&identityIndex[skin]?.[k]?.length!==12)return;
-  // Specialist pages may be absent in a regional kit. Preserve its walk.
-  if(!maleMotion.runningPages(skin,family).every(Boolean))return;
+  if(!maleMotion.runningPages(skin).every(Boolean))return;
   return {pose:k,x:v.x,y:v.y};
  }
  function shelter(t,action){
@@ -205,7 +202,7 @@ function registeredCast(data){
   if(!k)return;
   if(action){
    retreats.add(action);
-   if(touch(bank(t.skin)[k]))travel(t,action,0,0);
+   travel(t,action,0,0);
   }
   return load(bank(t.skin)[k]);
  }
@@ -214,8 +211,7 @@ function registeredCast(data){
   const k=escaping(t),old=runs.get(t);
   if(!k){runs.delete(t);return}
   const take=bank(t.skin)[k],same=old?.a===a;
-  if(!touch(take)){load(take);runs.set(t,{a,walk:true});return}
-  if(same&&old.walk)return;
+  if(!touch(take))load(take);
   // Twenty main poses. No end or gather keys within the running loop.
   const cycle=10*runPace.Vault*ppm(t.skin,armorSize*t.scale);
   const step=length/Math.max(1,cycle);
@@ -251,8 +247,16 @@ function registeredCast(data){
  }
  function city(t,clip){
   const s=t.skin;
-  if(!own(s)||reduced||t.dead||t.prone||t.downed||t.ko||Appearance.clean(t.appearance))return;
+  if(!own(s)||t.dead||t.prone||t.downed||t.ko||Appearance.clean(t.appearance))return;
   const d=t.dir??2,a=state.combat.action;
+  const run=runs.get(t);
+  if(run&&!t.attackPose&&!(t.hitT>0)&&(run.a===a||run.a===t.escape?.seg)&&
+     ((clip==='walk'&&t.movingPose)||(clip==='idle'&&run.u===0))){
+   const pose=cell(s,run.k,run.index,d);
+   // A cold page falls through to the same resident's native empty hand.
+   return pose?{...pose,travel:run.travel}:cell(s,'free/Idle',0,d);
+  }
+  if(reduced)return;
   const reply=window.actorTakes?.cityAttack?.(t),at=reply||a;
   const shot=(reply||t.attackPose)&&at?.attacker===t;
   const id=shot?at.weapon||t.weapon:t.weapon;
@@ -288,13 +292,6 @@ function registeredCast(data){
      (a.contact?!a.result?.hit:a.pending&&!a.pending.hit)&&a.t>=a.wind-.145&&a.t<a.wind+.355){
    if(!carrying&&s==='Vault13Female')return;
    return phase(s,(carrying?f:'free')+'/Dodge',(a.t-a.wind+.145)/.5,d);
-  }
-  if((clip==='walk'&&t.movingPose)||(clip==='idle'&&a?.attacker===t&&a.t===0&&retreats.has(a))){
-   const run=runs.get(t);
-   if(run&&!run.walk&&(run.a===a||run.a===t.escape?.seg)){
-    const pose=cell(s,run.k,run.index,d);
-    if(pose)return {...pose,travel:run.travel};
-   }
   }
   if(!carrying){
    // Keep hit, weapon and special idle responses ahead of relaxed poses.

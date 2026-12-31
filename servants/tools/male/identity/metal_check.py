@@ -23,7 +23,7 @@ def audit(old):
  owner=rig.w[rig.faces].mean(1).argmax(1)
  regions=np.where((owner>=12)|(owner==0),8,0).astype('i')
  groups={};samples=[]
- subset=['0','1','5','11','16','free/Run:1','free/Run:5','huntingRifle/Run:3',
+ subset=['0','1','5','11','16','free/Run:1','free/Run:5','free/Run:3',
          '112','115','124','127','204','400','404','pistol/Idle:5','pistol/High:3',
          'huntingRifle/Fire:1','huntingRifle/FireHigh:1','spear/Thrust:3','body/Forward:3',
          'body/Back:3','body/Prone:0','body/Supine:0','body/Chunk:14','body/RiseChest:5']
