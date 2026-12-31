@@ -92,6 +92,10 @@ class Equipped(Resident):
             raw=np.array(row['prop'])
             body=prop_model(key.split('/')[0])[0]
             anchor=prop[0][0]-body[0]@raw[3:].reshape(3,3).T
+            if self.family == 'smg10':
+                from shared_smg import resident_grasp
+                m = resident_grasp(m, self.params, anchor, raw[3:].reshape(3,3))
+                v = self.evaluate(m)
             markers={'grip':anchor.tolist()}
             for name in ('tip','muzzle','butt','support','mount'):
                 pt=row.get('points',{}).get(name)

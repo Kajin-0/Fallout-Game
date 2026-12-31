@@ -1,6 +1,6 @@
 # Approved held SMG
 
-The production prop key is `smg10`. Point `SMG_MODEL` at the private W03 R01
+The production prop key is `smg10`. Point `SMG_MODEL` at the private W03 R02
 sprite-led export before baking. The default is the retained review asset.
 The loader checks its approved digest and fails closed. Keep that NPZ and
 all rendered pages outside the repository. The previous review flag has
@@ -25,3 +25,14 @@ On the isolated, verified game run `qa_rifle.cjs` with the loopback index URL
 and `smg10`. Also exercise the game clock with qa_routes, qa_equipment,
 qa_claimant_reload and qa_run_profiles. Check six headings and both reduced
 and normal motion.
+
+## R02 grip registration
+
+Keep the five-view grip, including its tread and end cap, at one uniform
+scale. Seat the whole grip against the receiver before export. Preserve
+the original prop axes, event anchors and magazine transforms. The visual
+grasp offset is in prop-local metres and belongs to the right hand only.
+Apply it once from the original pose during projection. Resident forearms
+carry the hand, so solve from their local pivots. Never feed corrected
+matrices back into the source take. Run male/test_smg_grasp.py before
+rebaking. Compare the firing hand in all six directions at atlas resolution.

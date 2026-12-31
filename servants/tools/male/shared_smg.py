@@ -8,11 +8,12 @@ from pathlib import Path
 import numpy as np
 
 
-SHA256 = "097b9417f18503b70cee15e7157504333ddce3f9f23ad5a9f63545236fe79e79"
+SHA256 = "819f707cefca6118694393e3567d03ae87cc81f3b4d9e557625ad46ef26bfb3c"
+GRASP_OFFSET = (.002, .018, -.004)
 
 
 def selected():
-    default = Path.home() / "artifacts/Fallout-Game/W03-R01.4g2yFbYF/candidate/sprite.npz"
+    default = Path.home() / "artifacts/Fallout-Game/W03-R02/candidate/sprite.npz"
     return Path(os.environ.get("SMG_MODEL", default)).expanduser().resolve()
 
 
@@ -96,3 +97,51 @@ def presentation(key, row):
     transform = np.asarray(row["prop"])
     lip = transform[:3] + transform[3:].reshape(3, 3) @ emission(selected())
     return {**row, "points": {**row["points"], "muzzle": lip.tolist()}}
+
+
+def fit_arm(matrices, shoulder, elbow, wrist, offset):
+    """Reach a fixed visual socket, preserving both lengths and the elbow pole."""
+    from scipy.spatial.transform import Rotation
+    out = matrices.astype(float, copy=True)
+    a, b, c = out[[shoulder, elbow, wrist], :3, 3]
+    upper, lower = np.linalg.norm(b-a), np.linalg.norm(c-b)
+    ray = c + offset - a
+    length = np.linalg.norm(ray)
+    axis = ray / length
+    pole = b-a - axis * np.dot(b-a, axis)
+    if np.linalg.norm(pole) < 1e-8:
+        return out
+    span = np.clip(length, abs(upper-lower)+1e-7, upper+lower-1e-7)
+    along = (upper**2 - lower**2 + span**2) / (2*span)
+    bend = np.sqrt(max(0, upper**2 - along**2))
+    joint = a + along*axis + bend*pole/np.linalg.norm(pole)
+    goal = a + span*axis
+    for i, old, new in ((shoulder, b-a, joint-a), (elbow, c-b, goal-joint)):
+        cross = np.cross(old, new)
+        turn = Rotation.from_quat([*cross, np.linalg.norm(old)*np.linalg.norm(new)+old@new])
+        out[i, :3, :3] = turn.as_matrix() @ out[i, :3, :3]
+    out[elbow, :3, 3], out[wrist, :3, 3] = joint, goal
+    return out
+
+
+def fit_grasp(matrices, row):
+    """Move only the gripping arm. Leave the prop and all timing channels intact."""
+    if row.get('prop') is None or not row['hands'][0].startswith('trigger'):
+        return matrices
+    axes = np.asarray(row['prop'][3:]).reshape(3, 3)
+    return fit_arm(matrices, 5, 6, 7, axes @ GRASP_OFFSET)
+
+
+def resident_grasp(matrices, pivots, hand, axes):
+    """The city palm is part of the right forearm, with no separate wrist bone."""
+    out = matrices.copy()
+    upper, fore = 11, 12
+    points = [out[i, :3, :3] @ pivots[i] + out[i, :3, 3] for i in (upper, fore)]
+    arm = np.repeat(np.eye(4)[None], 3, axis=0)
+    arm[:2, :3, :3] = out[[upper, fore], :3, :3]
+    arm[:, :3, 3] = [*points, hand]
+    moved = fit_arm(arm, 0, 1, 2, axes @ GRASP_OFFSET)
+    for i, bone in enumerate((upper, fore)):
+        out[bone, :3, :3] = moved[i, :3, :3]
+        out[bone, :3, 3] = moved[i, :3, 3] - moved[i, :3, :3] @ pivots[bone]
+    return out

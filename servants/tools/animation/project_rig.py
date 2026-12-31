@@ -87,6 +87,9 @@ class Controls(Rig):
         raise RuntimeError('Skeleton only')
 
     def restore(self, key, index, m, row):
+        if key.startswith("smg10/"):
+            from shared_smg import fit_grasp
+            m = fit_grasp(m, row)
         self.rest()
         self.stored = m.astype('d')
         self.tag = key+str(index)

@@ -180,6 +180,13 @@ class Woman:
                     turn[bend]=aligned(turn[bend],u[hand]-u[bend],wrist-elbow)
                     target[bend]=elbow;target[hand]=wrist
                     error=max(error,float(np.linalg.norm(wrist-(position+offset))))
+            if family == 'smg10':
+                base, mid, end = (target[n] for n in ('upper.R','forearm.R','palm.R'))
+                from shared_smg import GRASP_OFFSET
+                elbow, wrist = two(base, mid, end, end + axes @ GRASP_OFFSET)
+                turn['upper.R'] = aligned(turn['upper.R'], u['forearm.R']-u['upper.R'], elbow-base)
+                turn['forearm.R'] = aligned(turn['forearm.R'], u['palm.R']-u['forearm.R'], wrist-elbow)
+                target['forearm.R'], target['palm.R'] = elbow, wrist
             prop=(verts @ axes.T+position,faces,colors)
         for side,j in [('.R',5),('.L',9)]:
             # Native sleeve controls use the upper-arm turn but keep the
