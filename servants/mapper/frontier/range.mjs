@@ -6,7 +6,7 @@ import {lay} from './wilds.mjs'
 import {paths,compile,hex,HEX} from '../world.mjs'
 
 import {desertField,desertAddress,destination,stampDesert} from './desert.mjs'
-import {stampHighland,highlandDestination,highlandAddress,highlandField,sameStop} from './highlands.mjs'
+import {stampCoast,coastDestination,stampHighland,highlandDestination,highlandAddress,highlandField,sameStop} from './highlands.mjs'
 import {pavement,ruinAddress,ruinDestination,ruinField,stampRuin} from './ruins.mjs'
 import {companies,bookCompany,oreCompany} from './companies.mjs'
 const fields=new Map(),options=new Map()
@@ -52,10 +52,10 @@ family('ford','One dry stone','pipeline ruts flats range alkali ridge highway co
 export const enabled=root=>root.charter===1&&!!root.encounters
 export function roadCard(root,c){
   const card=enabled(root)&&cards.get(c.id)
-  if(!card)return c.ruin===undefined&&c.highland===undefined&&c.desert===undefined&&c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
+  if(!card)return c.coast===undefined&&c.ruin===undefined&&c.highland===undefined&&c.desert===undefined&&c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
   if(c.reason!==false||c.family!==card.family||c.variant!==card.variant||
     !/^\d+\/(leg|mile)\/\d+$/.test(c.stamp))return
-  const resolve=party=>ruinDestination(root,c,highlandDestination(root,c,destination(root,c,party)))
+  const resolve=party=>c.coast!==undefined?coastDestination(root,c,party):ruinDestination(root,c,highlandDestination(root,c,destination(root,c,party)))
   if(c.company===undefined)return resolve(card)
   // The field has its own map and actor namespace. The road book and
   // mileage ledger must still see the original booked encounter ID.
@@ -98,6 +98,7 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root)
   const company=ore||bookCompany(options.get(card.id),bearing,stamp)
   if(company)ticket.company=company
   reserve(ticket,stamp,bestTracker(s,skill))
+  if(stampCoast(root,ticket,card,kind))return ticket
   stampDesert(root,ticket,card)
   stampHighland(root,ticket,card)
   return stampRuin(root,ticket,card)

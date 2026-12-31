@@ -1,6 +1,7 @@
 // Runtime plans for M01. Keep editor links, original anchor cells, save
 // addresses and survey ports intact. No implicit edge ever creates a link.
 import * as W from './world.mjs'
+import {apron} from './survey/apron.mjs'
 
 const opposite={N:'S',S:'N',E:'W',W:'E'}
 const vertical=side=>side==='E'||side==='W'
@@ -270,6 +271,7 @@ export function sections(s,specs){
     const centre=tiles.reduce((a,b)=>gap(a,central)<=gap(b,central)?a:b)
     const exit={...spec,x:centre.x,y:centre.y,hexes:tiles.map(pair),poly:undefined}
     Object.defineProperty(exit,'tiles',{value:tiles})
+    if(world&&trail&&spec.perimeter&&m.range&&m.survey?.band)Object.defineProperty(exit,'apron',{value:apron(s,tiles)})
     output.push(exit)
   }
   return output
