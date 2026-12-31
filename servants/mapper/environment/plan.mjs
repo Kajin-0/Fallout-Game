@@ -35,7 +35,7 @@ export function plan(m,reg,opts={}){
   const sc=W.compilePlay(m,reg)
   ensure(sc.start,'Choose a reachable start first.')
   const cells=new Map(),tiles=new Map(),reserved=new Set(),features=new Set(),faces=new Map()
-  const interior=new Set(opts.interior||[]),locked=new Set(opts.lock||[])
+  const interior=new Set(opts.interior||[]),locked=new Set([...(opts.lock||[]),...(opts.brushLocks||[])])
   const voids=new Set(m.survey.pins.map(String)),sea=new Set((m.survey.water||[]).map(String))
   const edge=new Set(),roads=new Set(),wet=new Set(),route=new Set(),works=new Set(),rays=new Set()
   const roof=new Set(sc.roofs.map(e=>W.roomAddress(m,e.o)))

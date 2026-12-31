@@ -411,9 +411,16 @@ export function workspace(api){
     const local=kit.reg.has('sv-s287-37')
     const sources=recovered?.sets.filter(a=>!saved.some(d=>d.id===a.id))||[]
     sets=[...saved,...sources,...stock.filter(d=>d.objects.every(o=>recommended(o.proto)))]
-    $('studio').innerHTML='<article><h2>Construction</h2>'+row(btn('newRoom','+ Room','affirm'),btn('capture','Capture'))+
+    const environment=local&&new URL(location.href).searchParams.has('references')
+    const tools=['Terrain','Cluster','Fill','Path','Transition','Region']
+    const active=ui.job?.type==='environment'
+    const section=environment?'<article id="envDesk"><h2>Environment</h2>'+
+      row(btn('environment','Groups…'),btn('composeLand','Landscape…'))+
+      '<div id="envTools">'+tools.map(name=>'<button data-env="'+name.toLowerCase()+'" aria-pressed="'+
+        (active&&ui.job.tool===name.toLowerCase())+'">'+name+'</button>').join('')+'</div>'+
+      '<div id="envControls"></div></article>':''
+    $('studio').innerHTML=section+'<article><h2>Construction</h2>'+row(btn('newRoom','+ Room','affirm'),btn('capture','Capture'))+
       btn('generateBuilding','Generate building…','affirm')+
-      (local&&new URL(location.href).searchParams.has('references')?btn('environment','Environment groups…')+btn('composeLand','Compose landscape…'):'')+
       row(btn('street','+ Road'),btn('boundary','Boundary'),btn('checkWorld','Check'))+
       '<p>Place whole rooms on the floor grid. Ctrl-click to edit an individual part.</p>'+
       (!local?'<a href="?references=1" target="_blank" rel="noopener">Open a yard with installed survey art</a>':
@@ -425,6 +432,15 @@ export function workspace(api){
       sets.map(d=>'<button data-set-id="'+d.id+'" aria-pressed="'+(ui.job?.blueprint?.id===d.id)+'"><canvas width="0" height="0" style="aspect-ratio:200/136"></canvas><span>'+
         esc(d.name)+(d.family?'<small>'+esc(d.family)+'</small>':'')+'</span></button>').join('')+'</div></article>'
     if($('recoverRooms'))on('recoverRooms',recoverExamples)
+    if(environment){
+      for(const el of $('envTools').children)el.onclick=async()=>{
+        try{
+          const {start}=await import('./environment/desk.mjs')
+          start(api,begin,el.dataset.env)
+        }catch(e){toast(e.message,true)}
+      }
+      if(active)ui.job.mount()
+    }
     on('environment',async()=>{
       try{(await import('./environment/tool.mjs')).chooseEnvironment(api,beginAssembly)}
       catch(e){toast(e.message,true)}
@@ -555,7 +571,7 @@ export function workspace(api){
       }
       if(p.layer==='props'||p.layer==='walls')html+=toggle('snapSetting','Snap placement · Alt frees a gesture',ui.snap)
       html+=row(btn('viewAsset','Inspect source'),btn('favPiece',favorites.has(p.id)?'★ Saved':'☆ Save'))
-    }else if(ui.mode==='construct'){
+    }else if(ui.mode==='construct'&&ui.job?.type!=='environment'){
       html+='<h3>'+esc(ui.job?.blueprint?.name||'Placement')+'</h3><p>'+esc(ui.job?.hint)+'</p>'+row(btn('cancelJob','Cancel'))
     }else if(local())html+=row(btn('settingsHere','Level '+(doc.elevation||0)),btn('auditHere','Validate'))
     $('details').hidden=!html
@@ -641,6 +657,7 @@ export function workspace(api){
     },null)){ui.points=[];api.render()}
   }
   function key(k,e){
+    if(ui.job?.type==='environment'&&ui.job.key(k,e))return true
     if(ui.points.length&&['backspace','enter','escape'].includes(k)){
       e.preventDefault()
       if(k==='enter')finishPolygon()
@@ -688,6 +705,7 @@ export function workspace(api){
         .map(o=>W.describePlacement({...o,x:o.x+a.x,y:o.y+a.y},kit.reg,doc)).sort((a,b)=>a.anchor.y-b.anchor.y)
       opts.stroke=new Map((d.floor||[]).map(([i,j,k])=>[[i+u,j+v].join(','),k]))
     }
+    if(job?.type==='environment'&&job.display(opts,mouse))return
     opts.overlay=(g,z)=>{
       guide.paint(g)
       const labels=[]
@@ -732,7 +750,10 @@ export function workspace(api){
       job?.overlay?.(g,z,mouse,label)
     }
   }
+  let lastJob
   function refresh(){
+    if(lastJob!==ui.job)lastJob?.dispose?.()
+    lastJob=ui.job
     observer?.disconnect()
     $('mask').hidden=!ui.debug
     $('mask').value=ui.mask

@@ -1,5 +1,6 @@
 // Editor transaction helpers. No hook is installed in play.
 import * as W from '../world.mjs'
+import {detached,plan} from './plan.mjs'
 import {ensure} from '../project.mjs'
 
 const key=c=>c.col+','+c.row
@@ -90,6 +91,13 @@ export function support(m,reg,o,d){
 // Ordinary tiles outlive the binding once a painter overrides them.
 // Lift all moving prints before laying any back, even on a one-step move.
 export function adjustGround(before,after,reg,options={}){
+  // A manual print before the first bake has no comparison ledger yet.
+  // Keep it in the existing planner lock set, separate from region locks.
+  if(detached(before)&&before.landscapeInput&&!before.landscape&&!after.landscape&&after.landscapeInput){
+    const lock=new Set(after.landscapeInput.lock)
+    for(const [k,id] of Object.entries(after.terrain))if(before.terrain[k]!==id)lock.add(k)
+    if(lock.size)after.landscapeInput.lock=[...lock]
+  }
   const prior=new Map(before.objects.map(o=>[o.id,o]))
   const moving=[],stamps=[]
   const fixed=new Set()
@@ -117,6 +125,16 @@ export function adjustGround(before,after,reg,options={}){
   }
   const ids=new Set(moving.map(o=>o.id))
   const empty={...after,objects:after.objects.filter(o=>!ids.has(o.id))}
+  if(detached(before)&&before.landscapeInput){
+    const opts=before.landscapeInput,p=plan(empty,reg,opts)
+    for(const o of moving){
+      const c=p.cells.get(key(W.hexAt(empty,o)))
+      ensure(c?.legal&&(!o.multiHex||c.adj.every(k=>p.cells.get(k)?.legal)),
+        'Keep routes, work spaces and locked areas clear.')
+    }
+    options={...options,route:[...options.route||[],...[...p.route].map(k=>k.split(',').map(Number))],
+      sight:[...options.sight||[],...opts.sight||[]]}
+  }
   guards(empty,reg,moving,options)
   for(const o of moving)support(after,reg,o,o.prefab)
   for(const [o,k] of stamps){
