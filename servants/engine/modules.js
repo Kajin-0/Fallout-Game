@@ -8755,35 +8755,42 @@ function icon(id){
 function renderVitals(){renderVitalsCE16()}
 function renderSlot(){
  if(pack18)return;
- const id=handAction(state),attack=unarmed(id),info=goods[id],battle=inBattle();
+ const id=handAction(state),attack=unarmed(id),info=goods[id];
  if(info?.weapon){window.actorTakes?.prepare(playerSkin(),id);window.castMotion?.hand(id)}
  const mode=attack&&currentMode(id),aimed=mode?.aimed;
  syncAttackMode();
  $('#slotart').innerHTML=attack?'':icon(id);
  $('#slotart').hidden=attack;
  $('#slot').classList.toggle('unarmed',attack);
- $('#verb').textContent=attack?mode.name.toUpperCase():info.verb;
+ const itemVerb=info?.targetUse?'USE ON':(info?.verb||'USE');
+ $('#verb').textContent=attack?mode.name.toUpperCase():itemVerb;
  $('#itemname').textContent=attack?'':info.name;
- $('#stack').textContent=info?.heal?'×'+amount16(state,state.active):'';
- $('#cost').textContent=battle&&(attack||info?.heal)?(attack?mode.ap:Rules.price(id))+' AP':'';
+ const qty=amount16(state,state.active);
+ $('#stack').textContent=(info?.heal&&qty>1)?'×'+qty:'';
+ // Authentic Fallout 2 (interface.cc:1728): display "AP X" at bottom-left both in and out of combat
+ const itemAp=attack?mode.ap:(info?.heal||info?.targetUse)?Rules.price(id):-1;
+ $('#cost').textContent=itemAp>=0&&itemAp<10?('AP '+itemAp):'';
  $('#swap').title='Switch to '+labelOf(handAction(state,1-state.active))+' (B)';
  $('#slot').classList.toggle('aimed',!!aimed);
  $('#slot').title=attack?((aimed?'Aimed ':'')+mode.name+' · Right-click or D to cycle attacks'):(info.name+' (U) · '+info.description);
- $('#slot').setAttribute('aria-label',attack?(aimed?'Aim '+labelOf(id):labelOf(id)):info.verb+' '+info.name);
+ $('#slot').setAttribute('aria-label',attack?(aimed?'Aim '+labelOf(id):labelOf(id)):itemVerb+' '+info.name);
  $('#slot').classList.toggle('pistol18',armed18());
  $('#slot').classList.toggle('newGear',!!info?.art);
  $('#slot').classList.toggle('spear',isSpearWeapon2274(id));
+ $('#slot').classList.toggle('has-ammo-gauge',!attack&&!!(info?.weapon?.capacity>0));
  if(typeof syncSlotVisuals32==='function')syncSlotVisuals32(id,attack);
  if(armed18()){
-   const m=mode18(),mag=weaponState(id),ammo=AMMO21[mag.ammoType];
+   const m=mode18(),mag=weaponState(id),ammo=AMMO21[mag.ammoType],w=info.weapon;
    $('#slot').classList.toggle('aimed',m.aimed);
-   $('#verb').textContent=m.name.toUpperCase();
+   // Authentic Fallout 2 interface.cc action words: SINGLE (with bullseye when aimed), BURST, RELOAD, THROW, PUNCH, SWING, THRUST
+   const hudMode=m.reload?'RELOAD':m.burst?'BURST':m.throwing?'THROW':w.skill==='unarmed'?'PUNCH':m.thrust?(info.verb==='SWING'?'SWING':'THRUST'):'SINGLE';
+   $('#verb').textContent=hudMode;
    $('#itemname').textContent=id==='pistol'?(mag.ammoType==='ammoAP'?'10mm AP':'10mm'):info.name;
-   $('#stack').textContent=ammo?mag.rounds+'/'+info.weapon.capacity:'';
-   $('#cost').textContent=battle?m.ap+' AP':'';
-   const details=ammo?' · '+ammo.short+' · '+mag.rounds+' loaded · '+(state.bag[mag.ammoType]||0)+' spare · R reloads':'';
-   $('#slot').title=m.name+' · '+info.name+details+' · D cycles';
-   $('#slot').setAttribute('aria-label',m.name+' '+info.name+details);
+   $('#stack').textContent=(w.throwOnly&&qty>1)?'×'+qty:'';
+   $('#cost').textContent=m.ap>=0&&m.ap<10?('AP '+m.ap):'';
+   const details=ammo?' · '+ammo.short+' · '+mag.rounds+'/'+w.capacity+' loaded · '+(state.bag[mag.ammoType]||0)+' spare · R reloads':'';
+   $('#slot').title=(m.aimed?'Aimed ':'')+hudMode+' · '+info.name+details+' · Right-click or D cycles';
+   $('#slot').setAttribute('aria-label',(m.aimed?'Aimed ':'')+hudMode+' '+info.name+details);
  }
 }
 function cycleItem(){

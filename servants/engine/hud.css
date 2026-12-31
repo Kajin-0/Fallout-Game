@@ -1128,21 +1128,24 @@ body #deck.hud16{position:relative;display:flex;flex:none;align-items:center;jus
 #deck.hud16 .instrument #slot{left:41.9%;top:31.5%;width:28.3%;height:57.2%;border-radius:2%;overflow:hidden;background:transparent;box-shadow:none;border:none;font:normal 2.06cqw/1 Panel;color:#ebc462!important;text-shadow:.08cqw .08cqw #211809,-.06cqw -.06cqw #312515}
 #deck.hud16 .instrument #slot:hover{background-color:#f4c8750d;box-shadow:inset 0 0 .6cqw #e3c56150}
 #deck.hud16 .instrument #slot:active{background-color:#05030055;box-shadow:inset 0 .15cqw .42cqw #0c0a06aa}
-#deck.hud16 #verb,#deck.hud16 #itemname,#deck.hud16 #stack,#deck.hud16 #cost{all:unset;position:absolute}
-#deck.hud16 #verb{right:3.5%;top:8%;max-width:72%;text-align:right;text-shadow:.06cqw .09cqw .13cqw #1e1206}
+#deck.hud16 #verb,#deck.hud16 #itemname,#deck.hud16 #stack,#deck.hud16 #cost{all:unset;position:absolute;z-index:2;pointer-events:none}
+/* Authentic Fallout 2 interface.cc: mode label top-right, AP cost bottom-left, bullseye bottom-right, weapon/item art dead-center */
+#deck.hud16 #verb{right:3.8%;top:8.5%;max-width:60%;text-align:right;font-size:1.96cqw;letter-spacing:.03em;color:#f0cc66;text-shadow:.08cqw .1cqw .14cqw #160e04,-.06cqw -.06cqw .08cqw #160e04}
+#deck.hud16 #slot.has-ammo-gauge #verb{right:6.2%}
 
-#deck.hud16 #slot.unarmed #verb{left:3%;right:3%;max-width:none;top:48%;transform:translateY(-50%);font-size:2.37cqw;line-height:1.05;white-space:nowrap;text-align:center}
+#deck.hud16 #slot.unarmed #verb{left:3%;right:3%;max-width:none;top:43%;transform:translateY(-50%);font-size:2.32cqw;line-height:1.05;white-space:nowrap;text-align:center}
 #deck.hud16.fighting #slot.unarmed #verb,#deck.hud16 #slot.unarmed.aimed #verb{top:39%}
 #dose20{position:absolute;left:384px;top:634px;width:54px;height:54px;pointer-events:none;transform:rotate(-21deg) scaleY(.74)}
 #dose20:before{content:'';position:absolute;inset:26% 5% 7%;border-radius:50%;background:radial-gradient(ellipse,#281709cc,transparent 70%)}
 #dose20 .lootArt{position:relative;width:100%;filter:drop-shadow(1px 3px 1px #1a100b) brightness(1.17)}
 #field:has(.mark[data-id="dose"]:focus-visible) #dose20,#field.shift-peek #dose20{filter:drop-shadow(0 0 4px #ffdb60)}
-#deck.hud16 #slot.aimed:after{content:'⊕';display:block;font:700 2.1cqw/1 monospace;background:none;color:#ffc666;position:absolute;right:3.7%;bottom:8%;width:auto;height:auto}
-#deck.hud16 #cost{left:4%;bottom:7%;font-size:1.66cqw}
-#deck.hud16 #itemname{right:4%;bottom:14%;font-size:1.62cqw}
-#deck.hud16 #stack{left:5%;top:7%;font:1.3cqw var(--readout)}
-#deck.hud16 #slotart{position:absolute;inset:8% 46% 13% 8%;width:auto;height:auto;display:grid;place-items:center}
-#deck.hud16 #slotart .lootArt{width:6.6cqw;position:relative;filter:drop-shadow(.2cqw .3cqw .14cqw #111b)}
+#deck.hud16 #cost{left:3.8%;bottom:8.5%;font-size:1.68cqw;letter-spacing:.04em;color:#f0cc66;text-shadow:.08cqw .1cqw .14cqw #160e04,-.06cqw -.06cqw .08cqw #160e04}
+#deck.hud16 #itemname{display:none}
+#deck.hud16 #stack{left:4%;top:8.5%;font:1.25cqw/1 var(--readout);color:#e6c86e;text-shadow:.08cqw .08cqw #120b03}
+#deck.hud16 #slotart{position:absolute;inset:7% 13% 7% 13%;width:auto;height:auto;display:grid;place-items:center;pointer-events:none;z-index:1}
+#deck.hud16 #slotart .lootArt{width:auto;height:84%;max-width:100%;max-height:100%;aspect-ratio:1;position:relative;filter:drop-shadow(.22cqw .32cqw .18cqw #0d0a06cc)}
+#deck.hud16 #slotart .lootArt.gearArt{width:100%;height:94%;max-width:100%;max-height:94%;aspect-ratio:auto}
+#deck.hud16 #slotart .lootArt.gearArt.propArt{width:auto;height:84%;max-width:100%;max-height:84%;aspect-ratio:1}
 #deck.hud16 #hp,#deck.hud16 #ac{z-index:1;display:flex;align-items:center;justify-content:center;left:73.2%;width:6.15%;height:17.2%;top:40.4%;background:linear-gradient(#11100f,#27231e 49%,#10100f);color:#e4e2d8;font:normal 2.25cqw/1 Panel;letter-spacing:.12cqw}
 #deck.hud16 #ac{top:76.0%}
 #deck.hud16 output em{all:unset}
@@ -1248,11 +1251,7 @@ html.fo2-cursors-native .bag16 .popup16.fo2-icon-menu button[data-fo2-icon] svg{
 
 
 
-#deck.hud16 #slot.pistol18 #slotart{inset:19% 38% 14% 12%}
-#deck.hud16 #slot.pistol18 .lootArt{width:7.3cqw;max-height:96%}
-#deck.hud16 #slot.pistol18 #verb{font-size:2.08cqw}
-#deck.hud16 #slot.pistol18 #itemname{bottom:32%;font-size:1.5cqw}
-#deck.hud16 #slot.pistol18 #stack{font-size:1.4cqw}
+#deck.hud16 #slotart .lootArt.pistol18{width:auto;height:92%;max-width:100%;max-height:92%;aspect-ratio:1.1}
 .bag16.command16{cursor:help}
 .bag16 .inv-armor .inv-helmet{aspect-ratio:1.1}
 
@@ -1315,16 +1314,14 @@ html.fo2-cursors-native .bag16 .popup16.fo2-icon-menu button[data-fo2-icon] svg{
 }
 #deck.hud16 #points i.drain-rtl:not(.lit){animation:apDrainRtl16 240ms ease-out both}
 
-/* Classic Fallout 2 yellow aimed-shot target bullseye badge on the active action box. */
+/* Classic Fallout 2 yellow aimed-shot target bullseye badge on the active action box (bottom-right, vector SVG). */
 #deck.hud16 #slot.aimed:after{
-  content:'';display:block;position:absolute;right:3.6%;bottom:7.5%;
-  width:2.55cqw;height:2.55cqw;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11.5' fill='%23261b05' fill-opacity='.62' stroke='%23ffd452' stroke-width='2.6'/%3E%3Ccircle cx='16' cy='16' r='5.2' fill='none' stroke='%23ffd452' stroke-width='2.2'/%3E%3Cpath d='M16 1.5v7M16 23.5v7M1.5 16h7M23.5 16h7' stroke='%23ffe680' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='1.8' fill='%23fff4b8'/%3E%3C/svg%3E") center/contain no-repeat;
-  filter:drop-shadow(0 0 .25cqw #ffbf2688);
-  pointer-events:none
+  content:'';display:block;position:absolute;right:3.8%;bottom:8.5%;z-index:2;
+  width:2.35cqw;height:2.35cqw;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23201808' fill-opacity='.74' stroke='%23f2c957' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='6.4' fill='none' stroke='%23f2c957' stroke-width='2.1'/%3E%3Cpath d='M16 2v6.5M16 23.5V30M2 16h6.5M23.5 16H30' stroke='%23ffe680' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23fff2b2'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter:drop-shadow(0 .1cqw .2cqw #000c)
 }
-#deck.hud16 #slot.pistol18.aimed #itemname{bottom:42%}
-#deck.hud16 #slot.pistol18.aimed:after{width:2.2cqw;height:2.2cqw;right:4%;bottom:7%}
+#deck.hud16 #slot.has-ammo-gauge.aimed:after{right:6.2%}
 
 /* Combat shutter machined metal transition (disable legacy Build 15 clip-path slideIn on #round). */
 #deck.hud16 #round{animation:none;clip-path:none}
@@ -2451,47 +2448,30 @@ body:has(#modal[open]) #cursor16,body:has(#modal[open]) #reticle,body:has(#modal
 #dropSfx29 strong{display:block;font:normal 24px/1.15 Panel,sans-serif;letter-spacing:.08em;color:#88ff66;text-shadow:0 0 8px #54ff3a66;margin-bottom:8px}
 #dropSfx29 span{display:block;font:normal 15px/1.3 CRT,monospace;color:#f3dc98}
 
-/* === Build 32: Classic Fallout 2 Center Weapon Box (Vertical Ammo Bar, Red Aim Reticle, Unarmed Silhouettes) === */
+/* === Authentic Fallout 2 Vertical Segmented Green Ammo Gauge (interface.cc interfaceUpdateAmmoBar) === */
 #deck.hud16 #ammoBar32{
-  position:absolute;right:2.1%;top:10%;bottom:10%;width:1.08cqw;display:none;
-  flex-direction:column-reverse;gap:.16cqw;padding:.24cqw .18cqw;box-sizing:border-box;
-  background:linear-gradient(180deg,#100e0a,#1a1711 50%,#0c0a07);
-  border:.12cqw solid #6d5d3f;border-right-color:#262015;border-bottom-color:#1c170f;
-  border-radius:.22cqw;box-shadow:inset 0 .12cqw .24cqw #000d;pointer-events:none;z-index:3
+  position:absolute;right:1.6%;top:9%;bottom:9%;width:.72cqw;display:none;
+  flex-direction:column-reverse;gap:.09cqw;padding:.18cqw .13cqw;box-sizing:border-box;
+  background:#090b07;
+  border:.1cqw solid #5a4e36;border-right-color:#201b12;border-bottom-color:#18140d;
+  border-radius:.16cqw;box-shadow:inset 0 .1cqw .24cqw #000e;pointer-events:none;z-index:2
 }
-#deck.hud16 #slot.pistol18 #ammoBar32{display:flex}
+#deck.hud16 #slot.has-ammo-gauge #ammoBar32{display:flex}
 #deck.hud16 #ammoBar32 i{
-  display:block;flex:1;border-radius:.08cqw;background:#201d16;
-  box-shadow:inset 0 .06cqw #000a
+  display:block;flex:1;border-radius:.04cqw;background:#191b14
 }
 #deck.hud16 #ammoBar32 i.on{
-  background:linear-gradient(90deg,#39b828,#80ff5c 52%,#2e961f);
-  box-shadow:0 0 .25cqw #5eff3a99,inset 0 .04cqw #d8ffc8aa
+  background:linear-gradient(90deg,#2ac81e,#74ff52 55%,#249e19);
+  box-shadow:0 0 .22cqw #4cff3499
 }
 #deck.hud16 #ammoBar32.low i.on{
-  background:linear-gradient(90deg,#cc8d1c,#ffd859 52%,#a86d10);
-  box-shadow:0 0 .25cqw #ffbe3b99
+  background:linear-gradient(90deg,#cc8d1c,#ffd859 55%,#a86d10);
+  box-shadow:0 0 .22cqw #ffbe3b99
 }
 #deck.hud16 #ammoBar32.crit i.on{
-  background:linear-gradient(90deg,#c82818,#ff5e48 52%,#9a180d);
-  box-shadow:0 0 .28cqw #ff3b22aa
+  background:linear-gradient(90deg,#c82818,#ff5e48 55%,#9a180d);
+  box-shadow:0 0 .24cqw #ff3b22aa
 }
-
-/* Nudge 10mm Pistol readouts cleanly left of the vertical ammo gauge */
-#deck.hud16 #slot.pistol18 #slotart{inset:18% 42% 14% 9%}
-#deck.hud16 #slot.pistol18 #verb{right:8.5%}
-#deck.hud16 #slot.pistol18 #itemname{right:8.5%;bottom:30%}
-#deck.hud16 #slot.pistol18.aimed #itemname{right:8.5%;bottom:43%}
-
-/* Classic Fallout 2 amber bullseye indicator for Aimed Shot mode (bullseye.frm) */
-#deck.hud16 #slot.aimed:after{
-  content:'';display:block;position:absolute;right:4.2%;bottom:8%;
-  width:2.35cqw;height:2.35cqw;pointer-events:none;image-rendering:pixelated;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Ccircle cx='9' cy='9' r='7.6' fill='%23251e10' stroke='%23161006' stroke-width='1.5'/%3E%3Ccircle cx='9' cy='9' r='6.2' fill='none' stroke='%23c8a440' stroke-width='1.4'/%3E%3Ccircle cx='9' cy='9' r='3.6' fill='none' stroke='%23e8c456' stroke-width='1.3'/%3E%3Ccircle cx='9' cy='9' r='1.3' fill='%23ffe67a'/%3E%3C/svg%3E") center/contain no-repeat;
-  filter:drop-shadow(0 .1cqw .16cqw #000b)
-}
-html.fo2-cursors-native #deck.hud16 #slot.aimed:after{background-image:var(--fo2-bullseye-img)}
-#deck.hud16 #slot.pistol18.aimed:after{right:8.2%;bottom:7.5%}
 
 
 /* === Build 37: Classic Fallout 2 Enemy-Turn Brass Pocket Watch Cursor (wait2.frm / watch.frm) === */

@@ -918,7 +918,7 @@ Object.assign(window.SERVANTS_ITEMS, {
   },
   crowbar: Object.assign(
     weapon('Crowbar', 'art/items/Tool.webp', 5, 65, 5, 3, 10, 1, 0, [], {
-      throwable: false, crowbar: true,
+      verb: 'SWING', throwable: false, crowbar: true,
       note: 'Heavy iron pry-bar (+2 effective ST for bashing or prying locked wooden doors & lockers).'
     }),
     { targetUse: true, crowbarBonus: 2 }

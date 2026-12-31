@@ -8398,7 +8398,7 @@ async function expandAudioInputs22(fileList) {
         audio.bank?.clips.has('scuttle')) audio.play('scuttle');
   };
 
-  // Classic Fallout 2 12-segment vertical Ammo Bar renderer (unarmed #slot stays clean text-only)
+  // Authentic Fallout 2 20-segment vertical green Ammo Bar (interface.cc interfaceUpdateAmmoBar)
   window.syncSlotVisuals32 = function syncSlotVisuals32(id, isUnarmed) {
     const slot = $('#slot'), artEl = $('#slotart');
     if (!slot) return;
@@ -8406,20 +8406,25 @@ async function expandAudioInputs22(fileList) {
       artEl.hidden = true;
       artEl.innerHTML = '';
     }
+    const SEGMENTS = 20;
     let bar = $('#ammoBar32');
     if (!bar) {
       bar = document.createElement('span');
       bar.id = 'ammoBar32';
       bar.setAttribute('aria-hidden', 'true');
-      bar.innerHTML = '<i></i>'.repeat(12);
+      bar.innerHTML = '<i></i>'.repeat(SEGMENTS);
       slot.append(bar);
+    } else if (bar.children.length !== SEGMENTS) {
+      bar.innerHTML = '<i></i>'.repeat(SEGMENTS);
     }
-    const capacity = goods[id]?.weapon?.capacity;
-    const rounds = capacity ? Math.ceil(12 * weaponState(id).rounds / capacity) : 0;
-    bar.classList.toggle('low', rounds > 0 && rounds <= 4);
-    bar.classList.toggle('crit', rounds > 0 && rounds <= 2);
+    const capacity = !isUnarmed ? (goods[id]?.weapon?.capacity || 0) : 0;
+    slot.classList.toggle('has-ammo-gauge', capacity > 0);
+    const loaded = capacity > 0 ? (weaponState(id).rounds || 0) : 0;
+    const lit = capacity > 0 && loaded > 0 ? Math.max(1, Math.round(SEGMENTS * loaded / capacity)) : 0;
+    bar.classList.toggle('low', lit > 0 && lit <= Math.ceil(SEGMENTS / 3));
+    bar.classList.toggle('crit', lit > 0 && lit <= Math.ceil(SEGMENTS / 6));
     const pips = bar.children;
-    for (let i = 0; i < pips.length; i++) pips[i].classList.toggle('on', i < rounds);
+    for (let i = 0; i < pips.length; i++) pips[i].classList.toggle('on', i < lit);
   };
 })();
 

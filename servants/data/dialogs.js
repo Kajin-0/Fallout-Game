@@ -38,9 +38,6 @@ window.initServantsModule = function initServantsModule() {
   .lootArt.gearArt{display:block;aspect-ratio:1.62;background:var(--art) center/contain no-repeat!important}
   .lootArt.gearArt.propArt{aspect-ratio:1}
   .bag16 .inv-pack .lootArt:is(.propArt,.service){width:8.7cqw}
-  #deck.hud16 #slot.pistol18 #slotart .lootArt.gearArt{width:100%;height:100%;max-height:100%;aspect-ratio:auto}
-  #deck.hud16 #slot.spear #ammoBar32{display:none}
-  #deck.hud16 #slot.pistol18.newGear #itemname{font-size:1.18cqw}
   .slide2274{background:#0b110b;border:2px solid #48633e;border-radius:4px;padding:16px 18px;box-shadow:inset 0 0 28px #000c;color:#c7e8b2;font:15px/1.62 Georgia,serif}
   .slide2274-kicker{font:700 11px/1.2 Panel,monospace;letter-spacing:.14em;text-transform:uppercase;color:#d6b25e;margin-bottom:8px;display:flex;justify-content:space-between;border-bottom:1px solid #2b4024;padding-bottom:6px}
   .slide2274-title{font:700 19px/1.25 Panel,sans-serif;color:#eef7d8;margin:2px 0 10px}
