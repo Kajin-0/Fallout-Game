@@ -2,7 +2,9 @@
 // Installed M01. Only seed a free applicant at the last minute before
 // notice. Use the actual podium, field clock, save format and replies.
 const {boot}=require('./checks.cjs'),{district}=require('./district_driver.cjs')
-boot(async({p,pass,assert})=>{
+const {north}=require('./north_driver.cjs')
+boot(async ctx=>{
+  const {p,pass,assert}=ctx
   let d=await district(p)
   await d.pick(/^Take /)
   await d.still()
@@ -16,11 +18,9 @@ boot(async({p,pass,assert})=>{
     const s=state.story
     return [!!s.day3Summoned,!!s.lotDelayed,!!s.plazaCalled,!!s.act1Outcome,s.heat]
   })
-  const reload=async()=>{
-    await p.evaluate(async()=>{
-      frontierTrial.write('one')
-      await frontierTrial.resume(frontierTrial.repo.read('one').record)
-    })
+  const reload=async name=>{
+    await north(ctx).quick(name)
+    await p.reload()
     d=await district(p)
     await d.still()
   }
@@ -33,7 +33,7 @@ boot(async({p,pass,assert})=>{
   assert.deepEqual(await read(),[true,false,false,false,heat])
   await d.pick('Finish my last errand')
   await d.still()
-  await reload()
+  await reload('delayed')
   assert.deepEqual(await read(),[true,true,false,false,heat+1])
   pass('18:00 on foot, deliberate delay once and uncalled after load')
   await d.visit('auctionPodium')
@@ -45,7 +45,7 @@ boot(async({p,pass,assert})=>{
   await d.visit('auctionPodium')
   await d.pick('Call the clerk')
   await d.still()
-  await reload()
+  await reload('called')
   assert.deepEqual(await read(),[true,true,true,false,heat+1])
   await d.visit('auctionPodium')
   await d.wait(()=>modal.open)

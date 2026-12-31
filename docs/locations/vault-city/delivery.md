@@ -1,7 +1,7 @@
 # VC03 execution and review
 [VC03](README.md) • Active checkpoint for future work
 
-**Current state** · [P11C citizenship examination](p11c.md) awaits manual review. [PERF01](perf01.md) covers Council frame pacing and the common conversation interface. [P11B](p11b.md) covers Council services and property. [P11A R1](p11a-r1.md) covers public court, crossings and continuous play. The last choice at court now starts the journey. [P11A](p11a.md) records the baseline. [P10D](p10d.md) records the integrated Downtown routes. [P10C](p10c.md) covers investigations. [P10B](p10b.md) covers services. [P10A](p10a.md) records the original district pass. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
+**Current state** · [P11D Lot 09](p11d.md) closes the Council pass for manual review. [P11C](p11c.md) covers citizenship. [PERF01](perf01.md) covers Council frame pacing and the common conversation interface. [P11B](p11b.md) covers Council services and property. [P11A R1](p11a-r1.md) covers public court, crossings and continuous play. The last choice at court now starts the journey. [P11A](p11a.md) records the baseline. [P10D](p10d.md) records the integrated Downtown routes. [P10C](p10c.md) covers investigations. [P10B](p10b.md) covers services. [P10A](p10a.md) records the original district pass. The [P09 opening](p09.md) remains in place. [P08A–F](p08.md) services are live. [P06R3](p06r3.md) is complete and **P07** (seeded Courtyard optional finds, economy bounds, deposit preservation, and LOS/Sneak custody witness rules) is implemented and verified on the 19 live Courtyard storage units.
 
 ## Ordered work
 
@@ -22,15 +22,18 @@
 | P08 | Connect clinic, trade, rail, board and Spittoon to visible activity. | Demonstrate a purchase, care, rumor, wager or refusal and return after a clock change. Test approved skill alternatives. |
 | P09 | Freeze expansion. Play from character creation through the first fifteen minutes. | Uncut cold run and two divergent replays. Resolve blockers and obtain a direct playability verdict before touching Downtown. |
 | P10 | Downtown only. Restore permit, Corrections, commerce, maintenance and evidence routes. Account for 41 source units. | Public, refused, imprisoned, released, revoked and covert approaches. Inspect Drawer 09 and legal return. |
+| P11D | [Witnesses, summons and the floor](p11d.md) | Walk straight in, ask the price, hear the bids and step back. Check a changed allegiance and a delayed return. |
 | P11C | [One sitting at Mercer’s desk](p11c.md) | Ask about the test, check a hold or a result, return to the paper and present earned proof. Stop for manual review. |
 | P11B | [Explore the Council District](p11b.md) | Check the computer, counter, homes and custody. Stop for manual review. |
 | P11A R1 | [Public court, same-floor auction and first contact](p11a-r1.md) | Review both sittings, visiting officials and civic gates. |
 | P11A | [Council public floor, residents and workday](p11a.md) | Review the gallery, staff positions, parlor and both homes. The service pass is recorded above. |
 | P11 | Council only. Public floor, examination, witnesses, summons and chamber. Account for 20 units. | Early and delayed hearing, denied exam, survival variants, all twelve outcomes and emergency exits. |
-| P12 | Accessible Vault only. Medical floor, authority, lab, terminal, archive and one comparable container. | Test each access mechanism, refusal and return. Index code never unlocks elevator. Hold deeper floors. |
-| P13 | Consolidate genuinely redundant underground routes and prove peripheral return paths. | Cellar, conduit, cistern, ridge, companion, battle, waybill and relay cases. No scenery teleport. |
-| P14 | Reconcile citywide shifts, services, prior decisions and optional stories separately approved. | Before and after at fixed times, alias/death audit, economy and travel review. Verify story consequences remain visible after reentry. |
-| P15 | Independent end-to-end qualification on the integrated game. | New and legacy saves through auction and departure, outcome diff, performance report and User review. Release only upon request. |
+| P12 | Accessible Vault 8 only. Keep the surveyed layout. Aim for six people including Troy and Phyllis. | Show a legitimate medical visit with treatment or an autopsy clue, then a technical route with restricted records, refusal and exit. Reading the archive is distinct from risking the mainframe hack. The index never grants elevator access. |
+| P13 | Optional expeditions. Keep Trix and the Cistern brood, the lost waybill on the Ridge, relay and companion consequences. | Make physical routes home easy to read. Keep detours optional and retired maps out. |
+| P14 | Show earlier choices through existing people, shifts and prices where supported. No new quest chains. | Walk past the same people on two contrasting runs and compare their reactions. |
+| P15 | Independent play from creation through playable departure. Try a direct run unprepared first, then an investigator and a troublemaker. | Record confusion, dull stretches and blockers. Automate the twelve outcomes, legacy saves and performance separately. No release without request. |
+
+P12–P15 are future plans. Follow [Act I](../../story/01_ACT1_VAULT_CITY_BRIDGE.md) and [live bindings](people.md). Stop each pass for review as soon as the player can see the result. Keep the scope fixed and the player free of extra paperwork.
 
 ## P01 • Manual review
 
