@@ -72,8 +72,9 @@ class ReviewHeavy:
     def plates(self, baker, action, take):
         """Use a dedicated PlayerBaker. Return unpacked views and effects."""
         from action_bake import bake
-        from emission import render_light
+
         import fire_stream
+        from emission import render_light
 
         key = "heavy/" + action
         frames = self.prepare(key, take)
