@@ -199,7 +199,7 @@ export function zoneFor(scene,visual,art) {
     m.animating=()=>visual.advanceDue?.()||mist?.live||[...m.reveal.values()].some(v=>v>0&&v<1)||[...visual.behind.values()].some(v=>v>0&&v<.98)
     m.actors=()=>[]
     m.path=(a,b,blocked)=>W.route(a,b,{blocked,occupied:W.occupancy(scene,m.actors())})||[]
-    m.talk=(actor,start)=>W.approach(scene,actor,start,W.occupancy(scene,m.actors()))
+    m.talk=(actor,start)=>W.approach(scene,actor,start,W.occupancy(scene,m.actors()),null,true)
     m.approach=(item,start)=>item.exit?scene.at(item.goal):W.approach(scene,item.goal,start,W.occupancy(scene,m.actors()))
     m.closeTo=(item,p)=>item.exit?p.cell===scene.at(item.goal):Math.hypot(p.x-item.goal.x,(p.y-item.goal.y)*1.45)<138&&
       !scene.trace(p,item.goal,'interact',item.subject)

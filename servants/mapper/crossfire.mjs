@@ -91,7 +91,8 @@ export function fieldSides(session){
         const other=party||[...roster(),api.player,api.partner()]
         return !other.some(t=>t&&t!==a&&t!==b&&!t.dead&&!t.downed&&inLane(from,b,t))
       }
-      return gap<=1
+      const cell=from.cell||from
+      return gap<=1&&(!cell.near||!b.cell||from.multiHex||b.multiHex||cell.near.includes(b.cell))
     }
     if(gap>w.range)return false
     if(!w.capacity)return true

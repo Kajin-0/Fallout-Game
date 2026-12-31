@@ -30,7 +30,7 @@ export function residents(session){
     // A conversation holds the NEXT step, never the middle of this one.
     // Approach its reserved destination. Both endpoints stay occupied
     // until the stride finishes, including while the player walks over.
-    m.talk=(actor,start)=>W.approach(m.scene,steps.get(actor.id)?.to||actor,start,W.occupancy(m.scene,m.actors()))
+    m.talk=(actor,start)=>W.approach(m.scene,steps.get(actor.id)?.to||actor,start,W.occupancy(m.scene,m.actors()),null,true)
     m.detect=detect
     m.hold=id=>{
       wait.set(id,10)

@@ -1096,18 +1096,151 @@ function pause18(){
 }
 window.addEventListener('blur',pause18);
 document.addEventListener('visibilitychange',pause18);
-// The original pistol keeps its legacy save fields. Other unique weapons have
-// separate magazines and selectors, even while stowed in lockers or dropped.
-function weaponState(id=handAction(state)){
- if(id==='pistol')return state;
+// A bag is still a count per prototype. Copy zero uses the original save
+// fields. Additional magazines and hand indices are local to that owner.
+// Never keep a reference to an actor in a transferred magazine.
+function weaponState(id=handAction(state),slot){
  const w=goods[id]?.weapon;
  if(!w)return null;
- state.weapons??={};
- const mag=state.weapons[id]??={rounds:0,ammoType:w.ammo[0],gunMode:0};
- // Older melee saves have no cell type and no charges.
+ if(!state.loadVersion&&state.hands)migrateLoads2274(state);
+ const i=loadIndex2274(state,id,slot);
+ if(i===0&&id==='pistol')return state;
+ const list=i?((state.extraLoads??={})[id]??=[]):(state.weapons??={});
+ if(i)while(list.length<i)list.push(emptyLoad2274(id));
+ const mag=list[i?i-1:id]??=emptyLoad2274(id);
  if(w.chargeCapacity)mag.ammoType??=w.ammo[0];
  return mag;
 }
+function emptyLoad2274(id){
+ return {rounds:0,ammoType:goods[id].weapon.ammo?.[0],gunMode:0};
+}
+function loadIndex2274(s,id,slot){
+ if(typeof slot==='object'&&slot)return slot.copy;
+ const h=slot??(s.hands?.[s.active]===id?s.active:s.hands?.indexOf(id));
+ if(h>=0&&s.hands?.[h]===id)return s.handLoad?.[h]??Number(h===1&&s.hands[0]===id);
+ return freeLoads2274(s,id)[0]??0;
+}
+function freeLoads2274(s,id){
+ const held=(s.hands||[]).map((h,i)=>h===id?loadIndex2274(s,id,i):-1);
+ return Array.from({length:s.bag?.[id]||0},(_,i)=>i).filter(i=>!held.includes(i));
+}
+function readLoad2274(s,id,i=0){
+ const m=i?s.extraLoads?.[id]?.[i-1]:id==='pistol'&&s.hands?s:s.weapons?.[id];
+ const load=emptyLoad2274(id);
+ if(m){
+  load.rounds=m.rounds??0;
+  load.ammoType=m.ammoType??load.ammoType;
+  load.gunMode=m.gunMode??0;
+  if(m.attachment)load.attachment=true;
+ }
+ if(!i&&!s.loadVersion&&s.story?.weaponMods?.[id])load.attachment=true;
+ return load;
+}
+function writeLoads2274(s,id,loads){
+ const first=loads[0];
+ if(id==='pistol'&&s.hands){
+  Object.assign(s,first||emptyLoad2274(id));
+  if(!first?.attachment)delete s.attachment;
+ }else if(first)(s.weapons??={})[id]=first;
+ else if(s.weapons)delete s.weapons[id];
+ if(loads.length>1)(s.extraLoads??={})[id]=loads.slice(1);
+ else if(s.extraLoads)delete s.extraLoads[id];
+}
+function migrateLoads2274(s){
+ if(!s?.bag||s.loadVersion)return;
+ const keys=new Set([...Object.keys(s.weapons||{}),...Object.keys(s.story?.weaponMods||{})]);
+ if(s.hands)keys.add('pistol');
+ for(const id of keys){
+  const w=goods[id]?.weapon,capacity=magazineCapacity18(w);
+  if(!capacity)continue;
+  const first=readLoad2274(s,id),n=s.bag[id]||0;
+  const keep=n&&w.ammo.includes(first.ammoType)?Math.min(first.rounds,capacity):0;
+  if(first.rounds>keep)(s.loadQuarantine??=[]).push({id,...first,rounds:first.rounds-keep});
+  first.rounds=keep;
+  if(!keep)first.ammoType=w.ammo.includes(first.ammoType)?first.ammoType:w.ammo[0];
+  writeLoads2274(s,id,n?[first]:[]);
+ }
+ if(s.hands){
+  s.handLoad=[0,Number(!!s.hands[0]&&s.hands[0]===s.hands[1])];
+  s.reserved=s.hands.map((id,i)=>id?(magazineCapacity18(goods[id]?.weapon)?1:s.reserved?.[i]||1):0);
+ }
+ s.loadVersion=1;
+}
+function takeCopies2274(s,id,n,slot){
+ const quantity=s.bag[id]||0,hasSlot=slot===0||slot===1;
+ const limit=!s.hands?quantity:hasSlot?(s.hands[slot]===id?amount16(s,slot):0):loose16(s,id);
+ if(!Number.isSafeInteger(n)||n<1||n>limit||n>quantity)return null;
+ const moved=[];
+ if(magazineCapacity18(goods[id]?.weapon)){
+  const ix=slot!=null&&slot!==-1?[loadIndex2274(s,id,slot)]:freeLoads2274(s,id).slice(0,n);
+  if(ix.length!==n||ix.some(j=>j<0||j>=quantity||!Number.isInteger(j)))return null;
+  if(!hasSlot&&s.hands&&!ix.every(j=>freeLoads2274(s,id).includes(j)))return null;
+  const indexes=new Set(ix),keep=[];
+  for(let j=0;j<quantity;j++)(indexes.has(j)?moved:keep).push(readLoad2274(s,id,j));
+  for(let h=0;h<2;h++)if(s.hands?.[h]===id&&h!==slot){
+   const j=loadIndex2274(s,id,h);
+   (s.handLoad??=[0,0])[h]=j-ix.filter(k=>k<j).length;
+  }
+  writeLoads2274(s,id,keep);
+ }
+ if(hasSlot){
+  const left=amount16(s,slot)-n;
+  (s.reserved??=[0,0])[slot]=left;
+  if(!left){s.hands[slot]=null;if(s.handLoad)s.handLoad[slot]=0;}
+ }
+ if(quantity===n)delete s.bag[id];else s.bag[id]-=n;
+ return moved;
+}
+function receiveCopies2274(s,id,n,loads=[]){
+ const count=s.bag[id]||0;
+ if(magazineCapacity18(goods[id]?.weapon)){
+  const all=Array.from({length:count},(_,i)=>readLoad2274(s,id,i));
+  for(let j=0;j<n;j++)all.push(loads[j]?{...loads[j]}:emptyLoad2274(id));
+  writeLoads2274(s,id,all);
+ }
+ s.bag[id]=count+n;
+}
+function loadValue2274(id,mag,price=k=>goods[k]?.value||0){
+ return price(id)+(mag?.rounds?mag.rounds*price(mag.ammoType):0);
+}
+// Build both final bags before checking capacity, even if both parties
+// offer the same prototype. Commit in place so open containers stay bound.
+function planGoods2274(a,b,give={},take={},pay=0,change=0){
+ if(!a?.bag||!b?.bag||a.bag===b.bag||![pay,change].every(n=>Number.isSafeInteger(n)&&n>=0)
+    ||pay>(a.caps||0)||change>(b.caps||0))return null;
+ const draft=s=>({...s,bag:{...s.bag},weapons:{...s.weapons},extraLoads:{...s.extraLoads},
+   ...(s.hands?{hands:s.hands.slice(),handLoad:s.handLoad?.slice(),reserved:s.reserved?.slice()}:{}),
+   ...(s.loadQuarantine?{loadQuarantine:s.loadQuarantine.slice()}:{}),caps:s.caps||0});
+ const p=draft(a),q=draft(b),moves=[];
+ for(const [from,to,offer] of [[p,q,give],[q,p,take]]){
+  if(!from.loadVersion&&from.hands)migrateLoads2274(from);
+  for(const [id,n] of Object.entries(offer)){
+   if(!Object.hasOwn(goods,id)||!Number.isSafeInteger(n)||n<1||n>1000000)return null;
+   const loads=takeCopies2274(from,id,n);
+   if(!loads)return null;
+   moves.push({to,id,n,loads});
+  }
+ }
+ for(const {to,id,n,loads} of moves){
+  if((to.bag[id]||0)+n>1000000)return null;
+  receiveCopies2274(to,id,n,loads);
+ }
+ p.caps+=change-pay;q.caps+=pay-change;
+ for(const [from,next] of [[a,p],[b,q]]){
+  const max=from.hands?carryWeight21(next):from.carryMax;
+  if(next.caps>1000000||(Number.isFinite(max)&&totalWeight21(next)>Math.max(max,totalWeight21(from))))return null;
+ }
+ const apply=(dst,src)=>{
+  for(const k of Object.keys(dst.bag))if(!Object.hasOwn(src.bag,k))delete dst.bag[k];
+  Object.assign(dst.bag,src.bag);
+  for(const k of ['weapons','extraLoads','loadVersion','loadQuarantine','hands','reserved','handLoad','rounds','ammoType','gunMode','attachment','caps']){
+   if(Object.hasOwn(src,k))dst[k]=src[k];
+   else if(k==='attachment')delete dst[k];
+  }
+ };
+ return ()=>{apply(a,p);apply(b,q)};
+}
+window.planGoods2274=planGoods2274;
 // 'capacity' still classifies firearms for reach, perks, poses and AI.
 function magazineCapacity18(w){return w?.chargeCapacity||w?.capacity||0}
 // CE combat.cc 3900, 5349, 5679 and item.cc _item_w_compute_ammo_cost.
@@ -1118,8 +1251,8 @@ function dischargeMelee18(w,mag){
  mag.rounds=Math.max(0,mag.rounds-w.chargeCost);
  return true;
 }
-function unload18(id){
- const mag=weaponState(id);
+function unload18(id,slot){
+ const mag=weaponState(id,slot);
  if(!state.bag[id]||!mag?.rounds)return false;
  state.bag[mag.ammoType]=(state.bag[mag.ammoType]||0)+mag.rounds;
  mag.rounds=0;
@@ -1127,15 +1260,15 @@ function unload18(id){
 }
 // CE item.cc weaponCanBeReloadedWith: a partial magazine accepts its own
 // prototype only. Choosing another type requires an explicit unload first.
-function canLoad18(id,type){
+function canLoad18(id,type,slot){
  const w=goods[id]?.weapon;
  if(!state.bag[id]||!magazineCapacity18(w)||!w.ammo.includes(type)||!(state.bag[type]>0))return false;
- const mag=weaponState(id);
+ const mag=weaponState(id,slot);
  return mag.rounds<magazineCapacity18(w)&&(!mag.rounds||mag.ammoType===type);
 }
-function reserve18(id){
- const mag=weaponState(id);
- return canLoad18(id,mag.ammoType)?mag.ammoType:goods[id].weapon.ammo.find(k=>canLoad18(id,k));
+function reserve18(id,slot){
+ const mag=weaponState(id,slot);
+ return canLoad18(id,mag.ammoType,slot)?mag.ammoType:goods[id].weapon.ammo.find(k=>canLoad18(id,k,slot));
 }
 function reloadDistrictStock18(actor,w){
  if(actor.rounds>0)return false;
@@ -1148,12 +1281,12 @@ function reloadDistrictStock18(actor,w){
  if(!actor.loot[type])delete actor.loot[type];
  return true;
 }
-function load18(prefer,id=handAction(state)){
+function load18(prefer,id=handAction(state),slot){
  const w=goods[id]?.weapon;
  if(!state.bag[id]||!magazineCapacity18(w))return false;
- const want=prefer||reserve18(id);
- if(!canLoad18(id,want))return false;
- const mag=weaponState(id);
+ const want=prefer||reserve18(id,slot);
+ if(!canLoad18(id,want,slot))return false;
+ const mag=weaponState(id,slot);
  const n=Math.min(magazineCapacity18(w)-mag.rounds,state.bag[want]);
  if(n<=0)return false;
  mag.ammoType=want;
@@ -1283,7 +1416,7 @@ function mode18(id=handAction(state),target=activeTarget()){
  const baseAp=w.throwOnly?(w.ap??5):thrust?(w.ap??4):throwing?(w.throwAp??6):burst&&!w.burstOnly?(w.burstAp??6):(w.ap??5);
  const effSt=typeof effectiveStat2274==='function'?effectiveStat2274('strength'):(state.profile.strength??5);
  const bonus=thrust?Math.max(1,effSt-5):0;
- const mod=!!state?.story?.weaponMods?.[id];
+ const mod=!!mag.attachment;
  const modMin=mod?(id==='pistol'?3:4):0,modMax=mod?(id==='pistol'?4:5):0,modCrit=mod&&id==='huntingRifle'?8:0;
  const maxRange=throwing?throwRange2274(w.throwOnly?w.range:(w.throwRange??8),effSt):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
  const ap=reload?2:Math.max(1,baseAp+Number(aimed)-Number(fast&&maxRange>2)-bonusRof-bonusHth);
@@ -2235,13 +2368,21 @@ function handAction(s,index=s.active){
 }
 function equip(s,id,index=s.active){
   if((index!==0&&index!==1)||!Object.hasOwn(goods,id)||goods[id].equippable===false||!(s.bag[id]>0))return false;
+  if(magazineCapacity18(goods[id].weapon)){
+    migrateLoads2274(s);
+    if(s.hands[index]===id)return true;
+    const free=freeLoads2274(s,id);
+    if(!free.length&&s.hands[1-index]===id)unequip(s,1-index);
+    s.handLoad[index]=free[0]??0;s.hands[index]=id;s.reserved[index]=1;
+    return true;
+  }
   if(s.hands[1-index]===id){s.hands[1-index]=null;if(s.reserved)s.reserved[1-index]=0};
   s.hands[index]=id; if(s.reserved)s.reserved[index]=s.bag[id];
   return true;
 }
 function unequip(s,index=s.active){
   if((index!==0&&index!==1)||s.hands[index]===null)return false;
-  s.hands[index]=null; if(s.reserved)s.reserved[index]=0;
+  s.hands[index]=null; if(s.reserved)s.reserved[index]=0; if(s.handLoad)s.handLoad[index]=0;
   return true;
 }
 function cycle(s){s.active=1-s.active}
@@ -5076,17 +5217,17 @@ function dismissCompanion2274(targetCp=null){
   const nm=cp.name;
   ensureCompanionInventory2274(cp);
   if(cp.id==='bex')state.story.bexServed=true;
-  const returned=new Set();
+  const returned={};
   for(const [k,n] of Object.entries(cp.playerGiven||{})){
     const avail=Math.min(n,cp.bag[k]||0);
-    if(avail>0){
-      state.bag[k]=(state.bag[k]||0)+avail;
-      cp.bag[k]-=avail;
-      returned.add(k);
-    }
+    if(avail>0)returned[k]=avail;
   }
-  if(cp.customWeapon&&!returned.has(cp.customWeapon)){state.bag[cp.customWeapon]=(state.bag[cp.customWeapon]||0)+1;}
-  if(cp.customArmor&&!returned.has(cp.customArmor)){state.bag[cp.customArmor]=(state.bag[cp.customArmor]||0)+1;}
+  for(const id of [cp.customWeapon,cp.customArmor])if(id&&!returned[id]&&cp.bag[id])returned[id]=1;
+  // Dismissing a follower returns already-owned gear even when encumbered.
+  for(const [id,n] of Object.entries(returned)){
+    const loads=takeCopies2274(cp,id,n);
+    if(loads)receiveCopies2274(state,id,n,loads);
+  }
   if(cp===state.companion){
     state.companion=Array.isArray(state.party)&&state.party.length?state.party.shift():null;
   }else if(Array.isArray(state.party)){
@@ -5105,9 +5246,10 @@ function equipCompanionWeapon2274(wId){
   ensureCompanionInventory2274(cp);
   if(wId===null){
     if(cp.customWeapon){
-      if(cp.bag[cp.customWeapon]>0){cp.bag[cp.customWeapon]--;if(!cp.bag[cp.customWeapon])delete cp.bag[cp.customWeapon];}
-      if(cp.playerGiven[cp.customWeapon]>0){cp.playerGiven[cp.customWeapon]--;if(!cp.playerGiven[cp.customWeapon])delete cp.playerGiven[cp.customWeapon];}
-      state.bag[cp.customWeapon]=(state.bag[cp.customWeapon]||0)+1;
+      const back=planGoods2274(state,cp,{},{[cp.customWeapon]:1});
+      if(!back)return false;
+      back();
+      if(cp.playerGiven[cp.customWeapon]>0&&!--cp.playerGiven[cp.customWeapon])delete cp.playerGiven[cp.customWeapon];
       cp.customWeapon=null;
     }
     const defW=cp.defaultWeapon||'pistol';
@@ -5132,13 +5274,10 @@ function equipCompanionWeapon2274(wId){
     }
     return false;
   }
-  state.bag[wId]--;if(state.bag[wId]<=0)delete state.bag[wId];
-  if(cp.customWeapon){
-    if(cp.bag[cp.customWeapon]>0){cp.bag[cp.customWeapon]--;if(!cp.bag[cp.customWeapon])delete cp.bag[cp.customWeapon];}
-    if(cp.playerGiven[cp.customWeapon]>0){cp.playerGiven[cp.customWeapon]--;if(!cp.playerGiven[cp.customWeapon])delete cp.playerGiven[cp.customWeapon];}
-    state.bag[cp.customWeapon]=(state.bag[cp.customWeapon]||0)+1;
-  }
-  cp.bag[wId]=(cp.bag[wId]||0)+1;
+  const exchange=planGoods2274(state,cp,{[wId]:1},cp.customWeapon?{[cp.customWeapon]:1}:{});
+  if(!exchange)return false;
+  exchange();
+  if(cp.customWeapon&&cp.playerGiven[cp.customWeapon]>0&&!--cp.playerGiven[cp.customWeapon])delete cp.playerGiven[cp.customWeapon];
   cp.playerGiven[wId]=(cp.playerGiven[wId]||0)+1;
   cp.customWeapon=wId;cp.weapon=wId;
   if(magazineCapacity18(goods[wId].weapon)&&companionWeaponState2274(cp,wId).rounds<=0)companionReloadWeapon2274(cp,wId);
@@ -5151,9 +5290,11 @@ function equipCompanionArmor2274(aId){
   ensureCompanionInventory2274(cp);
   if(aId===null){
     if(cp.customArmor){
-      if(cp.bag[cp.customArmor]>0){cp.bag[cp.customArmor]--;if(!cp.bag[cp.customArmor])delete cp.bag[cp.customArmor];}
-      if(cp.playerGiven[cp.customArmor]>0){cp.playerGiven[cp.customArmor]--;if(!cp.playerGiven[cp.customArmor])delete cp.playerGiven[cp.customArmor];}
-      state.bag[cp.customArmor]=(state.bag[cp.customArmor]||0)+1;
+      const back=planGoods2274(state,cp,{},{[cp.customArmor]:1});
+      if(!back)return false;
+      back();
+      if(cp.playerGiven[cp.customArmor]>0&&!--cp.playerGiven[cp.customArmor])delete cp.playerGiven[cp.customArmor];
+
     }
     companionApplyArmor2274(cp,null);
     audio.play('tick');if(typeof renderScene16==='function')renderScene16();
@@ -5172,13 +5313,10 @@ function equipCompanionArmor2274(aId){
     }
     return false;
   }
-  state.bag[aId]--;if(state.bag[aId]<=0)delete state.bag[aId];
-  if(cp.customArmor){
-    if(cp.bag[cp.customArmor]>0){cp.bag[cp.customArmor]--;if(!cp.bag[cp.customArmor])delete cp.bag[cp.customArmor];}
-    if(cp.playerGiven[cp.customArmor]>0){cp.playerGiven[cp.customArmor]--;if(!cp.playerGiven[cp.customArmor])delete cp.playerGiven[cp.customArmor];}
-    state.bag[cp.customArmor]=(state.bag[cp.customArmor]||0)+1;
-  }
-  cp.bag[aId]=(cp.bag[aId]||0)+1;
+  const exchange=planGoods2274(state,cp,{[aId]:1},cp.customArmor?{[cp.customArmor]:1}:{});
+  if(!exchange)return false;
+  exchange();
+  if(cp.customArmor&&cp.playerGiven[cp.customArmor]>0&&!--cp.playerGiven[cp.customArmor])delete cp.playerGiven[cp.customArmor];
   cp.playerGiven[aId]=(cp.playerGiven[aId]||0)+1;
   companionApplyArmor2274(cp,aId);
   audio.play('pickup');if(typeof renderScene16==='function')renderScene16();
@@ -5743,7 +5881,10 @@ function npcEnemyAction(e){
       const picked=state.drops[nearDropIdx];
       if((picked.qty||1)>1)picked.qty--;
       else state.drops.splice(nearDropIdx,1);
-      e.weapon=picked.id;e.disarmed=false;e._roundsFor=null;
+      const load=picked.loads?.shift()||emptyLoad2274(picked.id);
+      e.weapon=picked.id;e.disarmed=false;e._roundsFor=picked.id;
+      e.rounds=load.rounds;e.fieldAmmo=load.ammoType;e.attachment=!!load.attachment;
+      e.loot??={};e.loot[picked.id]=(e.loot[picked.id]||0)+1;
       c.enemyAP-=2;
       renderDrops21();
       audio.play('pickup');
@@ -5758,7 +5899,7 @@ function npcEnemyAction(e){
       return (bw.ammo||[]).some(a=>(e.loot?.[a]||0)>0);
     });
     if(backupId){
-      e.weapon=backupId;e.disarmed=false;e._roundsFor=null;
+      e.weapon=backupId;e.disarmed=false;e._roundsFor=backupId;e.rounds=0;e.fieldAmmo=goods[backupId].weapon.ammo?.[0];
       c.enemyAP-=2;
       audio.play('pickup');
       spawnFloat16(e,'DRAWS BACKUP!','bark');
@@ -6102,16 +6243,19 @@ function dropCombatWeapon(actor,id){
   const own=actor===player,origin=own?player.cell:activeNearest(actor.x,actor.y);
   if(!origin||!goods[id]?.weapon)return;
   const spot=origin.near.find(p=>freeGround(p,actor)&&!window.traceChannel(actor,p,'move'))||origin;
+  let loads=[];
   if(own){
     if(!state.bag[id]||handAction(state)!==id)return;
-    unequip(state);
-    if(!--state.bag[id])delete state.bag[id];
+    loads=takeCopies2274(state,id,1,state.active);
+    if(!loads)return;
   }else{
     if(actor.weapon!==id)return;
-    actor.disarmed=true;actor.weapon=null;actor.rounds=0;actor._roundsFor=null;
+    if(magazineCapacity18(goods[id].weapon))loads=[{...emptyLoad2274(id),rounds:actor.rounds??0,
+      ammoType:actor.fieldAmmo||actor.ammoType||goods[id].weapon.ammo[0],attachment:!!actor.attachment}];
+    actor.disarmed=true;actor.weapon=null;actor.rounds=0;actor.attachment=false;actor._roundsFor=null;
     if(actor.loot?.[id]&&!--actor.loot[id])delete actor.loot[id];
   }
-  (state.drops??=[]).push({id,qty:1,zoneId:ACTIVE_ZONE_ID,x:spot.x,y:spot.y,cellIdx:activeGrid().indexOf(spot)});
+  (state.drops??=[]).push({id,qty:1,loads,zoneId:ACTIVE_ZONE_ID,x:spot.x,y:spot.y,cellIdx:activeGrid().indexOf(spot)});
   audio.play('fumble');spawnFloat16(actor,'DROPPED!','fumble');
   renderDrops21();renderSlot();
 }
@@ -9324,6 +9468,8 @@ function deduct16(s,id,i){
  }
 }
 function inventory(selection,opts=null){
+ migrateLoads2274(state);
+ const copyOf=el=>el.dataset.copy!=null?{copy:Number(el.dataset.copy)}:Number(el.dataset.bin);
  hint('');
  const useTarget=opts?.useOn||null;
  const useLabel=useTarget?String(useTarget.label||useTarget.name||useTarget.id||'Target'):'';
@@ -9376,11 +9522,11 @@ function inventory(selection,opts=null){
 
   cv.dataset.skin=window.castMotion?.current()||skin;cv.dataset.row=angle;
  }
- function invWeaponDamage(id){
+ function invWeaponDamage(id,slot){
   const w=goods[id]?.weapon;
   if(!w)return null;
   const effSt=typeof effectiveStat2274==='function'?effectiveStat2274('strength',state):(state.profile?.strength??5);
-  const mod=!!state?.story?.weaponMods?.[id];
+  const mod=!!weaponState(id,slot).attachment;
   const modMin=mod?(id==='pistol'?3:4):0,modMax=mod?(id==='pistol'?4:5):0;
   const isMelee=!w.capacity&&!w.throwOnly;
   const meleeBonus=isMelee?(Math.max(1,effSt-5)+(hasTrait21('heavyHanded',state.profile)?4:0)):0;
@@ -9415,7 +9561,7 @@ function inventory(selection,opts=null){
     const w=item?.weapon;
     let desc='';
     if(w){
-     const dm=invWeaponDamage(id),mag=magazineCapacity18(w)?weaponState(id):null;
+     const dm=invWeaponDamage(id,i),mag=magazineCapacity18(w)?weaponState(id,i):null;
      const ammoTag=mag&&mag.rounds>0&&AMMO21[mag.ammoType]?(' '+AMMO21[mag.ammoType].short):'';
      desc='Dmg: '+dm.min+'–'+dm.max+' &nbsp;Rng: '+dm.range+(mag?'<br>Ammo: '+mag.rounds+'/'+magazineCapacity18(w)+ammoTag:'');
     }else if(item){
@@ -9440,10 +9586,10 @@ function inventory(selection,opts=null){
   if(id==="caps")return list;
   if(isSelfItem(item))list.push(action('Use on self',()=>self(src),'','use'));
   else if(magazineCapacity18(item.weapon)){
-    const loaded=weaponState(id).rounds>0;
-    if(loaded||reserve18(id)){
+    const slot=copyOf(src),loaded=weaponState(id,slot).rounds>0;
+    if(loaded||reserve18(id,slot)){
       list.push(action(loaded?'Unload':'Load',()=>{
-        if(!unload18(id)&&!load18(null,id))return audio.play('denied');
+        if(!unload18(id,slot)&&!load18(null,id,slot))return audio.play('denied');
         commit(weaponSfx2274(id).reload);
       },'','unload'));
     }
@@ -9458,8 +9604,8 @@ function inventory(selection,opts=null){
         else audio.play('denied');
       },'','drop'));
     }else{
-      const fromSlot=src.dataset.bin==='pack'?-1:Number(src.dataset.bin);
-      const maxQty=fromSlot>=0?amount16(state,fromSlot):loose16(state,id);
+      const fromSlot=src.dataset.copy!=null?copyOf(src):src.dataset.bin==='pack'?-1:Number(src.dataset.bin);
+      const maxQty=typeof fromSlot==='object'?1:fromSlot>=0?amount16(state,fromSlot):loose16(state,id);
       list.push(action('Drop',()=>{
         quantity(id,maxQty,n=>{if(dropItem21(id,n,fromSlot))commit('drop')});
       },'','drop'));
@@ -9488,7 +9634,9 @@ function inventory(selection,opts=null){
    return;
   }
   if(!item)return stats();
-  let text='<h3>'+item.name+'</h3><hr>'+stat(item.kind,stackWeight(id,state.bag[id],state)+' lb');
+  const selected=magazineCapacity18(item.weapon)?weaponState(id,copyOf(src)):null;
+  const weight=selected?stackWeight(id,1)+(selected.rounds?stackWeight(selected.ammoType,selected.rounds):0):stackWeight(id,state.bag[id],state);
+  let text='<h3>'+item.name+'</h3><hr>'+stat(item.kind,weight+' lb');
   if(item.kind==='Armor'){
    const removing=state.armor===id,next=protection(state,removing?null:id);
    const acBonus=item.ac?(' (+'+item.ac+')'):'';
@@ -9505,10 +9653,10 @@ function inventory(selection,opts=null){
   screen.innerHTML=text+'<hr><div class="description">'+(reading||item.description)+'</div><div class="commands16"></div>';
   if(window.TradeMarks?.marks[id])screen.firstElementChild.style.whiteSpace='normal';
   if(item.weapon){
-    const w=item.weapon,mag=weaponState(id),dm=invWeaponDamage(id);
+    const w=item.weapon,mag=weaponState(id,copyOf(src)),dm=invWeaponDamage(id,copyOf(src));
     screen.lastChild.innerHTML=stat('Damage',dm.min+'–'+dm.max+' · Rng '+dm.range)+
       (magazineCapacity18(w)?stat(AMMO21[mag.ammoType].short,mag.rounds+'/'+magazineCapacity18(w)):'')+
-      stat('Min ST',item.minST)+stat('Value',fmtVal(item.value));
+      stat('Min ST',item.minST)+stat('Value',fmtVal(loadValue2274(id,mag)));
   }else if(item.kind==='Ammo'){
     const guns=order(state).filter(k=>goods[k].weapon?.ammo.includes(id));
     screen.lastChild.innerHTML=guns.map(k=>stat(goods[k].name,weaponState(k).rounds+'/'+magazineCapacity18(goods[k].weapon))).join('')+
@@ -9545,7 +9693,12 @@ function inventory(selection,opts=null){
   const y=pack.scrollTop;chosen=hover=null;pack.replaceChildren();
   for(const id of playerPackList2274(state)){
    const n=id==='caps'?state.caps:loose16(state,id);if(n<1)continue;
-   const b=document.createElement('button');b.dataset.bin='pack';label(b,id,n,'');pack.append(b);
+   const individual=magazineCapacity18(goods[id]?.weapon)>0;
+   for(const index of individual?freeLoads2274(state,id):[null]){
+    const b=document.createElement('button');b.dataset.bin='pack';
+    if(individual)b.dataset.copy=index;
+    label(b,id,individual?1:n,'');pack.append(b);
+   }
   }
   label(worn,state.armor,1,state.armor?'Worn':'Empty armor slot');
   slots.forEach((b,i)=>{label(b,held(i),amount16(state,i),slotName(i));b.classList.toggle('active16',i===state.active)});
@@ -9595,7 +9748,7 @@ function inventory(selection,opts=null){
   if(!src||!tgt||src===tgt)return false;
   const from=src.dataset.bin,to=tgt.dataset.bin,item=goods[src.dataset.loot];
   if(!item||!to)return false;
-  if(item.kind==='Ammo')return canLoad18(tgt.dataset.loot,src.dataset.loot);
+  if(item.kind==='Ammo')return canLoad18(tgt.dataset.loot,src.dataset.loot,copyOf(tgt));
   if(to==='pack')return from!=='pack';
   if(to==='self')return isSelfItem(item)||(!!item.skillBook&&!inBattle());
   if(to==='armor')return item.kind==='Armor';
@@ -9614,7 +9767,7 @@ function inventory(selection,opts=null){
    }
   }
   const id=src.dataset.loot,from=src.dataset.bin,to=tgt.dataset.bin;
-  if(goods[id].kind==='Ammo'){if(load18(id,tgt.dataset.loot))commit(weaponSfx2274(tgt.dataset.loot).reload);else audio.play('denied');return}
+  if(goods[id].kind==='Ammo'){if(load18(id,tgt.dataset.loot,copyOf(tgt)))commit(weaponSfx2274(tgt.dataset.loot).reload);else audio.play('denied');return}
   if(to==='self')return self(src);
   if(to==='armor'){
    const prev=state.armor;
@@ -9643,11 +9796,16 @@ function inventory(selection,opts=null){
   }
   const i=Number(from),j=Number(to);
   if(from!=='pack'&&to!=='pack'){
-    state.hands.reverse();state.reserved.reverse();return commit();
+    state.hands.reverse();state.reserved.reverse();state.handLoad.reverse();return commit();
   }
   if(to==='pack')return quantity(id,amount16(state,i),n=>{
-   state.reserved[i]-=n;if(!state.reserved[i])state.hands[i]=null;commit();
+   state.reserved[i]-=n;if(!state.reserved[i]){state.hands[i]=null;state.handLoad[i]=0;}commit();
   });
+  if(src.dataset.copy!=null){
+   const index=Number(src.dataset.copy);
+   if(!freeLoads2274(state,id).includes(index))return audio.play('denied');
+   state.handLoad[j]=index;state.hands[j]=id;state.reserved[j]=1;return commit();
+  }
   quantity(id,loose16(state,id),n=>{
    state.reserved[j]=(held(j)===id?amount16(state,j):0)+n;state.hands[j]=id;commit();
   });
@@ -10364,48 +10522,75 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  function valid(s,k,n){
   return (!takeOnly||s===1)&&!modal.classList.contains('opening2274')&&!receipt&&!closed&&modal.open&&base.isConnected&&eligible(k,s)&&Number.isInteger(n)&&n>=1&&n<=count(s,k);
  }
- function move(s,k,n){
-  if(isGround){
-   if(s){
-    let rem=n;
-    const drops=state.drops||[];
-    for(let i=drops.length-1;i>=0&&rem>0;i--){
-     const dr=drops[i];
-     if(!localDrop21(dr)||dr.id!==k)continue;
-     if(nearby.anchor&&dist(dr.x-nearby.anchor.x,dr.y-nearby.anchor.y)>220&&dist(dr.x-player.x,dr.y-player.y)>190)continue;
-     const takeN=Math.min(rem,dr.qty||1);
-     dr.qty=(dr.qty||1)-takeN;rem-=takeN;
-     if(dr.qty<=0)drops.splice(i,1);
-    }
-    const moved=n-rem;
-    if(moved>0){
-     stock[k]=Math.max(0,(stock[k]||0)-moved);
-     if(stock[k]<=0)delete stock[k];
-     state.bag[k]=(state.bag[k]||0)+moved;
-     if(k==='wrench')state.story.toolIssued=true;
-     if(typeof renderDrops21==='function')renderDrops21();
-    }
-   }else{
-    state.bag[k]-=n;
-    if(state.bag[k]<=0)delete state.bag[k];
-    state.drops||=[];
-    const ax=nearby.anchor?.x??player.x,ay=nearby.anchor?.y??player.y;
-    state.drops.push({id:k,qty:n,zoneId:window.ACTIVE_ZONE_ID,x:Math.round(ax),y:Math.round(ay+6),cellIdx:activeGrid().indexOf(player.cell)});
-    stock[k]=(stock[k]||0)+n;
-    if(typeof renderDrops21==='function')renderDrops21();
-   }
-   return;
+ // Keep plain locker counts separate from magazine metadata. For a body,
+ // import its final chamber once, only when an exchange actually commits.
+ function planMove(side,items){
+  const key=window.ACTIVE_ZONE_ID+'/'+id,meta=wallet===stock?state.containerLoads?.[key]:wallet;
+  const other={bag:stock,caps:wallet.caps||0,weapons:{...meta?.weapons},extraLoads:{...meta?.extraLoads},
+    carryMax:wallet.carryMax};
+  const armed=wallet.dead&&wallet.weapon&&stock[wallet.weapon]&&magazineCapacity18(goods[wallet.weapon]?.weapon);
+  if(armed&&!other.weapons[wallet.weapon]){
+   const gun=wallet.weapon,mag=emptyLoad2274(gun);
+   mag.rounds=wallet.rounds||0;mag.ammoType=wallet.fieldAmmo||mag.ammoType;
+   if(wallet.attachment)mag.attachment=true;
+   other.weapons[gun]=mag;
   }
-  const [from,to]=k==='caps'?(s?[wallet,state]:[state,wallet]):s?[stock,state.bag]:[state.bag,stock];
-  from[k]-=n;
-  if(!s&&k!=='caps'&&from[k]<=0)delete from[k];
-  to[k]=(to[k]||0)+n;
-  if(s&&k==='wrench')state.story.toolIssued=true;
-  if(s&&k==='connarLedger')update('Inside the cover, fresh pencil. “Two ticks on the yard grate. Tell Sneed what the needle says.”');
-  if(id==='cache')state.searched=list(1).length===0;
+  const rows={...items},cash=rows.caps||0;
+  delete rows.caps;
+  const pile=(curEntry?.groundDrops||[]).filter(d=>state.drops.includes(d));
+  const groundMoves=[];
+  if(isGround)for(const [k,n] of Object.entries(rows)){
+   if(side){
+    const loads=[];
+    let left=n;
+    for(const dr of pile){
+     if(dr.id!==k)continue;
+     const count=Math.min(left,dr.qty||1);
+     if(magazineCapacity18(goods[k].weapon)){
+      for(let i=0;i<count;i++)loads.push(dr.loads?.[i]||emptyLoad2274(k));
+     }
+     groundMoves.push({dr,count});left-=count;
+     if(!left)break;
+    }
+    if(left)return null;
+    if(loads.length)writeLoads2274(other,k,loads);
+   }else{
+    const loads=magazineCapacity18(goods[k].weapon)?freeLoads2274(state,k).slice(0,n).map(i=>readLoad2274(state,k,i)):[];
+    groundMoves.push({id:k,qty:n,loads,zoneId:window.ACTIVE_ZONE_ID,x:Math.round(nearby.anchor?.x??player.x),
+     y:Math.round((nearby.anchor?.y??player.y)+6),cellIdx:activeGrid().indexOf(player.cell)});
+   }
+  }
+  const complete=planGoods2274(state,other,side?{}:rows,side?rows:{},side?0:cash,side?cash:0);
+  if(!complete)return null;
+  return ()=>{
+   complete();
+   if(cash)wallet.caps=other.caps;
+   if(isGround){
+    for(const step of groundMoves){
+     if(side){
+      const {dr,count}=step;
+      dr.qty=(dr.qty||1)-count;dr.loads?.splice(0,count);
+      if(!dr.qty)state.drops.splice(state.drops.indexOf(dr),1);
+     }else{
+      (state.drops??=[]).push(step);
+      (curEntry.groundDrops??=[]).push(step);
+     }
+    }
+    renderDrops21();
+   }else{
+    const holder=wallet===stock?((state.containerLoads??={})[key]??={}):wallet;
+    holder.weapons=other.weapons;holder.extraLoads=other.extraLoads;
+    if(armed){wallet.rounds=0;wallet.attachment=false;if(!stock[wallet.weapon])wallet.weapon=null;}
+   }
+   if(side&&rows.wrench)state.story.toolIssued=true;
+   if(side&&rows.connarLedger)update('Inside the cover, fresh pencil. “Two ticks on the yard grate. Tell Sneed what the needle says.”');
+   if(id==='cache')state.searched=list(1).length===0;
+  };
  }
  function transfer(s,k,n){
   if(!valid(s,k,n))return;
+  const commit=storage?null:planMove(s,{[k]:n});
+  if(!storage&&!commit)return tell('Check the quantity and carry weight.');
   if(steal){
    const hasPickpocket=typeof hasPerk2274==='function'&&hasPerk2274('pickpocket');
    const pePen=((stealActor?.perception??5)-5)*4;
@@ -10467,7 +10652,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   if(storage){
     const apply=s?storage.take:storage.deposit;
     if(!apply(selection(k,n))){if(storage.error)tell(storage.error);return}
-  }else move(s,k,n);
+  }else commit();
   audio.play('pickup');
   const message=(steal?(s?'Stole ':'Planted '):(s?'Took ':'Stored '))+catalog[k].name+(n>1?' ×'+n:'')+'.';
   update(message);redraw();tell(message);
@@ -10509,7 +10694,9 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   }
   const amounts=items.map(k=>count(1,k));
   // Transfer every stack in this click, including rows beyond the viewport.
-  for(const [i,k] of items.entries())move(1,k,amounts[i]);
+  const commit=planMove(1,Object.fromEntries(items.map((k,i)=>[k,amounts[i]])));
+  if(!commit)return tell('That is too heavy to carry.');
+  commit();
   const rest=list(0).filter(k=>!items.includes(k));
   receipt=[[...items,...rest],[]];
   base.inert=true;

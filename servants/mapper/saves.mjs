@@ -11,8 +11,8 @@ export const format='servants.journey',version=2,limit=2000000
 export const journals=['one','two','three']
 export const slots=['auto','quick',...journals]
 const fields=s=>s.split(' ')
-const playerKeys=fields('clockTick events2274 eventSerial flares bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison poisonSeconds antidoteSeconds rads radiationMinutes radFlush superBacklash firstAidUses doctorUses chems traps drops companion')
-const actorKeys=fields('x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm aided withdrawn breaking')
+const playerKeys=fields('loadVersion handLoad attachment extraLoads loadQuarantine containerLoads clockTick events2274 eventSerial flares bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison poisonSeconds antidoteSeconds rads radiationMinutes radFlush superBacklash firstAidUses doctorUses chems traps drops companion')
+const actorKeys=fields('weapons extraLoads attachment x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm aided withdrawn breaking')
 // Old visits and stalls that haven't ticked yet have no restock cycle.
 const restockKeys=['_baseCaps','_baseBag','_lastRestockMin']
 const copy=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
@@ -74,7 +74,7 @@ export function snapshot(s,now=Date.now()){
       if(t&&!v.away[a.id])saved.actors[a.id]=actorDelta(t,m)
       else if(v.away[a.id])delete saved.actors[a.id]
       const shop=p.merchants['stall-'+a.id]
-      if(a.shop&&shop)shops[a.id]=copy(shop,['bag','caps',...restockKeys])
+      if(a.shop&&shop)shops[a.id]=copy(shop,['bag','caps','weapons','extraLoads',...restockKeys])
     }
   }
   return serializable({format,version,project:root.id,revision:root.revision,updated:now,visit,shops,hero,
@@ -86,7 +86,7 @@ export function hydrate(s,save){
   const hero=structuredClone(save.hero)
   // A save from before timed effects cannot inherit a queue from the
   // playthrough it replaces.
-  Object.assign(api.state,{clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
+  Object.assign(api.state,{weapons:{},extraLoads:{},handLoad:[0,0],attachment:false,loadVersion:0,loadQuarantine:[],containerLoads:{},clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
   for(const a of s.root.maps.flatMap(m=>m.actors||[])){
     const shop=save.shops[a.id]
     if(a.shop&&shop)api.state.merchants['stall-'+a.id]={...structuredClone(shop),barter:a.shop.barter??30,name:a.name}
@@ -137,7 +137,26 @@ export function validTreatmentTimers(s){
       (d.seconds===undefined?deadline(d.atMin):integer(d.seconds,1,120)))&&
     list(s.chems?.radXDoses,d=>object(d)&&deadline(d.half)&&deadline(d.end)&&d.end>d.half)
 }
+export function validCopies(s,items){
+  const ok=(k,m)=>{
+    const w=items?.[k]?.weapon
+    return integer(m?.rounds,0,items?(w?.chargeCapacity||w?.capacity||0):10000)&&
+      (!m.rounds||(items?w?.ammo.includes(m.ammoType):supplies.includes(m.ammoType)))&&
+      integer(m.gunMode??0,0,10)&&typeof (m.attachment??false)==='boolean'
+  }
+  const bag=s.bag||s.loot||{}
+  if(s.loadVersion!=null&&!integer(s.loadVersion,0,1))return false
+  if(s.extraLoads&&(!object(s.extraLoads)||!Object.entries(s.extraLoads).every(([k,a])=>
+    array(a,Math.min(10000,(bag[k]||0)-1))&&a.every(v=>ok(k,v)))))return false
+  if(s.handLoad&&(!array(s.handLoad,2)||s.handLoad.length!==2||
+      !s.handLoad.every((v,i)=>integer(v,0,Math.max(0,(bag[s.hands?.[i]]||1)-1)))))return false
+  const [left,right]=s.hands||[]
+  if(left&&left===right&&(!s.handLoad||s.handLoad[0]===s.handLoad[1]))return false
+  if(s.hands&&!s.hands.every(k=>!k||(bag[k]||0)>=Number(s.armor===k)+s.hands.reduce((sum,h,i)=>sum+(h===k?(s.reserved?.[i]||1):0),0)))return false
+  return (s.drops||[]).every(d=>!d?.loads||array(d.loads,d.qty)&&d.loads.every(m=>ok(d.id,m)))
+}
 function validateGear(hero,root){
+  check(validCopies(hero),'Invalid item copy')
   check(validTreatmentTimers(hero),'Invalid treatment timers')
   check(matchKeys(hero,playerKeys)&&integer(hero.hp,1,hero.maxHP)&&integer(hero.maxHP,1,999)&&
     integer(hero.caps,0,1000000)&&counts(hero.bag,supplies),'Invalid health or inventory')

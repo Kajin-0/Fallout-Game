@@ -3460,10 +3460,12 @@ function stackWeight(id, count, owner = null) {
   // loaded ammo each count in boxes, including their own partial box.
   const base = Math.ceil(count / (item?.box || 1)) * (id === 'power' ? Math.floor(weight / 2) : weight);
   if (!count || !item?.weapon || !owner) return base;
-  const mag = id === 'pistol' && owner.rounds != null ? owner : owner.weapons?.[id];
-  if (!mag?.rounds || !item.weapon.ammo?.includes(mag.ammoType)) return base;
-  // The campaign stores one magazine per weapon type, even for a stack.
-  return base + stackWeight(mag.ammoType, mag.rounds);
+  const mag = id === 'pistol' && (owner.hands || owner.rounds != null && !owner.weapons?.pistol) ? owner : owner.weapons?.[id];
+  let total = base;
+  for (const load of [mag, ...(owner.extraLoads?.[id] || [])].slice(0, count)) {
+    if (load?.rounds && item.weapon.ammo?.includes(load.ammoType)) total += stackWeight(load.ammoType, load.rounds);
+  }
+  return total;
 }
 function totalWeight21(s = state) {
   if (!s?.bag) return 0;
@@ -3534,7 +3536,7 @@ function syncTraitsToProfile21() {
   state.ac = def.ac;
   if (state.combat) {
     if (t.has('fastShot')) {
-      for (const mag of [state, ...Object.values(state.weapons || {})]) {
+      for (const mag of [state, ...Object.values(state.weapons || {}), ...Object.values(state.extraLoads || {}).flat()]) {
         if (mag.gunMode === 1 || mag.gunMode === 4) mag.gunMode = 0;
       }
     }
@@ -3638,7 +3640,7 @@ function rangedChance21(mode, part, profile, penaltyMap, target = null) {
   const st = effectiveStat2274('strength');
   const range = Number.isFinite(mode.range) ? mode.range : 6;
   // Authentic fallout2-ce combat.cc attackDetermineToHit (lines 4330-4498)
-  const isScoped = !!(state?.story?.weaponMods?.[mode.weapon] && mode.weapon === 'huntingRifle') || spec.perk === 'Scope Range';
+  const isScoped = !!(mode.weapon === 'huntingRifle' && weaponState(mode.weapon).attachment) || spec.perk === 'Scope Range';
   const peMult = isScoped ? 5 : spec.perk === 'Long Range' ? 4 : 2;
   const minEffDist = isScoped ? 8 : 0;
   let distMod = range;
@@ -4530,10 +4532,17 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     if (isAlly) return goods[k]?.value ?? ITEM_VALUES21[k] ?? 0;
     return side === 0 ? playerSellPrice21(k, merch.barter, merchantId) : merchantBuyPrice21(k, merch.barter, merchantId);
   }
+  const partner = merch.companion || merch;
+  function offerValue(id, side, n, offset = 0) {
+    const source = side ? partner : state;
+    if (!magazineCapacity18(goods[id]?.weapon)) return n * unitPrice(id, side);
+    return freeLoads2274(source, id).slice(offset, offset + n)
+      .reduce((sum, i) => sum + loadValue2274(id, readLoad2274(source, id, i), k => unitPrice(k, side)), 0);
+  }
   function calcTotals() {
     let pVal = pCaps, mVal = mCaps;
-    for (const [k, n] of Object.entries(pOffer)) pVal += n * unitPrice(k, 0);
-    for (const [k, n] of Object.entries(mOffer)) mVal += n * unitPrice(k, 1);
+    for (const [k, n] of Object.entries(pOffer)) pVal += offerValue(k, 0, n);
+    for (const [k, n] of Object.entries(mOffer)) mVal += offerValue(k, 1, n);
     return { pVal, mVal };
   }
   function hasAnyOffer() {
@@ -4652,39 +4661,29 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       render();
       return;
     }
+    const complete = planGoods2274(state, partner, pOffer, mOffer, pCaps, mCaps);
+    if (!complete) {
+      audio.play('denied');
+      hoverLog = 'Check the offered quantities and both carrying limits.';
+      render();
+      return;
+    }
+    complete();
+    pCaps = 0; mCaps = 0;
     if (isAlly && merch.companion) {
       const cp = merch.companion;
-      ensureCompanionInventory2274(cp);
-      state.caps = Math.max(0, (state.caps ?? 0) - pCaps + mCaps);
-      cp.caps = Math.max(0, (cp.caps || 0) + pCaps - mCaps);
-      for (const [k, n] of Object.entries(pOffer)) {
-        state.bag[k] = Math.max(0, (state.bag[k] || 0) - n);
-        if (state.bag[k] <= 0) delete state.bag[k];
-        cp.bag[k] = (cp.bag[k] || 0) + n;
-        cp.playerGiven[k] = (cp.playerGiven[k] || 0) + n;
-        delete pOffer[k];
-      }
+      for (const [k, n] of Object.entries(pOffer)) cp.playerGiven[k] = (cp.playerGiven[k] || 0) + n;
       for (const [k, n] of Object.entries(mOffer)) {
-        cp.bag[k] = Math.max(0, (cp.bag[k] || 0) - n);
-        if (cp.bag[k] <= 0) {
-          delete cp.bag[k];
-          // If taking away companion's last copy of a loaded firearm, return chambered rounds to companion bag
-          if (cp.weapons?.[k]?.rounds > 0) {
-            const aType = cp.weapons[k].ammoType || goods[k]?.weapon?.ammo?.[0] || 'ammo';
-            cp.bag[aType] = (cp.bag[aType] || 0) + cp.weapons[k].rounds;
-            cp.weapons[k].rounds = 0;
-          }
+        if (!cp.bag[k]) {
           if (cp.customWeapon === k) cp.customWeapon = null;
+          if (cp.weapon === k) cp.weapon = null;
+          if (cp.armor === k) cp.armor = null;
           if (cp.customArmor === k) cp.customArmor = null;
         }
-        if (cp.playerGiven?.[k] > 0) {
-          cp.playerGiven[k] = Math.max(0, cp.playerGiven[k] - n);
-          if (cp.playerGiven[k] <= 0) delete cp.playerGiven[k];
-        }
-        state.bag[k] = (state.bag[k] || 0) + n;
-        delete mOffer[k];
+        if (cp.playerGiven[k] > n) cp.playerGiven[k] -= n;
+        else delete cp.playerGiven[k];
       }
-      pCaps = 0; mCaps = 0;
+      for (const offer of [pOffer, mOffer]) for (const k of Object.keys(offer)) delete offer[k];
       if (typeof companionAutoEquip2274 === 'function') {
         companionAutoEquip2274(cp, { keepCurrentIfUsable: false, silent: true });
       }
@@ -4696,22 +4695,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       render();
       return;
     }
-    // Standard Fallout 2 Merchant Barter execution
-    state.caps = (state.caps ?? 0) - pCaps + mCaps;
-    merch.caps = merch.caps + pCaps - mCaps;
-    for (const [k, n] of Object.entries(pOffer)) {
-      state.bag[k] = Math.max(0, (state.bag[k] || 0) - n);
-      if (state.bag[k] <= 0) delete state.bag[k];
-      merch.bag[k] = (merch.bag[k] || 0) + n;
-      delete pOffer[k];
-    }
-    for (const [k, n] of Object.entries(mOffer)) {
-      merch.bag[k] = Math.max(0, (merch.bag[k] || 0) - n);
-      if (merch.bag[k] <= 0) delete merch.bag[k];
-      state.bag[k] = (state.bag[k] || 0) + n;
-      delete mOffer[k];
-    }
-    pCaps = 0; mCaps = 0;
+    for (const offer of [pOffer, mOffer]) for (const k of Object.keys(offer)) delete offer[k];
     audio.play('capClink');
     hoverLog = 'Trade completed with ' + merch.name + '.';
     update(hoverLog);
@@ -4751,7 +4735,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       const qty = pAvail(id);
       if (qty <= 0 || !goods[id]) return '';
       const personal = !isAlly && boundItem(id);
-      const price = unitPrice(id, 0);
+      const price = offerValue(id, 0, 1, pOffer[id] || 0);
       if (personal) {
         return `<button type="button" class="b21-slot b21-personal" data-pinv="${id}" title="${goods[id].name} · Personal papers/access (not for sale)">
           ${icon(id)}
@@ -4770,7 +4754,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
 
     const mTiles = mCashTile + mItemKeys.map(id => {
       const qty = mAvail(id);
-      const price = unitPrice(id, 1);
+      const price = offerValue(id, 1, 1, mOffer[id] || 0);
       const isEqWep = isAlly && merch.companion?.weapon === id;
       const isEqArm = isAlly && merch.companion?.armor === id;
       const eqTag = (isEqWep || isEqArm) ? '<i class="b21-eq">EQ</i>' : '';
@@ -5240,26 +5224,11 @@ function dropItem21(id, qty = 1, fromSlot = -1) {
     if (id === 'bondReceipt') update('Your Vault City bond plate is riveted to your collar — you cannot drop it.');
     return false;
   }
-  const avail = state.bag[id] || 0;
-  qty = Math.min(avail, Math.max(1, Math.floor(qty)));
-  if (qty < 1) return false;
-  if (fromSlot >= 0 && state.hands[fromSlot] === id) {
-    state.reserved[fromSlot] = Math.max(0, (state.reserved[fromSlot] || 1) - qty);
-    if (state.reserved[fromSlot] <= 0) { state.hands[fromSlot] = null; state.reserved[fromSlot] = 0; }
-  }
-  state.bag[id] = Math.max(0, avail - qty);
-  if (state.bag[id] <= 0) delete state.bag[id];
-  if (state.armor === id && !(state.bag[id] > 0)) wear(state, null);
-  for (let h = 0; h < 2; h++) {
-    if (state.hands[h] === id) {
-      const rem = state.bag[id] || 0;
-      if (rem <= 0) { state.hands[h] = null; if (state.reserved) state.reserved[h] = 0; }
-      else if (state.reserved) state.reserved[h] = Math.min(state.reserved[h] || 1, rem);
-    }
-  }
+  const loads = takeCopies2274(state, id, qty, fromSlot);
+  if (!loads) return false;
   if (!state.drops) state.drops = [];
   const off = (state.drops.length % 4) * 14 - 18;
-  state.drops.push({ id, qty, zoneId: window.ACTIVE_ZONE_ID, x: Math.round(player.x + off), y: Math.round(player.y + 8), cellIdx: activeGrid().indexOf(player.cell) });
+  state.drops.push({ id, qty, loads, zoneId: window.ACTIVE_ZONE_ID, x: Math.round(player.x + off), y: Math.round(player.y + 8), cellIdx: activeGrid().indexOf(player.cell) });
   renderDrops21();
   update('Dropped ' + goods[id].name + (qty > 1 ? ' ×' + qty : '') + ' on the ground.');
   return true;
@@ -5281,17 +5250,25 @@ function pickupDrop21(index) {
   if (!localDrop21(dr)) return;
   const cell = activeNearest(dr.x, dr.y);
   if (!cell) return warn('No path to dropped gear.');
+  const pickup = () => {
+    const pile = {bag: {}};
+    receiveCopies2274(pile, dr.id, dr.qty, dr.loads);
+    return planGoods2274(state, pile, {}, {[dr.id]: dr.qty});
+  };
   const collect = () => {
     const cur = state.drops.indexOf(dr);
     if (cur < 0) return;
+    const finish = pickup();
+    if (!finish) return warn('That is too heavy to carry.');
+    finish();
     state.drops.splice(cur, 1);
-    state.bag[dr.id] = (state.bag[dr.id] || 0) + dr.qty;
     renderDrops21();
     audio.play('pickup');
     update('Picked up ' + goods[dr.id].name + (dr.qty > 1 ? ' ×' + dr.qty : '') + '.');
     renderVitals(); renderSlot();
   };
   const playKneel = () => {
+    if (!pickup()) return warn('That is too heavy to carry.');
     if (inBattle() && !spend(2)) return;
     player.dir = Math.sign(dr.x - player.x) || player.dir || 1;
     player.row = Math.sign(dr.y - player.y) || 0;
@@ -5453,6 +5430,7 @@ function loadSlot21(slotIdx = 0) {
   clearFieldSkill(); cancel18(); motion20 = null; closeYardMenu16(); hide();
   const s = data.state;
   migrateYard21(s);
+  migrateLoads2274(s);
   const savedZone = Object.hasOwn(window.SERVANTS_ZONES, data.zoneId) ? data.zoneId :
     (s.room ? 'processingAnnex' : 'processingGate');
   // Older automaps could save a detained player outside the reachable wing.

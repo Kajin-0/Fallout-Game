@@ -70,7 +70,11 @@ boot(async ctx=>{
   if(await io.f.evaluate(()=>modal.open))await io.press('Escape')
   await io.idle()
   const returned=await read()
-  assert.deepEqual(returned.state.bag,before.bag)
+  const recovered={...before.bag}
+  delete recovered.fmj223
+  assert.deepEqual(returned.state.bag,recovered)
+  assert.equal(returned.state.weapons.huntingRifle.rounds,6)
+  assert.equal(returned.state.weapons.huntingRifle.ammoType,'fmj223')
   assert(!returned.state.companion)
   const left=returned.field.visit.dismissed['dw-lark']
   assert.equal(left.weapon,'pistol')
@@ -80,6 +84,7 @@ boot(async ctx=>{
   const hired=(await read()).state
   for(const key of ['skin','weapon','weapons','bag','ac','dt','dr'])
     assert.deepEqual(hired.companion[key],before.companion[key],key)
-  assert.deepEqual(hired.bag,before.bag)
+  assert.deepEqual(hired.bag,recovered)
+  assert.equal(hired.weapons.huntingRifle.rounds,6)
   pass('Returned unspent rounds and loans exactly once, only personal property on rehire',left)
 },entry)

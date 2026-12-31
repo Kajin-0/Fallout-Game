@@ -18,7 +18,7 @@ import {residentKey} from './districts/turnout.mjs'
 // trades. The original 21 serializer still owns district NPCs and stock.
 import {ensure as check,safeTree,page} from '../project.mjs'
 import {integer,object,counts} from '../content.mjs'
-import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers} from '../saves.mjs'
+import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers,validCopies} from '../saves.mjs'
 
 export const format='servants.frontier',version=1,limit=2400000
 export const stageNames={city:'Vault City',field:'Frontier',route:'On the road'}
@@ -83,7 +83,7 @@ function validateState(s,rules,root,location){
   check(integer(s.clockMin,0,10000000)&&integer(s.caps,0,1000000)&&bag(s.bag),'Invalid clock, money or inventory')
   check(['','A','B','C','D'].includes(s.appearance??'')&&[0,1].includes(s.active)&&
     Array.isArray(s.hands)&&s.hands.length===2&&s.hands.every(id=>id===null||s.bag[id]>0)&&
-    (!s.hands[0]||s.hands[0]!==s.hands[1])&&(!s.armor||gear.includes(s.armor)&&s.bag[s.armor]>0),'Invalid equipment')
+    validCopies(s,items)&&(!s.armor||gear.includes(s.armor)&&s.bag[s.armor]>0),'Invalid equipment')
   check(integer(s.rads??0,0,10000000)&&integer(s.poison??0,0,10000000),'Invalid exposure')
   check(validTreatmentTimers(s),'Invalid treatment timers')
   if(s.chems)check(object(s.chems.active||{})&&Object.values(s.chems.active||{}).every(v=>integer(v,0,11000000))&&
@@ -113,6 +113,11 @@ function validateState(s,rules,root,location){
     }
   }
   magazines(s.weapons)
+  for(const owner of [s.companion,...(s.party||[]),...Object.values(s.merchants||{}),...Object.values(s.npcCombat||{}),
+      ...Object.values(s.story?.courtyardStorage||{})].filter(Boolean)){
+    check(validCopies(owner,items),'Invalid item copies')
+    magazines(owner.weapons)
+  }
   for(const key of ['drops','traps']){
     check(!s[key]||Array.isArray(s[key])&&s[key].length<=2000,'Invalid '+key)
     for(const d of s[key]||[]){

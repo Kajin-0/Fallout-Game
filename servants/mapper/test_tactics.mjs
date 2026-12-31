@@ -30,8 +30,8 @@ const hire={weapon:'smg10',defaultWeapon:'pistol',armor:'jacket',customArmor:'ja
   playerGiven:{smg10:1,ammoAP:11},hp:24,caps:9}
 settleLoans(hire)
 assert(!hire.customArmor&&!hire.armor)
-assert.equal(hire.bag.ammoAP,8)
-assert.equal(hire.weapons.smg10.rounds,0)
+assert.equal(hire.bag.ammoAP,undefined)
+assert.equal(hire.weapons.smg10.rounds,8) // the loaded loan, never a loose refund
 // Same deductions as dismissCompanion2274. qa_handover exercises the UI.
 for(const [k,n] of Object.entries(hire.playerGiven))hire.bag[k]=Math.max(hire.bag[k]-n,0)
 const personal=formerCompanion(hire)

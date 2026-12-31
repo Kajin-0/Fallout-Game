@@ -19,6 +19,8 @@ const script=new vm.Script([
   section('const goods = {','function newLoadout('),
   section('const AMMO21 =','const TRAITS21 =',core),
   section('function crippledMap2274','function crippledLegCount2274',core),
+  section('function localRange(','function seesIncident('),
+  section('function cellRangeToTarget2274(','function weaponApproachPath2274('),
   section('function weaponState(','function energyShotLife2274('),
   section('function warn(line)','function currentMode('),
   section('function commitWeaponStrike2274(','function shotPose26('),

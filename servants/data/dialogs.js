@@ -5898,6 +5898,7 @@ window.initServantsModule = function initServantsModule() {
           state.caps-=cost;
           if(credit){job.labourUsed=true;job.labour=0;}
           s.weaponMods[key]=true;
+          weaponState(key).attachment=true;
           return true;
         }
         if ((state.bag.pistol || state.hands.includes('pistol')) && !s.weaponMods.pistol) {
