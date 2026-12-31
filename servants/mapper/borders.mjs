@@ -73,6 +73,12 @@ function bearing(map,e,other,back){
 
 export function fieldEdges(root,map){
   if(!root.m01||map.district||map.elevation<0)return []
+  if(map.highland){
+    const grids=map.exits.map(link=>({id:link.id,kind:'town',link,cell:link.cell,label:link.label,perimeter:link.grid}))
+    if(map.perimeter)grids.push({id:'highland-edge',kind:'world',trail:true,
+      cell:map.trailEnds[0],label:'Return to the road',perimeter:map.perimeter})
+    return grids
+  }
   if(map.perimeter)return [{id:'desert-edge',kind:'world',trail:true,
     cell:map.trailEnds[0],label:'Leave the desert',perimeter:map.perimeter}]
   if(map.trailEnds)return map.trailEnds.map((cell,i)=>({

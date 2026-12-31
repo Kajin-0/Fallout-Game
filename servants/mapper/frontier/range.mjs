@@ -6,6 +6,7 @@ import {lay} from './wilds.mjs'
 import {paths,compile,hex,HEX} from '../world.mjs'
 
 import {desertField,desertAddress,destination,stampDesert} from './desert.mjs'
+import {stampHighland,highlandDestination,highlandAddress,highlandField,sameStop} from './highlands.mjs'
 import {companies,bookCompany,oreCompany} from './companies.mjs'
 const fields=new Map(),options=new Map()
 export const families=[]
@@ -50,14 +51,15 @@ family('ford','One dry stone','pipeline ruts flats range alkali ridge highway co
 export const enabled=root=>root.charter===1&&!!root.encounters
 export function roadCard(root,c){
   const card=enabled(root)&&cards.get(c.id)
-  if(!card)return c.desert===undefined&&c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
+  if(!card)return c.highland===undefined&&c.desert===undefined&&c.company===undefined&&c.family===undefined&&c.stamp===undefined&&root.encounters?.find(k=>k.id===c.id)
   if(c.reason!==false||c.family!==card.family||c.variant!==card.variant||
     !/^\d+\/(leg|mile)\/\d+$/.test(c.stamp))return
-  if(c.company===undefined)return destination(root,c,card)
+  const resolve=party=>highlandDestination(root,c,destination(root,c,party))
+  if(c.company===undefined)return resolve(card)
   // The field has its own map and actor namespace. The road book and
   // mileage ledger must still see the original booked encounter ID.
   const field=options.get(c.id).find(o=>o.company===c.company)
-  return field&&destination(root,c,{...field,id:card.id})
+  return field&&resolve({...field,id:card.id})
 }
 export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root){
   const stamp=r.seed+'/'+(leg?'leg':'mile')+'/'+(leg||r.survey.walked)
@@ -94,11 +96,13 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root)
   const ticket={id:card.id,family:f.id,variant:card.variant,stamp,east:dice()<.5,reason:false}
   const company=ore||bookCompany(options.get(card.id),bearing,stamp)
   if(company)ticket.company=company
-  return stampDesert(root,reserve(ticket,stamp,bestTracker(s,skill)),card)
+  return stampHighland(root,stampDesert(root,reserve(ticket,stamp,bestTracker(s,skill)),card),card)
 }
 
 export function terrainFor(id,reg,root){
   if(!id?.startsWith('trail-range-'))return
+  const upland=highlandAddress(id)
+  if(upland)return highlandField(root,id,upland,fields.get(upland.original.slice(6)),()=>terrainFor(upland.original,reg),reg)
   const address=desertAddress(id)
   if(address){
     if(fields.get(address.original.slice(6))?.land!=='desert')return
@@ -141,7 +145,9 @@ export function terrainFor(id,reg,root){
 // underlying field. A second party must never inherit someone's corpse.
 export function retireRange(visit,state,keep){
   for(const id of Object.keys(visit.regions)){
-    if(id===keep||!id.startsWith('trail-range-')||!fields.has((desertAddress(id)?.original||id).slice(6)))continue
+    if(sameStop(id,highlandAddress(keep)?.entry||keep)||!id.startsWith('trail-range-'))continue
+    const original=highlandAddress(id)?.original||desertAddress(id)?.original||id
+    if(!fields.has(original.slice(6)))continue
     delete visit.regions[id]
     const zone='mapper-'+id
     for(const k of Object.keys(state.npcCombat||{}))if(k.startsWith(zone+':'))delete state.npcCombat[k]
