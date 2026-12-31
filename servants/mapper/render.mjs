@@ -760,6 +760,20 @@ export function artwork(scene,art,previous) {
   // New fittings on a surveyed street have kit depth, not FRM side flags.
   // Use the same localized egg at the survey's scale once actually in front.
   const civic=citySurvey(scene.map)
+  // The play scene and its spatial index are rebuilt together. Cache only
+  // membership for an identical camera. Doors, actors, flags, depth and
+  // roof fading are evaluated on every redraw, including while stationary.
+  let lastView
+  function inFrame(g,frame){
+    if(!scene.view||scene.hidden)return visible(scene,g,frame)
+    const m=g.getTransform?.()
+    if(!m||m.b||m.c||m.a<=0||m.d<=0)return visible(scene,g,frame)
+    const {x,y,b,r}=frame||{x:(-m.e-4)/m.a,y:(-m.f-4)/m.d,b:(g.canvas.height-m.f+4)/m.d,r:(g.canvas.width-m.e+4)/m.a}
+    if(lastView&&lastView.x===x&&lastView.y===y&&lastView.r===r&&lastView.b===b)return lastView.entries
+    const entries=visible(scene,g,{x,y,b,r})
+    lastView={x,y,b,r,entries}
+    return entries
+  }
   function enqueue(list,g,actor,dt=0,cutaway=false,frame=null,flags=null) {
     const open=actor ? roofAt(scene,actor) : null
     // A walker on the far side can project under the roof without entering.
@@ -774,7 +788,7 @@ export function artwork(scene,art,previous) {
       reveal.set(id,actor ? value + clamp(goal-value,-dt*4.5,dt*4.5) : goal)
     }
     const cache=actor&&scene.map.survey&&canStamp(g)
-    const pending=visible(scene,g,frame)
+    const pending=actor?inFrame(g,frame):visible(scene,g,frame)
     const local=actor?{actor,source:scene.map.survey?.source,native:!scene.map.survey,compact:!ward&&!scene.map.survey}:null
     const fitting=civic&&local?{...local,actorSide:true}:null
     const time=(scene.map.survey||slides.size)&&actor&&!still?.matches?performance.now():null
