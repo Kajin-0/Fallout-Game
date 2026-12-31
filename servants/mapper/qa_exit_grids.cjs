@@ -6,7 +6,10 @@ boot(async({p,pass,assert,snap,open,launchURL})=>{
   let d=await district(p)
   await d.pick(/^Take /);await d.still()
   const local=async(x,y,id)=>{
-    await d.click([x,y]);await d.still()
+    // A roving guard can step in front of the cursor after the pan.
+    // Issue the same ground order directly for these five interior steps.
+    await d.ev(([x,y])=>navigate(SERVANTS_ZONES[ACTIVE_ZONE_ID].mapper.scene.at({x,y}),''),[x,y])
+    await d.still()
     assert.deepEqual(await d.ev(()=>[player.x,player.y,ACTIVE_ZONE_ID]),[x,y,id])
   }
   const safe=async id=>{
@@ -30,33 +33,31 @@ boot(async({p,pass,assert,snap,open,launchURL})=>{
       return player.dir===(v<3?1:-1)&&player.row===(v<3?v-1:4-v)
     },from))
   }
-  // The first movement cases exercise the retained pre-work-street
-  // loader. Fresh M01 campaigns have seamless housing instead.
-  await d.ev(()=>{
-    state.story.workStreet=false
-    state.story.courtBuildings=false
-    travelToZone('processingGate',undefined,true)
+  // The bunks and the street are one walk. Exercise both sides of
+  // the surviving green service crossing with real pointer input.
+  assert(await d.ev(()=>!Object.hasOwn(SERVANTS_ZONES,'stacksTenements')&&
+    ACTIVE_ZONE_ID==='outerCourtyard'&&SERVANTS_ZONES.outerCourtyard.mapper.buildings))
+  await cross('processingGate')
+  await cross('outerCourtyard')
+  await cross('processingGate')
+  pass('Public service lane in both directions with facing and safe arrival')
+  // Walk away from the grid, reverse and divert a pending exit order.
+  const points=await d.ev(()=>{
+    const s=SERVANTS_ZONES.processingGate.mapper.scene
+    const cells=s.cells.filter(c=>!isPointOnExit2274(c)&&freeGround(c,player)).sort((a,b)=>b.x-a.x)
+    const path=cells.map(c=>accessiblePath(player.cell,c)).find(q=>q?.length===6&&
+      q.every(c=>!isPointOnExit2274(c)))
+    return path.map(c=>[c.x,c.y])
   })
-  await d.frames(5)
-  await cross('stacksTenements')
-  await local(1713,735,'stacksTenements')
-  await local(999,831,'stacksTenements');await d.key('Home')
-  await local(579,703,'stacksTenements');await d.key('Home')
-  await local(579,1087,'stacksTenements')
-  await local(579,703,'stacksTenements')
-  pass('Across both old Stacks mouths, including the housing lane in both directions')
-  // A fresh order replaces the old path even before its first turn.
+  for(const i of [1,3,5,3,5])await local(...points[i],'processingGate')
   await d.click(await d.ev(()=>{
-    const e=SERVANTS_ZONES[ACTIVE_ZONE_ID].exits.find(e=>e.to==='outerCourtyard')
+    const e=SERVANTS_ZONES.processingGate.exits.find(e=>e.to==='outerCourtyard')
     return [e.x,e.y]
   }))
   await d.wait(()=>player.moving)
-  await p.mouse.click(...await d.ev(()=>{
-    const rect=field.getBoundingClientRect(),f=window.frameElement.getBoundingClientRect()
-    return [f.x+rect.x+offsetX+579*sceneScale,f.y+rect.y+offsetY+1087*sceneScale]
-  }))
+  await d.ev(([x,y])=>navigate(SERVANTS_ZONES[ACTIVE_ZONE_ID].mapper.scene.at({x,y}),''),points[4])
   await d.still()
-  assert.equal(await d.ev(()=>ACTIVE_ZONE_ID),'stacksTenements')
+  assert.equal(await d.ev(()=>ACTIVE_ZONE_ID),'processingGate')
   await d.ev(()=>{
     const q=player.cell.near.find(c=>freeGround(c,player))
     state.companion={id:'fixture',name:'Escort',skin:'Jacket',hp:24,maxHP:24,ac:6,dt:0,dr:0,
@@ -70,7 +71,7 @@ boot(async({p,pass,assert,snap,open,launchURL})=>{
   }))
   pass('Companion followed onto a separate legal tile')
   await d.ev(()=>{state.companion=null;syncCompanionMarker2274()})
-  await cross('stacksTenements')
+  await cross('processingGate')
   pass('Redirect, deliberate exit, immediate return and clear landings')
   const audit=await d.ev(()=>{
     let tested=0,cells=0,backs=0,aims=0
@@ -105,13 +106,13 @@ boot(async({p,pass,assert,snap,open,launchURL})=>{
     return {tested,cells,backs,aims,errors,folded:folded.length}
   })
   assert.deepEqual(audit.errors,[])
-  assert.equal(audit.tested+audit.folded,21)
-  assert.equal(audit.backs+audit.folded,20)
+  assert.equal(audit.tested+audit.folded,17)
+  assert.equal(audit.backs+audit.folded,16)
   pass('Installed city centres, tested cells and reverse landings',audit)
   await d.ev(()=>travelToZone('processingGate',null,true))
   await d.still()
   const fixture=await d.ev(()=>{
-    const z=SERVANTS_ZONES.processingGate,e=z.exits.find(e=>e.to==='stacksTenements')
+    const z=SERVANTS_ZONES.processingGate,e=z.exits.find(e=>e.to==='outerCourtyard')
     const m=z.mapper,actors=m.actors
     m.actors=()=>[...actors(),{x:e.x,y:e.y,hp:8}]
     const alt=nearestExitCell2274(e,e)
@@ -123,7 +124,7 @@ boot(async({p,pass,assert,snap,open,launchURL})=>{
   assert.deepEqual(fixture,[true,true])
   pass('Occupied centre rerouted within the same grid and knockback kept off the grid')
   await d.ev(()=>{
-    const z=SERVANTS_ZONES.processingGate,e=z.exits.find(e=>e.to==='stacksTenements')
+    const z=SERVANTS_ZONES.processingGate,e=z.exits.find(e=>e.to==='outerCourtyard')
     travelToZone(z.id,[e.x,e.y],true)
   })
   await d.frames(14)
@@ -133,7 +134,7 @@ boot(async({p,pass,assert,snap,open,launchURL})=>{
   p=await open({},true);await p.goto(launchURL);d=await district(p)
   await d.still();await d.frames(15)
   assert(await d.ev(()=>isPointOnExit2274(player)&&ACTIVE_ZONE_ID==='processingGate'))
-  await cross('stacksTenements')
+  await cross('outerCourtyard')
   pass('Restored endpoint stayed put after a cold restart and obeyed a fresh crossing')
   await d.ev(()=>{
     const z=SERVANTS_ZONES.outerCourtyard

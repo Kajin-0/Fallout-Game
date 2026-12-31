@@ -6,7 +6,8 @@ const {entries,places,inspect}=window.DistrictDetails
 const counts={},lines=new Set(),links=[],variations=[]
 let clues=0
 for(const r of entries.values()){
-  const z=window.SERVANTS_ZONES[r.zone]
+  // The retained Look descriptions keep the native authoring frame.
+  const z=r.zone==='stacksTenements'?{width:1672,height:941}:window.SERVANTS_ZONES[r.zone]
   const [w,h]=r.hit
   assert(z&&r.x>w/2&&r.x+w/2<z.width&&r.y>h/2&&r.y+h/2<z.height,r.detail)
   counts[r.kind]=(counts[r.kind]||0)+1

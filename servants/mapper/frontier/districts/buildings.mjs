@@ -109,6 +109,7 @@ const captions={
   money:['Till drawer','An old price key has been filed down to fit a nail.'],
   scorch:['Gnawed drum','Little strips of rubber where something has been gnawing.']
 }
+export const tenantPosts=homes.stacksTenements
 const duties={
   washHand:[[126,157],[125,156],[126,155],[126,158]],
   lineMender:[[129,154],[130,154],[130,155],[129,155]],
@@ -117,6 +118,7 @@ const duties={
 const zones=new Map()
 for(const [site,people] of Object.entries(homes))for(const id in people)zones.set(id,site)
 for(const id in posts)zones.set(id,id.startsWith('annex')?'processingAnnex':id==='noticeBoard'?'stacksTenements':'vcSpittoon')
+const household=site=>site==='stacksTenements'?SERVANTS_TENANTS:SERVANTS_ZONES[site]
 export function movePosts(z,map){
   // Keep the original conditional appearances and scripts. A legacy load
   // restores the original roster instead of leaving invisible doubles.
@@ -125,7 +127,7 @@ export function movePosts(z,map){
   for(const [id,site] of zones){
     const cell=homes[site]?.[id]
     if(!cell)continue
-    const actor=SERVANTS_ZONES[site].zoneActors.find(a=>a.id===id)
+    const actor=household(site).zoneActors.find(a=>a.id===id)
     const {x,y}=hex(map,...cell)
     const {patrol,duty,anchor,...local}=actor
     if(id==='tomaStacks')Object.assign(local,{
@@ -223,7 +225,7 @@ export function bindCourt(z,m,toggle){
   }
   for(const [id,[subject,title,note]] of Object.entries(posts)){
     const {o,rect:r}=ids.get(subject),site=zones.get(id)
-    const old=SERVANTS_ZONES[site].zoneProps[id]
+    const old=household(site).zoneProps[id]
     const name=title||old.name
     z.zoneProps[id]={name,label:title?'Use '+name:old.label,examine:note||old.examine,
       x:r.x+r.w/2,y:r.y+r.h*.52,hit:[Math.min(105,r.w*.83),Math.min(124,r.h*.78)],

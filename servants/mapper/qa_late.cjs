@@ -2,7 +2,7 @@
 // Stage the date and a valid citizen, then use the real district barriers,
 // road book, clocks, companion-free movement, quick save and restart.
 const {boot}=require('./checks.cjs'),{district}=require('./district_driver.cjs')
-const entry='frontier.html?dev=1'
+const entry='frontier.html?m01=1&dev=1'
 boot(async({p,open,snap,pass,assert,url})=>{
   let d=await district(p,snap)
   const key=k=>p.keyboard.press(k),click=id=>p.locator(id).click()
@@ -27,7 +27,11 @@ boot(async({p,open,snap,pass,assert,url})=>{
   assert(!await travel('vcDowntown'))
   await d.ev(()=>void Object.assign(getNpcCombatant('innerGateGuard'),{dead:true,hp:0}))
   assert(!await travel('vcDowntown'))
-  assert(await travel('stacksTenements'))
+  await d.ev(()=>{
+    const z=SERVANTS_ZONES.outerCourtyard,c=z.mapper.scene.byHex.get('105,172')
+    travelToZone(z.id,[c.x,c.y],true)
+  })
+  assert.equal(await p.evaluate(()=>frontierTrial.live.block),'stacksTenements')
   pass('A pass works before 55. Outbound stays open, inbound shuts even without the guard.')
   await wait()
   assert((await visible()).includes('stServant2'))

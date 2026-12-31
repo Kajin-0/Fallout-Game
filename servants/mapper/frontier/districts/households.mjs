@@ -4,7 +4,7 @@ import {look} from '../author.mjs'
 // clinical beds, short-stay hotels and the bolt holes under the works.
 // A lodger’s piece of the story stays with the object in the editor.
 export const tenancies={
-  stacks:['twelve','eleven'],gardens:['end','over','corner','sundial'],diversion:['house','hands'],
+  gardens:['end','over','corner','sundial'],diversion:['house','hands'],
   harp:['wash-0','wash-1','wash-2'],fork:['respite','couple'],minutes:['books','night'],dressings:['porter'],
   supper:['mend'],acres:['beck'],barn:['house'],porches:['rent','corner'],brush:['old','manse'],
   pens:['range','sleep'],soak:['tanner'],ghost:['cot'],cellars:['old','sum'],
@@ -12,9 +12,6 @@ export const tenancies={
   offices:['widow'],headframe:['men']
 }
 const belongings={
-  stacks:[
-    ['twelve-tools','Shared footlocker','This shared footlocker has two padlocks and only one key—which didn’t stop someone from sawing the hinges right off the back.'],
-    ['eleven-tub','Tin bath','Brown grime rings line the tin tub a finger apart, and someone drew a little sailboat in soap across the washboard.']],
   gardens:[
     ['end-meals','Tea service','Four fine teacups are set out in neat order, though one oversized mug has a handle big enough for a clenched fist.'],
     ['over-dresser','Trophy drawer','Three blue ribbons for the biggest peach sit folded in the drawer. Two others have been cut up to patch a pair of trousers at the knees.']],

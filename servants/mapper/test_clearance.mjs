@@ -22,7 +22,7 @@ test('All five blocks refer to actual residents, separate from the essential sit
   for(const [id,,town] of A.blocks){
     const {group,map,town:place}=C.blocksOnFoot[id]
     assert.equal(place,town)
-    const cast=SERVANTS_ZONES[map]?.zoneActors||root.maps.find(m=>m.id===map).actors
+    const cast=id==='stacks'?SERVANTS_TENANTS.zoneActors:SERVANTS_ZONES[map]?.zoneActors||root.maps.find(m=>m.id===map).actors
     for(const key of group){
       assert.equal(cast.filter(a=>a.id===key).length,1,map+' / '+key)
       assert(!ids.has(key));ids.add(key)

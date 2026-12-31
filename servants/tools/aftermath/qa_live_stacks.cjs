@@ -21,7 +21,7 @@ boot(async ({p,snap,pass,assert})=>{
    return result
   }
  })
- await d.cross(195,745,'stacksTenements')
+ await d.housing()
  // The east landing is outside both residents' draw bounds. Walk back
  // along the housing lane so the real camera includes their posts.
  if(await d.ev(()=>player.x>1900)){
@@ -44,7 +44,7 @@ boot(async ({p,snap,pass,assert})=>{
  const tested=await d.ev(async()=>{
   let count=0
   for(const id of ['ricoStacks','vexStacks']){
-   const t=getNpcCombatant(id,'stacksTenements')
+   const t=getNpcCombatant(id,'outerCourtyard')
    await castMotion.resident(t)
    for(let dir=0;dir<6;dir++)for(let key=0;key<8;key++){
     const pose=fieldMotion.city({...t,dir,movingPose:key+1},'walk')

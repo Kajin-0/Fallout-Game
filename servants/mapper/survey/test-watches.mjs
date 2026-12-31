@@ -15,7 +15,7 @@ const reg=W.prototypes({...kit,pieces:kit.pieces.concat(read('survey/pieces'))})
 const towns=edition(stock,reg,patch).maps
 assert.deepEqual([359,360,719,720,959,960,1199,1200,1440].map(watch),[3,0,0,1,1,2,2,3,3])
 const gaps=[]
-for(const m of towns.filter(m=>['stacksTenements','outerCourtyard','vcDowntown','vcCouncil','vcVault8','vcMaintenance'].includes(m.district))){
+for(const m of towns.filter(m=>['outerCourtyard','vcDowntown','vcCouncil','vcVault8','vcMaintenance'].includes(m.district))){
   const s=W.compile(structuredClone(m),reg)
   const z={id:m.district,zoneActors:m.actors.map(p=>({...p,id:p.script}))}
   const gates=new Map(m.exits.map(e=>[towns.find(k=>k.id===e.to).district,s.at(W.hex(m,...e.cell))]))
@@ -23,7 +23,7 @@ for(const m of towns.filter(m=>['stacksTenements','outerCourtyard','vcDowntown',
   const edge=c=>exits.some(e=>e.hexes.some(([x,y])=>x===c.x&&y===c.y))
   staffPosts(z,{s,m})
   const staff=z.zoneActors.filter(t=>t.duty)
-  assert.equal(staff.length,['stacksTenements','outerCourtyard'].includes(z.id)?3:1,z.id)
+  assert.equal(staff.length,['outerCourtyard'].includes(z.id)?3:1,z.id)
   const all=W.occupancy(s,z.zoneActors)
   const access=W.paths(s.start,{occupied:all})
   for(const e of exits)assert(e.tiles.some(c=>access.prev.has(c)),e.id)
@@ -65,3 +65,21 @@ for(const m of towns.filter(m=>['stacksTenements','outerCourtyard','vcDowntown',
   }
 }
 assert.deepEqual(gaps,[])
+// All three tenement jobs moved to the connected plan. These routes are
+// authored there in local hexes and never in the former shed coordinates.
+const {movePosts,courtPlan}=await import('../frontier/districts/buildings.mjs')
+const {streetMap}=await import('../frontier/districts/work-street.mjs')
+const plan=courtPlan(streetMap(towns.find(m=>m.id==='outer-court')))
+const street=W.compile(plan,reg),yard={zoneActors:[]}
+movePosts(yard,plan)
+yard.selectRoster(true)
+const ward=yard.zoneActors.filter(a=>a.duty)
+assert.equal(ward.length,3)
+for(const a of ward){
+  assert.equal(a.fieldSpec.xp,0)
+  assert.deepEqual(a.fieldSpec.loot,{})
+  for(const route of a.duty.shifts)for(const i of route){
+    const [x,y]=a.duty.points[i],c=street.at({x,y})
+    assert(c&&c.x===x&&c.y===y&&c.near.length,a.id)
+  }
+}

@@ -17,7 +17,9 @@ for(const {region,id,scene:s} of scenes()){
   }
   const cases=new Set(),used=new Set()
   const pos=c=>c.col+','+c.row
-  for(let i=0;i<350&&cases.size<10;i++){
+  // Retain all 510 trials. Exercise the surviving Courtyard twice as heavily.
+  const trials=id==="outer-court"?20:10
+  for(let i=0;i<350&&cases.size<trials;i++){
     const from=entries[cases.size]||draw(),to=draw()
     const key=[pos(from),pos(to)].sort().join(';')
     if(cases.has(key)||used.has(to)||Math.hypot(from.x-to.x,from.y-to.y)<375)continue
@@ -48,8 +50,8 @@ for(const {region,id,scene:s} of scenes()){
     }
     cases.add(key);used.add(to)
   }
-  assert.equal(cases.size,10,id)
+  assert.equal(cases.size,trials,id)
   regions[region]=(regions[region]||0)+cases.size
 }
 assert(detours>=475&&occupied>100&&occupied+blocked===510,JSON.stringify({detours,occupied,blocked}))
-console.log('PASS routes on 51 streets, reverse travel and reserved pairs',{regions,steps,gate,detours,occupied,blocked})
+console.log('PASS routes on 50 streets, reverse travel and reserved pairs',{regions,steps,gate,detours,occupied,blocked})

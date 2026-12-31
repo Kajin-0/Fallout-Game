@@ -559,7 +559,8 @@ window.initServantsModule = function initServantsModule() {
     if (isNpcDead(id, zoneKey)) return false;
     const ct = state.npcCombat?.[npcKey(zoneKey, id)] || state.npcCombat?.[npcKey(ACTIVE_ZONE_ID, id)];
     if (ct && (ct.dead || ct.hostile || ct.hp <= 0)) return false;
-    const zActor = window.SERVANTS_ZONES?.[zoneId]?.zoneActors?.find(a => a.id === id);
+    const home = zoneId==='stacksTenements' && st().courtBuildings ? 'outerCourtyard' : zoneId;
+    const zActor = window.SERVANTS_ZONES?.[home]?.zoneActors?.find(a => a.id === id);
     if (zActor?.hiddenWhen?.()) return false;
     if (zActor?.showWhen && !zActor.showWhen()) return false;
     return true;
@@ -2955,7 +2956,8 @@ window.initServantsModule = function initServantsModule() {
       const deadT = getNpcCombatant(id, zoneId);
       if (deadT) return openNpcCorpseLoot(deadT);
     }
-    const zActor = window.SERVANTS_ZONES?.[zoneId]?.zoneActors?.find(a => a.id === id);
+    const home = zoneId==='stacksTenements' && st().courtBuildings ? 'outerCourtyard' : zoneId;
+    const zActor = window.SERVANTS_ZONES?.[home]?.zoneActors?.find(a => a.id === id);
     if (window.checkHostileDialogueLockout2274(zoneId, id, zActor)) return;
     conversationActor = {zone: zoneId, actor: zActor};
     // Keep the originating actor through synchronous nested replies only.
@@ -4117,7 +4119,7 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'stacksLadder') {
         hide();
-        return s.workStreet?window.travelToZone('outerCourtyard',Z.outerCourtyard.workLadder):window.travelToZone('stacksTenements', [955, 565]);
+        return window.travelToZone('outerCourtyard',Z.outerCourtyard.workLadder);
       }
       if (id === 'annexLadder') {
         if (!s.conduitOpened) {
@@ -6529,7 +6531,7 @@ window.initServantsModule = function initServantsModule() {
     if (to === 'vcOverflowCistern' && !s.cisternDiscovered &&
         !(via === bulkhead && from === 'maintenanceTunnels')) return 'Enter the cistern through the tunnel bulkhead first.';
     if (to === 'maintenanceTunnels') {
-      if (via === cellar && (s.workStreet?from==='outerCourtyard':from==='stacksTenements')) return '';
+      if (via === cellar && from==='outerCourtyard') return '';
       if (via === shaft && (from === 'processingAnnex'||localSite()==='processingAnnex') && s.conduitOpened) return '';
       if (!s.tunnelsDiscovered) return 'Find a way down through the Stacks or the Annex first.';
     }
@@ -7041,7 +7043,6 @@ window.initServantsModule = function initServantsModule() {
         ['outerCourtyard', 'Outer Courtyard'],
         ['vcSpittoon', 'The Spittoon (Courtyard Bar)'],
         ['vcPerimeterRidge', 'Perimeter Ridge & Relay 04'],
-        ['stacksTenements', 'The Stacks Tenements'],
         ['maintenanceTunnels', 'Vault 8 Maintenance Tunnels'],
         ['vcOverflowCistern', 'North Overflow Cistern'],
         ['processingAnnex', 'Servant Processing Annex'],

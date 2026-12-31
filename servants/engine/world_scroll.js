@@ -67,9 +67,19 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     const order = crossings.get(path);
     if (!order) return false;
     crossings.delete(path);
-    const {ex,cell,zone,combat}=order;
+    const {cell,zone,combat}=order;
+    let {ex}=order;
+    // Opening a public leaf rebuilds the Courtyard graph during a walk.
+    // Rebind only that same live district order, at its exact first tile.
+    // Never substitute another route, a world exit or a nearby entrance.
+    if (!zone.exits.includes(ex)) {
+      if (!zone.five || ex.kind!=='town' || !ex.id || !ex.to || ex.link) return false;
+      ex=zone.exits.find(e=>e.id===ex.id && e.kind===ex.kind && e.to===ex.to &&
+        e.side===ex.side && !e.link && e.tiles?.some(c=>c.x===cell.x && c.y===cell.y));
+      if (!ex) return false;
+    }
     if (path!==route || path.length || player.cell!==cell || currentZone()!==zone ||
-        !zone.exits.includes(ex) || !onExitPt(ex,cell.x,cell.y) || combat!==inBattle() ||
+        !onExitPt(ex,cell.x,cell.y) || combat!==inBattle() ||
         !canManage() || modal.open || state.story?.imprisoned || state.combat.queue ||
         state.combat.pendingLoot || window.mapperSession?.busy) return false;
     window.clearHexCursor2274?.();
@@ -235,7 +245,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     clearSight(); hint(''); previewAP16(0);
   };
 
-  // Interactive zone marker builder for custom zones (outerCourtyard, stacksTenements, maintenanceTunnels, etc.)
+  // Interactive zone marker builder for custom zones (outerCourtyard, maintenanceTunnels, etc.)
   function clearZoneMarkers() {
     window._hoverZoneBadge = '';
     actorMarkers.clear();
@@ -763,13 +773,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     tg.fillRect(1, 1, 1, 1);
     return inks[key] = g.createPattern(tile, 'repeat');
   }
-  // The five original painted plates have polygons rather than Mapper
+  // The original painted plates have polygons rather than Mapper
   // sections. Only these established street mouths continue to the edge.
   // Never infer a perimeter from the proximity of a stair or a door.
   const plateSides = {
-    processingGate: {toCourtyard:'S', toStacks:'W'},
-    stacksTenements: {toGateFromStacks:'E', toCourtyardFromStacks:'S'},
-    outerCourtyard: {toProcessingGate:'W', toStacksFromYard:'W', toDowntown:'N', toWorldMap:'S'},
+    processingGate: {toCourtyard:'S'},
+    outerCourtyard: {toProcessingGate:'W', toDowntown:'N', toWorldMap:'S'},
     vcDowntown: {toCourtyardFromDowntown:'S', toCouncilPlaza:'N'},
     vcCouncil: {toDowntownFromCouncil:'S'}
   };
@@ -1770,7 +1779,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       syncMusicZone16();
       update('Entered ' + z.title + '.');
       if ((!z.mapper || z.five) && from!==zoneId) window.notifyDistrictLife?.('arrival',from);
-      if (showGateActors && ['outerCourtyard','stacksTenements'].includes(from) &&
+      if (showGateActors && from==='outerCourtyard' &&
           !state.story.act1Outcome && !state.story.chiefServant && !isNpcDead('keeper','processingGate') &&
           !getNpcCombatant('keeper','processingGate')?.hostile && !state.story.vcWantedMurder && !state.story.vcLockdown)
         update(state.story.workStreet?'Vance has checked your tag against the laundry roll. Nine accounted for.':

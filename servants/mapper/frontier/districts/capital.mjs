@@ -22,7 +22,7 @@ export function capital(root,reg){
   }
   for(const [a,b] of lanes)link(root,post(a,b,carpet(a,b)),post(b,a,carpet(b,a)),{crossing:'carpet'})
   for(const [a,b,at,back] of desks){
-    const [x,y]=link(root,post(a,b,at),post(b,a,back),{crossing:'action'})
+    const [x,y]=link(root,post(a,b,at==='cellarHatch'?[201,912]:at),post(b,a,back),{crossing:'action'})
     x.host=at;y.host=back
   }
   for(const [a,b,p,q] of extensions)link(root,post(a,b,p),post(b,a,q),{crossing:'lane'})

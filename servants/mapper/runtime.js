@@ -19,7 +19,7 @@
   const surfaceMode=new URLSearchParams(parent.location.search).get('surface');
   // In a regional journey cap only the moving layer on large maps. Leave
   // the shared floor, zoom and all world positions at native resolution.
-  const ward=z=>z?.five&&['processingGate','stacksTenements'].includes(z.id)
+  const ward=z=>z?.five&&z.id==='processingGate'
   const localLayer=z=>z?.mapper?.scene?.map?.survey||surfaceMode==='local'||(surfaceMode!=='full'&&
     (ward(z)||window.mapperSession?.options.shared)&&z&&z.width*z.height>1920*1152);
   let viewport;

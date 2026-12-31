@@ -326,7 +326,7 @@ export function floor(scene,art,rows=floorPass(scene,art)){
 }
 // These two native maps borrow reviewed survey cuts at native scale.
 // Keep the historic door strips and projection confined to survey maps.
-const printWard=map=>!map.survey&&['processingGate','stacksTenements'].includes(map.district)
+const printWard=map=>!map.survey&&['processingGate'].includes(map.district)
 
 export function* floorPass(scene, art, edgeMask, onGround) {
   if(scene.map.survey)return surveyFloor(scene,art)
@@ -754,7 +754,7 @@ export function artwork(scene,art,previous) {
     nextFrame=now
   }
   const ward=!scene.map.survey&&[
-    'processingGate','processingAnnex','stacksTenements','vcSpittoon','vcMaintenance',
+    'processingGate','processingAnnex','vcSpittoon','vcMaintenance',
     'vcCouncilChamber','maintenanceTunnels','vcOverflowCistern','vcPerimeterRidge'
   ].includes(scene.map.district)
   // New fittings on a surveyed street have kit depth, not FRM side flags.

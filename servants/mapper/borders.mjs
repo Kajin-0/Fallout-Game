@@ -16,9 +16,8 @@ const gap=(a,b)=>(a.col-b.col)**2+.42*(a.row-b.row)**2
 // Source port IDs from the bound surveys. The outer yard faces south,
 // with the intake spur and the tenements west of the civic spine.
 const roads={
-  'processing-apron':{stacks:['W',13], 'outer-court':['S',8]},
-  stacks:{'processing-apron':['E',16],'outer-court':['S',6]},
-  'outer-court':{citizens:['N',null,16],stacks:['W'], 'processing-apron':['S'],diversion:['E']},
+  'processing-apron':{'outer-court':['S',8]},
+  'outer-court':{citizens:['N',null,16],'processing-apron':['S'],diversion:['E']},
   citizens:{'outer-court':['S',null,15],plaza:['N',null,17],gardens:['E'],shops:['S'],assignments:['W']},
   plaza:{citizens:['S',null,16]},
   // The rail spur leaves at the south end of Reno. The inbound road
@@ -161,7 +160,7 @@ function profile(s,spec,span){
     const mean=f=>run.reduce((n,p)=>n+f(p),0)/run.length
     const x=mean(axis),y=mean(normal)
     const slope=clamp(mean(p=>(axis(p)-x)*(normal(p)-y))/(mean(p=>(axis(p)-x)**2)||1),v?-.55:-1,v?.55:1)
-    return {anchor,edge:k=>Math.round(y+slope*(k-x))+(pins.length?0:dir*2)}
+    return {anchor,edge:k=>Math.round(y+slope*(k-x))+(pins.length?0:dir*(spec.trail?2:s.map.id==='reno'?2:v?7:9))}
   }
   // The Navarro runway has no scroll pins. Its service-track anchor
   // marks the limit of the paved area inside a much larger blank field.
@@ -177,7 +176,7 @@ function component(tiles,point){
     pending.delete(c)
     for(const u of group)for(const n of u.near)if(pending.delete(n))group.push(n)
     const score=group.length-Math.sqrt(Math.min(...group.map(p=>gap(p,point))))
-    if(score>best){best=score;pick=group}
+    if(group.length&&score>best){best=score;pick=group}
   }
   return pick
 }
@@ -221,6 +220,20 @@ export function sections(s,specs){
   for(const o of m.objects)if(o.action||o.container||o.counter||o.door||o.entrySide)reserve(s.at(o),1)
   for(const t of m.triggers||[])reserve(at(s,t.cell),Math.min(4,1+Math.floor(t.radius||0)))
   for(const e of m.exits||[])if(!specs.some(q=>q.link===e||String(q.cell)===String(e.cell)))reserve(at(s,e.cell),1)
+  // Protect the approaches to live posts as well as the exact patrol.
+  // Build a short distance field once, never on the paint or path tick.
+  const clearance=new Map()
+  if(specs.some(t=>t.side&&!t.trail&&!t.perimeter)){
+    let layer=[...reserved]
+    for(let d=0;d<=5;d++){
+      const next=[]
+      for(const c of layer)if(c&&!clearance.has(c)){
+        clearance.set(c,d)
+        for(const n of c.near)if(!clearance.has(n))next.push(n)
+      }
+      layer=next
+    }
+  }
   const axes=[false,true].map(v=>{
     let lo=Infinity,hi=-Infinity,back=Infinity,front=-Infinity
     for(const p of s.cells){
@@ -230,6 +243,7 @@ export function sections(s,specs){
     return [lo,hi,back,front]
   })
   const output=[]
+  let approaches
   for(const spec of specs){
     const {side,kind,trail}=spec,v=vertical(side),dir=sign(side)
     const world=kind==='world',home=W.hex(m,...spec.cell)
@@ -249,6 +263,11 @@ export function sections(s,specs){
     }else if(!side)tiles=[at(s,spec.cell)].filter(Boolean)
     else {
       const rows=[]
+      // Maintain the street bearing. For synthesized outdoor approaches
+      // prefer the open end of the same frontage away from busy corners.
+      const steer=!trail&&!m.indoor&&spec.port==null&&(!m.survey||m.survey.scroll?.length)
+      const lane=steer?approaches??=new Set([s.start,...(m.actors||[]).map(a=>s.at(a))].flatMap(
+        p=>p&&p!==s.start?W.route(s.start,p)||[]:[])):null
       for(const c of s.cells){
         if(reserved.has(c)||c.near.length<2||s.roofCells.has(W.roomAddress(m,c)))continue
         const k=sideways(c,v),d=(edge(k)-along(c,v))*dir
@@ -260,8 +279,10 @@ export function sections(s,specs){
       search: for(const inset of [0,1,-1,2,3,4,5])for(const shift of [0,2,-2,4,-4,7,-7,10,-10,14,-14,18,-18]){
         const a=anchor+shift
         const group=component(rows.filter(p=>p.d>=inset&&p.d<inset+depth&&p.k>=a-width/2&&p.k<a+width/2).map(p=>p.c),home)
-        const score=group.length-(trail?24:5)*Math.abs(inset)-.72*Math.abs(shift)
-        if(score>best){best=score;tiles=group}
+        const pressure=steer?group.reduce((n,c)=>n+(lane.has(c)?6:0)+
+          Math.max(0,(world?5:4)-(clearance.get(c)??6))*.72,0):0
+        const score=group.length-(steer?3*Math.max(0,width*depth*.82-group.length):0)-(trail?24:5)*Math.abs(inset)-(steer ? .42:.72)*Math.abs(shift)-pressure
+        if(group.length&&score>best){best=score;tiles=group}
         if(best>=width*depth)break search
       }
     }

@@ -32,7 +32,7 @@ for(const original of stock.maps){
     assert(scene.cells.includes(scene.at(c)),m.id+' clearance '+c.x+','+c.y)
   if(m.district==='processingGate')clearance(scene,SERVANTS_ZONES.processingGate,0,SERVANTS_NPCS)
 }
-assert.deepEqual(affected.sort(),['processingAnnex','processingGate','stacksTenements'])
+assert.deepEqual(affected.sort(),['processingAnnex','processingGate'])
 assert(!SERVANTS_NPCS.stations.some(a=>a.skin==='Vault'))
 assert.equal(SERVANTS_ZONES.outerCourtyard.zoneActors.find(a=>a.id==='fieldClerk').skin,'Peasant')
 for(const [start,goal] of [[0,7],[7,0],[3,0],[4,7]]){

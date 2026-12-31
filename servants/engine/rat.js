@@ -90,7 +90,7 @@ const rats = (() => {
     const b=box(t),u=x-t.x-b.left,v=y-t.y-b.top;
     return u>=0&&v>=0&&u<=b.w&&v<=b.h;
   }
-  const localNest=()=>ACTIVE_ZONE_ID==='stacksTenements'||ACTIVE_ZONE_ID==='outerCourtyard'&&state.story?.courtBuildings;
+  const localNest=()=>ACTIVE_ZONE_ID==='outerCourtyard'&&state.story?.courtBuildings;
   function occupies(cell){
     return localNest()&&['scrapRat','ragRat'].some(id=>{
       const t=state.npcCombat?.[npcKey(ACTIVE_ZONE_ID,id)];

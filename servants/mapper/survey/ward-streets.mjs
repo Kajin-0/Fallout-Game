@@ -51,65 +51,6 @@ function annex({pad,run,move}){
   move('waiting',2.3,5.5)
   move('service-rack',9.45,8.47)
 }
-function stacks({parts,pad,rows,wing,move,run,remove,surface,add}){
-  // The yard drains toward the hatch. A plank walk keeps feet off
-  // wet ground. Two lanes meet here, with no fence across the watch.
-  pad(-3,3,6,1,'patchwork')
-  pad(-4,4,6,2,'settled')
-  pad(2,4,1,5,'tiled')
-  pad(3,5,4,2,'tiled')
-  rows(7,'worn-pack-road',[1,7],[-2,7],[-3,7],[-3,7])
-  pad(-2,10,5,2,'patchwork')
-  pad(4,10,2,8,'tread')
-  pad(6,10,2,7,'worn-pack-road')
-  pad(7,10,6,1,'patchwork')
-  pad(9,16,5,1,'patchwork')
-  pad(-2,17,6,1,'patchwork')
-  // Recess the last bed along the wall behind the original lockers.
-  // Retain one roof owner and the single controlled doorway.
-  remove('twelve-back-4 twelve-back-5 utility')
-  wing('twelve',12,2,2,2,'oxidised-roof-spar','old-grain')
-  run('bunk-back',12,2,'scrap','twelve')
-  run('bunk-end',14,2,'braced','twelve')
-  run('bunk-turn',12,2,'braced','twelve',true)
-  move('twelve-nook',13,3.23)
-  move('twelve-partition',13.4,4.1)
-  // Seat the head ends behind the front return, keeping the existing aisle.
-  move('twelve-b',12.93,6.24)
-  for(const id of ['twelve-a','twelve-b'])parts.get(id).offset=[-26,-23]
-  move('twelve-boxes',11.4,4.58)
-  remove('twelve-nail')
-  surface('twelve','old-grain')
-  // Deepen the rear of the repair shop. Press and work order keep
-  // their original bearings. The rack and bundles face the worktop.
-  remove('eight-right-2 eight-right-3 eight-right-4')
-  wing('eight',14,12,2,3,'rib','patchwork')
-  run('supply',14,12,'scrap','eight')
-  run('supply-end',16,12,'braced rust','eight')
-  run('supply-stop',14,15,'scrap','eight',true)
-  move('eight-rack',9.93,11.59)
-  move('eight-stock',14.898,12.637)
-  // Use the legs' catalog footprint. Extending it to the lip of the
-  // cutting table seals the only diagonal into the six-cell supply bay.
-  const cuttingTable=move('eight-work',14.844,13.984)
-  delete cuttingTable.foot
-  move('eight-bench',13.8,14.42)
-  move('repairs',12.94,11.56).group='eight'
-  // Covered wood store and washing stoop. Roof ownership is local to
-  // each outdoor structure, independent of the locked sleeping rooms.
-  wing('well-shelter',-4,10,2,2,'corrugation','patchwork')
-  run('well-back',-4,10,'scrap','well-shelter')
-  run('well-stop',-4,10,'braced','well-shelter',true)
-  add('well-post','timber-post',-2,12,{group:'well-shelter'})
-  move('wash-well',-3,10.92)
-  run('fuel',-5,12,'rail rail')
-  pad(-5,12,3,3,'tread')
-  move('hearth-fuel',-3.6,12.6)
-  remove('refuse stock-can brush shared-table')
-  wing('drying',7,12,2,4,'corrugation','tiled')
-  run('dry-return',7,12,'scrap','drying')
-  add('dry-post','timber-post',7,16,{group:'drying'})
-}
 function allocation({yard,pad,run,wing,remove}){
   yard('loam')
   pad(-6,7,19,10,'cement')
@@ -157,4 +98,4 @@ function turnout({pad}){
   pad(5,9,2,13,'steel-line')
   pad(-5,20,6,1,'patchwork')
 }
-export const wards={'processing-apron':intake,stacks,annex,assignments:allocation,gardens:terrace,shops:shopping,diversion:turnout}
+export const wards={'processing-apron':intake,annex,assignments:allocation,gardens:terrace,shops:shopping,diversion:turnout}

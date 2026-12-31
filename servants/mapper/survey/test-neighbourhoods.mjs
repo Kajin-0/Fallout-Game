@@ -20,7 +20,7 @@ const stock=read('charter-'+catalog.charterHash),patch=read('survey/bound')
 const root=edition(stock,reg,patch)
 assert.equal(edition(stock,reg,patch,root),root)
 const at=(...ids)=>ids.map(id=>root.maps.find(m=>m.id===id))
-const [meter,harp,processing,stacks]=at('meter','harp','processing-apron','stacks')
+const [meter,harp,processing]=at('meter','harp','processing-apron')
 const has=(m,id)=>m.objects.some(o=>o.id===id)
 assert(!has(meter,'bath-basin')&&!has(harp,'wash-2-stack'))
 for(const id of ['fork','heaps','sort','gallery','outer-court','citizens','plaza','medbay']){
@@ -42,7 +42,7 @@ for(const m of list){
   }
   if(m.district){
     if(m===processing)clearance(scene,SERVANTS_ZONES[m.district],0,SERVANTS_NPCS)
-    if(m===processing||m===stacks){
+    if(m===processing){
       for(const door of m.objects.filter(o=>o.door)){
         const t=W.compile(structuredClone(m),reg),pt=destination(t.ids.get(door.id))
         const closed=W.changeDoor(t,door.id,false)
@@ -109,5 +109,5 @@ for(const m of list){
     assert.deepEqual(saved,twin)
   }
 }
-assert(list.includes(processing)&&list.includes(stacks)&&list.includes(meter)&&list.includes(harp))
+assert(list.includes(processing)&&!list.some(m=>m.id==='stacks')&&list.includes(meter)&&list.includes(harp))
 console.log({maps:list.length,fieldTargets:links,oldCellsWithNewObstructions:lost})

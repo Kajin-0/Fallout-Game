@@ -5,7 +5,7 @@ boot(async({p,snap,pass,assert})=>{
   const d=await district(p,snap)
   await d.pick(/^Take /);await d.still()
   const t=Date.now()
-  await d.cross(195,745,'stacksTenements')
+  await d.housing()
   await d.visit('cellarHatch');await d.pick(/Climb down/)
   await d.wait(()=>ACTIVE_ZONE_ID==='maintenanceTunnels');await d.still()
   await d.visit('cisternDoor');await d.pick(/Unlatch/)

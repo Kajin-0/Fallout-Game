@@ -117,7 +117,9 @@ for(const [k,items] of Object.entries(list)){
   const inherited=items.filter(it=>it.inherited).length
   totals[k]={all:items.length,inherited,added:items.length-inherited}
 }
-assert.equal(data.filter(t=>t.primary).length,51)
+assert.equal(data.filter(t=>t.primary).length,50)
+assert(!data.some(t=>t.id==="stacks"))
+assert.deepEqual(SERVANTS_TENANTS.zoneActors.filter(a=>a.id.startsWith("stServant")).map(a=>a.id),["stServant1","stServant2","stServant3","stServant4"])
 if(process.argv[3])writeFileSync(process.argv[3],JSON.stringify({minimum,totals,data,list},null,2))
 console.log(JSON.stringify(totals))
 for(const [k,n] of Object.entries(minimum))assert(list[k].length>=n,k+' '+list[k].length)

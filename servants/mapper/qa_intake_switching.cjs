@@ -94,14 +94,21 @@ boot(async({p,pass,assert})=>{
   assert.deepEqual(first.profile.tags,['speech','repair','science'])
   assert.deepEqual(first.bag,{bondReceipt:1})
   assert.deepEqual(first.profile.skills,await d.ev(()=>computeInitialSkills2274(state.profile,state.profile.tags,state.traits)))
+  if(await d.ev(()=>ACTIVE_ZONE_ID==='outerCourtyard')){
+    const street=await d.ev(()=>{
+      const e=SERVANTS_ZONES.outerCourtyard.exits.find(e=>e.to==='processingGate')
+      return [e.x,e.y]
+    })
+    await d.cross(...street,'processingGate')
+  }
   const exit=await d.ev(()=>{
-    const e=SERVANTS_ZONES.processingGate.exits.find(e=>e.to==='stacksTenements')
+    const e=SERVANTS_ZONES.processingGate.exits.find(e=>e.to==='outerCourtyard')
     return [e.x,e.y]
   })
-  await d.cross(...exit,'stacksTenements')
+  await d.cross(...exit,'outerCourtyard')
   await d.key('F6')
   await p.waitForFunction(()=>Object.keys(localStorage).some(k=>k.endsWith('.quick')&&
-    JSON.parse(localStorage[k])?.city?.zoneId==='stacksTenements'))
+    JSON.parse(localStorage[k])?.city?.zoneId==='outerCourtyard'))
   await d.key('F7')
   await p.locator('[data-load=quick]').click()
   await p.locator('#saves').waitFor({state:'hidden',timeout:30000})

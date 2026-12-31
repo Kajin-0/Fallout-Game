@@ -5,7 +5,7 @@
 const {boot}=require('./checks.cjs')
 const fs=require('node:fs'),path=require('node:path')
 const frames={
-  stones:[.46,.49,1430],stacks:[.607,.625,824],washback:[.524,.405,1040],
+  stones:[.46,.49,1430],washback:[.524,.405,1040],
   'scales-m':[.595,.565,932],heels:[.492,.423,892],meter:[.496,.298,1050],
   barn:[.522,.367,1090],platform:[.435,.4,1010],den:[.505,.198,920],
   klamath:[.433,.613,836],yard:[.366,.383,1080],second:[.241,.319,920],
