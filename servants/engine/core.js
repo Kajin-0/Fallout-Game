@@ -2122,8 +2122,7 @@ function advanceVenom2274(s, seconds, combat = false) {
       adjustPoison2274(s, -25);
     } else if (due === step) {
       adjustPoison2274(s, -2);
-      // The campaign provides a defeat screen only in battle.
-      if (combat || s.hp > 1) { s.hp--; damage++; }
+      s.hp--; damage++;
     }
   }
   return damage;
@@ -2139,11 +2138,6 @@ function tickPoison16(inCombatTurn = true, seconds = 5) {
   }
   if (before !== state.poison) renderVitals();
   return actual;
-  if (inCombatTurn && state.hp <= 0 && inBattle()) {
-    state.combat.faceDown = true;
-    nextAction('down', .67);
-    audio.play('defeat');
-  }
 }
 
 function toggleSneak16() {
@@ -4139,21 +4133,102 @@ function timePassage21(){
     {duration:740,easing:'ease-in-out'});
   fade.onfinish=fade.oncancel=()=>{if(el.hidePopover&&el.matches(':popover-open'))el.hidePopover()};
 }
-function advanceClock21(minutes) {
-  if (!state || !minutes) return;
-  if(minutes>=10)timePassage21();
-  state.clockMin = (state.clockMin ?? 360) + minutes;
-  let poisonDamage = 0;
-  if (minutes > 0) {
-    poisonDamage = tickPoison16(false, minutes * 60) || 0;
-    if (typeof tickRadiation2274 === 'function') tickRadiation2274(minutes);
-    if (typeof tickSuperStimpak2274 === 'function') tickSuperStimpak2274(minutes, false);
-    if (typeof tickFlares2274 === 'function') tickFlares2274(minutes);
-    if (typeof tickMerchantRestock2274 === 'function') tickMerchantRestock2274();
+function advanceClock21(minutes, options = {}) {
+  if (!state || !(minutes > 0) || !Number.isFinite(minutes)) return 0;
+  if (minutes >= 10) timePassage21();
+  return advanceTicks2274(Math.round(minutes * 600), options).poison;
+}
+// CE uses ten ticks per second. Keep the minute visible to existing scripts
+// and save the remainder. Never start a second clock for combat or travel.
+function gameTicks2274(s = state) {
+  return (s.clockMin ?? 360) * 600 + (s.clockTick || 0);
+}
+function nextTick2274(s, now, end) {
+  let next = end;
+  const deadline = t => { if (t > now && t < next) next = t; };
+  const seconds = n => deadline(now - now % 10 + n * 10);
+  if (s.poison) seconds(s.poisonSeconds || poisonDelay2274(s.poison));
+  if (s.antidoteSeconds?.length) seconds(s.antidoteSeconds[0]);
+  for (const d of s.superBacklash || []) d.seconds == null ? deadline(d.atMin*600) : seconds(d.seconds);
+  for (const d of s.radFlush || []) deadline(d.at * 600);
+  for (const d of s.flares || []) deadline(d.until * 600);
+  for (const m of Object.values(s.merchants || {})) {
+    if (m && !m.personalNpc && !m.isAlly) deadline(((m._lastRestockMin ?? s.clockMin) + 4320)*600);
   }
-  if (state.story?.districtLife && minutes>0) window.notifyDistrictLife?.('clock',minutes);
-  syncSky21();
-  return poisonDamage;
+  for (const t of Object.values(s.chems?.active || {})) deadline(t * 600);
+  for (const d of s.chems?.radXDoses || []) { deadline(d.half * 600); deadline(d.end * 600); }
+  for (const d of s.events2274 || []) deadline(d.due);
+  if (s.sneak) deadline(s.sneakDue);
+  const day = Math.floor(now / 864000) * 864000;
+  for (const hour of [7,8,18,21,24]) deadline(day + hour * 36000);
+  return next;
+}
+function schedule2274(kind, owner, delay, data = {}, s = state) {
+  if (!Number.isSafeInteger(delay) || delay <= 0) throw Error('Invalid game time');
+  const id = s.eventSerial = (s.eventSerial || 0) + 1;
+  (s.events2274 ??= []).push({id,kind,owner,due:gameTicks2274(s)+delay,data});
+  s.events2274.sort((a,b)=>a.due-b.due || a.id-b.id);
+  return id;
+}
+function cancelEvent2274(id, s = state) {
+  if (s.events2274) s.events2274 = s.events2274.filter(e => e.id !== id);
+}
+function advanceTicks2274(ticks, {rest = false, combat = false} = {}) {
+  if (!Number.isSafeInteger(ticks) || ticks < 0) throw Error('Invalid elapsed time');
+  const s = state, start = gameTicks2274(s), end = start + ticks;
+  let now = start, poison = 0, interrupted = false;
+  if (s.merchants && typeof tickMerchantRestock2274 === 'function') tickMerchantRestock2274();
+  while (now < end && state === s && s.hp > 0 && !s.ending) {
+    const to = nextTick2274(s, now, end), before = s.hp;
+    const seconds = Math.floor(to / 10) - Math.floor(now / 10);
+    const minutes = Math.floor(to / 600) - Math.floor(now / 600);
+    now = to;
+    s.clockMin = Math.floor(now / 600); s.clockTick = now % 600;
+    // On ties an antidote precedes poison. Injury precedes recovery.
+    if (seconds) poison += tickPoison16(combat, seconds) || 0;
+    if (seconds && s.hp > 0) tickSuperStimpak2274(seconds / 60, false);
+    if (minutes && s.hp > 0) {
+      tickRadiation2274(minutes);
+      if (typeof tickChems2274 === 'function') tickChems2274();
+      if (typeof tickFlares2274 === 'function') tickFlares2274(minutes);
+      if (typeof tickMerchantRestock2274 === 'function') tickMerchantRestock2274();
+    }
+    while (s.hp > 0 && s.events2274?.[0]?.due <= now) {
+      const event = s.events2274.shift();
+      applyTimedEvent2274(event,s);
+    }
+    if (s.sneak && s.sneakDue <= now && typeof checkSneak2274 === 'function') checkSneak2274();
+    if (minutes && s.story?.districtLife) window.notifyDistrictLife?.('clock',minutes);
+    if (s.hp <= 0 || s.ending || (rest && s.hp < before && s.hp <= 5)) { interrupted = true; break; }
+  }
+  if (s.hp <= 0) timedDefeat2274(s);
+  if (Math.floor(start/600) !== s.clockMin) syncSky21();
+  return {elapsed:now-start,poison,interrupted:interrupted || now < end};
+}
+function applyTimedEvent2274(event,s) {
+  // Missing or retired owners never fall back to the player.
+  if (event.kind === 'fuse' && typeof fireFuse2274 === 'function') fireFuse2274(event,s);
+  if (event.kind === 'recover' && typeof recoverActor2274 === 'function') recoverActor2274(event,s);
+  if (['chem','withdrawal','radiation'].includes(event.kind) && typeof doseStage2274 === 'function') doseStage2274(event,s);
+}
+function timedDefeat2274(s) {
+  if (s.timedDefeat) return;
+  s.timedDefeat = true;
+  if (inBattle()) {
+    if (s.combat.action?.kind !== 'down') {
+      s.combat.faceDown = true; nextAction('down',.67); audio.play('defeat');
+    }
+    return;
+  }
+  if (typeof show !== 'function') return;
+  // Let the interrupted operation close its own menu first.
+  queueMicrotask(()=>{
+    if (state !== s || s.hp > 0) return;
+    hide(); audio.play('defeat');
+    const load = () => window.openFieldRecords2274 ? window.openFieldRecords2274() : openSaveLoad21('load',menu);
+    show('Servants of the Gate   /   Defeated','You have died','Return to a saved game.',
+      [['Load game.',load,'gold']], '', 'defeatPanel',load);
+  });
 }
 
 let pipTab21 = 'status';
@@ -4183,11 +4258,13 @@ function restElapsed2274(minutes, advance, {until = '', carry = 0} = {}) {
     if (s.poison > 0 && s.hp <= 5 + Math.ceil(s.poison / 2)) {
       step = Math.min(step, Math.ceil((s.poisonSeconds || poisonDelay2274(s.poison)) / 60));
     }
+    const tick = gameTicks2274(s), health = s.hp;
     const damage = advance(step) || 0;
+    const actual = gameTicks2274(s) - tick;
     poisonDmg += damage;
-    elapsed += step;
-    carry += step;
-    if (s.hp <= 0 || (damage > 0 && s.hp <= 5)) {
+    elapsed += Math.ceil(actual / 600);
+    carry += Math.floor(actual / 600);
+    if (actual < step*600 || s.hp <= 0 || (s.hp < health && s.hp <= 5)) {
       interrupted = true;
       carry = 0;
       break;
@@ -4217,7 +4294,7 @@ function restElapsed2274(minutes, advance, {until = '', carry = 0} = {}) {
 function restAlarm2274(minutes, until = '') {
   // Keep the campaign's one-day limit so summons and deadlines can run.
   const report = restElapsed2274(until ? 1440 : minutes, n => {
-    const damage = advanceClock21(n);
+    const damage = advanceClock21(n,{rest:true});
     tickChems2274();
     return damage;
   }, {until, carry: pipRestMinutes2274});
@@ -5404,7 +5481,7 @@ function loadSlot21(slotIdx = 0) {
       playerGiven: cp.playerGiven ? { ...cp.playerGiven } : undefined,
       weapons: cp.weapons ? Object.fromEntries(Object.entries(cp.weapons).map(([wk, wv]) => [wk, { ...wv }])) : undefined
     })) : [],
-    chems: s.chems ? { active: { ...(s.chems.active || {}) }, addicted: { ...(s.chems.addicted || {}) } } : { active: {}, addicted: {} },
+    chems: s.chems ? structuredClone(s.chems) : { active: {}, addicted: {} },
     traps: (s.traps || []).map(tr => ({ ...tr })),
     drops: (s.drops || []).map(d => ({ ...d })),
     npcCombat: Object.fromEntries(Object.entries(s.npcCombat || {}).map(([k, v]) => [k, { ...v, cell: null, attackPose: null, movingPose: 0, hitT: 0, loot: { ...(v.loot || {}) } }])),

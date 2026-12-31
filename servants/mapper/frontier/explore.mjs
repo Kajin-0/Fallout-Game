@@ -266,10 +266,8 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
     let boundary='',cut
     for(let step=1;step<=n;step++){
       const p=locate(path,t.done+step)
-      mark(fog,p)
       for(const [id,site] of candidates){
         if(!sv.seen[id]&&distance(p,xy(site))<=radius(site)){
-          sv.seen[id]=true
           notices.push([id,site])
         }
       }
@@ -280,19 +278,20 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
       }
       if(notices.length||boundary||cut){n=step;break}
     }
-    if(t.walk){
-      tick(n)
-      t.done+=n
-      sync(r,s.clockMin)
-    }else R.advance(r,s,n,tick)
-    remaining-=n
+    const start=t.done
+    const paid=t.walk?R.travelTime(t,s,n,tick):R.advance(r,s,n,tick)
+    if(t.walk)sync(r,s.clockMin)
+    for(let i=1;i<=paid;i++)mark(fog,locate(path,start+i))
+    if(t.mode==='foot')sv.walked+=paid
+    if(paid<n||s.hp<=0)break
+    remaining-=paid
     if(cut){
       sv.cuts=(sv.cuts||0)|cut.bit
       announce(r,s.clockMin,cut.title+' · '+cut.clue+' Faster crossing from your next route.')
     }
     if(boundary)sightLine(r,boundary,s.clockMin)
-    if(t.mode==='foot')sv.walked+=n
     for(const [id,site] of notices){
+      sv.seen[id]=true
       if(!r.known[id]){found.push(id);sv.beacon=id}
       R.discover(r,id,s.clockMin,'Sighted '+site.title+' · '+station(xy(site))+'.')
     }

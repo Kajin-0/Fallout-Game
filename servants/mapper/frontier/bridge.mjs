@@ -54,8 +54,9 @@ export async function connect(hooks,tell){
   window.frontierExit=hooks.preview?null:{gateClosed:hooks.gateClosed,paused:hooks.paused,offer:hooks.offer,border:hooks.border,road:hooks.road,
     prepareRoad:hooks.prepareRoad,standing:hooks.standing}
   const passTime=advanceClock21
-  window.advanceClock21=minutes=>{
-    const damage=passTime(minutes)
+  window.openFieldRecords2274=()=>{hide();hooks.menu()}
+  window.advanceClock21=(minutes,options)=>{
+    const damage=passTime(minutes,options)
     hooks.clock(state.clockMin)
     return damage
   }

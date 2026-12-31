@@ -5975,9 +5975,7 @@ function enemyAction(){
   if(!c.enemyQueue?.length){
     const maxAPNow = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : Rules.maxAP;
     c.action=null;c.guard=0;c.ap=maxAPNow;c.freeMoveAP=(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0);c.turn='player';c.round++;
-    if(typeof tickArmedDynamite2274==='function')tickArmedDynamite2274();
-    if(typeof tickSuperStimpak2274==='function')tickSuperStimpak2274(0,true);
-    tickPoison16(true);
+    advanceClock21(5/60,{combat:true});
     if(state.hp<=0)return;
     if(state.playerStun>0){
       state.playerStun--;
@@ -6849,9 +6847,7 @@ function battleTick(dt,walkDt=dt){
     const opening=c.opening;c.opening=false;
     const maxAPNow = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : Rules.maxAP;
     c.action=null;c.guard=0;c.ap=maxAPNow;c.freeMoveAP=(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0);c.turn='player';if(!opening)c.round++;
-    if(!opening&&typeof tickArmedDynamite2274==='function')tickArmedDynamite2274();
-    if(!opening&&typeof tickSuperStimpak2274==='function')tickSuperStimpak2274(0,true);
-    if(!opening)tickPoison16(true);
+    if(!opening)advanceClock21(5/60,{combat:true});
     if(state.hp<=0)return;
     if(!opening&&state.playerStun>0){
       state.playerStun--;c.ap=0;renderVitals();

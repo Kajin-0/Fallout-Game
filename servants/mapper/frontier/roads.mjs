@@ -139,6 +139,7 @@ export function inspect(r,record,routes){
     'Invalid road crew')
   checkCalendar(r,record.state)
   const t=r.trip
+  if(t)ensure(integer(t.partialTicks??0,0,599),'Invalid interrupted journey')
   if(!t||t.walk)return // checkSurvey validates free walking paths
   const edge=links(routes,r.at).find(l=>l.b===t.to)
   ensure(t.from===r.at&&r.known[t.to]&&routes.sites[t.to]?.map&&edge&&['foot','freight'].includes(t.mode)&&
@@ -164,15 +165,27 @@ export function book(routes,r,s,to,mode,deal=()=>[],standing){
   return t
 }
 export const currentCall=r=>r.trip?.calls.find(c=>c.state==='at'||c.state==='warned')
+// A paid leg owns any partial minute. Leave the booked call and fare
+// in place when an event stops time in the middle of a proposed stride.
+export function travelTime(t,s,n,tick){
+  const stamp=()=>s.clockMin*600+(s.clockTick||0)
+  const start=stamp(),carry=t.partialTicks||0
+  tick((n*600-carry)/600)
+  const elapsed=Math.min(n*600,Math.max(0,stamp()-start)+carry)
+  if(elapsed%600)t.partialTicks=elapsed%600
+  else delete t.partialTicks
+  const paid=Math.floor(elapsed/600)
+  t.done+=paid
+  return paid
+}
 export function advance(r,s,minutes,tick){
   ensure(r.trip&&integer(minutes,0,20160),'Invalid road advance')
   const t=r.trip
   if(currentCall(r))return 0
   const next=t.calls.find(c=>c.state==='ahead')
-  const n=Math.min(minutes,(next?.due??t.minutes)-t.done)
+  let n=Math.min(minutes,(next?.due??t.minutes)-t.done)
   if(n>0){
-    tick(n)
-    t.done+=n
+    n=travelTime(t,s,n,tick)
     sync(r,s.clockMin)
   }
   if(next&&next.due===t.done)next.state='warned'
