@@ -18,6 +18,11 @@ PRIOR = 'd3b624fa756c28a22d9615e7442c238fe806fcba703dc8713ec123e37ec27fc5'
 CAST = 'servants/mapper/restored.mjs'
 SLOT = '/* private restored clips */ null'
 TITLE = 'M01-SK01'
+DOWNTOWN = '487e860753d0fdcc7f94f9b8a641db3768eae3f8856b459707b40063102292a9'
+CITY_FILES = ('servants/data/dialogs.js', 'servants/engine/modules.js',
+              'servants/mapper/frontier/districts/citizens.mjs',
+              'servants/mapper/frontier/districts/everyday.mjs',
+              'servants/mapper/frontier/districts/municipal.mjs')
 WALK = 101
 
 
@@ -155,6 +160,24 @@ def overlay(base, root, workers):
     return files, report
 
 
+def downtown(base, files):
+    """Check the concurrent installed state before putting it into the same update."""
+    source = (base/SUMS).read_bytes()
+    require(digest(source) == BASE, 'Expected J11')
+    before = inventory(source)
+    city = {path: (ROOT/path).read_bytes() for path in CITY_FILES}
+    additions = {path: digest(raw) for path, raw in city.items()}
+
+    def updated(table):
+        return ''.join(f'{h}  {k}\n' for k, h in sorted({**table, **additions}.items())).encode()
+
+    require(digest(updated(before)) == DOWNTOWN, 'Reconcile the Downtown release first')
+    target = inventory(files[SUMS])
+    require(all(target[k] == before[k] for k in CITY_FILES), 'Conflicting runtime overlay')
+    files.update(city)
+    files[SUMS] = updated(target)
+
+
 def package(base, prior, files, out):
     """Recover the exact J11 start tables. Only the verified installation supplies bytes."""
     require(digest(prior.read_bytes()) == PRIOR, 'Expected private J11 cumulative update')
@@ -165,6 +188,17 @@ def package(base, prior, files, out):
     require(digest(source) == BASE == previous['target'], 'Wrong installed edition')
     target = inventory(files[SUMS])
     hashes = {**target, SUMS: digest(files[SUMS])}
+    # Reconstruct the second starting branch with the same reversible tables.
+    city = dict(inventory(source))
+    changes = []
+    for path in CITY_FILES:
+        require(target[path] == digest(files[path]), 'Missing Downtown correction')
+        changes.append(dict(path=path, before=target[path], after=city[path]))
+        city[path] = target[path]
+    sums = ''.join(f'{h}  {k}\n' for k, h in sorted(city.items())).encode()
+    require(digest(sums) == DOWNTOWN, 'Unexpected Downtown inventory')
+    changes.append(dict(path=SUMS, before=DOWNTOWN, after=BASE))
+    previous['states'].append(dict(name='M01 Downtown P10D', inventory=DOWNTOWN, changes=changes))
     states, payload = [], {}
     for state in previous['states']:
         before = inventory(source)
@@ -197,7 +231,7 @@ def package(base, prior, files, out):
     for action in ('Install', 'Rollback'):
         archive[action+'.cmd'] = launcher(action, digest(script))
     archive['Instructions.txt'] = dos(
-        'M01-SK01 | Private SFX edition with J11 Passenger and the new Super Mutant.\n'
+        'M01-SK01 | Private SFX edition with Downtown, Passenger and the new Super Mutant.\n'
         'See Version.txt for supported installations. Close the game and stop the server.\n'
         'Extract the entire M01-SK01 folder beside M01.cmd. Run Install.cmd and confirm '
         'the detected version. Keep the folder with its Backup. Start M01.cmd and refresh '
@@ -223,6 +257,7 @@ def main():
     out = writable(args.output).resolve()
     require(not out.exists() and not out.is_relative_to(ROOT), 'Use a fresh private path')
     files, report = overlay(args.base, args.masters, args.workers)
+    downtown(args.base, files)
     for name, data in files.items():
         path = out/'overlay'/name
         path.parent.mkdir(parents=True, exist_ok=True)

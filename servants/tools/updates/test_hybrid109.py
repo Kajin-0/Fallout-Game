@@ -34,3 +34,29 @@ class Hybrid109(unittest.TestCase):
             verify_page(entries, [], encode(page, 6), page.size)
         with self.assertRaisesRegex(ValueError, 'Empty'):
             assemble([(Image.new('RGBA', (3, 5)), [3, 5, 0, 2])])
+
+    def test_parallel_runtime_requires_exact_files_and_no_clobber(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import hybrid109 as build
+
+        def row(blob):
+            return f'{build.digest(blob)}  district.js\n'.encode()
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            old, new = row(b'old'), row(b'new')
+            (root/build.SUMS).write_bytes(old)
+            with patch.multiple(build, ROOT=root, CITY_FILES=('district.js',),
+                                BASE=build.digest(old), DOWNTOWN=build.digest(new)):
+                (root/'district.js').write_bytes(b'other')
+                files = {build.SUMS: old}
+                with self.assertRaisesRegex(ValueError, 'Reconcile'):
+                    build.downtown(root, files)
+                self.assertEqual(files, {build.SUMS: old})
+                (root/'district.js').write_bytes(b'new')
+                with self.assertRaisesRegex(ValueError, 'Conflicting'):
+                    build.downtown(root, {build.SUMS: row(b'fork')})
+                build.downtown(root, files)
+                self.assertEqual(files, {build.SUMS: new, 'district.js': b'new'})
