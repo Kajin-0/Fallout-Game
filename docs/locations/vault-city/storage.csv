@@ -76,7 +76,7 @@
 "plaza","0","survey-228488","BOKCAS1","flag absent","P05","book spines","cnSergeant","empty","independent","plaza/0/survey-228488","searchable","P11B M01 face + transfer UI"
 "plaza","0","survey-237096","LOCKER3","flag absent","P05","bunk aisle","locked / cnSergeant","rubberBoots","own leaf","plaza/0/survey-237096","searchable","P11B M01 face + transfer UI"
 "plaza","0","survey-238348","LOCKER3","flag absent","P05","bunk aisle","locked / cnRelief","meatJerky","own leaf","plaza/0/survey-238348","searchable","P11B M01 face + transfer UI"
-"medbay","0","survey-167692","WALLLKR2","flag absent","","","","","","","open",""
+"medbay","0","survey-167692","WALLLKR2","flag absent","V01","two adjacent passage positions","Sterile Supply custody","one soda","clinical cabinet and 409 separate","medbay/0/survey-167692","verified","p12.md"
 "medbay","1","survey-221748","WALLLKR1","outside slice","","","","","","","open",""
 "medbay","1","survey-225464","LOCKER1","outside slice","","","","","","","open",""
 "medbay","1","survey-227852","IBOX01","outside slice","","","","","","","open",""

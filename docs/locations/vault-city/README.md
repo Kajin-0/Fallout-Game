@@ -5,7 +5,7 @@
 
 The player has worked here for two winters. A stranger at the keyboard should be able to find the wash crew, get help for an injured man and find the way back by watching the street. Someone playing for the second time should know whose desk to try while the clerk is away.
 
-**[P11D Lot 09 awaits review](p11d.md).** New M01 characters start at C06 with A and the single 04F cache. Walk through C05 into the Annex, into C03 for the Spittoon and west for the Stacks. The clinic, well and livestock gate remain. Prior characters keep their saved edition. The [wider proposal](p03.md) remains on hold.
+**[P12 Vault 8 awaits review](p12.md).** [P11D](p11d.md) covers Lot 09. New M01 characters start at C06 with A and the single 04F cache. Walk through C05 into the Annex, into C03 for the Spittoon and west for the Stacks. The clinic, well and livestock gate remain. Prior characters keep their saved edition. The [wider proposal](p03.md) remains on hold.
 
 | Read in order | What to decide |
 | --- | --- |
