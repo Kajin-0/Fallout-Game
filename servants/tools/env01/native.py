@@ -83,7 +83,7 @@ def vector(indices):
 def role(code, label, sub):
     if code.startswith("block"):
         return "control"
-    if label.lower() == "shadow":
+    if label.lower().endswith("shadow"):
         return "shadow"
     if code.startswith(("tree", "tre1000")):
         return "tree"
@@ -107,7 +107,10 @@ def role(code, label, sub):
         return "crop"
     if code in ("cac1000", "cac2000"):
         return "cactus"
-    if code.startswith(("rock", "drock", "roks")) or code == "weed09":
+    if (
+        code.startswith(("rock", "drock", "roks", "mbrocks", "modrock", "slimeis"))
+        or code == "weed09"
+    ):
         return "rock"
     if code.startswith("mount"):
         return "cliff"
@@ -117,6 +120,27 @@ def role(code, label, sub):
         return ("door", "stairs", "lift", "up", "down")[sub]
     if not label:
         return "unknown"
+    # Broad PRO label buckets only. They imply no support or collision.
+    for kind, pattern in (
+        ("marking", r"graffiti|stripe|symbol|paint|blood"),
+        ("sign", r"sign|banner|poster"),
+        ("light", r"light|lamp|torch"),
+        (
+            "structure",
+            r"wall|window|arch|beam|entrance|building|support|fence|brace|gate|column|shutter",
+        ),
+        (
+            "furnishing",
+            r"chair|table|bed|shelf|shelves|computer|monitor|stove|desk|pew|toilet|sink|show(e)?r|sofa|couch",
+        ),
+        ("utility", r"pump|pipe|vent|machin|wire|control|forcefield|tank|generator"),
+        ("debris", r"junk|trash|wreck|bones|body|rubble|garbage"),
+        ("stored", r"box|crate|barrel|locker|cabinet"),
+        ("ground", r"goo|dirt|canyon|chasm|hole|road|pavement|sand"),
+        ("transport", r"car$|truck|wagon|shuttle|vertibird"),
+    ):
+        if re.search(pattern, label, re.I):
+            return kind
     return "other"
 
 
@@ -423,16 +447,23 @@ def census(dat, sites, out):
     ids, signatures = {}, {}
     maskdir = out / "zones"
     maskdir.mkdir(exist_ok=True)
+    index = json.loads((sites.parent / "index.json").read_bytes())
+    registered = {item["id"]: item for item in index["sites"]}
     for path in sorted(sites.glob("*.json")):
         doc = json.loads(path.read_bytes())
         ids[path.stem] = (
-            {m["elevation"]: m for m in doc["maps"]} if doc.get("survey") else {}
+            {m["elevation"]: m for m in doc["maps"]} if path.stem in registered else {}
         )
+        if path.stem in registered:
+            assert sorted(registered[path.stem]["levels"]) == sorted(
+                m["id"] for m in doc["maps"]
+            )
         projects.append(
             dict(
                 site=path.stem,
-                origin="unbound" if doc.get("survey") else "study",
+                origin="unbound" if path.stem in registered else "study",
                 levels=len(doc["maps"]),
+                levelIDs=" ".join(m["id"] for m in doc["maps"]),
                 sha256=sha(path),
             )
         )

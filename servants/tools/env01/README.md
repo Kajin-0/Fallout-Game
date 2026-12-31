@@ -30,6 +30,7 @@ python study.py "$DAT" "$OUT" "$ROOT/examples.json"
 python diagnostics.py "$DAT" "$CE" "$ROOT"
 python views.py "$DAT" "$CE" "$ROOT"
 python capture.py "$SITES/../.." "$ROOT/views/mapper"
+python plots.py "$ROOT"
 ENV01_OUT="$OUT" ENV01_DAT="$DAT" python -m unittest -v test_env
 ```
 

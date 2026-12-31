@@ -45,7 +45,7 @@ class Geometry(unittest.TestCase):
             (5, 0, False),
         ]:
             self.assertEqual(n.is_solid(dict(fid=f << 24, flags=flags)), solid)
-        self.assertEqual(n.role("weed05", "Junk", 5), "other")
+        self.assertEqual(n.role("weed05", "Junk", 5), "debris")
 
     def test_direction_and_frames(self):
         def frame(dx, ink):
@@ -142,6 +142,11 @@ class Statistics(unittest.TestCase):
         import study as s
 
         data = Path(os.environ["ENV01_OUT"])
+        sites = s.read(data / "sites.csv")
+        self.assertEqual(sum(x["origin"] == "unbound" for x in sites), 155)
+        self.assertEqual(
+            sum(int(x["levels"]) for x in sites if x["origin"] == "unbound"), 219
+        )
         rows = s.read(data / "coverage.csv")
         self.assertEqual(sum(int(x["survey"]) for x in rows), len(rows) - 2)
         for x in rows:
