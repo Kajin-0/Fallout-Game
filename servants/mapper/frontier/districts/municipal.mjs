@@ -64,7 +64,10 @@ function badge(t,e,usable){
 
 function counters(z,{m,s,refs,signs},approach){
   const details=DistrictDetails.places.get(z.id)||[]
-  for(const item of details)badge(item,signs.get(item.detail),false)
+  for(const item of details){
+    badge(item,signs.get(item.detail),false)
+    if(plaza.matches(m))plaza.placeDetail(item,s)
+  }
   for(const [key,t] of Object.entries(z.zoneProps||{})){
     const e=refs.get(key)
     if(!e)continue
@@ -163,11 +166,6 @@ function fixPosts(z,m,scene){
     // The ordinary approach, reach and clearance checks still apply.
     if(scene.map.survey&&t?.goal&&t.subject){
       const part=scene.ids.get(t.subject)?.o
-      // The old generated labels sit on an office shelf, its end and
-      // the exam computer. Suppress only when the real surface is live.
-      if(plaza.matches(scene.map)&&t.look&&(
-        (t.subject==='see-wash-tub'||t.subject==='see-skirt')&&z.zoneProps['part-see-wash-tub']?.courtyard||
-        t.subject==='see-shroud'&&z.zoneProps['part-see-shroud']?.councilReader))return true
       if(part?.counter==='spittoonDoor'||part?.counter==='vault8Gate')return false
     }
     if(!scene.map.survey&&t?.id==='stampPress')return (m.reveal.get('field')??0)<.18

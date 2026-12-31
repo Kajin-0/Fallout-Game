@@ -6,6 +6,33 @@ import {workers,guests,duty,chatter,reply} from './docket.mjs'
 import {actorSource} from '../../zone.mjs'
 
 export const matches=m=>m.id==='plaza'&&m.survey?.source==='vctycocl'&&m.elevation===0
+// Old decorative IDs still feed the observation and aside books. Keep
+// their Look points off the new working faces, without changing the map.
+export function placeDetail(t,s){
+  if(t.detail==='washTub'){
+    // The steps aside belongs to the approach, not the ledger shelf.
+    const jamb=s.ids.get('survey-124676')
+    if(jamb?.o.proto==='sv-w904-904'){
+      const {x,y}=hex(s.map,111,157)
+      Object.assign(t,{subject:jamb.o.id,goal:{x,y,id:jamb.o.id},x:jamb.o.x,y:jamb.o.y+36,
+        name:'Council threshold',label:'Look at the Council threshold'})
+    }
+  }else if(t.detail==='shroud'){
+    const unit=s.ids.get('see-shroud')
+    if(unit?.o.sourceId==='survey-77688'){
+      const r=unit.rect
+      Object.assign(t,{x:r.x+r.w*.56,y:r.y+18,hit:[48,22],
+        name:'instrument housing',label:'Look at instrument housing',
+        examine:'Two clasps hold the case shut. Only one still has a spring.'})
+    }
+  }else if(t.detail==='skirt'){
+    // Inspect the marks at the foot of the end panel. Search the shelves above.
+    const end=s.ids.get('see-skirt')?.o
+    if(end?.sourceId==='survey-129028')Object.assign(t,{name:'marks on the floor',label:'Inspect marks on the floor',
+      x:end.x+28,y:end.y+12,hit:[46,22],examine:'A muddy print just beyond the end of the shelves.'})
+  }
+}
+
 export const households={
   service:[
     ['cnServant1',104,135,2],
