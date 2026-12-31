@@ -1399,7 +1399,7 @@ function canAimAttack2274(id){
  return modes.includes(1)||modes.includes(4);
 }
 function throwRange2274(limit,strength){
- return Math.min(limit,3*Math.min(10,strength));
+ return Math.min(limit,3*Math.min(10,strength+2*(typeof perkRank2274==='function'?perkRank2274('heaveHo'):0)));
 }
 function attackMoveAP2274(steps){
  const cost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?4:1);
@@ -1502,7 +1502,8 @@ function commitWeaponStrike2274(id,part,f,owner=state){
  // Animation may still stop a round against new solid geometry.
  const pending=wall?null:weaponStrike(mode,part,state.profile,Math.random,f);
  c.action={kind:meleeOrThrow?'punch':'pistol',part,mode,target:f,wall,high,t:0,pending,mag,
-   committed:true,sourceCell:player.cell,aimCell:f.cell,
+   committed:true,sourceCell:player.cell,aimCell:f.cell,slot:state.active,
+   landing:mode.throwing?previewLanding2274(mode,f,pending||{hit:true}):null,
    motion,thrustClip:mode.thrust?maleMotion.thrustClip(high,f):null,
    energyHold,energyExtra,
    wind:(throwOnly&&!hasSpearFlight)?.32:(motion?.wind??clip.ms[clip.contact]/1000),
@@ -1909,7 +1910,8 @@ function rocketHex(a,b){
   return Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r));
 }
 function rocketPeople(){
-  return [...new Set([player,...getZoneHumanCombatants(),companionPresentHere(),yardDog.here(),
+  const party=typeof companionsPresentHere2274==='function'?companionsPresentHere2274():[companionPresentHere()];
+  return [...new Set([player,...getZoneHumanCombatants(),...party,yardDog.here(),
     foeAlive()?state.combat.foe:null])].filter(t=>t&&!t.dead&&!t.downed&&(t===player?state:t).hp>0);
 }
 function rocketCell(t){
@@ -1948,14 +1950,14 @@ function rocketEnd(source,target,hit,wall,people){
   }
   return {cell,wall,accidental};
 }
-function rocketVictims(cell,direct,source,people){
+function rocketVictims(cell,direct,source,people,radius=goods.rocketLauncher.weapon.aoe){
   const around=[];
   for(const t of new Set(people)){
     if(t===direct)continue;
     const at=rocketCell(t);
     if(!at)continue;
-    const distance=rocketHex(cell,at);
-    if(distance>goods.rocketLauncher.weapon.aoe||window.traceChannel(cell,t,'damage'))continue;
+    const distance=Math.max(0,rocketHex(cell,at)-Number(!!t.multiHex));
+    if(distance>radius||t.shootThrough||window.traceChannel(cell,t,'damage'))continue;
     const angle=Math.atan2((at.y-cell.y)/HEX_DY,(at.x-cell.x)/HEX_DX);
     around.push({t,distance,order:(angle+Math.atan2(1,.5)+Math.PI*2)%(Math.PI*2)});
   }
@@ -1977,7 +1979,7 @@ function rocketDamage(source,t,ammoType,mode){
   if(source===player)return applyAmmoAndTraitsDamage21(mode,raw,def.dt??0,false,state.profile,def);
   const ammo=AMMO21[ammoType]||{};
   const {dt,dr}=defenseForType2274(def,'explode',def.dt??0,def.dr??0);
-  return Rules.normalDamage(raw,{dt,dr},{ammo});
+  return Rules.normalDamage(raw,{dt,dr},{ammo,difficulty:combatSettings2274(source).damage});
 }
 function rocketTiles(cell,wall){
   // Keep the first burst on the actual surface. Ring and damage rays
@@ -2647,6 +2649,122 @@ function failureRoll2274(attacker,weapon,luck,rng,ranged){
     mask&F.dud?'dud':mask&F.turn?'turn':mask&F.down?'selfProne':mask?'injury':null;
   return {failureMask:mask,fumble};
 }
+// The direct trial is inside the centre budget. Its misses remain on that
+// ray unless the centre has just one round, reserved for the direct trial.
+function burstShares2274(shots){
+  const left=Math.floor(shots/3),center=Math.max(1,left);
+  return {center,left,right:shots-center-left,direct:Math.max(1,Math.floor(center/2))};
+}
+function roundHex2274(q,r){
+  const x=Math.round(q),z=Math.round(r),y=Math.round(-q-r);
+  const a=Math.abs(x-q),b=Math.abs(y+q+r),c=Math.abs(z-r);
+  if(a>b&&a>c)return [-y-z,z];
+  return [x,c>b?-x-y:z];
+}
+function rayOffset2274(a,b){
+  const r=(b.y-a.y)/32;
+  return roundHex2274((b.x-a.x)/84-r/2,r);
+}
+function rayHex2274(a,q,r){
+  return {x:a.x+84*(q+r/2),y:a.y+32*r};
+}
+const direction2274=[[1,-1],[1,0],[0,1],[-1,1],[-1,0],[0,-1]];
+function rayLength2274(q,r){return Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r));}
+function rayCells2274(start,end,range,flank=0){
+  let [q,r]=rayOffset2274(start,end),n=rayLength2274(q,r);
+  if(!n)return [];
+  if(flank){
+    if(n<3)[q,r]=roundHex2274(3*q/n,3*r/n);
+    let back=0,score=-Infinity;
+    for(let i=0;i<6;i++){
+      const [x,z]=direction2274[i],dot=-(2*q*x+q*z+r*x+2*r*z);
+      if(dot>score){score=dot;back=i;}
+    }
+    const [x,z]=direction2274[(back+flank+6)%6];
+    q+=x;r+=z;n=rayLength2274(q,r);
+  }
+  const cells=[];
+  for(let i=1;i<=range;i++)cells.push(rayHex2274(start,...roundHex2274(i*q/n,i*r/n)));
+  return cells;
+}
+function rayActors2274(source,cells,people,wall){
+  const hits=[],seen=new Set([source]);
+  for(const point of cells){
+    if(wall(source,point))break;
+    for(const actor of people){
+      if(seen.has(actor)||actor.shootThrough||actor.hidden||actor.dead||actor.downed)continue;
+      if(rayLength2274(...rayOffset2274(point,actor))>Number(!!actor.multiHex))continue;
+      if(wall(source,actor))continue;
+      seen.add(actor);hits.push(actor);
+    }
+  }
+  return hits;
+}
+function spray2274(o,critical,rng){
+  const {source,target,people,shots,range,continuous,accuracy,odds,wall}=o;
+  const split=burstShares2274(shots),strays=new Map();
+  const trial=n=>1+Math.floor(100*rng())<=n;
+  let hits=0;
+  for(let i=0;i<split.direct;i++){
+    const score=accuracy+(critical?20:0)-1-Math.floor(100*rng());
+    if(score>=0)hits++;
+    if((state.clockMin??0)>=1440)rng(); // randomRoll with a zero critical modifier
+  }
+  for(const [side,rounds] of [[0,split.center===1?0:split.center-hits],[1,split.left],[-1,split.right]]){
+    let left=rounds;
+    if(!left&&!continuous)continue;
+    const line=rayActors2274(source,rayCells2274(source,target,range,side),people,wall);
+    for(const actor of line){
+      if(!continuous&&!left)break;
+      if(continuous&&(actor===target||strays.has(actor)))continue;
+      if(actor!==target&&!strays.has(actor)&&strays.size===6)continue;
+      const p=odds(actor);
+      let count=0;
+      if(continuous)count=Number(trial(p));
+      else while(left>0&&trial(p)){left--;count++;}
+      if(!count)continue;
+      if(actor===target)hits+=count;
+      else strays.set(actor,(strays.get(actor)||0)+count);
+    }
+  }
+  const extras=Array.from(strays,([target,count])=>({target,count}));
+  const spent=hits+(continuous?0:extras.reduce((n,v)=>n+v.count,0));
+  return {split,hits,extras,shots,continuous:!!continuous,missed:shots-spent};
+}
+function resolveLanes2274(o,result,rng){
+  if(!o||result.fumble)return;
+  if(!o.burst&&!o.continuous&&!result.hit&&!result.severe){
+    const {source,target,range,people,wall,odds}=o;
+    const actors=rayActors2274(source,rayCells2274(source,target,range),people,wall);
+    const t=actors.find(t=>t!==target&&1+Math.floor(100*rng())<=Math.floor(odds(t)/3));
+    if(t)result.extras=[{target:t,count:1}];
+  }
+  for(const entry of result.extras||[]){
+    entry.at={x:entry.target.x,y:entry.target.y};
+    entry.damage=secondaryDamage2274(o.source,entry.target,o.id,o.ammoType,entry.count,rng);
+  }
+}
+function shotLanes2274(source,target,id,mode,accuracy,odds){
+  const w=goods[id]?.weapon;
+  if(!w?.capacity||id==='rocketLauncher')return null;
+  const burst=mode?.burst??(w.burstOnly||mode?.shots>1);
+  const people=typeof rocketPeople==='function'?rocketPeople():[target];
+  return {source,target,id,burst,continuous:!!w.cone,people,accuracy,odds,
+    range:mode?.maxRange??(burst?w.burstRange:w.range)??w.range,
+    shots:mode?.shots||1,ammoType:mode?.ammoType,wall:(a,b)=>window.traceChannel(a,b,'shot')};
+}
+function landStrays2274(a,source,result){
+  if(!result.extras?.length||result.extrasApplied)return '';
+  result.extrasApplied=true;
+  const notes=[];
+  for(const e of result.extras){
+    const t=e.target;
+    if(t.dead||t.downed||t.x!==e.at.x||t.y!==e.at.y||window.traceChannel(source,t,'shot'))continue;
+    secondaryImpact2274(a,source,t,e.damage,result.continuous?'FIRE':'STRAY');
+    notes.push((t===player?'You take':(t.name||'Bystander')+' takes')+' '+e.damage+' damage.');
+  }
+  return notes.length?' '+notes.join(' '):'';
+}
 // random.cc tests the absolute game-day quotient. A forced upgrade has
 // its own draw, and no natural critical draw is consumed before day one.
 function attackRoll2274(o,rng){
@@ -2658,15 +2776,23 @@ function attackRoll2274(o,rng){
   const has=id=>mine&&typeof hasPerk2274==='function'&&hasPerk2274(id);
   const outcome={hit:margin>=0,damage:0,critical:false,margin};
   const check=n=>1+Math.floor(rng()*100)<=n;
-  if(margin<0){
-    const severe=day>=1&&check(Math.floor(-margin/10))||
+  const criticalChance=o.criticalChance??attacker?.criticalChance??luck;
+  const severe=margin<0&&day>=1&&check(Math.floor(-margin/10));
+  let critical=margin>=0&&day>=1&&check(Math.floor(margin/10)+criticalChance+(o.aim||0));
+  if(!severe&&(o.lanes?.burst||o.lanes?.continuous)){
+    Object.assign(outcome,spray2274(o.lanes,critical,rng));
+    outcome.hit=outcome.hits>0;
+  }
+  if(!outcome.hit){
+    const jinx=!severe&&!outcome.extras?.length&&
       (hasTrait21('jinxed',o.profile)||typeof hasPerk2274==='function'&&hasPerk2274('jinxed'))&&rng()>=.5;
-    if(severe&&(!mine||day>=6)&&!attacker?.invulnerable)
-      Object.assign(outcome,failureRoll2274(attacker,weapon,luck,rng,ranged));
+    if(severe||jinx){
+      outcome.severe=true;
+      if((!mine||day>=6)&&!attacker?.invulnerable)
+        Object.assign(outcome,failureRoll2274(attacker,weapon,luck,rng,ranged));
+    }
     return outcome;
   }
-  const criticalChance=o.criticalChance??attacker?.criticalChance??luck;
-  let critical=day>=1&&check(Math.floor(margin/10)+criticalChance+(o.aim||0));
   if(!critical&&mine){
     if(!ranged&&!throwing){
       critical=has('slayer');
@@ -2733,9 +2859,12 @@ const Rules = (() => {
       +(typeof chemMod2274==='function'?chemMod2274('crit'):0)
       +(typeof perkRank2274==='function'?perkRank2274('moreCriticals')*5:0)
       +(technique?0:mode.critical||0);
-    const result=attackRoll2274({attacker:state,target:tgt,accuracy,part,profile,criticalChance,
+    const lanes=shotLanes2274(player,tgt,mode.weapon,mode,accuracy,t=>
+      chance({...mode,range:localRange(player,t)},'torso',profile,t));
+    const result=attackRoll2274({attacker:state,target:tgt,accuracy,part,profile,criticalChance,lanes,
       weapon:goods[mode.weapon]?.weapon,aim:penalty[part],ranged:mode.id==='pistol',
       throwing:!!mode.throwing,technique:technique?mode.critical:0},rng);
+    resolveLanes2274(lanes,result,rng);
     if(!result.hit)return result;
     const {bypass,instantDeath}=result;
     let multiplier=result.multiplier||1;
@@ -2746,9 +2875,13 @@ const Rules = (() => {
     // Authentic Fallout 2: Heavy Handed raises max Melee Damage by +4 BEFORE critical multiplier
     const heavyMelee = !isRangedAtk && hasTrait21('heavyHanded', profile);
     const maxDmg = mode.maxDamage + (heavyMelee ? 4 : 0);
-    const raw = mode.minDamage - 1 + die(rng, Math.max(1, maxDmg - mode.minDamage + 1));
     const baseDT = tgt?.isNpc ? (tgt.dt ?? 0) : foe.threshold;
-    let damage = applyAmmoAndTraitsDamage21(heavyMelee ? { ...mode, _heavyApplied: true } : mode, raw, baseDT, bypass, profile, tgt, multiplier);
+    let damage=0;
+    for(let i=0;i<(result.hits??1);i++){
+      const raw=mode.minDamage-1+die(rng,Math.max(1,maxDmg-mode.minDamage+1));
+      const perRound={...mode,_heavyApplied:heavyMelee,_flatBonusApplied:i>0};
+      damage+=applyAmmoAndTraitsDamage21(perRound,raw,baseDT,bypass,profile,tgt,multiplier);
+    }
     if (instantDeath && tgt?.hp > 0) damage = Math.max(damage, tgt.hp);
     return {...result,damage,silentDeath:!!silentBackstab};
   }
@@ -2787,20 +2920,28 @@ const Rules = (() => {
     const targetObj = defense === state ? player : defense;
     const ranged=!!w?.capacity, difficulty=combatSettings2274(attacker);
     const dist=ranged&&Number.isFinite(attacker.x)&&Number.isFinite(targetObj?.x)?Math.max(1,localRange(attacker,targetObj)):null;
-    const odds=attackOdds2274({skill,ranged:ranged&&dist!=null,range:dist,maxRange:w?.range,pe:attacker.perception??5,
+    const maxRange=opts?.burst?w.burstRange??w.range:w?.range;
+    const toHit=(t,def,ac,d,aim,trace)=>attackOdds2274({skill,ranged:ranged&&d!=null,range:d,maxRange,pe:attacker.perception??5,aim,
       perk:attacker.attachment&&wId==='huntingRifle'?'Scope Range':w?.perk,
       strength:attacker.strength??5,minST:goods[wId]?.minST,
-      blind:attacker.blind,prone:defense?.prone||defense?.ko||defense===state&&state.playerProne,
-      ac:armorClass,ammoAC:ammoInfo?.acMod,size:defense?.sizeBonus??(defense?.multiHex?15:0),
-      cover:ranged?window.coverAC2274?.(attacker,targetObj):0,
-      bodies:ranged&&dist!=null?crittersInLineOfFire21(targetObj,attacker):0,difficulty:difficulty.hit},opts?.trace);
+      blind:attacker.blind,prone:def?.prone||def?.ko||def===state&&state.playerProne,
+      ac,ammoAC:ammoInfo?.acMod,size:def?.sizeBonus??(def?.multiHex?15:0),
+      cover:ranged?window.coverAC2274?.(attacker,t):0,
+      bodies:ranged&&d!=null?crittersInLineOfFire21(t,attacker):0,difficulty:difficulty.hit},trace);
+    const aim=penalty[opts?.part]||0;
+    const odds=toHit(targetObj,defense,armorClass,dist,aim,opts?.trace);
     if(!odds)return miss();
-    const result=attackRoll2274({attacker,target:targetObj,accuracy:odds,weapon:w,ranged,
-      part:opts?.part,aim:penalty[opts?.part]||0},rng);
+    const lanes=shotLanes2274(attacker,targetObj,wId,opts,odds,t=>{
+      const def=t===player?state:t;
+      return toHit(t,def,(def.ac??8)+(t===player?state.combat.guard:def.guard||0),localRange(attacker,t),0);
+    });
+    const result=attackRoll2274({attacker,target:targetObj,accuracy:odds,weapon:w,ranged,lanes,
+      part:opts?.part,aim},rng);
+    resolveLanes2274(lanes,result,rng);
     if(!result.hit)return result;
     const small=attacker?.isRat||attacker?.young;
     const [low,high]=w?[w.min,w.max]:attacker?.isWild?(window.sheetCast?.profile(attacker.skin)?.damage??roadFauna.damage(attacker)):small?[1,3]:[3,7];
-    const shots = opts?.shots > 0 ? opts.shots : ((wId === 'smg10' && w?.burst) ? 3 : 1);
+    const shots=result.hits??1;
     const energy=w?.energy||(attacker?.isWild&&window.sheetCast?.profile(attacker.skin)?.energy);
     const typedDef = (energy && typeof defenseForType2274 === 'function' && (defense === state || defense?.isNpc || defense?.isFoe || defense?.armor || defense?.resist))
       ? defenseForType2274(defense, energy, defense.dt ?? 0, defense.dr ?? 0)
@@ -2808,7 +2949,6 @@ const Rules = (() => {
     const penetrating = w?.perk === 'Penetrate';
     let total = 0, hits = 0;
     for (let i = 0; i < shots; i++) {
-      if (i > 0 && die(rng) > Math.max(15, odds - 10)) continue;
       hits++;
       const raw = low - 1 + die(rng, Math.max(1, high - low + 1));
       total += normalDamage(raw, typedDef, { ammo: ammoInfo, penetrating, difficulty:difficulty.damage, multiplier:result.multiplier,bypass:result.bypass });
@@ -5586,7 +5726,7 @@ function openCompanionControl2274(backFn=hide,targetCp=null){
 }
 window.openCompanionControl2274=openCompanionControl2274;
 
-function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null){
+function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null,burst=null){
   const wId=cp.weapon;
   const w=wId&&goods[wId]?.weapon;
   const isRanged=!!(w&&w.capacity>0);
@@ -5606,8 +5746,9 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null)
     window.actorTakes?.noteReply?.(window.mapperSession?.tactics?.reply(cp)||partyShot(cp),target,shotsUsed);
   const priorHP=target.hp;
 
-  const res=Rules.npcAttack(cp,target.ac??8,target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType}:null);
+  const res=Rules.npcAttack(cp,target.ac??8,target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType,burst}:null);
   if(res.fumble){update(resolveFailure2274({shots:shotsUsed},cp,target,res,wId));return false;}
+  landStrays2274(partyVolley||{},cp,res);
   if(wId==='rocketLauncher'&&!recover){
     rocketWarm(target);
     nextAction('rocketReply',.54,{attacker:cp,weapon:wId,wind:0,ally:true});
@@ -5680,10 +5821,9 @@ function selectCompanionTarget2274(cp,hostiles,team){
   return team?.selectAllyTarget(cp,hostiles,goods[cp.weapon]?.weapon)||
     hostiles.slice().sort((a,b)=>localRange(cp,a)-localRange(cp,b))[0];
 }
-// Full prototype burst or the remaining magazine for automatic-only weapons.
-// Other NPCs keep the existing short, controlled bursts for select-fire guns.
-function npcBurstRounds2274(w,rounds,cap=5){
-  return Math.min(rounds??w.capacity,w.burstOnly?w.burst:Math.min(w.burst,cap));
+// Selection commits the prototype burst, including a partial magazine.
+function npcBurstRounds2274(w,rounds){
+  return Math.min(rounds??0,w.burst);
 }
 function runSingleCompanionTurn2274(cp){
   if(!cp||cp.dead||cp.downed||cp.tactic==='passive')return false;
@@ -5771,10 +5911,10 @@ function runSingleCompanionTurn2274(cp){
     if(mag.rounds>0&&!armLocked(cp.weapon,cp)&&!losBlocked&&hexDist<=w.range&&!laneUnsafe){
       cp.dir=toward(target.x-cp.x,target.y-cp.y);
       if(cp.id==='bex'&&cp.weapon==='pistol'&&cp===state.companion)return bexLane(cp,target)&&readyBex(cp,target);
-      const shotsUsed=wantBurst?npcBurstRounds2274(w,mag.rounds,cp.weapon==='smg10'?3:5):1;
+      const shotsUsed=wantBurst?npcBurstRounds2274(w,mag.rounds):1;
       const ammoType=mag.ammoType||w.ammo?.[0]||'ammo';
       mag.rounds=Math.max(0,mag.rounds-shotsUsed);
-      return resolveCompanionFire(cp,target,false,shotsUsed,ammoType);
+      return resolveCompanionFire(cp,target,false,shotsUsed,ammoType,wantBurst);
     }
   }else{
     const reach=w?Math.max(1,w.range):1;
@@ -5847,7 +5987,7 @@ function roadsideAction(e,w,team,sides){
   e.dir=toward(t.x-e.x,t.y-e.y);
   const victim=t===player?state:t;
   const rocket=e.weapon==='rocketLauncher';
-  const shot=rocket?{shots:1,ammoType:e.fieldAmmo||w.ammo[0]}:team.consume(e,w);
+  const shot=rocket?{shots:1,ammoType:e.fieldAmmo||w.ammo[0]}:team.consume(e,w,plan.burst);
   const pending=Rules.npcAttack(e,(victim.ac??8)+(t===player?c.guard:0),victim,Math.random,shot);
   const mark=t===player?null:t,weapon=e.weapon;
   const look=player.dir>0?1+player.row:4-player.row;
@@ -5875,6 +6015,7 @@ function roadsideImpact(a){
     audio.play(a.weapon==='smg10'&&audio.bank?.clips.has(cue.burst)?cue.burst:cue.fire);
   }
   if(hit.fumble){update(resolveFailure2274(a,e,t,hit,a.weapon));return;}
+  landStrays2274(a,e,hit);
   const previous=t.hp;
   t.hp=Math.max(0,t.hp-hit.damage);
   if(hit.damage>0){
@@ -6098,7 +6239,7 @@ function npcEnemyAction(e){
       const cpShots=cpBurst?npcBurstRounds2274(w,e.rounds):1;
       if(!team&&w?.chargeCapacity)dischargeMelee18(w,e);
       if(!team&&w?.capacity&&wId!=='rocketLauncher')e.rounds=Math.max(0,(e.rounds??w.capacity)-cpShots);
-      const shot=team?.consume(e,w)||{shots:cpShots,ammoType:e.fieldAmmo||e.ammoType||w?.ammo?.[0]};
+      const shot=team?.consume(e,w,cpBurst)||{shots:cpShots,burst:cpBurst,ammoType:e.fieldAmmo||e.ammoType||w?.ammo?.[0]};
       const res=Rules.npcAttack(e,cpTarget.ac??10,cpTarget,Math.random,shot);
       if(wId==='rocketLauncher'){
         if(!team)e.rounds=Math.max(0,(e.rounds??1)-1);
@@ -6109,6 +6250,7 @@ function npcEnemyAction(e){
         return;
       }
       if(res.fumble){update(resolveFailure2274(shot,e,cpTarget,res,wId));nextAction('wait',.64);return;}
+      landStrays2274(shot,e,res);
       audio.play(w?weaponSfx2274(wId).fire:(e.skin==='Radscorpion'?'sting':'punch'));
       if(res.hit){
         cpTarget.hp=Math.max(0,cpTarget.hp-res.damage);cpTarget.hitT=.28;
@@ -6142,7 +6284,7 @@ function npcEnemyAction(e){
     const burstRounds=wantsBurst?npcBurstRounds2274(w,e.rounds):1;
     if(!team&&w.chargeCapacity)dischargeMelee18(w,e);
     if(!team&&w.capacity&&!rocket)e.rounds=Math.max(0,(e.rounds??w.capacity)-burstRounds);
-    const shot=rocket?{shots:1,ammoType:e.fieldAmmo||e.ammoType||w.ammo[0]}:(team?.consume(e,w)||{shots:burstRounds,ammoType:e.fieldAmmo||e.ammoType||w.ammo?.[0]});
+    const shot=rocket?{shots:1,ammoType:e.fieldAmmo||e.ammoType||w.ammo[0]}:(team?.consume(e,w,wantsBurst)||{shots:burstRounds,burst:wantsBurst,ammoType:e.fieldAmmo||e.ammoType||w.ammo?.[0]});
     const pending=Rules.npcAttack(e,state.ac+c.guard,state,Math.random,shot);
     if(!w.capacity){
       const look=player.dir>0?1+player.row:4-player.row;
@@ -6248,54 +6390,21 @@ function rollCounter(kind){
   const c=state.combat,f=c.foe;
   return Rules.counter(kind,state.ac+c.guard,kind==='claw'?f.claws:f.tail,Math.random,f.blind,state);
 }
-// Authentic Fallout 2 3-cone Burst Fire model (fallout2-ce combat.cc):
-// Point-blank puts ~90% of rounds on the center cone; longer range splits
-// rounds into center / left / right cones so flanking rounds feed stray fire.
 function weaponStrike(mode,part,profile,rng=Math.random,target=activeTarget()){
-  const result=Rules.strike(mode,part,profile,rng,target);
-  if(!mode.burst||result.fumble)return result;
-  result.hits=Number(result.hit);
-  const followUp={...mode,_flatBonusApplied:true};
-  const totalShots=Math.max(1,mode.shots||1);
-  const range=Number.isFinite(mode.range)?mode.range:4;
-  const centerFrac=range<=2?0.90:range<=6?0.65:range<=12?0.45:0.35;
-  const centerRounds=Math.max(Math.min(totalShots,2),Math.round(totalShots*centerFrac));
-  const flankRounds=Math.max(0,totalShots-centerRounds);
-  result.flankMisses=0;
-  for(let i=1;i<centerRounds;i++){
-    const shot=Rules.strike(result.hit?followUp:mode,part,profile,rng,target);
-    if(!shot.hit)continue;
-    result.hit=true;result.hits++;result.damage+=shot.damage;
-    result.critical||=shot.critical;
-    result.effect||=shot.effect;
-    result.bypass||=shot.bypass;
-  }
-  // Flanking cone bullets suffer spread penalty (-20% effective range/spread) and miss more often into stray lanes
-  const flankMode={...mode,range:range+5};
-  for(let i=0;i<flankRounds;i++){
-    flankMode._flatBonusApplied=result.hit;
-    const shot=Rules.strike(flankMode,part,profile,rng,target);
-    if(!shot.hit){result.flankMisses++;continue;}
-    result.hit=true;result.hits++;result.damage+=shot.damage;
-    result.critical||=shot.critical;
-    result.effect||=shot.effect;
-    result.bypass||=shot.bypass;
-  }
-  return result;
+  return Rules.strike(mode,part,profile,rng,target);
 }
-// Active chemical Flares illuminate dark zones (negates night accuracy & sneak darkness penalties within 6 hexes)
 function isLitByFlare2274(pt,s=state){
   if(!pt||!Array.isArray(s?.flares)||!s.flares.length)return false;
   const nowMin=s.clockMin??0,z=window.ACTIVE_ZONE_ID;
   for(const fl of s.flares){
-    if(fl.zoneId===z&&fl.until>nowMin&&dist(fl.x-pt.x,fl.y-pt.y)<=6*HEX_DX)return true;
+    if(fl.zoneId===z&&(fl.untilTick!=null?fl.untilTick>gameTicks2274(s):fl.until>nowMin)&&localRange(fl,pt)<=8&&!window.traceChannel(fl,pt,'sight'))return true;
   }
   return false;
 }
 function tickFlares2274(minutes=0,s=state){
   if(!Array.isArray(s?.flares)||!s.flares.length)return;
   const nowMin=s.clockMin??0;
-  s.flares=s.flares.filter(fl=>fl.until>nowMin);
+  s.flares=s.flares.filter(fl=>fl.untilTick!=null?fl.untilTick>gameTicks2274(s):fl.until>nowMin);
 }
 window.isLitByFlare2274=isLitByFlare2274;
 window.tickFlares2274=tickFlares2274;
@@ -6449,7 +6558,9 @@ function resolveFailure2274(a,source,original,hit,id){
     line+=' Lost '+hit.lostAmmo+' rounds.';
   }
   if(mask&F.dud)line+=' A dud.';
-  if(mask&(F.hitSelf|F.explode|F.random)){
+  if((mask&F.explode)&&w?.aoe&&!w.cone){
+    line+=areaAttack2274(a,source,rocketCell(source),id,null,a.mode?.ammoType||mag?.ammoType);
+  }else if(mask&(F.hitSelf|F.explode|F.random)){
     const range=w?.range??1;
     const available=(mask&F.random)?rocketPeople().filter(t=>t!==source&&t!==original&&
       localRange(source,t)<=range&&!window.traceChannel(source,t,w?.capacity?'shot':'interact')):[source];
@@ -6461,7 +6572,7 @@ function resolveFailure2274(a,source,original,hit,id){
       line+=' '+(victim===player?'You take':(victim.name||'The creature')+' takes')+' '+damage+' damage.';
     }
   }
-  if(mask&(F.destroy|F.explode)){
+  if((mask&(F.destroy|F.explode))||((mask&F.dud)&&a.mode?.throwing)){
     if(dropCombatWeapon(source,id,true))line+=' '+goods[id].name+' destroyed.';
   }
   line+=injuryStatus2274(source,mask);
@@ -6523,6 +6634,86 @@ function playerKillConsequences(f,helper=''){
   syncNpcVisual(f);
   return extra;
 }
+// Throwing uses the same lattice and solid-shot channel as a gun. A
+// grenade scatters from the aim hex, a missed spear travels beyond it.
+function throwLanding2274(source,target,mode,hit,people,nearest,wall,rng=Math.random){
+  const start=source.cell||source,aim=target.cell||target;
+  if(hit?.fumble)return start;
+  let cell=start;
+  const range=rayLength2274(...rayOffset2274(start,aim));
+  const advance=(origin,path,stopOnActor)=>{
+    for(const point of path){
+      const next=nearest(point.x,point.y);
+      if(!next||localRange(next,point)>0||wall(origin,next))return false;
+      cell=next;
+      if(stopOnActor&&people.some(t=>t!==source&&t!==target&&!t.shootThrough&&!t.dead&&localRange(t,cell)===0))return false;
+    }
+    return true;
+  };
+  if(!advance(start,rayCells2274(start,aim,range),false)||hit?.hit)return cell;
+  if(mode.aoe){
+    const n=1+Math.floor(rng()*Math.max(1,Math.floor(range/2)));
+    const [x,z]=direction2274[Math.floor(rng()*6)];
+    advance(cell,rayCells2274(cell,rayHex2274(cell,x,z),n),true);
+  }else{
+    advance(cell,rayCells2274(start,aim,mode.maxRange).slice(range),true);
+  }
+  return cell;
+}
+function previewLanding2274(mode,target,hit){
+  return throwLanding2274(player,target,mode,hit,rocketPeople(),activeNearest,
+    (p,q)=>window.traceChannel(p,q,'shot')||window.traceChannel(p,q,'damage'));
+}
+function landThrow2274(a,hit){
+  if(a.thrown)return a.thrown;
+  const mode=a.mode,id=mode.weapon,w=goods[id].weapon;
+  if(!takeCopies2274(state,id,1,a.slot??state.active))return null;
+  const point=a.landing||a.target;
+  let cell=point?.near?point:activeNearest(point.x,point.y);
+  if(!cell||a.wall||window.traceChannel(player,cell,'shot')){
+    cell=throwLanding2274(player,a.target,mode,{hit:true},[],activeNearest,
+      (p,q)=>window.traceChannel(p,q,'shot')||window.traceChannel(p,q,'damage'));
+  }
+  a.thrown=cell;
+  if(id==='flare'){
+    (state.flares??=[]).push({zoneId:window.ACTIVE_ZONE_ID,x:cell.x,y:cell.y,
+      until:(state.clockMin??360)+120,untilTick:gameTicks2274()+72000});
+    spawnFloat16(cell,'FLARE LIT','heal');
+  }else if(w.recoverable){
+    (state.drops??=[]).push({id,qty:1,zoneId:window.ACTIVE_ZONE_ID,x:cell.x,y:cell.y,cellIdx:activeGrid().indexOf(cell)});
+    renderDrops21();
+    if(!hit.hit&&!hit.blocked){
+      const t=rocketPeople().find(t=>t!==player&&t!==a.target&&!t.shootThrough&&localRange(t,cell)===0);
+      if(t)secondaryImpact2274(a,player,t,secondaryDamage2274(player,t,id,null),'STRAY');
+    }
+  }
+  renderSlot();return cell;
+}
+function areaAttack2274(a,source,cell,id,direct=null,ammoType=null){
+  if(!cell||a.areaResolved)return '';
+  a.areaResolved=true;
+  const w=goods[id].weapon,fire=w.energy==='fire',r=w.aoe||0;
+  if(!r)return '';
+  const c=state.combat;
+  const flash={x:cell.x,y:cell.y,r:r*HEX_DX,t:0,span:.52,fire};
+  (c.blasts??=[]).push(flash);
+  if(w.energy==='explode')window.fieldMotion?.area?.(flash);
+  audio.play('explosion');
+  const people=rocketPeople();
+  const victims=rocketVictims(cell,direct,source,people,r);
+  const reserved=new Set(victims.map(rocketCell));
+  const bodies=victims.filter(t=>t!==direct).map(t=>({t,damage:secondaryDamage2274(source,t,id,ammoType)}));
+  // Start every ray from the same cell, even if backwash moves the thrower.
+  const origin=rocketCell(source);
+  for(const {t,damage} of bodies)secondaryImpact2274(a,source,t,damage,fire?'BURN':'BLAST');
+  if(w.energy==='explode'||w.energy==='explosive'){
+    for(const {t,damage} of bodies){
+      if(damage>0&&(t===player?state:t).hp>0)rocketPush(t,localRange(t,cell)?cell:origin,damage,a,reserved);
+    }
+    if(direct&&direct!==source&&direct.hp>0)rocketPush(direct,origin,a.result?.damage||0,a,reserved);
+  }
+  return bodies.length?' Blast catches '+bodies.map(({t,damage})=>(t===player?'you':t.name||'creature')+' (−'+damage+')').join(', ')+'.':'';
+}
 function makeImpact(a){
   if(a.mark&&!a.contact)return roadsideImpact(a);
   if(a.contact)return;
@@ -6531,7 +6722,7 @@ function makeImpact(a){
   // Keep a committed wall shot blocked even if the target steps out.
   // Recheck at contact as well, before crits, aggro, splash or status rolls.
   const source=mine?player:a.attacker||f;
-  if(mine&&a.committed&&(f.dead||f.hp<=0||a.aimCell&&f.cell!==a.aimCell)){
+  if(mine&&a.committed&&!a.mode?.throwing&&(f.dead||f.hp<=0||a.aimCell&&f.cell!==a.aimCell)){
     if(a.kind==='pistol')a.mag.rounds=Math.max(0,a.mag.rounds-a.mode.shots);
     else if(a.mode.thrust)dischargeMelee18(goods[a.mode.weapon].weapon,a.mag);
     a.contact=true;a.result={hit:false,damage:0};renderSlot();return;
@@ -6540,7 +6731,7 @@ function makeImpact(a){
      !mapperSession.sides.legal(source,player,null)){
     a.contact=true;a.result={hit:false,damage:0,blocked:true};return;
   }
-  const melee=mine?unarmed(a.kind)||a.mode?.thrust:a.kind!=='npcShoot';
+  const melee=mine?!a.mode?.throwing&&(unarmed(a.kind)||a.mode?.thrust):a.kind!=='npcShoot';
   const wall=a.wall||window.traceChannel(source,mine?f:player,melee?'interact':'shot');
   if(wall){
     a.wall=wall;a.contact=true;a.reaction=null;
@@ -6552,16 +6743,10 @@ function makeImpact(a){
       audio.play(a.mode?.burst&&sfx.burst&&audio.bank?.clips.has(sfx.burst)?sfx.burst:sfx.fire);
       a.burstClipPlayed=true;a.fired=1;
     }else if(mine&&a.mode?.throwing){
-      deduct16(state,id,state.active);
-      if(--state.bag[id]<=0)delete state.bag[id];
-      if(goods[id]?.weapon?.recoverable){
-        const cell=activeGrid().filter(v=>!window.traceWall(player,v))
-          .sort((p,q)=>localRange(p,wall)-localRange(q,wall))[0]||player.cell;
-        state.drops.push({id,qty:1,zoneId:window.ACTIVE_ZONE_ID,x:cell.x,y:cell.y,cellIdx:activeGrid().indexOf(cell)});
-        renderDrops21();
-      }
+      const cell=landThrow2274(a,a.result);
+      if(a.mode.aoe)areaAttack2274(a,player,cell,id);
     }
-    audio.play(a.mode?.aoe?'explosion':'armorClang');
+    if(!a.areaResolved)audio.play('armorClang');
     spawnFloat16({...wall,feet:wall.y+armorSize*.29},'BLOCKED','bark');
     update(wall.name+' stops the attack.');
     witnessImpact([wall],source,!!id,mine?f:null);
@@ -6579,24 +6764,8 @@ function makeImpact(a){
   if(mine)engageTarget(f);
   const hit=a.pending||(mine?weaponStrike(a.mode,a.part,state.profile,Math.random,f):rollCounter(a.kind));
   if(mine&&a.mode?.throwing&&!hit.fumble){
-    const wId=a.mode.weapon,wObj=goods[wId]?.weapon;
-    deduct16(state,wId,state.active);
-    state.bag[wId]=(state.bag[wId]||1)-1;
-    if(state.bag[wId]<=0)delete state.bag[wId];
-    if(wId==='flare'){
-      state.flares||=[];
-      state.flares.push({zoneId:window.ACTIVE_ZONE_ID,x:Math.round(f.x),y:Math.round(f.y),until:(state.clockMin??360)+60});
-      spawnFloat16(f,'FLARE LIT','heal');
-      update('The chemical flare ignites, flooding the ground with crimson light.');
-      renderSlot();
-    }else if(wObj?.recoverable){
-      const dropAnchor=f.cell||activeNearest(f.x,f.y);
-      const cell=dropAnchor?.near?.find(v=>v!==player.cell)||dropAnchor||player.cell;
-      state.drops.push({id:wId,qty:1,zoneId:window.ACTIVE_ZONE_ID,x:cell.x,y:cell.y,cellIdx:activeGrid().indexOf(cell)});
-      renderDrops21();
-    }else{
-      renderSlot();
-    }
+    if(f.dead||f.hp<=0||a.aimCell&&a.aimCell!==f.cell)Object.assign(hit,{hit:false,damage:0,mask:0,critical:false});
+    landThrow2274(a,hit);
   }
   a.contact=true;a.result=hit;
   const target=mine?f:player;
@@ -6631,7 +6800,7 @@ function makeImpact(a){
     }
   }else if(a.kind==='npcShoot'){
     const sfx=weaponSfx2274(a.weapon);
-    const useBurstWav=!!((a.weapon==='smg10'||(a.weapon==='combatShotgun'&&(hit.hits||1)>1))&&sfx.burst&&audio.bank?.clips.has(sfx.burst));
+    const useBurstWav=!!(hit.split&&!hit.continuous&&sfx.burst&&audio.bank?.clips.has(sfx.burst));
     audio.play(useBurstWav?sfx.burst:sfx.fire);
     if(hit.hit){
       if(hit.damage===0){
@@ -6655,145 +6824,14 @@ function makeImpact(a){
   }
 
   let extra='';
-  // Flamer short fire cone AOE (hits additional targets in the forward flame arc!)
-  if(mine&&a.mode?.weapon==='flamer'&&goods.flamer?.weapon?.cone&&!hit.fumble){
-    const wObj=goods.flamer.weapon;
-    const dx=f.x-player.x,dy=f.y-player.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
-    const coneRange=5*HEX_DX;
-    const coneCands=[...getZoneHumanCombatants(window.ACTIVE_ZONE_ID),...(foeAlive()?[c.foe]:[]),yardDog.here()]
-      .filter(ct=>ct&&ct!==f&&!ct.dead&&ct.hp>0&&!window.unseenActor(ct)&&!window.traceChannel(player,ct,'damage'));
-    let burned=0;
-    for(const ct of coneCands){
-      if(burned>=3)break;
-      const px=ct.x-player.x,py=ct.y-player.y,d=Math.hypot(px,py)||1;
-      if(d>coneRange)continue;
-      if((px*ux+py*uy)/d<0.70)continue;
-      engageTarget(ct);victims.push(ct);
-      const pyroBonus=typeof hasPerk2274==='function'&&hasPerk2274('pyromaniac')?5:0;
-      const rawF=wObj.min+Math.floor(Math.random()*(wObj.max-wObj.min+1))+pyroBonus;
-      const fDef=typeof defenseForType2274==='function'?defenseForType2274(ct,'fire'):ct;
-      const fdmg=Rules.normalDamage(Math.round(rawF*.75),fDef);
-      ct.hp=Math.max(0,ct.hp-fdmg);
-      roadImpact.flash(ct,player);
-      spawnFloat16(ct,fdmg?'BURN −'+fdmg:'BLOCK','crit');
-      if(ct.hp<=0&&ct.isNpc&&!ct.dead){
-        ct.dead=true;ct.hostile=false;ct.fallT=0;ct.attackPose=null;
-        roadImpact.settle(ct,player);
-        window.fieldMotion?.burn?.(ct,'flamer',fdmg);
-        audio.play((ct.isRat||ct.isDog||ct.isWild)?'impact':ct.skin==='Radscorpion'?'death':'deathExplode');
-        defeatReward(ct);syncNpcVisual(ct);
-      }
-      burned++;
-    }
-    if(burned)extra+=' Flame cone engulfs '+burned+' additional target'+(burned>1?'s':'')+'!';
-  }
-  if(mine&&a.mode?.throwing&&!hit.fumble&&goods[a.mode.weapon]?.weapon?.aoe){
-    const wObj=goods[a.mode.weapon].weapon;
-    // Authentic Fallout 2 grenade scatter on non-fumble miss (1-2 hexes off target in random direction)
-    let blastX=f.x,blastY=f.y,scattered=false;
-    if(hit.fumble){
-      blastX=player.x;blastY=player.y;
-      hit._grenadeFumbleHandled=true;
-    }else if(!hit.hit){
-      const ang=Math.random()*Math.PI*2;
-      const off=(1+Math.random())*HEX_DX;
-      blastX=Math.round(f.x+Math.cos(ang)*off);
-      blastY=Math.round(f.y+Math.sin(ang)*off);
-      scattered=true;
-      extra+=' The '+goods[a.mode.weapon].name+' bounces wide before detonating!';
-    }
-    const rad=wObj.aoe*HEX_DX;
-    c.blasts||=[];
-    c.blasts.push({x:blastX,y:blastY,r:rad,t:0,span:.52,fire:wObj.energy==='fire'});
-    if(wObj.energy==='explode')window.fieldMotion?.area?.(c.blasts.at(-1));
-    audio.play('explosion');
-    if(hit.fumble){
-      const selfDef=typeof defenseForType2274==='function'?defenseForType2274(state,wObj.energy||'explosive'):state;
-      const rawSelf=Math.round((wObj.min+wObj.max)*.35);
-      const selfD=wObj.energy==='emp'&&selfDef.dr>=100?0:Math.min(Math.max(0,state.hp-1),Rules.normalDamage(rawSelf,selfDef));
-      if(selfD>0){state.hp=Math.max(1,state.hp-selfD);spawnFloat16(player,'−'+selfD,'fumble');}
-      else spawnFloat16(player,'NO EFFECT','info');
-      extra+=' Fumble! The '+goods[a.mode.weapon].name+' explodes at your feet'+(selfD>0?' (−'+selfD+' HP)!':', but has no effect on organic flesh!');
-    }else{
-      const blastOrigin={x:blastX,y:blastY};
-      const splashTargets=[];
-      const dog=yardDog.here();
-      if(dog&&dog!==f&&!dog.dead)splashTargets.push(dog);
-      if(foeAlive()&&(c.foe!==f||scattered))splashTargets.push(c.foe);
-      for(const nt of getZoneHumanCombatants(window.ACTIVE_ZONE_ID)){
-        if((nt!==f||scattered)&&!nt.dead&&nt.hp>0)splashTargets.push(nt);
-      }
-      let splashCount=0;
-      for(const stgt of splashTargets){
-        if(dist(stgt.x-blastX,stgt.y-blastY)<=rad&&!window.traceChannel(blastOrigin,stgt,'damage')){
-          engageTarget(stgt);victims.push(stgt);
-          const splashPerk=(wObj.energy==='fire'&&typeof hasPerk2274==='function'&&hasPerk2274('pyromaniac')?5:0)+(wObj.energy==='explode'&&typeof hasPerk2274==='function'&&hasPerk2274('demolitionExpert')?10:0);
-          const rawS=wObj.min+Math.floor(Math.random()*(wObj.max-wObj.min+1))+splashPerk;
-          const splashDef=typeof defenseForType2274==='function'?defenseForType2274(stgt,wObj.energy||'explosive'):stgt;
-          const sdmg=(wObj.energy==='emp'&&splashDef.dr>=100)?0:Rules.normalDamage(Math.round(rawS*.8),splashDef);
-          stgt.hp=Math.max(0,stgt.hp-sdmg);
-          if(stgt.isDog&&!stgt.roadDog)yardDog.react(true);
-          else if(sdmg>0)roadImpact.flash(stgt,{x:blastX,y:blastY});
-          spawnFloat16(stgt,sdmg?'−'+sdmg:(wObj.energy==='emp'?'EMP IMMUNE':'BLOCK'),'info');
-          if(sdmg>0)splashCount++;
-          if(stgt.hp<=0&&stgt.isNpc&&!stgt.dead){
-            stgt.dead=true;stgt.hostile=false;stgt.fallT=0;stgt.attackPose=null;
-            roadImpact.settle(stgt,{x:blastX,y:blastY});
-            if(wObj.energy==='explode')window.fieldMotion?.fragment?.(stgt);
-            else if(wObj.energy==='fire')window.fieldMotion?.burn?.(stgt,a.mode.weapon,sdmg);
-            audio.play((stgt.isRat||stgt.isDog||stgt.isWild)?'impact':stgt.skin==='Radscorpion'?'death':'deathExplode');
-            defeatReward(stgt);
-            syncNpcVisual(stgt);
-          }
-        }
-      }
-      if(splashCount)extra+=' Blast catches '+splashCount+' nearby target'+(splashCount>1?'s':'')+'!';
-    }
+  if(a.thrown&&a.mode.aoe){
+    if(!hit.hit)extra+=' The throw scatters.';
+    extra+=areaAttack2274(a,source,a.thrown,a.mode.weapon,hit.hit?f:null);
   }
   if(mine&&hit.silentDeath){spawnFloat16(f,'SILENT DEATH!','crit');extra+=' Silent Death strike from behind (2× damage)!';}
   if(mine&&hit.instantDeath){spawnFloat16(f,'INSTANT KILL!','crit');extra+=' Instant death! The shot tears straight through vital organs!';}
   if(a.mode?.burst&&hit.hits)extra+=' '+hit.hits+'/'+a.mode.shots+' hit.';
-  // Authentic Fallout 2 Burst-Fire Spray Cone (stray bullets can clip nearby actors in the firing lane!)
-  if(mine&&a.mode?.burst&&!hit.fumble&&(!a.pending||a.committed)){
-    const strayCount=Math.max(0,(a.mode.shots||0)-(hit.hits||0));
-    if(strayCount>0){
-      const dx=f.x-player.x,dy=f.y-player.y,len=Math.hypot(dx,dy)||1;
-      const ux=dx/len,uy=dy/len;
-      const sprayCands=[...getZoneHumanCombatants(window.ACTIVE_ZONE_ID),companionPresentHere(),yardDog.here()]
-        .filter(ct=>ct&&ct!==f&&!ct.dead&&ct.hp>0&&!window.unseenActor(ct)&&!window.traceWall(player,ct));
-      let clipped=0;
-      for(const ct of sprayCands){
-        if(clipped>=2)break;
-        const px=ct.x-player.x,py=ct.y-player.y;
-        const proj=px*ux+py*uy;
-        if(proj<55||proj>len+190)continue;
-        const perp=Math.abs(px*uy-py*ux);
-        if(perp>HEX_DX*1.05)continue;
-        if(Math.random()>Math.min(.62,.16*strayCount))continue;
-        const wSpec=goods[a.mode.weapon]?.weapon;
-        const rawStray=wSpec?(wSpec.min+Math.floor(Math.random()*(wSpec.max-wObjFallback(wSpec)+1))):6;
-        function wObjFallback(ws){return ws.min;}
-        const sdmg=typeof applyAmmoAndTraitsDamage21==='function'
-          ? applyAmmoAndTraitsDamage21(a.mode,Math.max(1,Math.round(rawStray*.75)),ct.dt??0,false,state.profile,ct)
-          : Rules.normalDamage(Math.max(1,Math.round(rawStray*.75)),ct);
-        if(ct.isNpc){engageTarget(ct);victims.push(ct);}
-        ct.hp=Math.max(0,ct.hp-sdmg);
-        if(ct.isDog&&!ct.roadDog)yardDog.react(true);
-        else roadImpact.flash(ct,player);
-        spawnFloat16(ct,sdmg?'STRAY −'+sdmg:'STRAY BLOCK','enemy');
-        if(ct.hp<=0&&ct.isNpc&&!ct.dead){
-          ct.dead=true;ct.hostile=false;ct.fallT=0;ct.attackPose=null;
-          roadImpact.settle(ct,player);
-          audio.play((ct.isRat||ct.isDog||ct.isWild)?'impact':ct.skin==='Radscorpion'?'death':'deathBurst');
-          defeatReward(ct);syncNpcVisual(ct);
-        }else if(ct.hp<=0&&ct===state.companion){
-          ct.downed=true;spawnFloat16(ct,'DOWNED!','fumble');
-        }
-        extra+=' Stray burst round hits '+ct.name+' for '+sdmg+' HP!';
-        clipped++;
-      }
-    }
-  }
+  extra+=landStrays2274(a,source,hit);
   if(hit.hit){
     extra+=applyWound2274(a,source,target,hit,a.mode?.weapon||a.weapon);
     if(!mine){

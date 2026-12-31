@@ -226,7 +226,7 @@ function weapon(name, art, weight, value, minST, min, max, range, capacity, ammo
       (options.perk?' '+options.perk+'.':'')+(options.note?' '+options.note:'')};
 }
 Object.assign(window.SERVANTS_ITEMS, {
-  spear: weapon('Spear','art/items/Spear.webp',4,80,4,3,10,2,0,[],{throwable:false}),
+  spear: weapon('Spear','art/items/Spear.webp',4,80,4,3,10,2,0,[],{throwable:true,throwRange:8,throwAp:6,recoverable:true,spearFlight:true}),
   throwingSpear: weapon('Throwing spear','art/items/Spear.webp',3,55,4,4,12,8,0,[],{throwOnly:true,ap:6,recoverable:true,spearFlight:true,note:'Balanced weighted throwing spear built for throwing. Recoverable after impact.'}),
   smg10: weapon('10mm SMG','art/items/10mm_SMG.webp',5,1000,4,5,12,25,30,['ammo','ammoAP'],{burst:10,burstRange:20}),
   huntingRifle: weapon('Hunting rifle','art/items/Hunting_Rifle.webp',9,1000,5,8,20,40,10,['fmj223'],{twoHanded:true,perk:'Long Range'}),
@@ -576,7 +576,7 @@ Object.assign(window.SERVANTS_ITEMS, {
   gatlingLaser: weapon('Gatling laser','art/items/Gatling_Laser.webp',24,7500,6,20,40,40,30,['fusionCell'],{twoHanded:true,ap:6,burstOnly:true,burst:10,burstRange:40,energy:'laser',perk:'Long Range'}),
   pulsePistol: weapon('YK32 pulse pistol','art/items/YK32_Pulse_Pistol.webp',5,12500,3,32,46,15,5,['smallCell'],{ap:4,energy:'electrical',perk:'Penetrate'}),
   pulseRifle: weapon('YK42B pulse rifle','art/items/YK42B_Pulse_Rifle.webp',9,17500,6,54,78,30,10,['fusionCell'],{twoHanded:true,energy:'electrical',perk:'Penetrate'}),
-  sharpenedSpear: weapon('Sharpened spear','art/items/Sharpened_Spear.webp',4,100,4,4,12,2,0,[],{throwable:false}),
+  sharpenedSpear: weapon('Sharpened spear','art/items/Sharpened_Spear.webp',4,100,4,4,12,2,0,[],{throwable:true,throwRange:8,throwAp:6,recoverable:true,spearFlight:true}),
   ripper: weapon('Ripper','art/items/Ripper.webp',2,900,4,15,32,1,0,['smallCell'],{chargeCapacity:30,chargeCost:1,throwable:false,perk:'Penetrate',note:'Motorized vibroblade. Holds 30 small energy cells and uses one per strike.'}),
   megaPowerFist: weapon('Mega power fist','art/items/Mega_Power_Fist.webp',7,2200,1,20,40,1,0,['smallCell'],{chargeCapacity:25,chargeCost:2,skill:'unarmed',ap:3,throwable:false,perk:'Penetrate',note:'BeatCo servo-gauntlet. Holds 25 small energy cells and uses two per punch, or the last cell if only one remains.'}),
   plasmaGrenade: weapon('Plasma grenade','art/items/Plasma_Grenade.webp',1,300,4,40,90,15,0,[],{throwOnly:true,ap:4,aoe:2,energy:'plasma'}),

@@ -35,7 +35,7 @@ function game(){
   const state={bag:{pistol:1,smg10:1},hands:['pistol','smg10'],active:0,rounds:0,
     ammoType:'ammo',gunMode:2,profile:{strength:5},combat:{active:true,ap:5}}
   const log=[],actions=[],noop=()=>{}
-  const env={window:{},applyWound2274:()=>"",state,modal:{open:false},log,actions,
+  const env={window:{},applyWound2274:()=>"",landStrays2274:()=>"",state,modal:{open:false},log,actions,
     handAction:()=>state.hands[state.active],activeTarget:()=>null,hasTrait21:()=>false,
     inBattle:()=>state.combat.active,canManage:()=>true,update:s=>log.push(s),
     nextAction:k=>actions.push(k),startAudio:noop,audio:{play:noop},renderVitals:noop}
@@ -252,3 +252,24 @@ for(const [id,capacity,cost,ap,skill] of [['ripper',30,1,4,'meleeWeapons'],['meg
     assert.throws(open,/Invalid magazine/)
   })
 }
+test('P06.08 / P08.08 commit locks a magazine and mark, wall or lost target costs exactly one shot',()=>{
+  for(const interrupt of ['door','dead','moved','switch']){
+    const g=game(),s=g.state,c=s.combat,noop=()=>{},enemy={hp:20,x:84,y:0,isNpc:true,cell:{x:84,y:0}}
+    let rolls=0
+    Object.assign(g,{player:{x:0,y:0},HEX_DX:84,armorSize:145,toward:()=>0,reduced:true,
+      maleMotion:{timing:()=>({wind:.3,span:.9}),thrustClip:()=>null},frameDuel:noop,renderSlot:noop,
+      hint:noop,previous:0,performance:{now:()=>0},engageTarget:noop,witnessImpact:noop,
+      spawnFloat16:noop,formatCombatLog16:noop,roadImpact:{flash:noop},setTimeout:noop,
+      weaponStrike:()=>{rolls++;return {hit:true,damage:7}},canAimAttack2274:()=>true})
+    s.rounds=4;s.gunMode=0;c.ap=6
+    g.window.traceChannel=()=>false
+    assert(g.commitWeaponStrike2274('pistol','torso',enemy))
+    const a=c.action
+    c.target={hp:100};s.active=1
+    if(interrupt==='door')g.window.traceChannel=()=>({x:42,y:0,name:'door'})
+    if(interrupt==='dead')enemy.dead=true
+    if(interrupt==='moved')enemy.cell={x:126,y:32}
+    g.makeImpact(a);g.makeImpact(a)
+    assert.deepEqual([c.ap,s.rounds,rolls,c.target.hp,enemy.hp],[1,3,1,100,interrupt==='switch'?13:20])
+  }
+})

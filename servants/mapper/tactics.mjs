@@ -1,4 +1,3 @@
-import {beltGuns} from './content.mjs'
 // Regional fire teams. No damage rolls or AP live here. The active engine
 // still pays for each step, reload and strike and tests contact again.
 import * as W from './world.mjs'
@@ -28,14 +27,14 @@ export function refill(e,w){
   if(!(e.loot[stock]-=n))delete e.loot[stock]
   return n
 }
-export function expend(e,w){
+export function expend(e,w,burst=!!w?.burstOnly){
   if(w?.chargeCapacity){
     if(!(e.rounds>0))throw Error('Empty power cell')
     e.rounds=Math.max(0,e.rounds-w.chargeCost)
     return {shots:1,ammoType:w.ammo[0]}
   }
   if(!w?.capacity)return
-  const shots=Math.min(e.rounds,e.weapon==='smg10'?3:(w.burstOnly||beltGuns.includes(e.weapon))?w.burst:1)
+  const shots=Math.min(e.rounds,burst||w.burstOnly?w.burst:1)
   if(!(shots>0))throw Error('Empty magazine')
   e.rounds-=shots
   return {shots,ammoType:e.fieldAmmo||w.ammo[0]}
@@ -157,8 +156,9 @@ export function formations(s){
     for(const [actor,a] of replies)if((a.t+=dt)>=a.span||actor.dead||actor.downed||
       !api.state.combat.active||actor.weapon!==a.weapon||actor.movingPose)replies.delete(actor)
   }
-  function consume(e,w){
-    const volley=expend(e,w)
+  function consume(e,w,burst=!!w?.burstOnly){
+    const volley=expend(e,w,burst)
+    if(volley&&w.capacity)volley.burst=burst
     if(volley)stats.fired+=volley.shots
     return volley
   }

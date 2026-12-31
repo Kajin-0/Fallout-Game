@@ -190,3 +190,34 @@ test('companions honor single-only orders and expend a full or partial automatic
   assert.equal(w.runSingleCompanionTurn2274(cp),1)
   assert.equal(cp.weapon,'pistol')
 })
+test('P08.04 standard and sharpened spears retain thrust and throw, weighted spear throws only',()=>{
+  const w=bench(),p=w.state.profile
+  for(const id of ['spear','sharpenedSpear']){
+    const mag=w.weaponState(id)
+    assert.deepEqual([...w.modes18(id)],[0,1,3,4])
+    for(const [sel,ap,maxRange] of [[0,4,2],[1,5,2],[3,6,8],[4,7,8]]){
+      mag.gunMode=sel
+      const m=w.mode18(id)
+      assert.deepEqual([m.ap,m.maxRange,m.throwing],[ap,maxRange,sel>=3])
+    }
+    mag.gunMode=3;p.strength=1;assert.equal(w.mode18(id).maxRange,3)
+    w.state.perks=['heaveHo'];assert.equal(w.mode18(id).maxRange,8)
+    p.strength=6;w.state.perks=[]
+  }
+  assert.deepEqual([...w.modes18('throwingSpear')],[3,4])
+})
+test('P06.06 damage channels, unarmored/armored/robot, caps and zero floor',()=>{
+  const w=bench()
+  for(const type of ['normal','laser','fire','plasma','electrical','emp','explode']){
+    const energy=type==='explode'?'explosive':type
+    const mode={id:'spear',energy:type,throwing:true}
+    for(const [armor,robot] of [[false,false],[true,false],[false,true]]){
+      const target={isNpc:true,robot,dt:armor?6:0,dr:armor?30:0}
+      if(armor&&type!=='emp')target.resist={[energy]:[6,30]}
+      const n=w.applyAmmoAndTraitsDamage21(mode,20,target.dt,false,w.state.profile,target)
+      assert.equal(n,type==='emp'&&!robot?0:armor?10:20,type)
+    }
+  }
+  assert.equal(w.Rules.normalDamage(4,{dt:5,dr:10}),0)
+  assert.equal(w.Rules.normalDamage(20,{dt:0,dr:90},{ammo:{drMod:200}}),0)
+})

@@ -2228,7 +2228,7 @@ function formatCombatLog16(mine, a, hit, effect, extra = '') {
       if (hit.fumble === 'self') return 'You critically missed and hurt yourself for ' + hit.selfDamage + ' hit point' + (hit.selfDamage === 1 ? '' : 's') + '.';
       if (hit.fumble === 'turn') return 'You critically missed with ' + weaponName + ' and lost the rest of your turn.';
       if (hit.fumble === 'slip') return 'You critically missed with ' + weaponName + ' and stumbled (-2 AP).';
-      return 'You missed ' + tgtName + ' with ' + (gun ? 'the ' : '') + weaponName + '.';
+      return 'You missed ' + tgtName + ' with ' + (gun ? 'the ' : '') + weaponName + '.'+extra;
     }
     if (!hit.damage) return (gun ? 'You shoot ' : 'You hit ') + tgtName + partText + ' for no damage.'+extra;
     return (hit.critical ? (gun ? 'You critically shoot ' : 'You critically hit ') : (gun ? 'You shoot ' : 'You hit ')) + tgtName +
@@ -3784,8 +3784,8 @@ function applyAmmoAndTraitsDamage21(mode, rawDamage, baseDT, bypass, profile, ta
     ((dmgType === 'explode' || dmgType === 'explosive') && typeof hasPerk2274 === 'function' && hasPerk2274('demolitionExpert', state) ? 10 : 0) +
     (typeof hasPerk2274 === 'function' && hasPerk2274('livingAnatomy', state) && !isMechanicalTarget2274(target) && !target?.isAlien && target?.skin !== 'Alien' ? 5 : 0);
   const def = dmgType === 'normal'
-    ? { dt: baseDT, dr: target?.isNpc ? (target.dr ?? 10) : 20 }
-    : defenseForType2274(target, dmgType, baseDT, target?.isNpc ? (target.dr ?? 10) : 20);
+    ? { dt: baseDT, dr: target===state||target?.isNpc||target?.dr!=null ? (target.dr ?? 10) : 20 }
+    : defenseForType2274(target, dmgType, baseDT, target===state||target?.isNpc||target?.dr!=null ? (target.dr ?? 10) : 20);
   if (dmgType === 'emp' && def.dr >= 100) return 0;
   const ammo = mode.id === 'pistol' ? AMMO21[mode.ammoType] : null;
   const damage = Rules.normalDamage(raw, def, {
@@ -4183,7 +4183,7 @@ function nextTick2274(s, now, end) {
   if (s.antidoteSeconds?.length) seconds(s.antidoteSeconds[0]);
   for (const d of s.superBacklash || []) d.seconds == null ? deadline(d.atMin*600) : seconds(d.seconds);
   for (const d of s.radFlush || []) deadline(d.at * 600);
-  for (const d of s.flares || []) deadline(d.until * 600);
+  for (const d of s.flares || []) deadline(d.untilTick ?? d.until * 600);
   for (const m of Object.values(s.merchants || {})) {
     if (m && !m.personalNpc && !m.isAlly) deadline(((m._lastRestockMin ?? s.clockMin) + 4320)*600);
   }

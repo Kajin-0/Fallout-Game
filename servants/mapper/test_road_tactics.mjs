@@ -25,7 +25,7 @@ assert(action('brawler',1,hurt).target)
 const fallen={x:2,dead:true,side:'one'}
 assert(action('pack',1,{actor:{hp:3},friends:[fallen]}).breaking)
 assert(action('predator',1,{actor:{hp:3},friends:[fallen]}).target)
-assert.equal(action('pike',2,{weapon:{range:2}}).cost,5)
+assert.equal(action('pike',2,{weapon:{range:2}}).cost,4)
 assert.equal(action('brawler',2).step.x,1)
 assert(action('skirmisher',4,{weapon:gun}).target)
 assert.equal(action('marksman',4,{weapon:gun}).step.x,-1)
@@ -41,7 +41,7 @@ assert.equal(action('marksman',6,{weapon:gun,screen:true}).step.x,-1)
 assert(!action('brawler',3,{actor:{slow:true},ap:1}))
 assert(!action('predator',3,{occupied:1}))
 assert(!action('burst',3,{weapon:gun,visible:[]}))
-const e={loot:{ammo:4},rounds:0,weapon:'smg10'},smg={capacity:30,ammo:['ammo']}
+const e={loot:{ammo:4},rounds:0,weapon:'smg10'},smg={burst:10,capacity:30,ammo:['ammo']}
 assert.equal(refill(e,smg),4)
-assert.deepEqual([expend(e,smg).shots,expend(e,smg).shots,e.rounds,refill(e,smg)],[3,1,0,0])
+assert.deepEqual([expend(e,smg).shots,expend(e,smg,true).shots,e.rounds,refill(e,smg)],[1,3,0,0])
 console.log('PASS',Object.keys(profiles).length,'profiles, health, losses, charges, standoff, cover, visibility, blocked paths, limb and magazine limits')

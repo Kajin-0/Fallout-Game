@@ -14,13 +14,13 @@ for(const [dx,dy] of [[1,0],[.5,.5],[-.5,.5],[-1,0],[-.5,-.5],[.5,-.5]]){
   assert(!inLane(a,b,point(565,0)))
   assert(inLane(a,b,point(565,0),72,96))
 }
-const w={capacity:30,ammo:['ammo','ammoAP']}
+const w={capacity:30,burst:10,ammo:['ammo','ammoAP']}
 const shooter={weapon:'smg10',rounds:1,loot:{ammoAP:5,fmj223:3}}
 assert.deepEqual(expend(shooter,w),{shots:1,ammoType:'ammo'})
 assert.throws(()=>expend(shooter,w))
 assert.equal(refill(shooter,w),5)
-assert.deepEqual(expend(shooter,w),{shots:3,ammoType:'ammoAP'})
-assert.deepEqual(expend(shooter,w),{shots:2,ammoType:'ammoAP'})
+assert.deepEqual(expend(shooter,w),{shots:1,ammoType:'ammoAP'})
+assert.deepEqual(expend(shooter,w,true),{shots:4,ammoType:'ammoAP'})
 assert.equal(refill(shooter,w),0)
 assert.deepEqual(shooter.loot,{fmj223:3})
 console.log('PASS Six firing axes, safe area, burst, short magazine, compatible reload and no spare')

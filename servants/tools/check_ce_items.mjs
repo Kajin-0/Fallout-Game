@@ -70,6 +70,11 @@ for(const [id,pid] of Object.entries(mapping)){
   check('ST',item.minST,num(7))
   check('AP',w.ap??(w.capacity||w.throwOnly?5:4),Math.max(1,num(8)))
   check('capacity',w.chargeCapacity||w.capacity,num(15))
+  if(w.throwable){
+    check('secondary throw',flags>>4&15,5)
+    check('throw range',w.throwRange,num(5))
+    check('throw AP',w.throwAp,num(9))
+  }
   if(w.burst){
     check('burst',w.burst,num(12))
     check('burst range',w.burstRange,num(5)||num(4))
