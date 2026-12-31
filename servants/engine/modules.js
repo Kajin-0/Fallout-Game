@@ -1240,14 +1240,7 @@ function reload18(){
 function range18(target=activeTarget()){
  const f=target||state.combat.foe;
  if(!f)return Infinity;
- if(f.isNpc){
-  const d=dist(f.x-player.x,f.y-player.y);
-  if(d<=135)return 1;
-  return Math.max(1,Math.round(d/HEX_DX));
- }
- if(window.ACTIVE_ZONE_ID!=='processingGate'||!f.cell)return Infinity;
- return window.traceWall(player,f)?Math.max(1,Math.round(dist(f.x-player.x,f.y-player.y)/HEX_DX)):
-   findPath(player.cell,f.cell).length||Infinity;
+ return Math.max(1,localRange(player,f));
 }
 // Preserve the old selector numbers (0 single, 1 aimed, 2 reload).
 function isSpearWeapon2274(id){
@@ -1317,14 +1310,7 @@ function energyShotLife2274(weaponId){
 }
 function cellRangeToTarget2274(cell,target){
  if(!cell||!target)return Infinity;
- if(target.isNpc){
-  const d=dist(target.x-cell.x,target.y-cell.y);
-  if(d<=135)return 1;
-  return Math.max(1,Math.round(d/HEX_DX));
- }
- if(window.ACTIVE_ZONE_ID!=='processingGate'||!target.cell)return Infinity;
- return window.traceWall(cell,target)?Math.max(1,Math.round(dist(target.x-cell.x,target.y-cell.y)/HEX_DX)):
-   findPath(cell,target.cell).length||Infinity;
+ return Math.max(1,localRange(cell,target));
 }
 function weaponApproachPath2274(mode,target){
  if(!mode||!target||!player?.cell)return null;
@@ -1813,7 +1799,7 @@ function rocketEnd(source,target,hit,wall,people){
   if(wall){
     // The trace is on the surface. Start damage rays in the last open
     // hex on the incoming side, including when the surface bisects a tile.
-    const dist=Math.max(1,Math.ceil(localRange(source,wall)*4));
+    const dist=Math.max(1,Math.ceil(Math.hypot(source.x-wall.x,(source.y-wall.y)*1.32)*4/HEX_DX));
     cell=start;
     for(let i=1;i<=dist;i++){
       const next=activeNearest(source.x+(wall.x-source.x)*i/dist,source.y+(wall.y-source.y)*i/dist);
@@ -3160,10 +3146,10 @@ function resolveTargetById(id){
 }
 function meleePathToTarget(t){
   if(!t)return null;
-  if(t.isFoe||t.isRat||t.isWild)return closePath(player.cell,t.cell);
-  if(!window.traceChannel(player,t,'interact')&&dist(player.x-t.x,player.y-t.y)<=138)return [];
+  if(!t.multiHex&&(t.isFoe||t.isRat||t.isWild))return closePath(player.cell,t.cell);
+  if(!window.traceChannel(player,t,'interact')&&localRange(player,t)<=1)return [];
   const g=activeGrid();
-  const nearCells=g.filter(c=>dist(c.x-t.x,c.y-t.y)<=138&&!window.traceChannel(c,t,'interact')).sort((a,b)=>dist(a.x-player.x,a.y-player.y)-dist(b.x-player.x,b.y-player.y));
+  const nearCells=g.filter(c=>localRange(c,t)===1&&freeGround(c,null)&&!window.traceChannel(c,t,'interact')).sort((a,b)=>dist(a.x-player.x,a.y-player.y)-dist(b.x-player.x,b.y-player.y));
   let best=null,bestLen=Infinity;
   for(const cell of nearCells.slice(0,8)){
     if(cell===player.cell)return [];
@@ -3174,8 +3160,7 @@ function meleePathToTarget(t){
 }
 function isInMeleeReach(t){
   if(!t||window.traceChannel(player,t,'interact'))return false;
-  if(t.isFoe||t.isRat||t.isWild)return player.cell.near.includes(t.cell);
-  return dist(player.x-t.x,player.y-t.y)<=148||player.cell===t.cell||!!t.cell?.near?.includes(player.cell);
+  return localRange(player,t)<=1;
 }
 // Player-initiated violence and scripted hostility are distinct. Resolve
 // witnesses after the whole impact so casualties cannot report a blast.
@@ -3225,6 +3210,14 @@ function provokeNpc(t){
   }
 }
 function localRange(a,b){
+  // Distance on the staggered lattice. Motion and sound use continuous
+  // coordinates, pathfinding owns detours. Art dimensions never add reach.
+  const center=t=>t.cell&&Number.isFinite(t.cell.x)&&Number.isFinite(t.cell.y)?t.cell:t;
+  const p=center(a),q=center(b);
+  const rows=Math.abs(q.y-p.y)/32,cols=Math.abs(q.x-p.x)/84;
+  return Math.max(0,Math.round(Math.max(rows,cols+rows/2))-Number(!!a.multiHex)-Number(!!b.multiHex));
+}
+function soundRange2274(a,b){
   return Math.hypot(a.x-b.x,(a.y-b.y)*1.32)/HEX_DX;
 }
 function seesIncident(who,where,range){
@@ -3239,11 +3232,15 @@ function localSide(t){
 // Local movement uses the same hex links as the player. Never put a cell
 // (with cyclic neighbor links) in a saved escape or follow plan.
 function freeGround(p,actor){
+  if(!p)return false;
+  if(actor?.multiHex&&(p.near||activeNearest(p.x,p.y)?.near)?.length!==6)return false;
+  const radius=actor?.multiHex?1:0;
   const clear=t=>!t||t===actor||t.dead||(!t.grazing||(
     dist(t.x-p.x,t.y-p.y)>126&&(!t.grazing.next||dist(t.grazing.next.x-p.x,t.grazing.next.y-p.y)>126)
-  ))&&localRange(t,p)>.60&&
-    (!t.escape||localRange(t.escape.to,p)>.60);
-  return localRange(p,player)>.62&&clear(companionPresentHere())&&
+  ))&&localRange(t,p)>radius&&
+    (!t.escape||localRange(t.escape.to,p)>radius)&&
+    (!followSteps.get(t)||localRange(followSteps.get(t).to,p)>radius);
+  return (actor===player||localRange(p,player)>radius)&&companionsPresentHere2274().every(clear)&&
     clear(yardDog.here())&&(!foeAlive()||clear(state.combat.foe))&&
     Object.values(state.npcCombat||{}).every(t=>t.zoneId!==ACTIVE_ZONE_ID||clear(t));
 }
@@ -3433,7 +3430,7 @@ function witnessImpact(targets,source,loud,shielded=null){
     const seen=visible.filter(v=>victims.includes(v)&&seesIncident(w,source,range+1));
     for(const victim of seen)reports.add(victim);
     const direct=victims.includes(w);
-    const hears=(v,n)=>localRange(w,v)<=n*(1-(window.traceChannel(w,v,'sound')?.opacity||0));
+    const hears=(v,n)=>soundRange2274(w,v)<=n*(1-(window.traceChannel(w,v,'sound')?.opacity||0));
     const heard=targets.some(v=>hears(v,loud?7:2))||loud&&hears(source,6);
     if(!direct&&!visible.length&&!heard)continue;
     local?.observe?.(w,{direct,heard,loud,where:targets[0],visible,seen});
@@ -3692,9 +3689,10 @@ function queueCombatLoot2274(dest, openFn, reachPx = 152, chargesOwnAP = true) {
   if (!inBattle() || !canManage() || modal.open) return false;
   const c = state.combat;
   const lootAP = Rules.price('inventory');
-  const nearNow = !dest || player.cell === dest || !!player.cell?.near?.includes(dest) ||
-    dist(player.x - dest.x, player.y - dest.y) <= reachPx;
+  const near = () => !dest || (localRange(player,dest)<=1 && !window.traceChannel(player,dest,'interact'));
+  const nearNow = near();
   const runOpen = () => {
+    if (!near()) return warn('Cannot reach the loot.');
     if (!chargesOwnAP && !spend(lootAP)) return;
     openFn();
   };
@@ -5443,11 +5441,11 @@ function selectCompanionTarget2274(cp,hostiles,team){
   if(pref==='strongest')return hostiles.slice().sort((a,b)=>(b.hp||0)-(a.hp||0))[0];
   if(pref==='weakest')return hostiles.slice().sort((a,b)=>(a.hp||0)-(b.hp||0))[0];
   if(pref==='attackingMe'){
-    const nearMe=hostiles.slice().sort((a,b)=>dist(a.x-player.x,a.y-player.y)-dist(b.x-player.x,b.y-player.y));
+    const nearMe=hostiles.slice().sort((a,b)=>localRange(player,a)-localRange(player,b));
     return nearMe[0];
   }
   return team?.selectAllyTarget(cp,hostiles,goods[cp.weapon]?.weapon)||
-    hostiles.slice().sort((a,b)=>dist(a.x-cp.x,a.y-cp.y)-dist(b.x-cp.x,b.y-cp.y))[0];
+    hostiles.slice().sort((a,b)=>localRange(cp,a)-localRange(cp,b))[0];
 }
 // Full prototype burst or the remaining magazine for automatic-only weapons.
 // Other NPCs keep the existing short, controlled bursts for select-fire guns.
@@ -5462,7 +5460,7 @@ function runSingleCompanionTurn2274(cp){
   // 1. Morale / Run Away check
   const runThresh=cp.runAway==='coward'?0.50:cp.runAway==='hurt'?0.25:0;
   if(runThresh>0&&cp.hp<=Math.floor(cp.maxHP*runThresh)&&!cp.waitingZone){
-    const closest=hostiles.slice().sort((a,b)=>dist(a.x-cp.x,a.y-cp.y)-dist(b.x-cp.x,b.y-cp.y))[0];
+    const closest=hostiles.slice().sort((a,b)=>localRange(cp,a)-localRange(cp,b))[0];
     if(closest){
       const away=pushCell16(closest.cell||activeNearest(closest.x,closest.y),cp.cell||activeNearest(cp.x,cp.y),1);
       if(away.moved&&away.cell&&freeGround(away.cell,cp)&&!window.traceChannel(cp,away.cell,'move')){
@@ -5496,7 +5494,7 @@ function runSingleCompanionTurn2274(cp){
   const target=selectCompanionTarget2274(cp,hostiles,team);
   if(!target)return false;
   cp.cell=activeNearest(cp.x,cp.y);
-  const hexDist=Math.max(1,Math.round(dist(cp.x-target.x,cp.y-target.y)/HEX_DX));
+  const hexDist=cellRangeToTarget2274(cp,target);
   const losBlocked=window.traceWall(cp,target);
 
   // 3. Verify equipped weapon & per-companion ammo; reload, switch to loaded weapon, or fall back to melee/unarmed
@@ -5547,8 +5545,7 @@ function runSingleCompanionTurn2274(cp){
     }
   }else{
     const reach=w?Math.max(1,w.range):1;
-    const pxDist=dist(cp.x-target.x,cp.y-target.y);
-    if(!window.traceChannel(cp,target,'interact')&&(hexDist<=reach||pxDist<=(reach===1?148:reach*HEX_DX+24))){
+    if(!window.traceChannel(cp,target,'interact')&&hexDist<=reach){
       cp.dir=toward(target.x-cp.x,target.y-cp.y);
       if(w?.chargeCapacity&&!dischargeMelee18(w,companionWeaponState2274(cp,cp.weapon)))return false;
       return resolveCompanionFire(cp,target,false,0,null);
@@ -5576,13 +5573,10 @@ function runCompanionCombatTurn2274(){
   return false;
 }
 // A field party uses the ordinary action clock. Only the intended mark
-// differs. The player still receives the original injury and defeat path.
-// The turn owner chooses one edge at a time. Keep the original action
-// payload and up-front debit for every other combatant.
+// differs. Reserve a step now and debit it only on a legal arrival.
 function queueNpcStep(e,to,pace,cost){
-  const from={x:e.x,y:e.y},step={attacker:e,from,to};
-  if(passengerClock(e))step.stepCost=cost;
-  else state.combat.enemyAP-=cost;
+  const from={x:e.x,y:e.y},step={attacker:e,from,to,stepCost:cost};
+  if(cost>state.combat.enemyAP||!passengerClear(e,to))return advanceEnemyQueue();
   nextAction('npcMove',combatStepSpan(from,to,pace),step);
 }
 function roadsideAction(e,w,team,sides){
@@ -5796,7 +5790,7 @@ function npcEnemyAction(e){
     }
   }
   const losBlocked=window.traceChannel(e,player,w?.capacity?'shot':'interact');
-  const hexDist=Math.max(1,Math.round(dist(e.x-player.x,e.y-player.y)/HEX_DX));
+  const hexDist=cellRangeToTarget2274(e,player);
   // Authentic Fallout 2 enemy weapon reloading (2 AP when magazine runs empty — finite ammo even in base districts!)
   if(magazineCapacity18(w)){
     if(e._roundsFor!==wId||e.rounds==null){
@@ -5835,7 +5829,7 @@ function npcEnemyAction(e){
   }
   const cpTarget=typeof companionPresentHere==='function'?companionPresentHere():null;
   const wantsPartner=cpTarget&&!cpTarget.downed&&!cpTarget.waitingZone&&
-    (cpTarget.tactic==='aggressive'||dist(e.x-cpTarget.x,e.y-cpTarget.y)<dist(e.x-player.x,e.y-player.y)*.88);
+    (cpTarget.tactic==='aggressive'||localRange(e,cpTarget)<localRange(e,player));
   if(team&&w?.capacity&&c.attacks<2){
     const partnerLane=wantsPartner&&!window.traceWall(e,cpTarget)&&!team.unsafe(e,cpTarget,wId==='smg10'||w.burstOnly);
     const cell=team.actorStep(e,partnerLane?cpTarget:player,w,c.enemyAP,c.attacks);
@@ -5870,12 +5864,11 @@ function npcEnemyAction(e){
   }
   // Smart enemy targeting: if an active companion is closer (or aggressive) and within reach/LOS, enemies can attack them!
   if(wantsPartner&&c.attacks<6){
-    const dComp=dist(e.x-cpTarget.x,e.y-cpTarget.y);
     const compLos=window.traceChannel(e,cpTarget,w?.capacity?'shot':'interact');
-    const compHex=Math.max(1,Math.round(dComp/HEX_DX));
+    const compHex=cellRangeToTarget2274(e,cpTarget);
     const cpBurst=w?npcCanBurst(wId,w,compHex,cpTarget):false;
     const cpCost=npcAtkCost(w,cpBurst);
-    if(!compLos&&!(w?.capacity&&team?.unsafe(e,cpTarget,cpBurst))&&((w&&compHex<=w.range&&c.enemyAP>=cpCost)||(!w&&dComp<=148&&c.enemyAP>=3))){
+    if(!compLos&&!(w?.capacity&&team?.unsafe(e,cpTarget,cpBurst))&&((w&&compHex<=w.range&&c.enemyAP>=cpCost)||(!w&&compHex<=1&&c.enemyAP>=3))){
       c.attacks++;c.enemyAP-=cpCost;
       e.dir=toward(cpTarget.x-e.x,cpTarget.y-e.y);syncNpcVisual(e);
       if(w?.capacity)team?.volley(e,wId);
@@ -6026,15 +6019,14 @@ function enemyAction(){
     const path=closePath(f.cell,player.cell);
     const stepCost=moveStepCost2274(f);
     if(c.enemyAP>=stepCost&&path?.length){
-      c.enemyAP-=stepCost;
-      nextAction('scuttle',combatStepSpan(f.cell,path[0],.42),{from:f.cell,to:path[0]});
+      nextAction('scuttle',combatStepSpan(f.cell,path[0],.42),{from:f.cell,to:path[0],stepCost});
       audio.play('scuttle');return;
     }
   }else if(f.hp<=8&&(f.tail||f.claws||f.slow||f.blind)&&!f.retreated&&c.enemyAP>=moveStepCost2274(f)&&c.attacks>0){
     const away=pushCell16(player.cell,f.cell,1);
     if(away.moved){
-      f.retreated=true;c.enemyAP-=moveStepCost2274(f);
-      nextAction('scuttle',combatStepSpan(f.cell,away.cell,.42),{from:f.cell,to:away.cell});
+      f.retreated=true;
+      nextAction('scuttle',combatStepSpan(f.cell,away.cell,.42),{from:f.cell,to:away.cell,stepCost:moveStepCost2274(f)});
       audio.play('scuttle');spawnFloat16(f,'RETREAT','bark');update('Radscorpion skitters back defensively.');return;
     }
   }else if(c.enemyAP>=3&&c.attacks<2){
@@ -6804,13 +6796,21 @@ function battleTick(dt,walkDt=dt){
     a.waitedForImpact=true;
     return;
   }
-  if(a.kind==='scuttle'){f.cell=a.to;f.phase=((f.phase||0)+4)%8;positionFoe();if(typeof checkTrapTrigger2274==='function')checkTrapTrigger2274(f);}
+  if(a.kind==='scuttle'){
+    if(a.stepCost>c.enemyAP||!a.from.near.includes(a.to)||!freeGround(a.to,f)||window.traceChannel(a.from,a.to,'move')){
+      f.cell=a.from;positionFoe();c.action=null;return advanceEnemyQueue();
+    }
+    c.enemyAP-=a.stepCost;f.cell=a.to;f.phase=((f.phase||0)+4)%8;positionFoe();
+    if(typeof checkTrapTrigger2274==='function')checkTrapTrigger2274(f);
+  }
   if(a.kind==='npcMove'&&a.attacker){
-    if(a.passenger){
-      const cost=a.stepCost??0;
-      if(!passengerClear(a.attacker,a.to)||cost>c.enemyAP){
+    if(a.stepCost!=null){
+      const cost=a.stepCost;
+      if(!passengerClear(a.attacker,a.to)||window.traceChannel(a.from,a.to,'move')||
+          cost>c.enemyAP||a.attacker.dead||a.attacker.ko||a.attacker.prone){
+        Object.assign(a.attacker,a.from);
         c.action=null;a.attacker.movingPose=0;syncNpcVisual(a.attacker);
-        if(c.turn==='enemy')enemyAction();
+        if(c.turn==='enemy')advanceEnemyQueue();
         return;
       }
       if(cost)c.enemyAP-=cost;
@@ -8433,6 +8433,11 @@ function advance(dt){
  let budget=dt/(player.running?.18:.32);
  while(budget>0&&route.length){
    const dest=route[0],dx=dest.x-player.x,dy=dest.y-player.y;
+   if(inBattle()&&(!player.cell.near.includes(dest)||window.traceChannel(player.cell,dest,'move')||!freeGround(dest,player))){
+     player.x=player.cell.x;player.y=player.cell.y;route.length=0;
+     player.moving=false;state.combat.queue=null;state.combat.pendingLoot=null;
+     return warn('The way is blocked.');
+   }
    if(inBattle()&&attackMoveAP2274(1)>state.combat.ap){
      player.x=player.cell.x;player.y=player.cell.y;route.length=0;
      player.moving=false;state.combat.queue=null;return warn('Not enough Action Points.');
@@ -8471,6 +8476,7 @@ function advance(dt){
      payWalkStep2274(state.combat,moveStepCost2274());
      renderVitals();
    }
+   window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper?.approachSliders?.(player.cell);
    if(typeof checkTrapTrigger2274==='function'&&checkTrapTrigger2274(player)){route.length=0;break;}
    if(state.story?.courtBuildings&&window.ACTIVE_ZONE_ID==='outerCourtyard')
      window.courtStep2274?.(previousCell,player.cell);

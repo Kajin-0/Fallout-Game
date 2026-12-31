@@ -23,7 +23,9 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
   for(const t of list){t.hostile=true;t.watch=false}
   const hours=state.clockMin
   const basic=duelSnapshot(),spares=structuredClone(S.visit)
-  const validCells=grid.cells.filter(c=>c.near.length>1&&list.every(e=>localRange(c,e)>1.1))
+  // Freeze the M01 *fixture* coordinates when the runtime range rule changes.
+  const placement=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.32)/84
+  const validCells=grid.cells.filter(c=>c.near.length>1&&list.every(e=>placement(c,e)>1.1))
   const starts=[],indices=new Set()
   // Keep candidates on connected free cells. Exercise a wall, a clear
   // close approach and longer approach angles, including low protection.
@@ -32,7 +34,7 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
     const center=list[0],goal={x:center.x+84*Math.cos(angle)*d,y:center.y+62*Math.sin(angle)*d}
     const score=c=>{
       const blocked=!!Z.trace(c,center,'shot'),shelter=!!Z.trace(c,center,'cover')
-      return localRange(c,goal)+(i===0?!blocked*14:i===4?(!shelter||blocked)*12:blocked*14)
+      return placement(c,goal)+(i===0?!blocked*14:i===4?(!shelter||blocked)*12:blocked*14)
     }
     const cell=validCells.map(c=>[score(c),c]).sort((a,b)=>a[0]-b[0]).find(([,c])=>!indices.has(c)&&W.route(c,player.cell))[1]
     indices.add(cell);starts.push(cell)

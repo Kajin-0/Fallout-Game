@@ -24,6 +24,7 @@ const script=new vm.Script([
   section(engine,'function fire18(','const high18='),
   section(engine,'const Unarmed =','// === Build 37 Module 8'),
   section(engine,'function localRange(','function seesIncident('),
+  section(engine,'function cellRangeToTarget2274(','function weaponApproachPath2274('),
   section(engine,'function unarmed(','function accessiblePath('),
   section(engine,'function aimAttack(','function moveCombat('),
   section(engine,'function selectCompanionTarget2274(','function runCompanionCombatTurn2274('),

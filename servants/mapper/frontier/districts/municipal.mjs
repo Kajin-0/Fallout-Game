@@ -15,7 +15,7 @@ import * as W from '../../world.mjs'
 import * as R from '../../render.mjs'
 import {manifest,ensure,unlocked} from '../../project.mjs'
 import {actorSource,zoneFor,passingPlace} from '../../zone.mjs'
-import {surveyTown,migrateLot,pair,shift,free} from './doors.mjs'
+import {surveyTown,migrateLot,pair,shift,free,sliderStep} from './doors.mjs'
 import {clearance} from '../apron.mjs'
 import {streetMap,streetArt,start,staffStreet,bindStreet,paintStreet,publicReturn,door} from './work-street.mjs'
 import {courtArt,courtPlan,movePosts,bindCourt,rooms,bunkDoor} from './buildings.mjs'
@@ -138,6 +138,7 @@ function runDesk(z,m,key,item){
       const actors=m.actors()
       m.changeDoor(o.id,opened,[{...player,nextCell:route[0]},...(m.workday?actors.map(m.workday.moving):actors)])
       ;(state.story.cityDoors??={})[z.id+'/'+o.id]=opened
+      if(state.story.autoSliders)delete state.story.autoSliders[z.id+'/'+o.id]
       window.rebuildZoneGrid(z.id)
       window.refreshZoneMarkers()
       renderScene16()
@@ -160,7 +161,7 @@ function fixPosts(z,m,scene){
     ...(z.zoneActors||[]).filter(a=>!a.hiddenWhen?.()&&(!a.showWhen||a.showWhen()))
       .map(a=>state.npcCombat?.[(z.visitors?.has(a.id)?'outerCourtyard':z.id)+':'+a.id]||a),
     z.dogStops&&state.dog?.isDog&&state.dog,
-    companionPresentHere()&&{...state.companion,nextCell:followSteps.get(state.companion)?.to}
+    ...companionsPresentHere2274().map(cp=>({...cp,nextCell:followSteps.get(cp)?.to}))
   ].filter(Boolean)
   m.ambient=()=>({minute:state.clockMin,flags:state.story?.townWorks||{}})
   const hidden=m.hidden
@@ -337,6 +338,34 @@ function configure(table,z,reg,art,regional){
     resolve()
     const change=live.changeDoor
     live.changeDoor=(...args)=>{change(...args);resolve()}
+    if(city.downtown(m)||plaza.matches(m)){
+      const pads=city.downtown(m)?[[263696,133,200,135,198]]:plaza.leaves;
+      const thresholds=pads.filter(([n])=>typeof n==='number').map(([n,x,y,u,v])=>
+        ['survey-'+n,[W.hex(live.scene.map,x,y),W.hex(live.scene.map,u,v)]])
+      live.approachSliders=cell=>{
+        const story=state.story
+        if(!story||story.imprisoned||window.ACTIVE_ZONE_ID!==z.id)return
+        const actors=[{...player,nextCell:route[0]},...live.actors().map(a=>live.workday?.moving(a)||a)]
+        const action=state.combat?.action
+        if(action?.to)actors.push(action.to)
+        for(const [id,approach] of thresholds){
+          const key=z.id+'/'+id,entry=live.scene.ids.get(id)
+          const open=sliderStep(entry,approach,cell,actors,{
+            powered:!story.blackout&&!story.powerOutage&&entry?.o.door?.powered!==false,
+            curfew:window.isNight2274?.()&&!story.curfewWarned&&!state.bag.vault8Pass&&!story.chiefServant,
+            openedHere:!!story.autoSliders?.[key]
+          })
+          if(open===undefined)continue
+          try{live.changeDoor(id,open,actors)}catch{continue}
+          ;(story.cityDoors??={})[key]=open
+          if(open)(story.autoSliders??={})[key]=true
+          else delete story.autoSliders[key]
+          window.rebuildZoneGrid(z.id)
+          window.refreshZoneMarkers(true)
+          audio.play('door')
+        }
+      }
+    }
     live.arrival=cell=>{
       const busy=W.occupancy(live.scene,live.actors())
       const clear=c=>!busy.has(c)&&!window.isPointOnExit2274(c)

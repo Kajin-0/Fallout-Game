@@ -4,7 +4,7 @@ import {beltGuns} from './content.mjs'
 import * as W from './world.mjs'
 
 const up=t=>t&&!t.dead&&t.hp>0
-const range=(p,q)=>Math.max(1,Math.round(Math.hypot(p.x-q.x,p.y-q.y)/W.HEX.dx))
+export const range=(p,q)=>Math.max(1,W.hexDistance(p,q))
 const mark=(p,q)=>p.x===q.x&&p.y===q.y
 // Use the projected actor line, just as the existing stray burst test does.
 export function inLane(a,b,p,radius=32,extra=0){

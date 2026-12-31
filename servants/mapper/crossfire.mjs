@@ -83,7 +83,7 @@ export function fieldSides(session){
   function legal(a,b,w,from=a,party){
     if(!able(a)||!enemy(a,b)||!(b===api.player?api.state.hp>0:alive(b))||
        lane(from,b,w?.capacity?'shot':'interact')||lane(from,b,'sight'))return false
-    const dx=Math.hypot(from.x-b.x,from.y-b.y)
+    const gap=api.distance(from,b)
     if(!w){
       const reach=originalRoster[a.skin]?.range
       if(reach){
@@ -91,9 +91,9 @@ export function fieldSides(session){
         const other=party||[...roster(),api.player,api.partner()]
         return !other.some(t=>t&&t!==a&&t!==b&&!t.dead&&!t.downed&&inLane(from,b,t))
       }
-      return a.isRat||a.isDog||a.isWild?(from.cell||from).near.includes(b.cell):dx<=148
+      return gap<=1
     }
-    if(Math.max(1,Math.round(dx/HEX.dx))>w.range)return false
+    if(gap>w.range)return false
     if(!w.capacity)return true
     const other=party||[...roster(),api.player,api.partner()]
     // The launcher uses the same odd-row rings as rocketHex. Reject
@@ -130,7 +130,7 @@ export function fieldSides(session){
       const t=visible[0]
       last.set(a,{x:t.x,y:t.y,round:c.round,fight:c.checkpoint})
     }else if(c&&!a.blind&&!a.breaking&&!spec(a).charge){
-      const p=last.get(a),price=a.slow?2:1
+      const p=last.get(a),price=globalThis.moveStepCost2274?.(a)??(a.slow?4:1)
       if(p&&p.fight===c.checkpoint&&p.round+1>=c.round&&ap>=price){
         const gap=q=>api.distance(q,p)
         const step=a.cell.near.filter(q=>gap(q)<gap(a)&&api.freeCell(q,a)&&!lane(a,q,'move'))
