@@ -194,6 +194,7 @@ def geometry(skin,side,kind):
 def posed(q,j):
  s=1 if j==5 else -1
  v,t,c,groups=geometry(q.name,s,q.shapes[j])
+ if j==5 and hasattr(q,"pose_index"):v=q.pose_index(v,groups)
  return v@q.frames[j].T+q.p[j+2],t,c,groups
 def combine(q):
  verts=[];indices=[];colors=[]
