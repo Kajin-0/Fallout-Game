@@ -83,7 +83,7 @@ boot(async({p,url,snap,pass,assert})=>{
   // Lindner can be on patrol at the old pointer position after reloading.
   await walk(1335,704)
   await walk(915,640)
-  await d.cross(195,745,'stacksTenements')
+  await d.housing()
   await d.key('Home')
   await d.frames(6)
   await toggle('twelve-porch',false)
@@ -104,7 +104,7 @@ boot(async({p,url,snap,pass,assert})=>{
   for(const source of (process.env.GATE_WARD_IMPORT||'').split(require('node:path').delimiter).filter(Boolean)){
     const original=JSON.parse(require('node:fs').readFileSync(source,'utf8'))
     const {zoneId,player:old}=original.city
-    assert(['processingGate','stacksTenements'].includes(zoneId))
+    assert(['processingGate','outerCourtyard'].includes(zoneId))
     await d.key('F7')
     await p.locator('#saves').waitFor()
     await p.locator('#source').setInputFiles(source)

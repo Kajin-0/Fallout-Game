@@ -3,14 +3,6 @@
 import {occupancy,route} from '../../world.mjs'
 
 const jobs={
-  stacksTenements:['wash-cock',[
-    ['washHand','Washhouse hand','Skirt','servant','Worn cuffs, wrung out and turned back.',
-      [[1419,575],[1335,511],[1587,831],[1671,703]],'01 12 23 3'],
-    ['lineMender','Line repairer','Peasant','servant','A patch of dry cloth over each knee.',
-      [[2217,1055],[2007,959],[1881,799],[2007,831]],'01 12 21 3'],
-    ['stackPorter','Bunk attendant','Vest','servant','Twine for matching bundles, looped round one wrist.',
-      [[1923,1023],[1965,1119],[1797,927],[1839,959]],'02 21 10 3']
-  ]],
   outerCourtyard:['gate-drain',[
     ['yardGuard2',null,null,null,null,
       [[11667,6208],[11877,6048],[11373,6112],[11793,6112]],'01 02 03 20'],

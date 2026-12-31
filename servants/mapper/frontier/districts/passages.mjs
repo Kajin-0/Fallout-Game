@@ -3,7 +3,7 @@
 // Moving a landing in the editor never grants a new permit.
 export const streets={
   processingGate:'processing-apron',outerCourtyard:'outer-court',processingAnnex:'annex',
-  stacksTenements:'stacks',maintenanceTunnels:'mains',vcDowntown:'citizens',vcCouncil:'plaza',
+  maintenanceTunnels:'mains',vcDowntown:'citizens',vcCouncil:'plaza',
   vcCouncilChamber:'chamber',vcSpittoon:'tavern',vcMaintenance:'service',vcVault8:'medbay',
   vcOverflowCistern:'overflow',vcPerimeterRidge:'ridge',vcGarden:'gardens',vcOrchard:'diversion',
   vcAmenities:'shops',vcAllocation:'assignments',vcLaboratory:'lab'
@@ -11,11 +11,11 @@ export const streets={
 // Existing green grids use the script's actual carpet and pushback.
 // Survey marks on scripted links show the physical object to approach.
 export const lanes=[
-  ['processingGate','outerCourtyard'],['processingGate','stacksTenements'],
-  ['outerCourtyard','stacksTenements'],['outerCourtyard','vcDowntown'],['vcDowntown','vcCouncil']]
+  ['processingGate','outerCourtyard'],
+  ['outerCourtyard','vcDowntown'],['vcDowntown','vcCouncil']]
 export const desks=[
   ['processingGate','processingAnnex','hatch','hatch'],
-  ['stacksTenements','maintenanceTunnels','cellarHatch','stacksLadder'],
+  ['outerCourtyard','maintenanceTunnels','cellarHatch','stacksLadder'],
   ['processingAnnex','maintenanceTunnels','pump','annexLadder'],
   ['maintenanceTunnels','vcOverflowCistern','cisternDoor','cisternExitDoor'],
   ['outerCourtyard','vcPerimeterRidge','ridgeTrailProp','ridgeExitTrail'],

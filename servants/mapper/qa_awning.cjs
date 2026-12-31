@@ -30,7 +30,7 @@ boot(async ctx=>{
   await d.still()
   await d.click('dose')
   await d.pick('Step back')
-  await d.cross(195,745,'stacksTenements')
+  await d.housing()
   await d.visit('tomaStacks')
   await d.wait(()=>modal.open)
   assert.match(await d.f.locator('.th-stage .th-npc').innerText(),/born in a laundry cart/)

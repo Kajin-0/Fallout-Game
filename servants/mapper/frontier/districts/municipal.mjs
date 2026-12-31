@@ -185,23 +185,7 @@ function configure(table,z,reg,art,regional){
   // The address pass already built this lattice. Transfer it at most
   // once, only when all actual leaf and lock states agree. Survey address
   // checks can have opened a locked door, so never assume agreement.
-  let initial=s, paint
-  // One short approach from the opening. Finish only immutable paint
-  // between frames. A real visit owns a partially drawn floor immediately.
-  if(z.id==='stacksTenements'&&!m.survey&&window.requestIdleCallback){
-    const rows=R.floorPass(s,art)
-    paint={rows}
-    const batch=deadline=>{
-      if(!initial||!window.frameElement?.isConnected)return
-      const until=performance.now()+5
-      do{
-        const step=rows.next()
-        if(step.done){paint.base=step.value;return}
-      }while(deadline.timeRemaining()>2&&performance.now()<until)
-      requestIdleCallback(batch)
-    }
-    requestIdleCallback(batch)
-  }
+  let initial=s
   const court=z.id==='outerCourtyard'&&m.survey?.source==='vctyctyd'&&m.elevation===0
   const prepare=(street,buildings)=>{
     const block=court&&buildings
@@ -217,7 +201,7 @@ function configure(table,z,reg,art,regional){
     }
     const grid=block?new Set(expanded.cells.map(c=>c.row*4096+c.col)):reachable
     const objects=plan.objects.filter(o=>!street||
-      !(z.id==='processingGate'&&['chain','tag'].includes(o.id)||z.id==='stacksTenements'&&o.id==='at-cellar-hatch')).map(o=>{
+      !(z.id==='processingGate'&&['chain','tag'].includes(o.id))).map(o=>{
       if(!o.door)return o
       const saved=state?.story?.cityDoors?.[z.id+'/'+o.id]
       return {...o,door:{...o.door,...typeof saved==='boolean'&&{open:saved}}}
@@ -232,9 +216,7 @@ function configure(table,z,reg,art,regional){
         ?W.takeSurvey(initial,new Map(objects.filter(o=>o.door).map(o=>[o.id,o.door])))
         :W.compilePlay({...plan,objects},reg)
     initial=null
-    if(match&&paint&&!paint.base)paint.base=R.floor(scene,art,paint.rows)
-    const visual=R.artwork(scene,art,match?paint:null)
-    paint=null
+    const visual=R.artwork(scene,art)
     const zone=zoneFor(scene,visual,art)
     z.actorSize=zone.actorSize
     const live=z.mapper=zone.mapper
@@ -253,7 +235,7 @@ function configure(table,z,reg,art,regional){
     const {approach,closeTo,hidden}=live
     const resolve=()=>{
       if(z.crossings){
-        const routes=buildings?z.crossings.filter(e=>e.to!=='stacksTenements'):z.crossings
+        const routes=z.crossings
         z.exits=sections(live.scene,routes)
         live.limitView?.setCrossings(z.exits)
         live.passingPlace=passingPlace(live.scene,z.exits)
@@ -319,7 +301,6 @@ function configure(table,z,reg,art,regional){
           window.refreshZoneMarkers(true)
         }
       }
-      if(street&&z.id==='stacksTenements')delete z.zoneProps.cellarHatch
       if(street&&court){
         live.hidden=hidden
         bindStreet(z,live)
@@ -384,7 +365,7 @@ function configure(table,z,reg,art,regional){
     const bunkChanged=court&&buildings&&old?.buildings&&!!state.story.cityDoors?.[z.id+'/'+bunkDoor]!==old.scene.ids.get(bunkDoor).o.door.open
     const visitorsChanged=z.visitors&&!!state?.story?.courtBuildings!==!!old?.workday
     const altered=visitorsChanged||bunkChanged||old&&doors.some(o=>(state?.story?.cityDoors?.[z.id+'/'+o.id]??o.door.open)!==old.scene.ids.get(o.id).o.door.open)
-    const street=!!state?.story?.workStreet&&(court||z.id==='processingGate'||z.id==='stacksTenements')
+    const street=!!state?.story?.workStreet&&(court||z.id==='processingGate')
     const live=!old||altered||old.workStreet!==street||old.buildings!==buildings?prepare(street,buildings):old
     live.reveal.clear()
     // Import only the four undisturbed legacy posts, once on load.

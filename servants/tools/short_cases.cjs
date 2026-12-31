@@ -5,6 +5,7 @@ const {life,window}=require('./life_fixture.cjs')
 const rows=[...life.rows.values()].filter(r=>r.thread&&r.onlyLow)
 const gate=['keeper','clerk','cook','fitter','walker21']
 function place(id){
+  if(window.SERVANTS_TENANTS.zoneActors.some(a=>a.id===id))return 'stacksTenements'
   if(gate.includes(id))return 'processingGate'
   const zone=Object.values(window.SERVANTS_ZONES).find(z=>z.zoneActors?.some(a=>a.id===id))
   if(!zone)throw Error('No actor '+id)

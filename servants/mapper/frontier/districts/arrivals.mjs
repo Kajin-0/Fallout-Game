@@ -10,7 +10,7 @@ export function openStreets(){
     if(!window.frameElement || typeof createImageBitmap!=='function')return
     if(route&&window.mapperDistrict===route)delete window.mapperDistrict
     route=null
-    if(!['processingGate','stacksTenements','outerCourtyard'].includes(z.id)||
+    if(!['processingGate','outerCourtyard'].includes(z.id)||
         window.mapperSession||window.mapperDistrict)return
     pages??=neighborhood({limit:(navigator.deviceMemory<=4?112:260)*1048576})
     const current=route=window.mapperDistrict={id:z.id,pages}
@@ -32,7 +32,7 @@ export function openStreets(){
         for(const a of crew)add(Appearance.page(a.appearance))
         add(Appearance.page(npc.appearance))
       }
-      if(ward.id==='stacksTenements'||ward.id==='outerCourtyard'&&ward.mapper?.buildings){
+      if(ward.id==='outerCourtyard'&&ward.mapper?.buildings){
         for(const a of ward.zoneActors){
           if(ward.id==='outerCourtyard'&&ward.buildingFor(a.id)!=='stacksTenements')continue
           if(cityCast.has(a.skin))add(cityCast.page(a.skin))

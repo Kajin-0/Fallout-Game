@@ -108,7 +108,7 @@ async function main(){
   if(!short){report.draws=await ev(validate);console.log('Draws',report.draws)}
   await choose(1,false);assert.equal(await value(),'');
   report.zones=await ev(()=>Object.keys(SERVANTS_ZONES).sort());
-  assert.deepEqual(report.zones,["maintenanceTunnels", "outerCourtyard", "processingAnnex", "processingGate", "stacksTenements", "vcCouncil", "vcCouncilChamber", "vcDowntown", "vcMaintenance", "vcOverflowCistern", "vcPerimeterRidge", "vcSpittoon", "vcVault8"]);
+  assert.deepEqual(report.zones,["maintenanceTunnels", "outerCourtyard", "processingAnnex", "processingGate", "vcCouncil", "vcCouncilChamber", "vcDowntown", "vcMaintenance", "vcOverflowCistern", "vcPerimeterRidge", "vcSpittoon", "vcVault8"]);
   for(const id of 'ABCD'){
    await choose('ABCD'.indexOf(id)+1);assert.equal(await value(),id);
    const result=await ev(id=>{
@@ -134,7 +134,7 @@ async function main(){
     return count;
    },id);
    report[id]=result;
-   assert.deepEqual(result,{armor:6,weapons:4,zones:13});
+   assert.deepEqual(result,{armor:6,weapons:4,zones:12});
    if(!short)await screen('gate-'+id);
   }
   await boot();assert.equal(await value(),'D');await ev(()=>restart());

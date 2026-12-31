@@ -1,3 +1,4 @@
+import {formerDistrict,relocateTenants} from './districts/tenants.mjs'
 import {beforeStreets,beforeRepairs} from '../survey/neighbourhoods.mjs'
 import {relocateField} from '../survey/addresses.mjs'
 import {broker,company} from './charter/march.mjs'
@@ -176,7 +177,7 @@ export function slotsFor(root,reg,rules,store,scope='release'){
     check(record.m01===undefined||record.m01===1&&root.m01===1,'Use the surveyed campaign to open this record.')
     const stock=root.m01===1&&!record.m01?earlier(root):null
     const original=stock||root
-    const checkRules=stock?oldRules(stock,rules):rules
+    const checkRules=formerDistrict(stock?oldRules(stock,rules):rules)
     adoptSurvey(record.road,original)
     // Early road returns could relabel the square where a hire waited
     // with the player's district. The order still carries the correct map.
@@ -200,7 +201,7 @@ export function slotsFor(root,reg,rules,store,scope='release'){
     }
     let r
     try{
-      r=validate(record,root,reg,rules)
+      r=validate(record,root,reg,formerDistrict(rules))
     }catch(error){
       if(!root.m01||!record.field||!reg)throw error
       // Only repair a blocked address after a full validation against
@@ -210,11 +211,15 @@ export function slotsFor(root,reg,rules,store,scope='release'){
       if(!prior)throw error
       const changed=root.maps.filter(m=>prior(m)!==m&&record.field.visit?.regions?.[m.id])
       if(!changed.length)throw error
-      validate(record,{...root,maps:root.maps.map(prior)},reg,rules)
+      validate(record,{...root,maps:root.maps.map(prior)},reg,formerDistrict(rules))
       for(const m of changed)relocateField(record.field,m,reg,prior(m))
-      r=validate(record,root,reg,rules)
+      r=validate(record,root,reg,formerDistrict(rules))
     }
-    if(root.m01)r.streetPlan=2
+    if(root.m01){
+      relocateTenants(r,page(root,"outer-court"))
+      validate(r,root,reg,rules)
+      r.streetPlan=2
+    }
     if(root.charter===1){
       r.charter=1
       if(r.state.history)r.state.history=r.state.history.map(printedHistory)

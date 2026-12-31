@@ -21,8 +21,11 @@ const cities=[
   'supper porches brush pens soak acres ghost cellars barn'.split(' '),
   'downtown tables arcade sheriff heights offices headframe drift hoof siding beds platform'.split(' ')]
 const pages=cities.flat()
-assert.deepEqual(cities.map(x=>x.length),[18,12,9,12])
-assert.equal(new Set(pages).size,51)
+assert.deepEqual(cities.map(x=>x.length),[17,12,9,12])
+assert.equal(new Set(pages).size,50)
+assert(!pages.includes("stacks")&&!root.maps.some(m=>m.id==="stacks"||m.exits.some(e=>e.to==="stacks")))
+assert.equal(X.page(root,"outer-court").exits.find(e=>e.to==="mains").host,"cellarHatch")
+assert.equal(X.page(root,"mains").exits.find(e=>e.to==="outer-court").host,"stacksLadder")
 for(const m of old.maps){
   const fresh=X.page(root,m.id)
   assert(fresh,m.id)
@@ -39,7 +42,7 @@ const summary={maps:root.maps.length,bytes:raw.length,pages:pages.length,rooms:0
 const report=()=>console.log(JSON.stringify(summary))
 const vc=opened.maps.filter(m=>m.district)
 const index=surveyTown(vc,reg,SERVANTS_ZONES,DistrictDetails)
-assert.equal(index.size,18)
+assert.equal(index.size,17)
 const pt=([x,y])=>({x,y})
 for(const [id,{m,s,posts,refs,signs,add}] of index){
   summary.posts+=posts.size;summary.desks+=refs.size;summary.small+=signs.size
@@ -97,7 +100,8 @@ for(const [id,{m,s,posts,refs,signs,add}] of index){
   assert.deepEqual(state,after)
   summary.migrations+=4
 }
-assert.equal(summary.small,202)
+assert.equal(summary.small,182)
+assert.equal(summary.small+DistrictDetails.places.get("stacksTenements").length,202)
 const pair=structuredClone(vc)
 pair[0].exits[0].to='yard'
 assert.throws(()=>checkTown(pair),/link/)

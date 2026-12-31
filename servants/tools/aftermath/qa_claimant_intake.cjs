@@ -29,7 +29,18 @@ boot(async({p,open,url,assert,pass})=>{
       return frame
     }
   })
-  await d.click([1041,704])
+  const lane=await d.ev(()=>{
+    const s=SERVANTS_ZONES.outerCourtyard.mapper.scene
+    for(const goal of s.cells){
+      const gap=Math.hypot(goal.x-player.x,goal.y-player.y)
+      if(gap>560||gap<380||!freeGround(goal,player))continue
+      const path=accessiblePath(player.cell,goal)
+      if(path?.length===6&&path.every(c=>!isPointOnExit2274(c)&&freeGround(c,player)))
+        return path.map(c=>[c.x,c.y])
+    }
+  })
+  assert.equal(lane.length,6)
+  await d.click(lane[5])
   await d.frames(6)
   await d.still()
   const phases=await d.ev(()=>[...claimantObserved])
@@ -45,20 +56,20 @@ boot(async({p,open,url,assert,pass})=>{
     await d.cross(...point,id)
     assert(await d.ev(()=>!isPointOnExit2274(player)))
   }
-  await cross('stacksTenements')
-  // A local walk past both former exits must retain the same character.
-  for(const [x,y] of [[1713,735],[999,831],[579,703],[579,1087],[579,703]]){
+  await d.housing()
+  // Repeated steps and reversals on the connected street must retain the same character.
+  for(const [x,y] of [lane[3],lane[1],lane[0],lane[2],lane[5]]){
     await d.click([x,y])
     await d.still()
     assert.deepEqual(await d.ev(()=>[player.x,player.y,ACTIVE_ZONE_ID,castMotion.current()]),
-      [x,y,'stacksTenements','VaultFemale'])
+      [x,y,'outerCourtyard','VaultFemale'])
     await d.key('Home')
   }
   await d.still()
   assert.deepEqual(await identity(),initial)
   await d.key('F6')
   await p.waitForFunction(()=>Object.keys(localStorage).some(k=>k.endsWith('.quick')&&
-    JSON.parse(localStorage[k])?.city?.zoneId==='stacksTenements'))
+    JSON.parse(localStorage[k])?.city?.zoneId==='outerCourtyard'))
   p=await open({},true)
   await p.goto(new URL(entry,url).href)
   d=await district(p)
@@ -67,7 +78,7 @@ boot(async({p,open,url,assert,pass})=>{
   await p.locator('#saves').waitFor({state:'hidden',timeout:30000})
   d=await district(p)
   await d.still()
-  assert.equal(await d.ev(()=>ACTIVE_ZONE_ID),'stacksTenements')
+  assert.equal(await d.ev(()=>ACTIVE_ZONE_ID),'outerCourtyard')
   assert.deepEqual(await identity(),initial)
   await d.key('Home')
   await cross('processingGate')
