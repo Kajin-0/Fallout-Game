@@ -100,13 +100,38 @@ export function deal(deck,t,r,s,outdoorsman=0,repeat=false,root){
   const row=pool.find(([,end])=>draw<end)
   if(repeat){
     const stop=ordinary(r,t.kind,t.id,t.from+'/'+t.to,!!row,t.mode,outdoorsman,s.sneak,s,root)
-    if(stop)return [...calls,{...stop,state:'ahead',due:Math.floor(t.minutes*((pending?.63:.34)+rng()*.16))}]
+    if(stop){
+      calls.push({...stop,state:'ahead',due:Math.floor(t.minutes*((pending?.63:.34)+rng()*.16))})
+      return onward(calls,r,t,s,outdoorsman,root)
+    }
   }
   if(row){
     // A second pending consequence can already be the local draw. Keep
     // its exact card and minute without turning it into a free refusal.
     const id=row[0].id
     add(id,(pending ? .63 : .34)+rng()*.16,id==='poster'||id==='inspection'&&!!r.events.audit)
+  }
+  return repeat&&row?onward(calls,r,t,s,outdoorsman,root):calls
+}
+
+// The quoted risk is the chance of local traffic, apart from dispatches.
+// Only a successful first draw opens later watches. Reserve them now on
+// independent streams so pausing or declining cannot change the road.
+function onward(calls,r,t,s,skill,root){
+  const bearing=t.from+'/'+t.to
+  const traffic={...r,events:{...r.events}}
+  let due=calls.at(-1).due
+  for(let i=1;i<=4;i++){
+    const roll=mix(hash('watch/'+r.seed+'/'+t.id+'/'+bearing+'/'+i))
+    due+=840+Math.floor(roll()*210)
+    if(due+210>=t.minutes)break
+    const minute=(s.clockMin+due)%1440
+    const chance=terrain[t.kind].risk+(minute<360||minute>=1080?9:0)-
+      (t.mode==='freight'?17:0)-(r.events.scout?15:0)-(t.credit||0)
+    if(roll()*100>=Math.max(2,chance))continue
+    if(calls.at(-1).family)traffic.events.rangeLast=calls.at(-1).family
+    const stop=ordinary(traffic,t.kind,t.id,bearing,false,t.mode,skill,s.sneak,s,root,i)
+    if(stop&&!calls.some(c=>c.id===stop.id))calls.push({...stop,state:'ahead',due})
   }
   return calls
 }

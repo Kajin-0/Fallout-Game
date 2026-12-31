@@ -123,6 +123,7 @@ export function highlandField(root,id,address,card,formation,reg){
   }
   if(!scene.start||!edges.size||!z&&!world.size)throw Error('No mountain approach '+id)
   // Keep the far ends of both passages free on the player's return.
+  m.landings=inbound.map(p=>surveyCell(p.data[1]))
   for(const p of inbound){
     const c=at(p.data[1])
     if(!open.has(c))throw Error('Unreachable cave landing '+id)

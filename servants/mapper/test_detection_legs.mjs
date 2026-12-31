@@ -23,7 +23,7 @@ function group(name){
 }
 const marker={},buttons={}
 global.document={getElementById:id=>buttons[id]??={}}
-let tripCount=0
+let tripCount=0,firstStops=0
 for(const edge of routes.links)for(const [from,to] of [[edge.a,edge.b],[edge.b,edge.a]])
 for(const night of [false,true])for(const empty of [false,true])for(const skill of [15,70])
 for(let i=0;i<500;i++){
@@ -44,23 +44,26 @@ for(let i=0;i<500;i++){
   const t=book(routes,r,s,to,mode,ctrl.deal),tick=n=>{s.clockMin+=n}
   const rows=['all',from+'/'+to,mode,edge.kind,night?'night':'day','skill'+skill,empty?'depleted':'fresh'].map(group)
   for(const g of rows){g.legs++;g.minutes+=t.minutes;g.fare+=t.fare}
-  assert(t.calls.length<=1)
-  advance(r,s,t.minutes,tick)
-  const c=currentCall(r)
-  if(c){
+  if(t.calls.length)firstStops++
+  assert(t.calls.filter(c=>!c.family).length<=1)
+  for(const [index,c] of t.calls.entries()){
+    advance(r,s,t.minutes-t.done,tick)
+    assert.equal(currentCall(r),c)
+    if(index)assert(c.family&&c.due>=t.calls[index-1].due+840)
+    const prev=xp
     inspectStops(root,{road:r})
     const field=roadCard(root,c),d=c.detection
     if(!seen.has(field.map)){root.maps.push(terrainFor(field.map,reg));seen.add(field.map)}
     if(c.family)layout.add(c.id)
     if(c.company)companies.add(field.map)
-    rows.push(group(c.family?'repeat':'unique'),group(field.danger?'danger':'quiet'))
+    const counts=rows.concat(group(c.family?'repeat':'unique'),group(field.danger?'danger':'quiet'))
     const direct=d.kind==='dispatch'
     const detected=!direct&&d.roll<skill
     assert.equal(c.bypass,detected)
     assert(direct||(d.roll>=1&&d.roll<=100))
     ctrl.contact(c)
     ctrl.contact(c)
-    assert.equal(xp,detected?100-skill:0)
+    assert.equal(xp-prev,detected?100-skill:0)
     const due=t.done
     const decline=detected&&i%2===0
     if(decline){
@@ -79,10 +82,10 @@ for(let i=0;i<500;i++){
     inspectStops(root,{road:r})
     const key=[from,to,skill,mode,field.danger?'danger':'quiet',detected?'choice':'direct'].join('/')
     if(!empty&&!night)seeds[key]??={seed,id:c.id,company:c.company,roll:d.roll,due}
-    for(const g of rows){
+    for(const g of counts){
       g.stops++;g.detected+=+detected;g.dispatch+=+direct;g.miss+=+(!detected&&!direct)
       g.accepted+=+(detected&&!decline);g.declined+=+decline;g.entered+=+!decline
-      g.xp+=xp;g.minutesAtContact+=due
+      g.xp+=xp-prev;g.minutesAtContact+=due
     }
   }
   advance(r,s,t.minutes-t.done,tick)
@@ -95,6 +98,7 @@ for(let i=0;i<500;i++){
 }
 assert.equal(tripCount,120000)
 // Matched C02 corpus. SM01 adds exposure on longer trips (81,268 previously).
-assert.equal(groups.all.stops,95312)
+assert.equal(firstStops,95312)
+assert(groups.all.stops>firstStops)
 assert.equal(layout.size,81)
 console.log(JSON.stringify({groups,layout:layout.size,companies:companies.size,seeds}))

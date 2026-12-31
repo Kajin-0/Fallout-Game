@@ -17,8 +17,9 @@ export function bestTracker(s,player){
     if(Number.isFinite(tracking)&&Math.trunc(tracking)>best)best=Math.trunc(tracking)
   }
   const sensorBonus=s?.bag?.motionSensor>0?20:0
-  const cautiousBonus=Array.isArray(s?.perks)&&s.perks.includes('cautiousNature')?10:0
-  return best+sensorBonus+cautiousBonus
+  // Cautious Nature changes the surrounding distance, once. It is not
+  // another tracking skill. Previously reserved notices carry their skill.
+  return best+sensorBonus
 }
 
 function draw(stamp,id){
@@ -43,7 +44,8 @@ export function validNotice(r,c){
   const d=c.detection
   if(!d||typeof d.stamp!=='string'||c.read!==undefined)return false
   const [seed,mode,n,...extra]=d.stamp.split('/')
-  if(seed!==String(r.seed)||extra.length||!['leg','mile'].includes(mode)||
+  const follow=c.family&&mode==='leg'&&extra.length===1&&/^[1-4]$/.test(extra[0])
+  if(seed!==String(r.seed)||(extra.length&&!follow)||!['leg','mile'].includes(mode)||
     !/^[1-9]\d*$/.test(n)||!(+n<=(mode==='leg'?r.serial:r.survey?.walked))||
     (c.family&&c.stamp!==d.stamp))return false
   if(d.kind==='dispatch'||d.kind==='escort'){

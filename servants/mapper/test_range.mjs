@@ -50,7 +50,7 @@ for(let i=0;i<160;i++){
   if(t.calls.some(c=>!c.reason))quiet=0
   else longest=Math.max(longest,++quiet)
   assert.deepEqual(t.calls,JSON.parse(JSON.stringify(t.calls)))
-  assert(t.calls.filter(c=>!c.reason).length<=1)
+  assert(t.calls.filter(c=>!c.reason&&!c.family).length<=1)
   while(t.done<t.minutes){
     advance(r,s,t.minutes-t.done,tick)
     const call=currentCall(r)
@@ -65,7 +65,7 @@ for(let i=0;i<160;i++){
       assert.notEqual(call.family,prior)
       prior=call.family
       assert(!roadCard(root,{...call,stamp:'broken'}))
-      assert.equal(call.stamp,r.seed+'/leg/'+t.id)
+      assert.equal(call.stamp.split('/').slice(0,3).join('/'),r.seed+'/leg/'+t.id)
       assert(!stamps.has(call.stamp))
       stamps.add(call.stamp)
       stops++
