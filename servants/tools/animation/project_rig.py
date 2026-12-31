@@ -97,6 +97,9 @@ class Controls(Rig):
             angle = hands.spec(self.name,1 if j==5 else -1,kind)[2]
             self.frames[j] = self.d[j+2]@rot(-90-np.degrees(angle))
             self.shapes[j] = kind
+        if key.startswith(('pistol/', 'pistol223/', 'plasmaPistol/')):
+            from shared_pistol import clearance, presentation
+            row = presentation(key, clearance(self.name, key, index, row))
         if row.get('prop') is not None:
             p = np.array(row['prop'])
             self.prop = (key.split('/')[0],p[:3],p[3:].reshape(3,3))

@@ -31,6 +31,9 @@ def marks(w,banks,folders,out):
             if key.startswith('smg10/'):
                 from shared_smg import presentation
                 row=presentation(key,row)
+            if key.startswith(('pistol/', 'pistol223/', 'plasmaPistol/')):
+                from shared_pistol import presentation
+                row=presentation(key,row)
             _,prop,proof=w.transfer(key,m,row)
             if prop is None:
                 if take['props'][step] is not None:raise ValueError('Unexpected release')

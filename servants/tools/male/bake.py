@@ -44,6 +44,9 @@ class Baker:
   fs=np.vstack([fs,ht+len(v)]);v=np.vstack([v,hand])
   shift=A([0,0,-floor])
   marks=q.landmarks()
+  if q.prop is not None and q.prop[0] in ('pistol','pistol223','plasmaPistol') and 'muzzle' in marks:
+   from shared_pistol import emitter,selected
+   marks['muzzle']=q.prop[1]+q.prop[2]@emitter(selected())[0]
   colors=np.vstack([piece["c"],hc]) if q.blood else hc
   propStart=len(fs)
   if q.prop is not None or q.blood:

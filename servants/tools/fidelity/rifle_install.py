@@ -1,4 +1,4 @@
-"""Build a private delta for all modeled rifle or SMG pages on an installed M01.
+"""Build a private delta for all modeled rifle, sidearm or SMG pages on an installed M01.
 
 Read the game registries, never a directory glob or a review registry. Leave
 unarmed and other weapon rectangles intact, including mixed recovery pages.
@@ -102,7 +102,7 @@ def native(text, target, bank, out, family=FAMILY):
                         raise ValueError('Missing or added muzzle marker')
                     if marker:
                         ratio = 1.5 if actor == 'Vault' else 1
-                        if family == 'smg10':
+                        if family in ('smg10', 'pistol'):
                             cell[7:9] = [round(x/ratio, 3) for x in marker]
                         errors.append(math.dist(cell[7:9], [x/ratio for x in marker]))
                     for layer in ('light', 'shadow'):
@@ -113,6 +113,11 @@ def native(text, target, bank, out, family=FAMILY):
                             part = src[layer]
                             dest[d][5:7] = part['origin']
                             aux.append((dest[d], tile(page, part)))
+                            if family == 'pistol' and layer == 'light':
+                                # .223 uses the same body and an independent flash.
+                                other = layers[actor]['lights']['pistol223/'+pose.split('/', 1)[1]][d]
+                                other[5:7] = src['light223']['origin']
+                                aux.append((other, tile(page, src['light223'])))
         if max(errors) > .016:
             raise ValueError((actor, 'Muzzle moved', max(errors)))
         if actor == 'Vault' and family == FAMILY:
@@ -123,6 +128,24 @@ def native(text, target, bank, out, family=FAMILY):
             # Migrate family entries only, preserving every other crop.
             pack(bodies+aux, pages, sheets, out)
         pack(runs, strides, tracks, out)
+        if family == 'pistol':
+            # The two inventory aliases are separate registry slots backed by
+            # the same installed WebP. Keep their IDs and per-item metadata.
+            for alias in ('pistol223', 'plasmaPistol'):
+                for key, rows in group.items():
+                    running = key.endswith('/Run')
+                    paths = tracks if running else sheets
+                    if not running and alias+key[len(family):] not in motions:
+                        if key != "pistol/React":
+                            raise ValueError("Missing sidearm alias")
+                        continue
+                    other = run[actor][alias] if running else motions[alias+key[len(family):]]
+                    for source, dest in zip(rows, other, strict=True):
+                        for cell, copy in zip(source, dest, strict=True):
+                            if len(cell) != len(copy):
+                                raise ValueError('Sidearm alias schema mismatch')
+                            name = paths[cell[0]].replace('-pistol-', '-'+alias+'-')
+                            copy[:9] = [paths.index(name), *cell[1:9]]
         report[actor] = dict(body=len(bodies), run=len(runs), layers=len(aux),
                              markers=len(errors), max_error=max(errors))
     book = '{\n' + ',\n'.join(plain(k)+':'+plain(v) for k, v in frames.items())+'\n}'
@@ -156,7 +179,7 @@ def overlays(text, target, bank, residents, out, family=FAMILY):
         images = []
         for folder, actor, key, rec in batch:
             page, sample = plate(folder, actor, key)
-            if family == 'smg10' and 'point' in rec:
+            if family in ('smg10', 'pistol') and 'point' in rec:
                 cells = json.loads((folder/actor/(key.replace('/', '-')+'.json')).read_bytes())
                 points = cells['points']
                 for old, new in zip(rec['point'], points, strict=True):
@@ -166,7 +189,7 @@ def overlays(text, target, bank, residents, out, family=FAMILY):
             for row, samples in zip(rec['frames'], sample, strict=True):
                 for pair, src in zip(row, samples, strict=True):
                     parts = [src, src['shadow']]
-                    if family == 'smg10' and 'light' in src:
+                    if family in ('smg10', 'pistol') and 'light' in src:
                         if len(pair) != 4 or len(pair[3]) != 2:
                             raise ValueError('Different shot schedule')
                         parts.append(src['light'])
@@ -202,6 +225,8 @@ def appearance(text, target, masks, family=FAMILY):
         records = {}
         for pose, row in book.items():
             key = pose.removeprefix('@')
+            if family == 'pistol' and key.startswith(('pistol223/', 'plasmaPistol/')):
+                key = 'pistol/'+key.split('/', 1)[1]
             if not key.startswith(family+'/'):
                 continue
             if key not in records:
@@ -222,7 +247,7 @@ def appearance(text, target, masks, family=FAMILY):
 
 
 def install(src, bank, residents, masks, out, family=FAMILY):
-    if family not in (FAMILY, 'smg10'):
+    if family not in (FAMILY, 'smg10', 'pistol'):
         raise ValueError('Unsupported family')
     if out.resolve().is_relative_to(src.resolve()):
         raise ValueError('Use a new private output directory')
@@ -243,6 +268,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ('source', 'bank', 'residents', 'masks', 'output'):
         parser.add_argument(arg, type=Path)
-    parser.add_argument('--family', choices=[FAMILY, 'smg10'], default=FAMILY)
+    parser.add_argument('--family', choices=[FAMILY, 'smg10', 'pistol'], default=FAMILY)
     a = parser.parse_args()
     print(json.dumps(install(a.source, a.bank, a.residents, a.masks, a.output, a.family)))

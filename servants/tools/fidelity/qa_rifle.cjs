@@ -7,9 +7,9 @@ const {chromium}=require('playwright');
 const url=new URL(process.argv[2]);
 assert(url.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(url.hostname));
 
-// Pass smg10 after the local URL to verify the shared automatic class.
+// Pass the shared prop key after the local URL.
 const family=process.argv[3]||'huntingRifle';
-assert(['huntingRifle','smg10'].includes(family));
+assert(['huntingRifle','smg10','pistol'].includes(family));
 async function check(){
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,
   args:['--disable-dev-shm-usage']});
@@ -22,11 +22,11 @@ async function check(){
   await page.goto(url.href,{timeout:120000});
   await page.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:120000});
   const result=await page.evaluate(async family=>{
-   const smg=family==='smg10';
+   const smg=family==='smg10',sidearm=family==='pistol';
    const must=(v,msg)=>{if(!v)throw Error(msg)};
    const native=Object.keys(goods).filter(k=>maleMotion.family(k)===family);
    const cast=Object.keys(goods).filter(k=>castMotion.family(k)===family);
-   const clips=['Idle:0','Walk:2','Run:4','FireHigh:0','Fire:0','Stop1:2'];
+   const clips=sidearm?['Idle:0','Walk:2','Run:4','High:3','Low:2','Stop1:2']:['Idle:0','Walk:2','Run:4','FireHigh:0','Fire:0','Stop1:2'];
    const troops=Object.keys(humanFrames);
    const residents=['PrimitiveMale','LongHairJacket','PrimitiveFemale','Vault13Female'];
    let guards=0,draws=0,locals=0;
@@ -40,14 +40,14 @@ async function check(){
       const a={kind:'npcShoot',attacker:t,t:.4,wind:.4,span:1,weapon,contact:true};
       state.combat.action=a;
       const key=maleMotion.guardPose(t,a);
-      must(key===family+'/Fire:'+(smg?1:0),skin+' '+weapon+' '+key);
+      must(key===(sidearm?'pistol/High:3':family+'/Fire:'+(smg?1:0)),skin+' '+weapon+' '+key);
       const observer={drawImage(img,x,y,w,h){
        must(img.src.includes(family)&&x>=0&&y>=0&&w>0&&h>0&&
         x+w<=img.naturalWidth&&y+h<=img.naturalHeight,skin+' '+key);
        draws++;
       }};
       const poses=[key,...clips.map(c=>family+'/'+c)];
-      if(!smg){
+      if(!smg&&!sidearm){
        const draw=actorTakes.guardArm(t,weapon,'Draw',.4);
        must(draw?.startsWith('@huntingRifle/Draw:'),skin+' '+draw);
        poses.push(draw);
@@ -63,9 +63,9 @@ async function check(){
       const t={skin,isNpc:true,weapon,dir,attackPose:1};
       state.combat.action={kind:'npcShoot',attacker:t,t:.4,wind:.4,span:1,weapon,contact:true};
       const v=castMotion.city(t,'shoot');
-      const expected=smg?(weapon==='smg10'?'Fire':'Snap'):(weapon==='combatShotgun'?'Fire':'Single');
+      const expected=sidearm?'High':smg?(weapon==='smg10'?'Fire':'Snap'):(weapon==='combatShotgun'?'Fire':'Single');
       must(v?.pose===family+'/'+expected&&v.d===dir&&v.page?.naturalWidth,skin+' '+weapon);
-      for(const name of ['Fire','FireHigh','Run','RaiseHigh','Idle','Walk','Dodge','React']){
+      for(const name of ['Fire',sidearm?'Low':'FireHigh','Run',sidearm?'High':'RaiseHigh','Idle','Walk','Dodge','React']){
        const cell=castMotion.lookup(skin,family+'/'+name,0,dir);
        must(cell?.page.naturalWidth,skin+' '+name);
       }
@@ -75,13 +75,15 @@ async function check(){
    }finally{state.combat=saved}
    return {native,cast,troops,residents,guards,draws,locals,failed:castMotion.usage().failed};
   },family);
-  const smg=family==='smg10';
+  const smg=family==='smg10',sidearm=family==='pistol';
   assert.deepEqual(errors,[]);
-  assert.deepEqual(result.native.sort(),smg?['smg10']:['combatShotgun','huntingRifle','laserRifle']);
+  assert.deepEqual(result.native.sort(),sidearm?['pistol','pistol223','plasmaPistol']:smg?['smg10']:['combatShotgun','huntingRifle','laserRifle']);
+  if(sidearm)assert.deepEqual(result.cast.sort(),
+   ['gaussPistol','needlerPistol','pistol','pistol14mm','pistol223','plasmaPistol','pulsePistol']);
   if(smg)assert.deepEqual(result.cast.sort(),['greaseGun','hkP90c','smg10','tommyGun']);
   assert(result.native.every(k=>result.cast.includes(k)));
   assert.equal(result.guards,result.troops.length*6*result.native.length);
-  assert.equal(result.draws,result.guards*(smg?7:8));
+  assert.equal(result.draws,result.guards*(smg||sidearm?7:8));
   assert.equal(result.locals,result.cast.length*result.residents.length*6);
   assert.equal(result.failed,0);
   console.log(JSON.stringify(result));

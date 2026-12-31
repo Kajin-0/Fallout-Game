@@ -120,6 +120,9 @@ def render(masters,folder,output,name,keys,scale=1.):
         if key.startswith('smg10/'):
             import shared_smg
             inputs.extend([file_hash(shared_smg.__file__),file_hash(shared_smg.selected())])
+        if key.startswith(('pistol/', 'pistol223/', 'plasmaPistol/')):
+            import shared_pistol
+            inputs.extend([file_hash(shared_pistol.__file__),file_hash(shared_pistol.selected())])
         if any('magazine' in row for row in take.meta):
             inputs.append(file_hash(Path(__file__).with_name('components.py')))
         sig=digest(inputs)

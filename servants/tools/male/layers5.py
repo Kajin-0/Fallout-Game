@@ -15,6 +15,11 @@ def bake_layers(name):
    head=q.landmarks()['head']
    pos=q.notes['muzzle']
    axis=q.prop[2][:,1]
+   if q.prop[0] in ('pistol','pistol223'):
+    from shared_pistol import emitter,selected
+    center,direction=emitter(selected())
+    pos=q.prop[1]+q.prop[2]@center
+    axis=q.prop[2]@direction
    data=np.ascontiguousarray(A([pos,axis,q.notes['grip'],head+axis*.064,q.p[6]])+[shift,[0,0,0],shift,shift,shift],'f')
    emit=ptr(data);length=reach
   lib.layer(ptr(v),len(v),ptr(fs),len(fs),first,ptr(view),C.c_float((b.ppm if lit else q.ppm*.75)*stride),N,ptr(dest),emit,C.c_float(length))
