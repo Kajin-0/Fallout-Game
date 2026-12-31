@@ -104,7 +104,7 @@ function road(method){
   if(active.road.filed==null){
     if(field)return flash(field.map.id==='chain'?'Break the chain and follow the white line east.':'This import is a local visit. Resume a district record to start a journey.')
     if(!live.state.story?.act1Outcome||live.state.story.imprisoned)return flash('Vault City’s north road is under watch — settle your bond at the Auction before leaving.')
-    if(!['vcCouncilChamber','processingGate','outerCourtyard'].includes(live.location))return flash('Reach the Courtyard, gate or chamber first.')
+    if(!['vcCouncil','vcCouncilChamber','processingGate','outerCourtyard'].includes(live.location))return flash('Reach the Courtyard, gate or chamber first.')
     return app.offer()
   }
   if(field?.map?.inland)return flash('Walk back to '+root.routes.sites[field.map.site].title+' to take the road.')

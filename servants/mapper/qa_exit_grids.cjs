@@ -30,6 +30,14 @@ boot(async({p,pass,assert,snap,open,launchURL})=>{
       return player.dir===(v<3?1:-1)&&player.row===(v<3?v-1:4-v)
     },from))
   }
+  // The first movement cases exercise the retained pre-work-street
+  // loader. Fresh M01 campaigns have seamless housing instead.
+  await d.ev(()=>{
+    state.story.workStreet=false
+    state.story.courtBuildings=false
+    travelToZone('processingGate',undefined,true)
+  })
+  await d.frames(5)
   await cross('stacksTenements')
   await local(1713,735,'stacksTenements')
   await local(999,831,'stacksTenements');await d.key('Home')

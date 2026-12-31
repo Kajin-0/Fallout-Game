@@ -64,3 +64,38 @@ migrate(z)
 assert.deepEqual(grave,{hp:0,dead:true,x:1,y:2})
 assert.equal(state.story.day3Summoned,undefined)
 console.log('Council posts',jobs.length,'schedules',work.ids.length,'change points and checks',hours.size)
+
+// Exercise the whole seating plan on the original live collision graph.
+// Every desk must have a path beside it even with an escort at the front.
+const {hearing,stations,workers,duty,sitting,chatter}=await import('./frontier/districts/docket.mjs')
+const places=Object.values(stations).flat()
+assert.equal(places.length,hearing.length)
+for(const [minute,n] of [[345,0],[480,4],[550,12],[739,0],[925,12],[1060,0]]){
+  state.clockMin=minute
+  const posts=workers.map(id=>duty(id,minute,state.story)).filter(Boolean)
+  assert.equal(posts.length,n)
+  if(sitting(minute)){
+    assert.equal(chatter(()=>false).length,0)
+    assert(chatter(()=>true).length>=2)
+  }
+}
+for(const called of [false,true]){
+  state.story.plazaCalled=called
+  for(const minute of [550,933]){
+    state.clockMin=minute
+    const crowd=workers.map(id=>[id,duty(id,minute,state.story)]).filter(pair=>pair[1])
+    const block=new Set(crowd.map(([,p])=>cell(p[1],p[2])))
+    assert.equal(block.size,called?14:12)
+    for(const c of block)assert(all.has(c))
+    for(const escort of [[],[cell(95,147),cell(94,146)]]){
+      const cost=paths(entrance,{occupied:new Set([...block,...escort])}).cost
+      for(const pt of [[95,145],[101,147],[100,149],[104,165],[97,144]])assert(cost.has(cell(...pt)),pt.join(','))
+      for(const [id,[,x,y]] of crowd)assert(cell(x,y).near.some(q=>cost.has(q)),id)
+    }
+  }
+}
+assert.equal(chatter(()=>true).length,0)
+state.story.vcLockdown=true
+assert(!duty('cnReader',540,state.story))
+assert.equal(chatter(()=>true).length,0)
+console.log('Both sittings and the called floor retain doors, panel, lectern and rear route with escorts.')

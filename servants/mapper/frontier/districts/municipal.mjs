@@ -292,7 +292,7 @@ function configure(table,z,reg,art,regional){
       }
       if(plaza.matches(m)){
         plaza.service(live)
-        live.workday=workday(z,live,plaza.work)
+        live.workday=workday(z,live,z.gallery?plaza.courtWork:plaza.work)
       }
       if(city.downtown(m)||plaza.matches(m)){
         live.openPublic=id=>{
@@ -460,16 +460,36 @@ function configure(table,z,reg,art,regional){
   const near=point=>W.approach(s,point,s.start,busy,tree??=W.paths(s.start,{occupied:busy}))
   cast(z,table,near)
   staffPosts(z,table)
-  if(plaza.matches(m))plaza.populate(z,m)
+  if(plaza.matches(m)){
+    plaza.populate(z,m)
+    if(z.gallery)plaza.delegation(z,m,SERVANTS_ZONES.vcCouncilChamber)
+  }
   if(court){staffStreet(z,m);z.workStart=pair(W.hex(m,...start));z.workReturn=pair(W.hex(m,117,167));z.workLadder=pair(W.hex(m,130,162))}
   counters(z,table,near)
   if(plaza.matches(m)&&z.zoneProps.auctionPodium)
-    z.zoneProps.auctionPodium.examine='The gallery podium stands at the head of the benches. The docket for Lot #09 directs you to the Council chamber.'
+    z.zoneProps.auctionPodium.examine='The gallery podium stands at the head of the benches. Call Lot #09 here when you’re ready.'
   if(m.district==='processingGate')clearance(s,z,0,SERVANTS_NPCS)
 }
 
 export async function installTown({kit,drafts}){
   const index=surveyTown(drafts,kit.reg,SERVANTS_ZONES,DistrictDetails)
+  // Install only on the intact campaign survey. Other editions and old
+  // chamber saves retain the original controlled chamber and exits.
+  const court=index.get('vcCouncil'),room=index.get('vcCouncilChamber')
+  if(court&&room&&plaza.matches(court.m)&&court.refs.has('auctionPodium')&&
+    court.s.ids.get('survey-87344')?.o.proto==='sv-s95-56'&&room.refs.has('chamberHatch')){
+    const z=SERVANTS_ZONES.vcCouncil
+    const hatch={id:'gallery-grate',proto:'square-hatch',...xy(W.hex(court.m,104,165)),solid:false}
+    court.m.objects.push(hatch)
+    court.s=W.compilePlay(unlocked(court.m),kit.reg)
+    for(const [id,part] of [['chamberHatch',hatch.id],['chamberRelay','survey-87344']]){
+      z.zoneProps[id]={...SERVANTS_ZONES.vcCouncilChamber.zoneProps[id]}
+      court.refs.set(id,court.s.ids.get(part))
+    }
+    Object.assign(z.zoneProps.auctionPodium,{name:'Council gallery podium',label:'Check the public docket · Lot #09'})
+    z.galleryArrival=pair(W.hex(court.m,100,149))
+    z.gallery=true
+  }
   const walk=index.get('vcDowntown')
   if(walk&&city.downtown(walk.m)){
     city.furnish(walk.m,drafts,kit.reg)

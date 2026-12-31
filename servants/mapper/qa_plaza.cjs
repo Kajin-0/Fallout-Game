@@ -25,7 +25,9 @@ boot(async ctx=>{
   assert.deepEqual(normal.slice(0,5),[42,42,false,false,false])
   assert(await d.ev(()=>{
     const z=SERVANTS_ZONES.vcCouncil,s=z.mapper.scene
-    return z.zoneActors.length===44&&z.zoneProps.auctionPodium.subject==='survey-84524'&&
+    const visitors=z.zoneActors.filter(a=>['auctionClerk','chamberCorvus','chamberRook','chamberGuard'].includes(a.id))
+    return visitors.length===4&&visitors.every(a=>!a.showWhen())&&
+      z.zoneActors.length-visitors.length===44&&z.zoneProps.auctionPodium.subject==='survey-84524'&&
       !s.ids.has('at-auction-podium')&&z.mapper.workday.has('cnSon')
   }))
   pass('One gallery podium and two reserve officers off duty',normal)

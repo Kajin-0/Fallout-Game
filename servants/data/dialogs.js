@@ -179,7 +179,10 @@ window.initServantsModule = function initServantsModule() {
         ['Report immediately to Central Council Chamber for the Second Auction.', () => {
           s.downtownCleared = true;
           hide();
-          window.travelToZone('vcCouncilChamber', [940, 530]);
+          if (window.SERVANTS_ZONES.vcCouncil?.gallery) {
+            if (window.ACTIVE_ZONE_ID !== 'vcCouncil') window.travelToZone('vcCouncil', window.SERVANTS_ZONES.vcCouncil.galleryArrival);
+            update('Report at the podium in the west gallery. The clerk will wait for you.');
+          } else window.travelToZone('vcCouncilChamber', [940, 530]);
         }],
         ['Finish my last errand first (+1 Heat for keeping the Council waiting).', () => {
           addHeat(1, 'You keep the Central Council waiting (+1 Heat).');
@@ -604,7 +607,7 @@ window.initServantsModule = function initServantsModule() {
         : action;
       return [label, wrapped, empathy ? 'empathy-' + tone : '', role];
     });
-    const thId = opts?.dead ? '' : (opts?.talkingHead || (ACTIVE_ZONE_ID === 'vcCouncilChamber' && name === 'Councilor Halvorsen' ? 'halvorsen' : ''));
+    const thId = opts?.dead ? '' : (opts?.talkingHead || (['vcCouncil','vcCouncilChamber'].includes(ACTIVE_ZONE_ID) && name === 'Councilor Halvorsen' ? 'halvorsen' : ''));
     const thMedia = thId && window.SERVANTS_TALKING_HEADS?.[thId];
     if (thMedia && thMedia.frame && thMedia.lit) {
       const npcText = opts?.narration ? String(lines ?? '') : '“' + String(lines ?? '') + '”';
@@ -720,7 +723,13 @@ window.initServantsModule = function initServantsModule() {
     if (a) a._barkIdx = idx + 1;
     const text = localGreeting(actorId,list[idx]);
     audio.play('tick');
-    if (a) spawnFloat16(a, text, 'bark');
+    if (a) {
+      // A direct question replaces a passing remark. Keep a single
+      // caption attached to the moving speaker, including on repeat.
+      floats16 = floats16.filter(fl => fl.kind !== 'bark');
+      spawnFloat16(state.npcCombat?.[npcKey(zoneId,actorId)] || a, text, 'bark');
+      if (floats16.length) floats16.at(-1).span = 4;
+    }
     update((a?.name?.split(' (')[0] || actorId) + ': “' + text + '”');
   }
 
@@ -2938,7 +2947,7 @@ window.initServantsModule = function initServantsModule() {
       const prepared=dailyOptions(id,zoneId,zActor.role,zActor.name,zActor.skin);
       if (!work.conversation && !choices.length && !prepared.length) {
         if (life.contact(id, { title: zActor.role, name: zActor.name, skin: zActor.skin, line: work.reply })) return;
-        return barkNpc(zoneId, id, work.reply);
+        return barkNpc(zoneId, id, work.greeting?.() || work.reply);
       }
       choices.push(['Walk away.', hide]);
       return localTalk(id,zActor.role,zActor.name,zActor.skin,work.reply,choices,undefined,prepared);
@@ -5038,8 +5047,8 @@ window.initServantsModule = function initServantsModule() {
         floorBtns.push(['Draw your weapon on the Council Floor!', () => {
           addHeat(4, 'You draw steel right beneath the Central Council skylight!');
           const hostiles = ['chamberCorvus', 'auctionClerk'];
-          if (!marshDead) hostiles.push('chamberMarsh');
-          window.startHostileEncounter('vcCouncilChamber', hostiles, 'Security! Kill Lot #09!');
+          if (!marshDead) hostiles.push(zoneId === 'vcCouncil' ? 'councilorMarsh' : 'chamberMarsh');
+          window.startHostileEncounter(zoneId, hostiles, 'Security! Kill Lot #09!');
         }]);
         floorBtns.push(['Step back from the lectern.', hide]);
 
@@ -5057,6 +5066,13 @@ window.initServantsModule = function initServantsModule() {
         ]);
     }
 
+    const gallery = zoneId === 'vcCouncil' && window.SERVANTS_ZONES.vcCouncil.gallery;
+    const enterChamber = () => {
+      hide();
+      if (gallery) return update('West gallery, through the door across from Marsh. Call your lot at the podium.');
+      window.travelToZone('vcCouncilChamber', [940, 530]);
+    };
+    if (gallery && s.plazaCalled && !s.act1Outcome && id === 'councilorMarsh') id = 'chamberMarsh';
     if (zoneId === 'vcCouncil') {
       if (id === 'councilorMarsh') {
         s.metMarsh = true;
@@ -5066,7 +5082,7 @@ window.initServantsModule = function initServantsModule() {
               ? 'Clerk Lindner tells me you sold out the Stacks for an Inner Pass and caps. Citizen Calloway would be disgusted — do not expect my Caucus to bid on Lot #09.'
               : 'Blood on Vault City cobblestones and a Security watchfile thick as yours? The Reformist Caucus cannot defend Lot #09 without tearing our coalition apart. My bid is withdrawn — you’re on your own inside.',
             [
-              ['Enter Central Council Chamber anyway.', () => { hide(); window.travelToZone('vcCouncilChamber', [940, 530]); }],
+              [gallery ? 'Where do I report, then?' : 'Enter Central Council Chamber anyway.', enterChamber],
               ['Step back.', hide]
             ]);
         }
@@ -5075,7 +5091,7 @@ window.initServantsModule = function initServantsModule() {
           : ' If you haven’t checked the Vault 8 Estate Registry Kiosk back in Inner Downtown yet, Calloway left a probate brief in Drawer 09 that could turn this whole hearing upside down.';
         const mClues = findings(s);
         const mPlazaOpts = [
-          ['Enter Central Council Chamber now for the Second Auction.', () => { hide(); window.travelToZone('vcCouncilChamber', [940, 530]); }]
+          [gallery ? 'Where do I report for the Second Auction?' : 'Enter Central Council Chamber now for the Second Auction.', enterChamber]
         ];
         if (s.murderStage === 1 && mClues >= 2 && !s.murderOutcome) {
           mPlazaOpts.unshift(['“Councilor Halvorsen had Citizen Calloway’s probate clerk Guthrie murdered on Citizen’s Walk — here is the proof.”', () => {
@@ -5217,12 +5233,23 @@ window.initServantsModule = function initServantsModule() {
           ]);
       }
       if (id === 'auctionPodium') {
-        hide();
-        return window.travelToZone('vcCouncilChamber', [940, 530]);
+        if (!gallery) return enterChamber();
+        if (!s.plazaCalled && !s.act1Outcome) return show('Council gallery   /   Public docket', 'Call Lot #09?',
+          'A brass bell, a docket and a pencil tied to the desk. Ring for the auction party or keep your place in the book.',
+          [['Call the clerk for the Second Auction.', () => {
+            s.plazaCalled = true;
+            hide();
+            window.refreshZoneMarkers(true);
+            update('The clerk has been called. Speak to Swanson or use the podium again when you’re ready.');
+          }], ['Leave the bell alone.', hide]]);
+        id = 'auctionLectern';
       }
     }
 
-    if (zoneId === 'vcCouncilChamber') {
+    if (zoneId === 'vcCouncilChamber' || gallery) {
+      if (gallery && !s.plazaCalled && !s.act1Outcome && ['chamberHatch','chamberRelay'].includes(id))
+        return update('Secured between sittings. The auction docket is on the podium.');
+      if (gallery && id === 'chamberGuard') return barkNpc(zoneId,id,'Right aisle clear, please. Both ways.');
       if (s.act1Outcome && ['auctionClerk','auctionLectern','chamberHatch','chamberRelay'].includes(id)) {
         return show('Estate docket   /   Lot #09', 'The ruling stands',
           'The auctioneer’s book is shut. A clean strip of floorboards marks the place where you stood.',
@@ -7120,7 +7147,7 @@ window.initServantsModule = function initServantsModule() {
       ];
       crtHtml = '<h4>Vault City — Automaps (2274)</h4>' +
         '<div class="pip21-restgrid">' +
-        zones.filter(([id]) => !barrier(id) && !(Z[id].five && id==='vcCouncilChamber' &&
+        zones.filter(([id]) => !barrier(id) && !(id==='vcCouncilChamber' && Z.vcCouncil?.gallery && zNow!==id) && !(Z[id].five && id==='vcCouncilChamber' &&
             !s.day3Summoned && !s.act1Outcome && !s.visitedCity?.[id])).map(([id, lbl]) =>
           '<button type="button" data-travel="' + id + '">' + (zNow === id ? '▶ ' : '') + lbl + '</button>'
         ).join('') +
@@ -7259,6 +7286,7 @@ window.initServantsModule = function initServantsModule() {
     }
     const shift = window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper?.workday;
     if (shift) {
+      if (st().vcLockdown || window.ACTIVE_ZONE_ID === 'vcCouncil' && st().plazaCalled && !st().act1Outcome) return;
       // Keep the classic float queue. Suppress speech through a closed roof
       // and never start a second voice on top of a warning or a reply.
       shift.talk(dt, player, floats16.some(fl => fl.kind === 'bark'),

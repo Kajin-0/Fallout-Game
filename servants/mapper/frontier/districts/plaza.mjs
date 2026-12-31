@@ -2,6 +2,7 @@
 // not screen positions. These are jobs in 2274, not resurrections of
 // the original officials. Legacy actors keep their own gates and actions.
 import {hex,occupancy,paths} from '../../world.mjs'
+import {workers,guests,duty,chatter,reply} from './docket.mjs'
 import {actorSource} from '../../zone.mjs'
 
 export const matches=m=>m.id==='plaza'&&m.survey?.source==='vctycocl'&&m.elevation===0
@@ -70,13 +71,13 @@ export function populate(z,map){
     if(!a&&name){
       a=actorSource({id,name,role:name,skin,ai:guard?'guard':'idle',hp:guard?48:26,
         faction:guard?'vcSecurity':'vcCitizen',scale:.92})
-      Object.assign(a,{ambientRole:guard?'guard':'resident',label:'Talk to '+name,work:{reply:line,conversation:true}})
+      Object.assign(a,{ambientRole:guard?'guard':'resident',label:'Talk to '+name,work:{reply:line,greeting:()=>reply(id)||line}})
       z.zoneActors.push(a)
     }
     if(!a)continue
     const {x,y}=hex(map,c,r)
     Object.assign(a,{x,y,dir,_homeX:x,_homeY:y,_homeDir:dir})
-    if(!rounds[id])a.watchDir=dir
+    if(!rounds[id]&&!workers.includes(id))a.watchDir=dir
     delete a.anchor
     delete a.duty
     delete a.patrol
@@ -190,15 +191,36 @@ function passage(m,a,goal){
     return
   }
 }
-export const work={
-  ids:Object.keys(rounds),passage,nightOrders:true,chatter:()=>[],
-  order:(id,minute)=>rounds[id]?.findLast(([start])=>start<=minute%1440),
-  goal(a){
-    const {c,r}=jobs.get(a.id)
-    const [,x=c,y=r]=state.story.vcLockdown?[]:this.order(a.id,state.clockMin)
-    return {x,y,face:x===c&&y===r?null:[c,r]}
+// Visitors enter at reception only after the player calls the docket
+// from inside the gallery. They walk back there after judgment.
+export function delegation(z,map,chamber){
+  z.gallery=true
+  for(const [id,home] of Object.entries(guests)){
+    const src=chamber.zoneActors.find(a=>a.id===id)
+    const {x,y}=hex(map,...home)
+    const a={...src,x,y,_homeX:x,_homeY:y,_homeDir:src.dir,
+      showWhen:()=>!!state.story.plazaCalled&&(!src.showWhen||src.showWhen())}
+    delete a.anchor
+    delete a.patrol
+    z.zoneActors.push(a)
   }
 }
+
+for(const id of workers)if(!guests[id])rounds[id]??=[[0]]
+function order(id,minute){
+  const floor=duty(id,minute,state.story)
+  return floor||rounds[id]?.findLast(([start])=>start<=minute%1440)||[0]
+}
+export const work={
+  ids:Object.keys(rounds),passage,nightOrders:true,chatter,order,
+  goal(a){
+    const [c,r]=guests[a.id]||[jobs.get(a.id).c,jobs.get(a.id).r]
+    const slot=duty(a.id,state.clockMin,state.story)
+    const [,x=c,y=r]=slot||(state.story.vcLockdown?[]:order(a.id,state.clockMin))
+    return {x,y,face:slot?(y<=145?[96,147]:[94,144]):x===c&&y===r?null:[c,r]}
+  }
+}
+export const courtWork={...work,ids:[...work.ids,...Object.keys(guests)]}
 
 // Only the original bar top may stand between a guest and the proprietor.
 export function service(m){

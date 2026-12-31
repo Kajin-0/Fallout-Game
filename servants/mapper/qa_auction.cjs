@@ -17,6 +17,9 @@ boot(async({engine,p,snap,assert,pass,file})=>{
   let d=await district(p)
   await d.pick(/^Take /);await d.still()
   const current=()=>p.evaluate(()=>frontierTrial.repo.unpack(JSON.stringify(frontierTrial.record())))
+  const gallery=process.env.GATE_GALLERY==='1'
+  const room=gallery?'vcCouncil':'vcCouncilChamber'
+  const podium=gallery?'auctionPodium':'auctionLectern'
   const base=await current(),coverage=[]
   const list=process.argv.slice(3)
   for(const id of list.length?list:Object.keys(rules)){
@@ -26,17 +29,24 @@ boot(async({engine,p,snap,assert,pass,file})=>{
     if(coverage.length)await p.evaluate(s=>frontierTrial.resume(s),base)
     d=await district(p)
     const choose=Object.keys(rules).indexOf(id)<6
-    await d.ev(({id,flags,origin})=>{
+    await d.ev(({id,flags,origin,room})=>{
       Object.assign(state.story,{day:3,day3Summoned:true,downtownCleared:true,origin,...flags})
       state.clockMin=4000
       if(id==='outlaw')Object.assign(getNpcCombatant('auctionClerk','vcCouncilChamber'),{hp:0,dead:true})
       if(id==='bell')state.profile.intelligence=2
       if(id==='indentured')state.bag.shovel=1
-      window.travelToZone('vcCouncilChamber',[940,530])
-    },{id,flags,origin:choose?'unverified':origins[i]})
-    await d.wait(()=>window.ACTIVE_ZONE_ID==='vcCouncilChamber'&&!player.moving)
+      window.travelToZone(room,room==='vcCouncil'?SERVANTS_ZONES.vcCouncil.galleryArrival:[940,530])
+    },{id,flags,room,origin:choose?'unverified':origins[i]})
+    await d.wait(room=>window.ACTIVE_ZONE_ID===room&&!player.moving,room)
+    if(gallery){
+      assert(await d.ev(()=>!state.story.plazaCalled&&!modal.open))
+      await d.visit(podium)
+      await d.pick('Call the clerk')
+      await d.still()
+      assert(await d.ev(()=>state.story.plazaCalled&&ACTIVE_ZONE_ID==='vcCouncil'&&!state.story.act1Outcome))
+    }
     const before=await current()
-    await d.visit('auctionLectern')
+    await d.visit(podium)
     if(id!=='outlaw')await d.pick('Step forward')
     if(id==='chiefServant'){
       const body=await d.f.locator('.choices').innerText()
@@ -45,7 +55,7 @@ boot(async({engine,p,snap,assert,pass,file})=>{
     await d.pick(answer)
     if(id==='reformist'){
       await d.pick('Leave later')
-      await d.visit('auctionLectern')
+      await d.visit(podium)
       await d.pick('Leave with the road')
     }else await d.pick('estate cabin')
     await d.pick(/(?:Follow the (?:water main|southern feeder|blackout)|Show the badge|Cut across|Walk between|Ride to|Take the (?:Modoc trail|supervisor|southern bypass)|Climb out|Walk with the cart)/i)

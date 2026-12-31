@@ -138,7 +138,7 @@ export function leavesCity(session,r){
   if(h.chiefServant)take('informer')
   if(h.metCass)take('met-cass')
   if(h.ardenVaultLogRead)take('registry')
-  if(dead(s,'chamberCorvus','vcCouncilChamber')||dead(s,'auctionClerk','vcCouncilChamber')){
+  if(dead(s,'chamberCorvus','vcCouncil')||dead(s,'auctionClerk','vcCouncil')||dead(s,'chamberCorvus','vcCouncilChamber')||dead(s,'auctionClerk','vcCouncilChamber')){
     take('wanted')
     take('blood')
     r.events.report=1

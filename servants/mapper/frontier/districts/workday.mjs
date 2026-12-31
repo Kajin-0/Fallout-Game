@@ -396,7 +396,7 @@ function conversation(z,m,present,period,ward){
     delay=.45
     const hour=period(),bar=!ward&&m.siteAt(p.cell)==='vcSpittoon'
     if(bar&&!reply&&(p.moving||m.reveal.get('eave-58-42')<.95))return
-    const lines=ward?ward.chatter():exchange(state.story,hour,bar,at,id=>
+    const lines=ward?ward.chatter(at):exchange(state.story,hour,bar,at,id=>
       !!state.npcCombat[z.id+':'+id]?.dead||byCondition(id))
     function byCondition(id){
       const a=z.zoneActors.find(a=>a.id===id)

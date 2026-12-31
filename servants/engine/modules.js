@@ -2645,7 +2645,8 @@ function activeNearest(x,y){
 }
 const PERSONA_GROUPS_2274 = [
   [['vcCouncil','councilorMarsh'], ['vcCouncilChamber','chamberMarsh']],
-  [['vcDowntown','deputyRook'], ['vcCouncilChamber','chamberRook']],
+  [['vcDowntown','deputyRook'], ['vcCouncilChamber','chamberRook'], ['vcCouncil','chamberRook']],
+  ...['chamberCorvus','auctionClerk','chamberGuard'].map(id=>[['vcCouncilChamber',id],['vcCouncil',id]]),
   [['maintenanceTunnels','tunnelRunner'], ['vcOverflowCistern','bexCistern']],
   [['vcDowntown','prisonerJora'], ['stacksTenements','joraStacks']]
 ];

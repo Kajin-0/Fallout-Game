@@ -49,18 +49,23 @@ function north(ctx,page=ctx.p,track=console.log){
     }
     await show('bell')
     await d.pick('Report immediately')
-    await d.wait(()=>modal.open||ACTIVE_ZONE_ID==='vcCouncilChamber')
+    await d.wait(()=>modal.open||ACTIVE_ZONE_ID===(SERVANTS_ZONES.vcCouncil?.gallery?'vcCouncil':'vcCouncilChamber'))
     if(await d.ev(()=>modal.open)){
       await show('curfew')
       await d.pick('Wait by the gate')
     }
-    await d.wait(()=>ACTIVE_ZONE_ID==='vcCouncilChamber'&&!modal.open)
+    await d.wait(()=>ACTIVE_ZONE_ID===(SERVANTS_ZONES.vcCouncil?.gallery?'vcCouncil':'vcCouncilChamber')&&!modal.open)
     const room=await quick('council')
     assert.equal(room.state.story.day,3)
     return room
   }
   async function hearing(d){
-    await d.visit('auctionLectern')
+    if(await d.ev(()=>ACTIVE_ZONE_ID==='vcCouncil')){
+      await d.visit('auctionPodium')
+      await d.pick('Call the clerk')
+      await d.still()
+      await d.visit('auctionPodium')
+    }else await d.visit('auctionLectern')
     await d.pick('Step forward')
     await show('floor')
     await d.pick('Reformist Bid')
