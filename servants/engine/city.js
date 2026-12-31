@@ -63,7 +63,7 @@ const cityCast = (() => {
     }
     if (t.hitT > 0) return ['hit', t.hitT > .208 ? 0 : t.hitT > .095 ? 1 : 2];
     if (t.movingPose) return ['walk',t.movingPose-1];
-    return ['idle',reduced ? 0 : Math.floor(now*1.55+t.x*.03)%4];
+    return ['idle',reduced ? 0 : Math.floor((window.fieldFidgets?.phase(t,4/1.55)||0)*4)];
   }
   function world(t,x,y,h,hovered,g=ctx,mask=false) {
     const [clip,key] = sample(t);

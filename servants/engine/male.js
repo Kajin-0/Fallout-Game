@@ -310,7 +310,7 @@ const maleMotion = (() => {
    return frame(id,'Raise',Math.max(0,count-1-Math.floor(lower*count)));
   }
   if(t.attackPose)return t.attackPose;
-  if(onPost(t))return idle(t.weapon,0);
+  if(onPost(t))return idle(t.weapon,Math.max(0,window.fieldFidgets?.age(t)??0));
   if(equipped(t)){
    const amount=guards.get(t)?.amount||0;
    // Only some banks include a two-handed or pistol hit. Stay armed
@@ -410,7 +410,7 @@ const maleMotion = (() => {
  const duration=id=>id?(family(id)==='spear'?800:480):0;
  const equip=(id,i)=>authored(id)?frame(id,'Equip',i):gunPose18('Equip',i);
  const walk=(id,i)=>authored(id)?frame(id,'Walk',i):gunPose18('Walk',i);
- function idle(id,clock=now){
+ function idle(id,clock=Math.max(0,window.fieldFidgets?.age(player)??0)){
   if(!authored(id))return gunPose18('Idle',0);
   if(family(id)==='spear')return frame(id,'Ready',0);
   if(pistol(id)){

@@ -175,9 +175,10 @@ const yardDog = (() => {
          (run.a===state.combat.action||run.a===d.escape?.seg)){
         return ['run',run.key,d.x+run.dx,d.y+run.dy];
       }
-      return [moving?'walk':'idle',moving?(d.movingPose-1)%8:d.dead||reduced?0:Math.floor(now*4)%8,d.x,d.y]
+      return [moving?'walk':'idle',moving?(d.movingPose-1)%8:d.dead||reduced?0:Math.floor((window.fieldFidgets?.phase(d,2)||0)*8),d.x,d.y]
     }
     if (d.dead || (inBattle()&&!d.fleeSteps) || (reduced && d.clip==='idle')) return ['idle',0,d.x,d.y];
+    if(d.clip==='idle'&&!d.step)return ['idle',Math.floor((window.fieldFidgets?.phase(d,2.75)||0)*8),d.x,d.y];
     const key=Math.round(d.phase*8);
     let x=d.x,y=d.y;
     if (d.step) {
@@ -233,6 +234,7 @@ const yardDog = (() => {
     const [coat,ground]=pose?.layers||native(clip,key,d.dir);
     const draw=([u,v,w,h,ox,oy],k)=>combatPages.blit(ctx,pose?.page||sheet,u,v,w,h,x-ox*k,y-oy*k,w*k,h*k);
     list.push({y,actor:d.roadDog?d:undefined,draw:()=>{
+      window.fieldFidgets?.see(d,x,y,armorSize*.6);
       if(d.roadDog&&!reduced&&window.roadModels?.draw(d,'bite',0,scale()/dogAtlas.ppm,x,y,ctx,state.combat.action))return;
       if(d.roadDog&&window.roadModels?.response?.(d,scale()/dogAtlas.ppm,
          x,y,ctx,state.combat.action,reduced,roadImpact.rear))return;
