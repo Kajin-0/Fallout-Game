@@ -1,5 +1,6 @@
 // Original resolution NPCs. Only the private M01 overlay contains pixels.
 // Sampling is read-only. The engine owns contact, damage, turns and time.
+import {passengerWalk} from './passenger.mjs'
 export const facing=['NE','E','SE','SW','W','NW']
 const classes={
   pistol:'Pistol',pistol223:'Pistol',plasmaPistol:'Pistol',
@@ -116,6 +117,13 @@ function recovery109(t,f,reaction){
 // A single cache per game frame. Pin only the actors and weapon classes
 // on the incoming map. Evict least recently used idle groups after a move.
 export function originalCast(profiles,clock,limit=32*1024*1024){
+  const passenger=profiles.RoadLocal?.id===106?passengerWalk():null
+  function walking(t){
+    if(!passenger||t.skin!=='RoadLocal'||t.dead||t.ko||t.downed||t.prone)return
+    const a=clock.action()
+    const w=a?.attacker===t && a.kind==='npcMove'?a.passenger:!a?t.escape?.passenger:undefined
+    return w?.arrived?undefined:w
+  }
   const path='/art/originals/'
   const manifests=new Map(),cache=new Map()
   let bytes=0,pins=new Set()
@@ -214,7 +222,9 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
   function sample(t,pose){
     const groups=manifests.get(t.skin)
     if(!groups)return
-    const [group,requested,phase]=pose||reactionPose(t,groups.Body.clips)||selectPose(t,clock.action(),groups,clock.time(),clock.reduced())
+    const [group,requested,selected]=pose||reactionPose(t,groups.Body.clips)||selectPose(t,clock.action(),groups,clock.time(),clock.reduced())
+    const w=!pose&&requested==='Walk'&&group==='Body'&&walking(t)
+    const phase=w?w.frame/12:selected
     const clip=!pose&&requested==='Hit'&&groups.Body.clips.RearHit&&clock.rear?.(t)
       ?'RearHit':requested
     const rest=t.dead||t.prone||t.ko||t.downed
@@ -246,7 +256,13 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
         if(globalThis.restoredCast?.draw(t,f.group,f.name,start,f.key,f.k,x,y,ctx))return true
       }
     }
-    if(globalThis.restoredCast?.draw(t,f.group,f.name,d,f.key,f.k,x,y,ctx,f.u))return true
+    const w=!pose&&walking(t)
+    const [dx,dy]=w?passenger.offset(w):[0,0]
+    if(globalThis.restoredCast?.draw(t,f.group,f.name,d,f.key,f.k,x+dx,y+dy,ctx,f.u))return true
+    if(w){
+      const [nx,ny]=passenger.offset(w,f.name==='Walk',f.k)
+      x+=nx;y+=ny
+    }
     const smooth=ctx.imageSmoothingEnabled
     ctx.imageSmoothingEnabled=false
     ctx.drawImage(f.image,f.sx,f.sy,f.w,f.h,Math.round(x+f.left),Math.round(y+f.top),
@@ -257,7 +273,9 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
   function box(t){
     // A gout of flame, shadow or extended weapon is not a second target.
     const f=sample(t,['Body',t.dead||t.prone?'Down':'Idle',0])
-    if(f)return {left:f.left-3,top:f.top-3,w:f.w*f.k+6,h:f.h*f.k+6}
+    const w=walking(t)
+    const [dx,dy]=w?passenger.offset(w):[0,0]
+    if(f)return {left:f.left-3+dx,top:f.top-3+dy,w:f.w*f.k+6,h:f.h*f.k+6}
   }
   function marker(btn,t){
     const b=box(t)
@@ -280,6 +298,6 @@ export function originalCast(profiles,clock,limit=32*1024*1024){
     }
     return scan
   }
-  return {prepare,has,uses,sample,draw,fallCounts,box,marker,contains,aim,load,profile:skin=>has(skin)?profiles[skin]:null,
+  return {passenger,prepare,has,uses,sample,draw,fallCounts,box,marker,contains,aim,load,profile:skin=>has(skin)?profiles[skin]:null,
     stats:()=>({bytes,groups:[...cache.keys()],active:[...pins]})}
 }
