@@ -6,6 +6,8 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 **MECH01 · [Combat, equipment and character rules](docs/mechanics-ce-01.md)** · the User · from e0a7195. Measured against Fallout 2 CE and the supplied MASTER.DAT. Check the partial magazine, powered fist, perk picker and delayed medicine in the private M01 update. Follow-up work on critical tables, stray rounds and transferring loaded guns is scoped in the record.
 
+**ENV01 · P26** · the User · [Eight detached comparisons](servants/tools/env01/qualification/README.md) against the original MAPs and pre-ENV01 Mapper. All eight fixed-seed pairs retained their routes and exact replay. All missed the density and floor-adjacency targets. Qualification only. P25, campaigns and encounter code remain unchanged.
+
 **ENV01 · P22–P25** · the User · [Build → Environment](servants/mapper/environment/BRUSHES.md) now previews terrain, clusters, polygon fills, worn paths, transitions and local regions on detached drafts. Keep signed EDG supports, the 43 groups, work faces, crossing assemblies and manual edits. Three saved examples passed the browser preview, reopen and F5 checks. Original comparison uses a labelled level-zero crop. No campaign or player update.
 
 **RE02 · P04 regional roads** · [Twelve passing groups](servants/mapper/frontier/README.md#re02--p04-regional-companies) vary ordinary stops on the existing roads. Try the cook near Modoc, the New Reno payroll or the freight ambush on the coast. Review the local mix with the User before further expansion.
