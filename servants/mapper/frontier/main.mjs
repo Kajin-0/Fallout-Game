@@ -505,6 +505,14 @@ async function start(){
   X.ensure((root.edition===5)===!!rebuild&&(root.charter===1)===charter&&(root.m01===1)===survey,'Open this project with the matching campaign launcher.')
   if(rebuild)document.title=charter?root.title:'Northern Frontier · F05'
   kit={...base,reg:X.registry(base.reg,root)}
+  if(survey){
+    const {loadDesert}=await import('./desert.mjs')
+    await loadDesert(root,async name=>{
+      const res=await fetch(new URL('../kit/survey/sites/survey-'+name+'.json',import.meta.url))
+      if(!res.ok)throw Error('Missing encounter survey '+name)
+      return res.json()
+    })
+  }
   outdoors(root,kit.reg)
   if(survey)outdoors((await import('../survey/edition.mjs')).earlier(root),kit.reg)
   timing?.mark('catalog and regions',begin)

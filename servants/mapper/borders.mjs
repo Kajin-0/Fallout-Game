@@ -73,6 +73,8 @@ function bearing(map,e,other,back){
 
 export function fieldEdges(root,map){
   if(!root.m01||map.district||map.elevation<0)return []
+  if(map.perimeter)return [{id:'desert-edge',kind:'world',trail:true,
+    cell:map.trailEnds[0],label:'Leave the desert',perimeter:map.perimeter}]
   if(map.trailEnds)return map.trailEnds.map((cell,i)=>({
     id:i?'road-east':'road-west',kind:'world',trail:true,side:i?'E':'W',cell,
     label:i?'East trail':'West trail'
@@ -214,7 +216,8 @@ export function sections(s,specs){
     const depth=side?world?3:2:1
     const span=axes[+v],{anchor,edge}=profile(s,spec,span)
     let tiles=[],best=-Infinity
-    if(!side)tiles=[at(s,spec.cell)].filter(Boolean)
+    if(spec.perimeter)tiles=spec.perimeter.map(pair=>at(s,pair)).filter(Boolean)
+    else if(!side)tiles=[at(s,spec.cell)].filter(Boolean)
     else {
       const rows=[]
       for(const c of s.cells){

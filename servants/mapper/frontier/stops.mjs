@@ -70,7 +70,7 @@ export function takeTrail(r,s,skill,choice,tick){
 }
 export function tripController(app,crossOver){
   const get=()=>app.active.road
-  function fare(t,r,s){return deal(app.root.encounters,t,r,s,app.live.skill('outdoorsman'),enabled(app.root))}
+  function fare(t,r,s){return deal(app.root.encounters,t,r,s,app.live.skill('outdoorsman'),enabled(app.root),app.root)}
   function contact(call){
     ensure(call===currentCall(get())&&call.state==='warned','This stop is no longer due.')
     const xp=spottingXP(call)
@@ -88,7 +88,8 @@ export function tripController(app,crossOver){
     const bearings=trail?'<small>Outdoorsman '+Math.floor(skill)+'%</small><div class="small">'+
       'Fresh tracks approach from the '+(trail.east?'east':'west')+'. '+(c.danger?'Someone broke into a run — expect trouble.':'A steady pace — looks peaceful.')+'</div>':''
     return '<h3>'+esc(c.title)+'</h3><p>'+esc(c.hint)+'</p>'+
-      (blocked?'<p class="warning">Walk to either road marker at the trail edge to continue (shake off enemies first).</p>':'')+
+      (blocked?'<p class="warning">'+(call.desert?'Walk to the desert perimeter':'Walk to either road marker at the trail edge')+
+        ' to continue (shake off enemies first).</p>':'')+
       bearings+
       (at?'<button class="depart" id="leaveStop" '+(blocked?'disabled':'')+'>Continue down the road</button>':
         (call.detection?.kind==='roll'?'<p>Do you wish to encounter them?</p>':'')+
@@ -103,7 +104,7 @@ export function tripController(app,crossOver){
     if(!f||!app.free()||app.live.engaged())return false
     const h=app.live.player
     const within=p=>f.api.distance(p,h)<=2.6
-    return f.zone?.exits?.some(e=>e.trail&&e.tiles.includes(h.cell))||f.map.trailEnds?.some(c=>within(hex(f.map,...c)))||f.map.objects.some(o=>o.action?.regional&&within(o))
+    return f.zone?.exits?.some(e=>e.trail&&e.tiles.includes(h.cell))||!f.map.perimeter&&f.map.trailEnds?.some(c=>within(hex(f.map,...c)))||f.map.objects.some(o=>o.action?.regional&&within(o))
   }
   function retire(call){
     const r=get(),now=app.live.state.clockMin
@@ -140,13 +141,13 @@ export function tripController(app,crossOver){
     const r=get(),c=find(app.root,call)
     ensure(call===currentCall(r)&&call.state==='warned'&&call.due===r.trip.done,'This crossing has expired.')
     const m=page(app.root,c.map)
-    await crossOver(c.map,r.at,m.trailEnds[Number(call.east)])
+    await crossOver(c.map,r.at,m.perimeter?m.spawn:m.trailEnds[Number(call.east)])
     // Entering from a district installs a copy, so retire the new reference.
     const active=get(),next=currentCall(active)
     ensure(next?.id===call.id&&next.state==='warned','Road appointment changed during entry.')
     next.state='at'
     announce(active,app.live.state.clockMin,c.title+'. '+c.hint)
-    app.flash('Road stop · '+c.title+' · F2 near either marker to continue.')
+    app.flash('Road stop · '+c.title+(m.perimeter?' · F2 on the desert perimeter to continue.':' · F2 near either marker to continue.'))
   }
   function actions(call,run){
     if(call.state==='warned'){
