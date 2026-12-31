@@ -4979,105 +4979,102 @@ window.initServantsModule = function initServantsModule() {
       if (id === 'councilorMarsh') return marshOffice();
       if (id === 'councilGuard') {
         return barkNpc('vcCouncil', 'councilGuard', [
-          'Central Council is in session.',
+          gallery ? 'Reception ahead. Mercer on the east side. Exam office through the north door.' : 'Central Council is in session.',
           gallery ? 'The west gallery. Ring for the clerk at the podium.' : 'Lot #09 proceeds directly through the silver airlock.',
           'State your business inside, not on the steps.'
         ]);
       }
       if (id === 'proconsulExam') {
-        // Authentic Fallout 2 Proconsul Gregory-style Citizenship Test (IN 9, PE 9, LK 8-9, Mentats synergy, 1 shot only!)
-        if (s.citizenshipPassed) {
-          return localTalk('proconsulExam','Office of the Proconsul   /   Citizenship Exam', 'Proconsul Mercer', 'Vault',
-            'Still unprecedented, Thirteen… a flawless score on Proconsul Gregory’s own examination. That certified sheet clears Vault 8’s Level 1 blast portal on sight — present it in the Council Chamber and let Councilor Halvorsen argue with Vault City’s own Charter.',
-            [['“I intend to.”', hide]]);
-        }
-        if (s.citizenshipAttempted) {
-          return localTalk('proconsulExam','Office of the Proconsul   /   Citizenship Exam', 'Proconsul Mercer', 'Vault',
-            'Vault City Ordinance 7 is absolute: each applicant receives ONE attempt at the Citizenship Examination in their lifetime. Your score fell short of perfection. Please clear the steps.',
-            [['Step back.', hide]]);
-        }
-        const failExam = (reason) => {
+        if (!isConvNpcAvailable2274(id, zoneId)) return;
+        const title = 'Citizenship Examination', name = 'Proconsul Mercer';
+        const record = () => window.DistrictLife.examination(state);
+        const desk = (line, options) => localTalk(id, title, name, 'Vault', line, options);
+        const reply = (line, options) => speakAs(title, name, 'Vault', line, options);
+        const file = record();
+        if (s.citizenshipPassed) return desk(s.act1Outcome ? file.line :
+          'Halvorsen stayed the grant. He can’t stay arithmetic. Vault 8 honors your sheet. Give Swanson the hash at the west lectern.',
+          [['Keep my copy.', hide]]);
+        if (s.citizenshipAttempted) return desk(
+          (s.lowIntMercer ? 'I remember you. I had to requisition a pencil. ' :
+            s.citizenshipFailure ? 'You missed part '+s.citizenshipFailure+'. ' : '') + file.line,
+          [[isLowInt() ? 'Keep pencil.' : 'Step back.', hide]]);
+        if (file.closed) return desk(file.line, [['Step back.', hide]]);
+
+        // Reserve the one paper only after consent and a clean scan. Esc puts it
+        // down at the current question. Only a marked paper unlocks the lesson.
+        const mark = (part, reason, low = false) => {
+          if (s.citizenshipAttempted || s.citizenshipPassed || s.citizenshipPaper !== part) return;
           s.citizenshipAttempted = true;
-          audio.play('denied');
-          speakAs('Citizenship Examination   /   FAILED', 'Proconsul Mercer', 'Vault',
-            reason + ' As mandated by First Citizen Lynette’s Charter, unsuccessful applicants are permanently barred from re-examination. Good day, outsider.',
-            [['Step away from the Proconsul.', () => { hide(); update('Failed the Vault City Citizenship Test — permanently barred from retaking it.'); }]]);
-        };
-        const passExam = () => {
-          s.citizenshipAttempted = true;
+          delete s.citizenshipPaper;
+          if (reason) {
+            s.citizenshipFailure = part;
+            if (low) {
+              s.lowIntMercer = true;
+              awardXP21(25, 'attempting the Vault City Citizenship Test with Low Intelligence');
+            }
+            audio.play(low ? 'skillOk' : 'denied');
+            return reply(reason + ' One sitting, even for you.' + (s.act1Outcome ? '' : ' The hearing is still yours.'),
+              [[low ? '“Tastes like copper.”' : 'Take my things and leave.', () => {
+                hide(); update('Citizenship Examination failed. No second sitting.');
+              }]]);
+          }
           s.citizenshipPassed = true;
           s.vault8Access = true;
           state.bag.citizenshipHash = 1;
           addRep2274('vaultCity', 2);
           audio.play('skillOk');
           awardXP21(150, 'passing Vault City’s notoriously impossible Citizenship Test (100%)');
-          speakAs('Citizenship Examination   /   100% PASSED!', 'Proconsul Mercer', 'Vault',
-            'Zero errors. Not a single deviation. Not since 2241 has an outsider cleared Proconsul Gregory’s exam clean. Councilor Halvorsen placed an administrative stay on granting Vault 13 bondservants full Citizenship — yet Vault 8’s blast door honors a perfect examination score automatically. Place this sheet on Clerk Swanson’s lectern at the auction, and even Halvorsen will have no legal ground left.',
-            [['Take Proconsul Citizenship Exam Hash.', () => { hide(); update('PASSED THE CITIZENSHIP TEST (100%)! Vault 8 blast-door clearance granted & Citizenship floor play unlocked (+150 XP)!'); }]]);
+          reply('100% PASSED. I’ll have to find the stamp. Vault 8 will admit you.' +
+            (s.act1Outcome ? ' Your decision stands.' : ' Halvorsen stayed the grant for bondservants. Give Swanson this hash at the west lectern and contest the sale.'),
+            [['Take Proconsul Citizenship Exam Hash.', () => { hide(); update('Certified score filed. Vault 8 clearance granted.'); }]]);
         };
-        const startExamQ3 = () => {
-          const opts3 = [];
-          if (hasStat('IN', 9) && hasStat('PE', 9)) {
-            opts3.push(['Spot the micro-printed semantic trap in Clause 14-B and derive the exact reciprocal ratio.', () => {
-              if (hasStat('LK', 8) || hasSkill('science', 65)) passExam();
-              else failExam('Impressive mental acuity — yet your final stochastic variance missed by four hundredths of a percent. Without rare scientific mastery, or sheer Citizen fortune, the blind matrix breaks everyone.');
-            }]);
+        const section = part => {
+          if (s.citizenshipAttempted || s.citizenshipPassed || record().closed) return;
+          s.citizenshipPaper = part;
+          const choices = [];
+          if (part === 1) {
+            if (isLowInt()) return mark(1, 'You tried to chew the stylus. That smile on Clause Four is the only mark the scanner could read.', true);
+            if (hasStat('IN', 9)) choices.push(['Sub-Clause III assumes the very authority it sets out to prove.', () => section(2)]);
+            choices.push(['The seal proves the authority of the seal.', () => mark(1, 'Circular. Even a forged seal would pass your test.')],
+              ['The First Citizen outranks every outside claim.', () => mark(1, 'Very loyal. Quite irrelevant. That was a question of logic.')]);
+            return reply('Bioscan nominal. Part I. Section Nine recognizes authority under the seal. The seal is valid by authority of Section Nine. Defend that reasoning.', choices);
           }
-          if (hasStat('LK', 9)) {
-            opts3.push(['Trust pure uncanny instinct and tap Row 4, Column 9 without even blinking.', passExam]);
+          if (part === 2) {
+            if (hasStat('PE', 9) || (hasStat('PE', 8) && hasSkill('science', 50)))
+              choices.push(['The optical watermark is reversed. Shift the decimals on C-7.', () => section(3)]);
+            choices.push(['Approve the drawing as submitted.', () => mark(2, 'You certified a reversed watermark. We’d have to run the scrubbers backwards.')],
+              ['Reject it. The inspector forgot to sign.', () => mark(2, 'You’re the inspector. You missed the reversed watermark.')]);
+            return reply('Part II. Here’s a drawing of the Vault 8 air scrubbers. Would you put your name to Grid C-7?', choices);
           }
-          opts3.push(['Select “Approve Annexation Tariff 4-A” and hand back the slate.', () =>
-            failExam('Incorrect! Clause 14-B contains an intentional micro-printed contradiction designed to weed out sub-optimal minds.')]);
-          speakAs('Citizenship Test   /   Part III (Final Matrix)', 'Proconsul Mercer', 'Vault',
-            'Final section — Spatial Perception, Symbolic Logic, and Stochastic Convergence. You have thirty seconds to reconcile a twelve-variable Vault-Tec water/power matrix containing a deliberately microscopic drafting error.', opts3);
+          if (hasStat('IN', 9) && hasStat('PE', 9))
+            choices.push(['Correct Clause 14-B in the fine print and calculate the reciprocal.', () =>
+              mark(3, hasStat('LK', 8) || hasSkill('science', 65) ? null : 'Off by four hundredths of a percent. We make no allowance for rounding.')]);
+          if (hasStat('LK', 9)) choices.push(['Go with my gut. Row four, column nine.', () => mark(3)]);
+          choices.push(['Approve the printed tariff.', () => mark(3, 'Clause 14-B sells the same water twice. Finance approved it, too.')]);
+          reply('Part III. Last sheet. Balance the water and power accounts. Choose one square on the matrix. Mind the small print.', choices);
         };
-        const startExamQ2 = () => {
-          const opts2 = [];
-          if (hasStat('PE', 9) || (hasStat('PE', 8) && hasSkill('science', 50))) {
-            opts2.push(['Point out the hair-thin optical watermark inversion on Grid C-7 and correct the three decimal shifts.', startExamQ3]);
-          }
-          opts2.push(['Report that Grid C-7 matches standard Vault City specification.', () =>
-            failExam('Incorrect! A genuine Citizen spots a 0.2-millimeter optical watermark inversion at a glance. Your perception is simply too dull for Vault City.')]);
-          speakAs('Citizenship Test   /   Part II (Visual Acuity)', 'Proconsul Mercer', 'Vault',
-            'Section Two — Perceptual Calibration. Inspect this micro-etched blueprint of Vault 8’s atmospheric scrubbers and identify any deviation.', opts2);
-        };
-        const startExamQ1 = () => {
-          const radStage = typeof radiationStage2274 === 'function' ? radiationStage2274(state) : { tier: (state.rads || 0) >= 66 ? 1 : 0, rads: state.rads || 0 };
-          const addictedChems = Object.keys(state.chems?.addicted || {});
-          if (radStage.tier >= 1 || addictedChems.length > 0) {
+        const start = () => {
+          const scan = record();
+          if (scan.hold) {
+            const flaws = [scan.irradiated && state.rads+' rem', scan.dependent && 'chemical dependency'].filter(Boolean);
             audio.play('denied');
-            const flaws = [];
-            if (radStage.tier >= 1) flaws.push('elevated wasteland radiation (' + (state.rads || 0) + ' rem)');
-            if (addictedChems.length > 0) flaws.push('active chemical dependency (' + addictedChems.map(k => goods[k]?.name || k).join(', ') + ')');
-            return speakAs('Citizenship Examination   /   PHYSICAL PURITY HOLD', 'Proconsul Mercer', 'Vault',
-              'Hear that scanner tone, outsider? Step back from the desk! Dr. Troy’s mandatory physical purity standard disqualifies any applicant showing ' + flaws.join(' and ') + '. Vault City does not hand its Citizenship slate to irradiated or chemically dependent wastelanders. Purge yourself with RadAway or see a physician — I haven’t logged your attempt yet.',
-              [['“I’ll get cleaned up and come back.”', hide]]);
+            return reply('PHYSICAL PURITY HOLD. The scanner says '+flaws.join(' and ')+'. '+
+              (scan.irradiated ? 'Try RadAway. ' : '')+(scan.dependent ? 'Have that dependency treated. ' : '')+
+              (scan.part ? 'I’ll keep your place.' : 'Your attempt is unused.'), [['Come back after treatment.', hide]]);
           }
-          if (isLowInt()) {
-            s.citizenshipAttempted = true;
-            s.lowIntMercer = true;
-            audio.play('skillOk');
-            awardXP21(25, 'attempting the Vault City Citizenship Test with Low Intelligence');
-            return speakAs('Citizenship Examination   /   TRAGIC RESULT', 'Proconsul Mercer', 'Vault',
-              '…You just tried to chew the stylus and drew a smiley face over Clause 4. Guard! Please escort this tragic demonstration of wasteland radiation back down the steps before they lick the marble.',
-              [['“Pretty shiny stick taste like copper!”', () => { hide(); update('Proconsul Mercer disqualified you from the Citizenship Test (+25 XP for pure wasteland comedy).'); }]]);
-          }
-          const opts1 = [];
-          if (hasStat('IN', 9)) {
-            opts1.push(['Refute the circular Vault-Tec tautology in Sub-Clause III using formal symbolic logic.', startExamQ2]);
-          }
-          opts1.push(['Answer “First Citizen Lynette’s precedence overrides all external claims.”', () =>
-            failExam('Patriotic, yet logically defective! Sub-Clause III is a classic tautology trap — only an extraordinary analytical mind sees through it.')]);
-          speakAs('Citizenship Test   /   Part I (Analytical Logic)', 'Proconsul Mercer', 'Vault',
-            'Bioscan nominal — zero radiation sickness, zero chemical dependency. Very well — one attempt only, strictly timed. Section One: Reconcile Vault City Charter Section 9 with Pre-War Continuity Sub-Clause III without introducing a circular axiom.', opts1);
+          section(scan.part || 1);
         };
-        return localTalk('proconsulExam', 'Central Council Plaza   /   Office of the Proconsul', 'Proconsul Mercer', 'Vault',
-          (suitExposed() ? 'A Vault 13 bondservant approaching the Proconsul’s desk? How quaint. ' : 'State your business at the Proconsul’s desk, outsider. ') +
-          'I administer Vault City’s Citizenship Examination — old Proconsul Gregory’s own rubric, paired with Dr. Troy’s mandatory purity bioscan. Zero radiation sickness, zero chemical dependency. Passing demands extraordinary intellect, razor-sharp perception, and either deep scientific rigor or rare good fortune. One attempt per lifetime — fail once and you are barred permanently.',
+        if (file.part) return desk('I kept your paper. Part '+file.part+' is still blank. We start there.',
+          [['Resume my examination.', start], ['Leave it here for now.', hide]]);
+        return desk((suitExposed() ? 'A bondservant? Very well. ' : '') +
+          'Citizenship Examination. One sitting in your lifetime. Once you take the slate you can put it down, but you can’t start over. One error fails you.',
           [
-            ...(isLowInt() ? [['“ME WANT SHINY SMART-TEST! ME VERY SMART!”', startExamQ1]] : []),
-            ['“Give me the slate — I’m ready to take the Vault City Citizenship Test.” (One Attempt Only!)', startExamQ1],
-            ['“Not ready yet — I’ll come back prepared.”', hide]
+            [isLowInt() ? '“What I do?”' : 'What’s on the test?', () => reply(
+              'Logic, inspection, accounts. Gregory used to say you needed sharp eyes and a little luck. I’d study science. Troy insists on a clean scan first.',
+              [['Let me think.', hide]])],
+            ...(isLowInt() ? [['“ME WANT SHINY SMART-TEST!” (Use my only attempt.)', start]] : []),
+            ['I’ll take the Vault City Citizenship Test. (Use my only attempt.)', start],
+            ['Not ready yet. I’ll come back.', hide]
           ]);
       }
       if (id === 'auctionPodium') {
@@ -6887,7 +6884,13 @@ window.initServantsModule = function initServantsModule() {
       ...(s.metHalden || s.haleOutcome || s.relaySilenced || state.bag.enclaveHolodisk ? [{ title: 'Relay 04 — Ghosts of Navarro', done: !!(s.relaySilenced || s.bosRecognized || s.rookGotEnclaveDisk || s.haleOutcome === 'corvusSold'), note: s.districtLife?.acts.redact ? 'Torrence has the frequencies. I kept the names.' : s.districtLife?.acts.squelch ? 'The reel is sealed inside the bunker.' : s.relaySilenced ? 'I stopped the call for relief at Relay 04.' : s.bosRecognized ? 'Delivered Relay 04 Patrol Log to Knight Torrence (Brotherhood).' : 'Brotherhood Knight Torrence and Enclave Corporal McAllister hold a tense standoff on the Northern Perimeter Ridge.' }] : []),
       ...(s.joraFreed || s.dornResolved ? [{ title: 'The Bounty on Della (The Spittoon)', done: !!s.dornResolved, failed: s.dornResolved === 'soldJora'||dellaLost, note: dellaLost?'Della died after leaving Cell B. Her cousins will need to know.':s.dornResolved === 'withdrawn' ? 'Butch walked away from the warrant. Della can come out now.' : s.dornResolved === 'duel' ? 'Defeated Den bounty hunter Butch in The Spittoon.' : s.dornResolved === 'tricked' ? 'Talked Den bounty hunter Butch off Della’s trail.' : s.dornResolved === 'joraHidden' ? 'Hid Della underground via Old Sneed’s tunnel.' : s.dornResolved === 'soldJora' ? 'Sold Della back to the Den.' : 'Den bounty hunter Butch is asking after Della inside The Spittoon.' }] : []),
       ...(s.murderStage > 0 ? [{ title: "Murder on Citizen's Walk (Probate Clerk Guthrie)", done: s.murderStage >= 2, note: s.murderOutcome === 'exposed' ? 'Exposed Councilor Halvorsen’s murder of Guthrie to Councilor Marsh!' : s.murderOutcome === 'blackmailed' ? s.districtLife?.acts.wardPardon ? 'I bought Hollis a reprieve with my silence.' : 'Blackmailed Councilor Halvorsen over Guthrie’s death.' : s.murderOutcome==='pouch' ? 'I kept the case out of open session. The Commission has my statement.' : s.murderOutcome === 'framedHollis' ? 'Framed Dr. Hollis for Guthrie’s murder.' : proofCount+'/3 confirmed. '+(proofCount>=2?'Take the case to Marsh or confront Halvorsen. ':'')+leads.join('. ') }] : []),
-      ...(s.citizenshipAttempted || s.citizenshipPassed ? [{ title: 'Vault City Citizenship Test (Proconsul Mercer)', done: !!s.citizenshipPassed, failed: !!s.citizenshipAttempted && !s.citizenshipPassed, note: s.citizenshipPassed ? 'Passed Proconsul Mercer’s exam 100%! Vault 8 clearance & Council floor leverage unlocked.' : 'Failed the one-shot Citizenship Exam on Central Council Plaza.' }] : []),
+      ...(s.citizenshipPaper || s.citizenshipAttempted || s.citizenshipPassed ? [{
+        title: 'Vault City Citizenship Test (Proconsul Mercer)', done: !!s.citizenshipPassed,
+        failed: !!s.citizenshipAttempted && !s.citizenshipPassed,
+        note: s.citizenshipPassed ? 'Vault 8 clearance. '+window.DistrictLife.examination(state).line :
+          s.citizenshipAttempted ? 'Failed. '+window.DistrictLife.examination(state).line :
+          'Return to Mercer in Council reception for part '+s.citizenshipPaper+'. Same paper, no restart.'
+      }] : []),
       ...(s.waterChipsFound ? [{ title: 'Vault 8 Storage Crate #409 (Misrouted Water Chips)', done: true, note: 'Uncovered 420 pre-war Vault 13 Water Chips accidentally shipped to Vault 8 in 2077.' }] : []),
       ...(s.bountyScorp || s.bountyWaybill || s.bountyCistern || s.waybillFound ? [{ title: 'Outer Courtyard Bounty Board', done: !!(s.bountyScorp && s.bountyWaybill && s.bountyCistern), note: 'Contracts claimed: ' + [s.bountyScorp, s.bountyWaybill, s.bountyCistern].filter(Boolean).length + '/3 (Perimeter Scorpion, Redding Waybill, Overflow Cistern).' }] : []),
       ...(s.pitRank > 0 ? [{ title: 'The Spittoon Night Fighting Pit', done: s.pitRank >= 3, note: s.pitRank >= 3 ? 'Courtyard Pit Champion — defeated “Iron-Jaw” Garrick bare-handed!' : 'Back-alley bare-knuckle rank: Tier ' + s.pitRank + '/3 (20:00–06:00).' }] : []),

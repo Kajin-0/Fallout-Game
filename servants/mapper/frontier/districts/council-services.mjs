@@ -5,13 +5,14 @@ import {sitting} from './docket.mjs'
 export function notice(s,available){
   const f=s.story,t=s.clockMin%1440,called=f.plazaCalled&&!f.act1Outcome
   const counter=available('proconsulExam')
-  const exam=f.citizenshipPassed?'Passed. Your result stands.':
-    f.citizenshipAttempted?'Attempt recorded. No second sitting.':
-    !counter?'The examiner is unavailable.':'Mercer receives applicants in the public hall. One attempt only.'
-  const caseFile=f.act1Outcome?'Decision entered. No further call.':
+  const exam=globalThis.DistrictLife.examination(s,counter).line
+  const schedule=f.act1Outcome?'Decision entered. No further call.':
     called?'Clerk called. Return to the west podium to proceed.':
     f.day3Summoned?'Summons served. Report at the west podium.':
     'Day 3, 18:00. For an earlier hearing, ring for the clerk at the west podium.'
+  const caseFile=schedule+(f.act1Outcome?'':f.citizenshipPassed?' Exam hash admissible.':
+    f.citizenshipAttempted?' Failed examination. Other evidence accepted.':
+    f.citizenshipPaper?' Examination unfinished.':'')
   const session=called?'Floor reserved.':f.vcLockdown?'Public business suspended.':
     sitting(t)==='water'?'Water allocations in session.':
     sitting(t)==='petition'?'Servant petitions in session.':
@@ -19,7 +20,7 @@ export function notice(s,available){
   const petitions=called||f.vcLockdown?session:!available('councilorMarsh')?'Councilor Marsh unavailable.':
     'Marsh receives petitioners in the west office. The podium bell is for hearings.'
   const pass=f.passRevoked?'Pass revoked. See Stark at the gate.':
-    f.citizenshipPassed?'Citizen examination passed.':s.bag.downtownPass?'Downtown pass on file.':'No Downtown pass on file.'
+    f.citizenshipPassed?'Citizen examination passed. Vault 8 clearance.':s.bag.downtownPass?'Visitor pass only. No citizenship conferred.':'No Downtown pass on file.'
   return {exam,caseFile,session,petitions,pass}
 }
 
@@ -36,7 +37,7 @@ export function readCouncil(m,item){
   const detail=(label,text)=>[label,()=>screen(text,[['Back to index.',index]])]
   const index=()=>screen('PUBLIC INDEX &nbsp; / &nbsp; DAY '+f.day+'<br>'+n.session,[
     detail('Gallery and petitions.','WEST GALLERY<br>08:30–11:00 &nbsp; Water allocations<br>14:15–16:35 &nbsp; Servant petitions<br>'+n.petitions),
-    detail('Examination appointments.',n.exam),
+    detail('Examination appointments.',n.exam+'<br>ASSISTANT 07:30–12:57 / 13:44–17:11<br>Reader available at all hours.'),
     detail('My docket and entry status.','LOT 09<br>'+n.caseFile+'<br>'+n.pass),
     detail('Staff files.',f.chiefServant?'SUPERVISOR COPY<br>Return the signed hours to Labor. Pay records remain sealed.':
       'Restricted to staff. Public forms are in the labor office. A gate pass does not authorize payroll access.')])
@@ -101,11 +102,16 @@ export function councilOptions(m,ctx,book){
   if(!(t>=hours[0]&&t<hours[1]||t>=hours[2]&&t<hours[3]))return []
   const n=notice(s,key=>present(m,key))
   if(id==='cnExam')return [ask(low?'Test?':'Can I sit the exam?',n.exam),
-    ask('Can I see my appointment?', 'On the screen here. You can read your own line without my help. Please do.')]
+    ask('Can I see my appointment?', 'The screen stays on when I go to lunch. It has your line and my hours.'),
+    ask(low?'Pass good?':'Does my pass make me a Citizen?',n.pass+' The gate keeps a list. We keep a different list.')]
   if(id==='cnArchive')return [ask('Where can I look up my hearing?',n.caseFile),
     ask('Can I see the originals?', 'I can let you read the index. Last time I lent a man his file, he improved it.')]
   if(id==='cnLegal')return [ask('Can I just watch?',n.session+' Leave the bell alone and take a place in the gallery.'),
-    ask('Who takes a petition?',n.petitions)]
+    ask('Who takes a petition?',n.petitions),
+    ...(!f.act1Outcome&&(f.citizenshipPassed||f.citizenshipAttempted)?
+      [ask('Where does my score leave me?',f.citizenshipPassed?
+        'The stay is on the grant, not the score. Ask Swanson for the floor and put the hash on his lectern.':
+        'Mercer closes his book. We keep ours open. Bring your papers to the west gallery or speak to Marsh.')]:[])]
   if(id==='cnJunior')return [ask('Where do the hours go?',f.chiefServant?
     'Your copy goes back to the floor. Mine stays here. The two ought to agree.':
     'Bring your pay slip to the afternoon sitting. Leave the ledger on the shelf.')]
