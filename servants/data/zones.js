@@ -581,7 +581,10 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
         id: 'joraStacks',
         name: 'Della (Modoc Farmhand)',
         skin: 'Skirt',
-        showWhen: () => !!state?.story?.joraFreed && state?.companion?.id !== 'jora' && !window.frontierExit?.held?.('jora'),
+        showWhen: () => !!state?.story?.joraFreed && !state.story.dellaLeft &&
+          !['soldJora','joraHidden'].includes(state.story.dornResolved) &&
+          state.companion?.id !== 'jora' && !state.party?.some(a=>a.id==='jora') &&
+          !window.frontierExit?.held?.('jora') && !isNpcDead('prisonerJora','vcDowntown'),
         x: 780, y: 485, dir: 3, scale: 0.86,
         label: 'Talk to Della warming by the cookfire',
         examine: 'Della from Modoc, breathing free air beside the Stacks cookfire after escaping the Corrections Center. She is uninjured.',
@@ -981,7 +984,7 @@ function sceneDetail(name,x,y,w,h,examine,extra={}) {
       patronRegistry: {
         name: 'Vault 8 Estate Registry Kiosk',
         label: 'Inspect Estate Registry Kiosk (Citizen Calloway File)',
-        examine: 'A recessed brass-and-steel Vault City records terminal set into the wall beside Vault 8. Citizen Calloway’s name is etched on Drawer 09.',
+        examine: 'A brass-and-steel Estate Registry kiosk inside the Commission building. Citizen Calloway’s name is etched on Drawer 09.',
         x: 1445, y: 345,
         anchor: [1435, 435]
       },

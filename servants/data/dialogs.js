@@ -751,11 +751,11 @@ window.initServantsModule = function initServantsModule() {
     },courtStock);
   }
 
-  function localTalk(id,title,name,skin,lines,options,opts) {
+  function localTalk(id,title,name,skin,lines,options,opts,prepared) {
     const isReturning = !!(returningTalk2274 || (window.inDialogueReply2274 && activeConv2274?.id === id));
     const prevIntro = isReturning && activeConv2274?.id === id ? activeConv2274.lastIntro : null;
     const zoneId = activeZoneAction2274?.id === id ? activeZoneAction2274.zoneId : (localSite() || ACTIVE_ZONE_ID);
-    const extra=dailyOptions(id,zoneId,title,name,skin);
+    const extra=prepared??dailyOptions(id,zoneId,title,name,skin);
     if(extra.length)options=[...extra,...options];
     const builtinCount = options.filter(c => c[1] !== hide).length;
     const conv = {
@@ -2891,12 +2891,14 @@ window.initServantsModule = function initServantsModule() {
         state.merchants[key] ??= {...structuredClone(work.shop), name:zActor.name, actorKey:zoneId+':'+id};
         openBarter21(key, () => runZoneAction(zoneId,id));
       }, '', 'barter']);
-      if (!choices.length) {
+      // A shift can offer a task even when the worker has no barter till.
+      const prepared=dailyOptions(id,zoneId,zActor.role,zActor.name,zActor.skin);
+      if (!choices.length && !prepared.length) {
         if (life.contact(id, { title: zActor.role, name: zActor.name, skin: zActor.skin, line: work.reply })) return;
         return barkNpc(zoneId, id, work.reply);
       }
       choices.push(['Walk away.', hide]);
-      return localTalk(id,zActor.role,zActor.name,zActor.skin,work.reply,choices);
+      return localTalk(id,zActor.role,zActor.name,zActor.skin,work.reply,choices,undefined,prepared);
     }
     if(zoneId==='maintenanceTunnels'&&['tunnelLurker','tunnelCache'].includes(id)&&
         s.districtLife?.challenges?.griggs==='leaving'&&!isNpcDead('tunnelLurker',zoneId)){
@@ -3352,6 +3354,7 @@ window.initServantsModule = function initServantsModule() {
         if (window.frontierExit?.gateClosed?.()) return speakAs('Outer Courtyard   /   Inner City Checkpoint', 'Sergeant Stark', 'Vault',
           'They dropped the steel at dawn. Even my relief is on the wrong side.',
           [['Step back.', hide]]);
+        s.starkSpoken = true;
         const cleared = innerPapers(s);
         const opts = [];
         if (!cleared && state.bag.notarySeal) {
@@ -3360,7 +3363,8 @@ window.initServantsModule = function initServantsModule() {
             s.downtownCleared = true;
             state.bag.downtownPass = 1;
             audio.play('skillOk');
-            awardXP21(70, 'forging a Vault City Inner Day Pass');
+            if (!s.sealPassIssued) awardXP21(70, 'forging a Vault City Inner Day Pass');
+            s.sealPassIssued = true;
             hide();
             update('Sergeant Stark inspects the fresh embossment and issues your Inner Day Pass.');
           }]);
@@ -3441,6 +3445,11 @@ window.initServantsModule = function initServantsModule() {
               ]);
           }]);
         }
+        if (!cleared) opts.push([isLowInt()?'“What paper?”':'“Who can get my name into that book?”', () =>
+          speakAs('Inner City Checkpoint','Sergeant Stark','Vault',s.passRevoked
+            ? 'Your old number’s crossed out. Bring a fresh impression from the Field Post. Don’t hand me the old one upside down. I can read both ways.'
+            : 'Vance’s Annex card. A clinic delivery in the book. A sealed pass. Take your pick. That grate north of me is the line.',
+            [['Back.',()=>runZoneAction('outerCourtyard','innerGateGuard')],['Step back.',hide]])]);
         if (cleared) {
           opts.push(['Proceed north into Vault City Inner Downtown.', () => {
             hide();
@@ -4077,10 +4086,12 @@ window.initServantsModule = function initServantsModule() {
               ? ' Walked out of New Arroyo on your own two feet and still got collared under Section 9 — the Senate will love reading that.'
               : '';
         const opts = [];
-        if (s.origin === 'raided' && !(s.originPayoffUsed || {}).rookRaided) {
+        if (s.origin === 'raided' && !s.rookBriefed && !(s.originPayoffUsed || {}).rookRaided) {
           opts.unshift(['“Put me on the record, Commissioner — an Acquisition patrol took me in an unlogged raid before dawn.”', () => {
             s.originPayoffUsed ||= {};
             s.originPayoffUsed.rookRaided = true;
+            if (s.rookBriefed) return hide();
+            s.commissionProof = 'raid';
             s.rookBriefed = true;
             addRep2274('ncr', 2);
             audio.play('skillOk');
@@ -4091,8 +4102,10 @@ window.initServantsModule = function initServantsModule() {
               [['Sign the NCR statement.', hide]]);
           }]);
         }
-        if (s.raidLedgerCopied && !s.rookBriefed) {
+        if (s.raidLedgerCopied && state.bag.raidLedger && !s.rookBriefed) {
           opts.push(['Show Deputy Commissioner Castellano your copy of the Acquisition Raid Ledger.', () => {
+            if (s.rookBriefed) return hide();
+            s.commissionProof = 'ledger';
             s.rookBriefed = true;
             addSolidarity('ledger', 1);
             audio.play('skillOk');
@@ -4105,6 +4118,8 @@ window.initServantsModule = function initServantsModule() {
         }
         if (willingWitness(s) && !s.rookBriefed) {
           opts.push(['“I freed Della from Corrections — she’s a Modoc farmhand grabbed off the road and stamped ‘voluntary’.”', () => {
+            if (s.rookBriefed) return hide();
+            s.commissionProof = 'della';
             s.rookBriefed = true;
             addSolidarity('ledger', 1);
             audio.play('skillOk');
@@ -4140,16 +4155,24 @@ window.initServantsModule = function initServantsModule() {
               [['Pocket 90 caps.', hide]]);
           }, 'good']);
         }
+        opts.push([isLowInt()?'“You buy me too?”':'“Why would the Republic spend a vote on one servant?”', () =>
+          speakAs('NCR Commission','Deputy Commissioner Castellano','LongHairJacket',
+            s.rookBriefed?'My signature’s on your statement. At the sale, call for the NCR witness. You still have to ask.':
+            'I want access to the clinics. The Senate wants a quiet vote. A farmer who can name the men who took her will get me a hearing. A rumor gets me a second cup of coffee.',
+            [['“What would you put in writing?”',()=>speakAs('NCR Commission','Deputy Commissioner Castellano','LongHairJacket',
+              s.rookBriefed?'One copy stays in my pouch. One goes to the floor. I count on them trying to lose one.':
+              'Dates. Bond numbers. The Acquisition Office keeps both in Processing. Or somebody who was on that wagon. I’ll hear them out.',
+              [['Back.',()=>runZoneAction(zoneId,id)],['Good day.',hide]])],['Good day.',hide]])]);
         opts.push(['“What’s the word from the Mojave and Redding?”', () => speakAs('Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Castellano', 'LongHairJacket',
           'Our troopers are stretched thin east of New Vegas holding Hoover Dam against some warlord rallying tribes past the Colorado, while the Brotherhood war keeps California’s chapters dug in at Lost Hills and Elder Elijah’s Mojave paladins holding a pre-war solar plant. That’s why Sacramento wants Vault City’s signature, not another siege.',
           [['Back.', () => runZoneAction('vcDowntown', 'deputyRook')]])]);
         opts.push(['“Good day, Commissioner.”', hide]);
         return localTalk('deputyRook', 'Vault City Downtown   /   NCR Commission', 'Deputy Commissioner Castellano', 'LongHairJacket',
-          suitNote + rookOrigin + (s.raidLedgerCopied
-            ? (s.rookBriefed
-                ? ' Your Raid Ledger copy is locked in my diplomatic pouch. Meet me inside Central Council Chamber when Lot #09 is called.'
-                : ' Wait — you copied the Acquisition Office’s actual village raid schedules? Let me see that ledger before your auction ' + daysLeftText() + '.')
-            : ' If you can prove the Acquisition Office is raiding Modoc and Klamath farms instead of processing “voluntary debtors,” bring me hard documentation before your auction ' + daysLeftText() + '.'),
+          suitNote + rookOrigin + (s.rookBriefed
+            ? (s.commissionProof==='della'?' I have the Modoc statement.':s.commissionProof==='ledger'?' The raid dates are in my pouch.':' I have your statement.')+' Ask for me when they call Lot #09.'
+            : s.raidLedgerCopied && state.bag.raidLedger ? ' That Acquisition sheet has village names on it. May I see it?'
+            : willingWitness(s) ? ' You said you knew someone from Modoc? I have a pen.'
+            : ' Can you put a name to one of those raids before your auction ' + daysLeftText() + '?'),
           opts);
       }
       if (id === 'correctionsGuard') {
@@ -4491,7 +4514,7 @@ window.initServantsModule = function initServantsModule() {
             'Three leads stand out immediately:\n' +
             '• Have Dr. Troy inside Vault 8 Medical inspect the strange bloodless wound / badge residue.\n' +
             '• Check Council Aide Pass #04 against the Downtown Maintenance Diagnostic Console.\n' +
-            '• Ask Curtis or Old Skeev in The Spittoon who bought a rusted Stacks knife last night.',
+            '• Ask Curtis at the Spittoon who bought a rusted Stacks knife last night.',
             [['Pocket Bloodstained Council Door Key & First Aid Book.', () => { hide(); update('Started investigation: Murder on Citizen’s Walk (+Bloodstained Council Door Key, +First Aid Book).'); }]]);
         }
         return show('Inner Downtown   /   Murder on Citizen’s Walk', 'Probate Clerk Guthrie’s Crime Scene (' + clueCount + '/3 Clues)',
@@ -4500,12 +4523,13 @@ window.initServantsModule = function initServantsModule() {
             : 'Clues gathered so far (' + clueCount + '/3):\n' +
               '• ' + (s.murderClues.autopsy ? '✓ The medical evidence puts the knife wound after death.' : '○ Unchecked: Ask Dr. Troy inside Vault 8 Medical about the bloodless wound.') + '\n' +
               '• ' + (s.murderClues.doorLog ? '✓ Pass #04 puts Halvorsen’s aide at the park at 02:15.' : '○ Unchecked: Query the Maintenance Center Diagnostic Console for Aide Pass #04.') + '\n' +
-              '• ' + (s.murderClues.knife ? '✓ The blade came through the Spittoon in a blue sleeve.' : '○ Unchecked: Ask Curtis or Old Skeev in The Spittoon about the planted Stacks knife.') +
+              '• ' + (s.murderClues.knife ? '✓ The blade came through the Spittoon in a blue sleeve.' : '○ Unchecked: Ask Curtis at the Spittoon about the planted Stacks knife.') +
               (clueCount >= 2 ? '\n\nYou have enough hard proof to expose Councilor Halvorsen to Councilor Marsh — or blackmail Halvorsen directly inside Central Council Chamber.' : '')),
           [...life.at(id,'At the hedge'),['Step back.', hide]]);
       }
       // Dr. Hollis (Medical Supply Officer — also rewards a Vault 8 Medical Escort Badge once meds reach Dr. Lin!)
       if (id === 'permitClerk') {
+        s.askedHollis=true;
         if (s.chemDilemma==='trial' || s.chemDilemma==='dispenser') {
           return localTalk(id,'Vault 8 Medical Supply','Dr. Hollis','Vault',s.chemDilemma==='trial'
             ? 'Six lucky people. Troy calls that a sample. I call it the first six.' :
@@ -4598,12 +4622,14 @@ window.initServantsModule = function initServantsModule() {
           hOpts);
       }
       if (id === 'patronRegistry') {
+        s.registryKnown=true;
         if (s.patronCharterFound) {
           return show('Vault 8 Estate Registry   /   Drawer 09', "Citizen Calloway's Estate Charter",
             'Drawer 09 stands unlatched. You already recovered Citizen Calloway’s signed Estate Charter.',
             [...life.at('drawerFelt','The lining of Drawer 09'),['Close.', hide]]);
         }
         const openArdenFile = (xp, how) => {
+          if (s.patronCharterFound) return hide();
           s.patronCharterFound = true;
           state.bag.patronCharter = 1;
           audio.play('pickup');
@@ -4625,9 +4651,10 @@ window.initServantsModule = function initServantsModule() {
             'Swipe your Annex Clearance Card to override Drawer 09.',
             () => openArdenFile(80, 'recovering Citizen Calloway’s Estate Charter from Drawer 09')
           ]);
-        } else if (!isJammed('drawer09') && (hasSkill('science', 35) || hasSkill('lockpick', 40))) {
+        }
+        if (!isJammed('drawer09') && (hasSkill('science', 35) || hasSkill('lockpick', 40))) {
           opts.push([
-            'Bypass Drawer 09’s probate latch.',
+            'Bypass Drawer 09’s probate latch. '+(hasSkill('science',35)?'Trace the circuit.':'Pick the lock.'),
             () => {
               const ok = skillRoll16(hasSkill('science', 35) ? 'science' : 'lockpick', 0).ok;
               if (ok) {
@@ -4643,6 +4670,8 @@ window.initServantsModule = function initServantsModule() {
             }
           ]);
         }
+        if (isJammed('drawer09')) opts.push(['Check the red light.',()=>show('Estate Registry','Manual lockout',
+          'The latch is jammed. The collar reader and Annex card slot still have power.',[['Step back.',hide]])]);
         opts.push(...life.at(id,'Estate Registry'),['Step back.', hide]);
         return show('Vault 8 Estate Registry   /   Inner Downtown', 'Estate Registry Kiosk — Drawer 09',
           suitExposed()
@@ -6879,6 +6908,15 @@ window.initServantsModule = function initServantsModule() {
     const kessDead = isNpcDead('walker21', 'processingGate');
     const clerkDead=isNpcDead('clerk','processingGate');
     const dellaLost=isNpcDead('prisonerJora','vcDowntown');
+    const evidence = s.murderClues;
+    const leads = [!evidence.doorLog && 'Pass #04 · diagnostic console below Maintenance',
+      !evidence.knife && 'Knife · Curtis at the Spittoon',
+      !evidence.autopsy && 'Wound · Troy, Vault 8 Medical'].filter(Boolean);
+    const proofCount = 3-leads.length;
+    const floor = [];
+    if (s.patronCharterFound) floor.push('Challenge the resale under Article IV.');
+    if (!s.chiefServant && !isNpcDead('deputyRook','vcDowntown') &&
+        (s.rookBriefed || s.raidLedgerCopied || willingWitness(s))) floor.push('Call the NCR witness.');
     const quests = [
       { title: 'Three Days — Morning Roll Call', done: s.audited, failed:clerkDead&&!s.audited,
         note:s.audited?'Checked in.':clerkDead?'The clerk is dead. You’re still slated for auction.':s.workStreet?'Check in with Clerk Lindner in the Processing yard.':'Check in with Clerk Lindner by the gate terminal.' },
@@ -6892,6 +6930,22 @@ window.initServantsModule = function initServantsModule() {
           : s.returnGauge ? 'Tell Vance about the clinic drain. Sneed’s wrench is near the Stacks cellar.'
           : 'The binding bears two marks like those on the yard grate.' }] : []),
       { title: "Connar's Ledger", done: !!state.bag.connarLedger || !!s.chiefServant, failed: !!s.chiefServant, note: s.chiefServant ? 'Sold Connar’s Ledger to Clerk Lindner.' : state.bag.connarLedger ? 'I found the ledger in Connar’s locker.' : s.metToma && !s.tomaDead ? 'Toma spoke of a locker near the fence.' : 'Connar’s locker is by the fence.' },
+      ...(s.starkSpoken || s.passRevoked || s.imprisoned ? [{
+        title:'Inner Gate',done:!!innerPapers(s)&&!s.imprisoned,
+        note:s.imprisoned?'Cell B. Barkus or the relay. Confiscated property goes to the armory.':
+          innerPapers(s)?'Use the north crossing at Stark’s post. Vault 8 checks separate credentials.':
+          s.passRevoked?'Revoked. Stark needs a new seal. The Field Post has a press.':
+          'Show Stark Annex papers, a courier entry or a stamped pass.'}]:[]),
+      ...(!s.act1Outcome && floor.length ? [{title:'Lot #09 · Options on the floor',done:false,
+        note:floor.join(' ')+' Central Council. Ask Swanson early or wait for the summons on day three at 18:00.'}]:[]),
+      ...(!s.chiefServant && (s.metRook || s.raidLedgerDelivered || s.rookBriefed) ? [{
+        title:'The NCR Commission',done:!!s.rookBriefed,failed:isNpcDead('deputyRook','vcDowntown'),
+        note:isNpcDead('deputyRook','vcDowntown')?'Castellano is dead.':s.rookBriefed?'Castellano recorded my evidence.':
+          state.correctionsStock?.raidLedger?'My copy is in Corrections property.':
+          willingWitness(s)?'Take the Modoc account to Castellano in Downtown.':
+          state.bag.raidLedger?'Show the Acquisition dates to Castellano, by the Estate Registry.':
+          'Castellano needs a witness or the raid schedules from Processing.'}]:[]),
+      ...(s.askedHollis&&!s.chemDilemma?[{title:'Fever ward',done:false,note:'Ask Lin in the Courtyard about fever supplies. Hollis works at Downtown Permits.'}]:[]),
       ...(s.metMarta || s.martaLedgerShown || s.raidLedgerCopied || s.stampLifted || s.rookBriefed || s.solidarity.ledger ? [
         { title: 'The Ledger — Raid Schedules & Notary Seal', done: !!((s.raidLedgerCopied || s.raidLedgerDelivered) && (s.stampLifted || s.sealDelivered)), failed: !!((martaDead && isNpcDead('tessaStacks','stacksTenements') && !s.sealDelivered) || s.chiefServant), note: s.raidLedgerDelivered && s.sealDelivered ? 'The petition and the raid dates are in circulation.' : martaDead ? 'Marta is dead. Check the fire for another scribe.' : s.chiefServant ? 'Burned after informing on the Stacks.' : 'Marta Kowalski wants proof of Acquisition raids and a Vault City Notary Seal.' }
       ] : []),
@@ -6901,15 +6955,15 @@ window.initServantsModule = function initServantsModule() {
       ...(s.kessIntroDone || s.bellRelayReported || s.manifoldStatus || s.solidarity.bell ? [
         { title: 'The Bell — Floodlight Blackout', done: s.manifoldStatus === 'sabotaged', failed: !!(kessDead && !s.districtLife?.acts?.threeKnocks || s.chiefServant || s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped'), note: s.districtLife?.acts?.threeKnocks ? 'We called off the rush. The wire stays up.' : (s.manifoldStatus === 'mapped' || s.manifoldStatus === 'tapped') ? 'Locked out after configuring the Gecko manifold for another cell.' : kessDead ? 'Roxy is dead.' : 'Roxy wants the Gecko power relay rigged to kill Vault City’s floodlights.' }
       ] : []),
-      ...(s.chemDilemma && s.chemDilemma !== 'none' ? [{ title: 'Diverted Auto-Doc Meds (Dr. Hollis)', done: ['delivered','trial','dispenser'].includes(s.chemDilemma), failed: s.chemDilemma === 'exposed' || s.chemDilemma === 'blackmailed', note: s.chemDilemma==='trial' ? 'Troy authorized six trial cases.' : s.chemDilemma==='dispenser' ? 'I loaded the Courtyard dispensary.' : s.chemDilemma === 'delivered' ? 'Smuggled Vault 8 antibiotics safely to Dr. Lin.' : s.chemDilemma === 'smuggled' ? 'Deliver Dr. Hollis’s Auto-Doc Medpack past Stark to Dr. Lin in the Outer Courtyard.' : s.chemDilemma === 'exposed' ? 'Turned Dr. Hollis in to Vault City Security.' : 'Extorted Dr. Hollis — clinic left empty-handed.' }] : []),
+      ...(s.chemDilemma && s.chemDilemma !== 'none' ? [{ title: 'Diverted Auto-Doc Meds (Dr. Hollis)', done: ['delivered','trial','dispenser'].includes(s.chemDilemma), failed: s.chemDilemma === 'exposed' || s.chemDilemma === 'blackmailed', note: s.chemDilemma==='trial' ? 'Troy authorized six trial cases.' : s.chemDilemma==='dispenser' ? 'I loaded the Courtyard dispensary.' : s.chemDilemma === 'delivered' ? (medicalEntry(s)?'Lin got the medicine. Medical access confirmed.':'Lin got the medicine. Report back to Hollis at Permits.') : s.chemDilemma === 'smuggled' ? 'Deliver Dr. Hollis’s Auto-Doc Medpack past Stark to Dr. Lin in the Outer Courtyard.' : s.chemDilemma === 'exposed' ? 'Turned Dr. Hollis in to Vault City Security.' : 'Extorted Dr. Hollis — clinic left empty-handed.' }] : []),
       ...(s.tailOutcome ? [{ title: 'Perimeter Radscorpion Venom Tail', done: true, note: s.tailOutcome === 'followers' ? 'Given to Dr. Lin for Stacks antivenom.' : s.tailOutcome === 'bram' ? 'Sold to Bram for caps and ammo.' : 'Turned in to Vault City Security.' }] : []),
-      ...(s.patronCharterFound || s.metMarsh ? [{ title: "The Late Patron's Papers", done: !!s.patronCharterFound, note: 'Citizen Calloway locked a Charter paper in Downtown Drawer 09 that could void your bond.' }] : []),
+      ...(s.registryKnown || s.patronCharterFound || s.metMarsh ? [{ title: "The Late Patron's Papers", done: !!s.patronCharterFound, note: s.patronCharterFound?'Calloway’s charter is in hand.':(isJammed('drawer09')?'Latch jammed. The weave scanner or Annex card still works. ':'')+'Drawer 09 is inside the Commission building. Use the separate Estate Registry kiosk.' }] : []),
       ...(s.vault8Access || s.vault8ComputerHacked || s.vault8ImplantDone ? [{ title: 'Vault 8 — Medical & Central Mainframe', done: !!(s.vault8ComputerHacked || s.vault8ImplantDone), note: s.vault8ComputerHacked ? 'Rewrote Lot #09 directly inside Vault 8’s Central Computer!' : 'Inside Vault 8: visit Dr. Troy’s Auto-Doc or slice into the Central Mainframe.' }] : []),
       ...(s.metValerie ? [{ title: "Valerie's Maintenance Center", done: Object.values(s.weaponMods || {}).some(Boolean), note: 'Vic’s daughter Valerie tunes 10mm Pistols, Hunting Rifles, and Combat Shotguns.' }] : []),
       ...(s.connarLastStandLooted || s.cisternCleared || s.bexCisternAlly ? [{ title: "Connar's 2268 Last Stand (Overflow Cistern)", done: !!s.connarLastStandLooted, note: s.tapeOnly ? 'The heavy supplies went under. I can play Connar’s voice for the three cell leaders.' : s.connarLastStandLooted ? 'Recovered Connar’s Final Holodisk & Guns and Bullets from the Cistern.' : 'Clear the 3-Radscorpion brood past the southwest Maintenance Tunnel bulkhead.' }] : []),
       ...(s.metHalden || s.haleOutcome || s.relaySilenced || state.bag.enclaveHolodisk ? [{ title: 'Relay 04 — Ghosts of Navarro', done: !!(s.relaySilenced || s.bosRecognized || s.rookGotEnclaveDisk || s.haleOutcome === 'corvusSold'), note: s.districtLife?.acts.redact ? 'Torrence has the frequencies. I kept the names.' : s.districtLife?.acts.squelch ? 'The reel is sealed inside the bunker.' : s.relaySilenced ? 'I stopped the call for relief at Relay 04.' : s.bosRecognized ? 'Delivered Relay 04 Patrol Log to Knight Torrence (Brotherhood).' : 'Brotherhood Knight Torrence and Enclave Corporal McAllister hold a tense standoff on the Northern Perimeter Ridge.' }] : []),
       ...(s.joraFreed || s.dornResolved ? [{ title: 'The Bounty on Della (The Spittoon)', done: !!s.dornResolved, failed: s.dornResolved === 'soldJora'||dellaLost, note: dellaLost?'Della died after leaving Cell B. Her cousins will need to know.':s.dornResolved === 'withdrawn' ? 'Butch walked away from the warrant. Della can come out now.' : s.dornResolved === 'duel' ? 'Defeated Den bounty hunter Butch in The Spittoon.' : s.dornResolved === 'tricked' ? 'Talked Den bounty hunter Butch off Della’s trail.' : s.dornResolved === 'joraHidden' ? 'Hid Della underground via Old Sneed’s tunnel.' : s.dornResolved === 'soldJora' ? 'Sold Della back to the Den.' : 'Den bounty hunter Butch is asking after Della inside The Spittoon.' }] : []),
-      ...(s.murderStage > 0 ? [{ title: "Murder on Citizen's Walk (Probate Clerk Guthrie)", done: s.murderStage >= 2, note: s.murderOutcome === 'exposed' ? 'Exposed Councilor Halvorsen’s murder of Guthrie to Councilor Marsh!' : s.murderOutcome === 'blackmailed' ? s.districtLife?.acts.wardPardon ? 'I bought Hollis a reprieve with my silence.' : 'Blackmailed Councilor Halvorsen over Guthrie’s death.' : s.murderOutcome==='pouch' ? 'I kept the case out of open session. The Commission has my statement.' : s.murderOutcome === 'framedHollis' ? 'Framed Dr. Hollis for Guthrie’s murder.' : 'Clues found: ' + Object.values(s.murderClues || {}).filter(Boolean).length + '/3 (Vault 8 Medical, Maintenance Terminal, The Spittoon).' }] : []),
+      ...(s.murderStage > 0 ? [{ title: "Murder on Citizen's Walk (Probate Clerk Guthrie)", done: s.murderStage >= 2, note: s.murderOutcome === 'exposed' ? 'Exposed Councilor Halvorsen’s murder of Guthrie to Councilor Marsh!' : s.murderOutcome === 'blackmailed' ? s.districtLife?.acts.wardPardon ? 'I bought Hollis a reprieve with my silence.' : 'Blackmailed Councilor Halvorsen over Guthrie’s death.' : s.murderOutcome==='pouch' ? 'I kept the case out of open session. The Commission has my statement.' : s.murderOutcome === 'framedHollis' ? 'Framed Dr. Hollis for Guthrie’s murder.' : proofCount+'/3 confirmed. '+(proofCount>=2?'Take the case to Marsh or confront Halvorsen. ':'')+leads.join('. ') }] : []),
       ...(s.citizenshipAttempted || s.citizenshipPassed ? [{ title: 'Vault City Citizenship Test (Proconsul Mercer)', done: !!s.citizenshipPassed, failed: !!s.citizenshipAttempted && !s.citizenshipPassed, note: s.citizenshipPassed ? 'Passed Proconsul Mercer’s exam 100%! Vault 8 clearance & Council floor leverage unlocked.' : 'Failed the one-shot Citizenship Exam on Central Council Plaza.' }] : []),
       ...(s.waterChipsFound ? [{ title: 'Vault 8 Storage Crate #409 (Misrouted Water Chips)', done: true, note: 'Uncovered 420 pre-war Vault 13 Water Chips accidentally shipped to Vault 8 in 2077.' }] : []),
       ...(s.bountyScorp || s.bountyWaybill || s.bountyCistern || s.waybillFound ? [{ title: 'Outer Courtyard Bounty Board', done: !!(s.bountyScorp && s.bountyWaybill && s.bountyCistern), note: 'Contracts claimed: ' + [s.bountyScorp, s.bountyWaybill, s.bountyCistern].filter(Boolean).length + '/3 (Perimeter Scorpion, Redding Waybill, Overflow Cistern).' }] : []),

@@ -35,6 +35,23 @@ export function options(ctx){
   const shopClosed=shopIds.has(id)&&(id==='shops-bar'?t<660||t>=1380:t<480||t>=1140)
   if(shopClosed)return []
   switch(id){
+    case 'appeals':
+    case 'copyHand':
+      list.push([low?'My number?':'Where do I look up a bond?',()=>{
+        s.story.registryKnown=true
+        say(s.story.patronCharterFound?'Keep the original flat. Clerks here can make a whole week out of a missing corner.':
+          'Here in the Commission building. Brass kiosk by the front wall. Your collar says nine. Try Drawer 09. The deputy takes statements, I take carbon copies.')
+      }])
+      break
+    case 'dutyWatch':
+      ask('Where do I take a complaint about a patrol?', 'Commission office, up the avenue past Maintenance. Tell Castellano I sent you. He likes to think we get along.')
+      break
+    case 'cellWatch':
+      ask('Who signs for the things you take?', 'Barkus signs the receipt. The green locker holds the gear. Dropping a field and opening a locker are two different switches.')
+      break
+    case 'supplyRunner':
+      ask('Does a day pass cover deliveries?', 'Gets you up to my desk. The guard at Eight wants a medical badge. Try Hollis before you haul anything up there.')
+      break
     case 'shops-clerk':{
       const stock=shop()
       const fruit=stock.bag.mutatedFruit||0
@@ -125,6 +142,9 @@ export function options(ctx){
       else ask('Any more on the bricks?',note.fruit==='given'?'I saved her the good half. She saved me the stone.':'You got the last one. I said fallen, not shaken.')
       break
     case 'gardens-wait':
+      if(s.story.murderStage===1)ask('Who keeps the gate book?', 'No book. A wire runs from the reader down to Maintenance. Ask Valerie where it ends.')
+      else if(!s.story.murderOutcome&&(s.story.day>=2||s.story.metMarsh||s.story.patronCharterFound&&s.story.vault8Access))
+        ask('Why leave this stretch unwatered?', 'Someone’s down by the clipped hedge. I shut the water off before it washed the tracks away.')
       ask('Why’s the path wet?',timer?'You got the ring out. My shoes and I thank you.':
         'See the short pipe between the trees? The timer’s stuck open. Pull the brass ring free before the roots drown.')
       if(timer)ask('The water’s off. What now?',note.repair==='beds'?'That new spindle clicks like a clock. I can put my bucket away.':
@@ -159,6 +179,8 @@ export function options(ctx){
       ask('Is there a repair queue?',note.repair?'Valerie’s signed the slip. It’s in the book downstairs.':'Check the diagnostic terminal downstairs. One spindle, two orders. I’m glad it’s her bench.')
       break
     case 'valerieMech':
+      if(s.story.murderStage===1 && !s.story.murderClues?.doorLog)
+        ask('Can you read the punch marks on this pass?', 'Four. The park reader stamps the hour. My diagnostic console keeps the other half. Pull the door log yourself. I like having a job.')
       if(note.repair)ask('How did that spindle hold?',note.repair==='beds'?'Beds are getting water by the minute again. Laundry’s still boiling shirts in pots.':'Boiler holds pressure. Dale still has the bucket shift. I owe him one.')
       else ask('Preventive Maintenance. What’s on the bench?',
         !note.scan?'Two work orders, one spindle. Read the load test on the terminal behind me. I’m not picking by the color of the paper.':
