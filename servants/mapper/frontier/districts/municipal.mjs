@@ -85,6 +85,11 @@ function counters(z,{m,s,refs,signs},approach){
       t.label='Inspect the freight rail'
     }
     badge(t,e,!t.look)
+    // The standing clerk and the petitioner overlap both sides of the
+    // padded sprite. Only the solid wooden face owns the foreground hit.
+    if(z.gallery&&key==='auctionPodium')Object.assign(t,{
+      x:e.o.x-6,y:e.o.y-42,hit:[52,70],frontFace:true
+    })
     if(key==='maintExitDoor')Object.assign(t,{name:'Workshop ladder',label:'Climb to Citizen’s Walk',examine:'The last rung leads back to the Maintenance Center.'})
     const c=approach(t.goal)
     ensure(t.look||c,'Move the counter near an open hex · '+key)

@@ -409,6 +409,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       } else {
         const [w,h] = item.hit || [92,92];
         Object.assign(btn.style, {width:w+'px',height:h+'px',marginLeft:-w/2+'px',marginTop:-h/2+'px'});
+        if (item.frontFace && z.mapper?.hidden) btn.style.zIndex='3';
         if (item.border) btn.style.clipPath='polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)';
         item.scenery?.forEach(stageScenery);
       }
