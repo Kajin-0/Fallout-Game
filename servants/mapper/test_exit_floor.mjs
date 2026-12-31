@@ -89,3 +89,34 @@ test('one paint per mouth, reuse paths while panning, preserve a wet authored la
     else delete globalThis.Path2D
   }
 })
+
+test('skip invisible strips and replace cached pixels on zoom, ink or map change',()=>{
+  const before=globalThis.Path2D
+  globalThis.Path2D=class{moveTo(){} lineTo(){} closePath(){}}
+  try{
+    const images=[],fills=[]
+    const ownerDocument={createElement(){
+      const canvas={getContext:()=>({canvas,save(){},restore(){},setTransform(){},clip(){},
+        fillRect(){fills.push(this.fillStyle)}})}
+      return canvas
+    }}
+    const ctx={canvas:{width:1000,height:900,ownerDocument},drawImage(img,x,y){images.push([img,x,y])}}
+    const make=()=>street(scene,{side:'S',tiles:[at(411,640)]},[],floorClip(scene))
+    const a=make(),b=make()
+    const draw=(p,x,z=1,world=false)=>p(ctx,{a:z,b:0,c:0,d:z,e:x,f:0},world?'brown':'green',world)
+    draw(a,-800)
+    assert.equal(images.length,0)
+    draw(a,0)
+    draw(a,3)
+    assert.equal(images[0][0],images[1][0])
+    assert.equal(images[1][1]-images[0][1],3)
+    draw(a,0,.75)
+    draw(a,0,.75,true)
+    draw(b,0,.75,true)
+    draw(a,0,.75,true)
+    assert.deepEqual(fills,['green','green','brown','brown','brown'])
+  }finally{
+    if(before)globalThis.Path2D=before
+    else delete globalThis.Path2D
+  }
+})

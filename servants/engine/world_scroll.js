@@ -886,7 +886,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         paint=cached.paint;
       }
       if (paint) {
-        paint(ctx, tm, getExitStipplePattern(ctx, ex.kind==='world'));
+        paint(ctx, tm, getExitStipplePattern(ctx, ex.kind==='world'), ex.kind==='world');
         continue;
       }
       let c = ex._cache0;

@@ -180,21 +180,69 @@ export function streetStrips(s,ex,others,roomAt){
 // zoom only change the transform and the phase of the two-pixel texture.
 export function floorClip(s){
   let path
-  return ()=>path??=shape(groundRuns(s))
+  return ()=>{
+    if(!path){
+      path=shape(groundRuns(s))
+      s=null // The retained floor stencil must not keep a departed town alive.
+    }
+    return path
+  }
 }
+// Keep only the active scene on a given canvas. Use the same integer
+// origin and the same Path2D clips as the direct pass. Bound the cache in
+// backing pixels and skip unseen exits before touching a floor stencil.
+const views=new WeakMap()
 export function carpet(clip,build){
-  let band
-  return (ctx,tm,pattern)=>{
-    band??=shape(build())
-    ctx.save()
+  let band,left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+  function stamp(g,tm,x,y,pattern){
+    g.save()
+    g.setTransform(tm.a,tm.b,tm.c,tm.d,x,y)
+    if(clip)g.clip(clip())
+    g.clip(band)
+    g.setTransform(1,0,0,1,x%2,y%2)
+    g.fillStyle=pattern
+    g.fillRect(-2,-2,g.canvas.width+4,g.canvas.height+4)
+    g.restore()
+  }
+  return (ctx,tm,pattern,world)=>{
+    if(!band){
+      const lines=build()
+      for(const line of lines)for(const [x,y] of line){
+        left=Math.min(x,left);top=Math.min(y,top)
+        right=Math.max(x,right);bottom=Math.max(y,bottom)
+      }
+      band=shape(lines)
+    }
     const x=Math.round(tm.e),y=Math.round(tm.f)
-    ctx.setTransform(tm.a,tm.b,tm.c,tm.d,x,y)
-    if(clip)ctx.clip(clip())
-    ctx.clip(band)
-    ctx.setTransform(1,0,0,1,x%2,y%2)
-    ctx.fillStyle=pattern
-    ctx.fillRect(-2,-2,ctx.canvas.width+4,ctx.canvas.height+4)
-    ctx.restore()
+    const {a,b,c,d}=tm,{width,height}=ctx.canvas
+    if(!clip||b||c||a<=0||d<=0||!ctx.canvas.ownerDocument)
+      return stamp(ctx,tm,x,y,pattern)
+    const l=Math.max(-x,Math.floor(left*a)-1),r=Math.min(width-x,Math.ceil(right*a)+1)
+    const t=Math.max(-y,Math.floor(top*d)-1),u=Math.min(height-y,Math.ceil(bottom*d)+1)
+    if(l>=r||t>=u)return
+    const budget=3072*1024
+    const size=(r-l)*(u-t)
+    if(size>budget)return stamp(ctx,tm,x,y,pattern)
+    let view=views.get(ctx)
+    if(view?.clip!==clip||view.a!==a||view.d!==d){
+      view={clip,a,d,tiles:new Map(),pixels:0}
+      views.set(ctx,view)
+    }
+    let tile=view.tiles.get(band)
+    if(!tile||tile.world!==world||l<tile.l||t<tile.t||r>tile.r||u>tile.u){
+      if(tile)view.pixels-=tile.size
+      if(view.pixels+size>budget){
+        view.tiles.clear()
+        view.pixels=0
+      }
+      const cv=ctx.canvas.ownerDocument.createElement('canvas')
+      cv.width=r-l;cv.height=u-t
+      stamp(cv.getContext('2d'),tm,-l,-t,pattern)
+      tile={cv,l,t,r,u,size,world}
+      view.tiles.set(band,tile)
+      view.pixels+=size
+    }
+    ctx.drawImage(tile.cv,x+tile.l,y+tile.t)
   }
 }
 // A solid object can also suppress a source marker itself. Restore its
