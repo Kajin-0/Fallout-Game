@@ -4,6 +4,8 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**ENV01 · P27** · the User · [Support-aware density and signed soil joins](servants/tools/env01/qualification/P27.md) in detached Mapper authoring. Against saved P26 at seed 227404 all eight density checks pass and both adjacency distances improve in every field. Only one full-window distance passes and all paint-only distances miss. Keep the private ENV01-P27 comparisons for manual review.
+
 **Story · [Revision 16](docs/story/README.md) · Arrived Safely** · Approved manuscript and [agent work order](docs/story/r16/PLAN.md). Documentation and review tools only. Preserve the current city and all twelve dispositions. [R00](docs/story/r16/tasks.tsv) is first, followed by R01–R04 in parallel. The first playable checkpoint is R17, a direct return through Reno to a personal ending. [Revision 15](docs/story-r15/README.md) is frozen for old saves. The checker covers 44 playable sections, 103 exact text entries, 134 ordinary and low-IN pairs, 55 supplemental drafts and 62 location rows. Player build, save conversion and new routes remain pending.
 
 **MECH01 · [Combat, equipment and character rules](docs/mechanics-ce-01.md)** · the User · from e0a7195. Measured against Fallout 2 CE and the supplied MASTER.DAT. Check the partial magazine, powered fist, perk picker and delayed medicine in the private M01 update. Follow-up work on critical tables, stray rounds and transferring loaded guns is scoped in the record.

@@ -7,33 +7,29 @@ import {groups,prepare} from './library.mjs'
 import {accepts,context,connected} from './edit.mjs'
 import {plan,detached,key,pair} from './plan.mjs'
 import {soil,noise} from './soil.mjs'
+import {habitat,tufts,rows} from './habitat.mjs'
 import {random} from './shapes.mjs'
 
-// Budgets count member contacts per 100 outdoor hexes, not groups per tile.
-// Each stratum has a distinct attraction field. Site-specific deviations
-// from the native nature totals (utility props, margins) are measured apart.
+// Contact intensities per 100 relevant hexes. Separate constructed work
+// areas from natural growth. Never use the whole map as the denominator.
 export const profiles={
   road:{cut:.581,passes:[
-    ['house',.31,'cull-pile tyre-patch crate-apron'],
-    ['shoulder',.28,'road-elbow fines dust-scuff'],
-    ['open',.42,'seed-pair seed-pair grass-tongue grass-islets']]},
+    ['house',2,'cull-pile crate-apron'],
+    ['shoulder',.4,'paper-corner']]},
   wood:{cut:.547,passes:[
     ['belt',1.32,'back-belt'],
-    ['grove',7.6,'forest-gap snag-line forest-gap nurse-rock forest-gap'],
-    ['toe',1.5,'brush-island outcrop grass-islets seed-pair']]},
+    ['grove',9.7,'forest-gap snag-line forest-gap nurse-rock forest-gap'],
+    ['toe',2,'brush-island grass-islets seed-pair']]},
   rock:{cut:.429,passes:[
-    ['ridge',4.5,'split-ledge outcrop talus-tail stone-halo stone-verge'],
-    ['toe',2.5,'scree-run pebble-fan fines grass-tongue'],
-    ['open',1.3,'thorn-wedge grass-islets cactus-toe seed-pair']]},
+    ['ridge',6,'split-ledge outcrop talus-tail stone-halo stone-verge'],
+    ['toe',3,'scree-run pebble-fan fines thorn-wedge cactus-toe']]},
   yard:{cut:.534,passes:[
-    ['house',2.2,'crate-apron cull-pile drum-stack barrel-strip tyre-patch'],
-    ['wear',.93,'dust-scuff washout'],
-    ['open',1.4,'seed-pair grass-tongue snag-line brush-island tumble']]},
-  bank:{cut:.596,passes:[
-    ['shore',.48,'beach-line dune-lip'],
-    ['open',.39,'seed-pair grass-tongue grass-islets']]}
+    ['house',2,'cull-pile crate-apron barrel-strip'],
+    ['shoulder',.5,'paper-corner']]},
+  bank:{cut:.596,passes:[]}
 }
-const ids=new Set(Object.values(profiles).flatMap(f=>f.passes.flatMap(p=>p[2].split(' '))))
+const open='seed-pair grass-tongue grass-islets'
+const ids=new Set([...open.split(' '),'corn-furrow','cabbages','beach-line','dune-lip',...Object.values(profiles).flatMap(f=>f.passes.flatMap(p=>p[2].split(' ')))])
 export const sources=[...new Set(groups.filter(g=>ids.has(g.id)).map(g=>g.site))]
 export function compiler(reg,maps){
   const cache=new Map()
@@ -54,12 +50,12 @@ function weight(type,t){
   const e=Math.min(...t.cells.map(c=>c.edge))
   if(type==='belt')return e>=1&&e<=4?1:0
   if(type==='shore')return /^shore0[1-7]$/.test(a)?1:0
-  if(e<2)return 0
+  if(e<1)return 0
   if(type==='house')return building<=9&&building>=2?(.06+density)/(1+Math.abs(building-5)):0
   if(type==='wear')return building<12&&route<7?.1+mass:0
   if(type==='shoulder')return road<=4?.15+density:0
   if(zone==='sparse')return type==='open'?.004:0
-  if(type==='grove')return route>3?density:0
+  if(type==='grove')return route>2?density+.002:0
   if(type==='ridge')return route>2?density*(t.mask===15?1.8:1):0
   return .006+density
 }
@@ -71,7 +67,7 @@ function attempt(map,reg,p,t,stamp,used,guards,type){
   const mark=[]
   for(const o of parts){
     const c=W.hexAt(map,o),h=p.cells.get(key(c))
-    if(c.x!==o.x||c.y!==o.y||!h?.legal||h.edge<1&&type!=='belt'&&type!=='shore')return 'reserved'
+    if(c.x!==o.x||c.y!==o.y||!h?.legal||h.edge<1&&type!=='belt'&&type!=='shore'&&type!=='field')return 'reserved'
     if(!accepts(map,reg,o,d))return 'floor'
     for(const k of [h.k,...o.multiHex?h.adj:[]]){
       if(!p.cells.get(k)?.legal||used.has(k)||mark.includes(k))return 'occupied'
@@ -108,7 +104,45 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
   const refuse=k=>stats.veto[k]=(stats.veto[k]||0)+1
   const area=[...p.cells.values()].filter(c=>c.core).length
   stats.area=area
-  for(const [type,rate,choices] of profile.passes){
+  const land=brush?null:habitat(p)
+  if(land)stats.supports=land
+  if(land?.plants){
+    // About one crop per cultivated square, capped at two thirds of the free
+    // contacts so a narrow protected corner is never forced to carry a bed.
+    const budget=Math.round(Math.min(land.bed/4,land.plants*2/3))
+    const strips=rows(p,seed)
+    const row={type:'field',budget,candidates:strips.length,planned:0}
+    stats.passes.push(row)
+    for(const strip of strips){
+      if(row.planned>=budget)break
+      const first=strip.cells[0],t=p.tiles.get(first.addr)
+      const at=W.project(map,t.u,t.v)
+      const localSeed=Math.floor(noise(seed,first.col,first.row,88)*4294967296)
+      let stamp,test
+      // When tall plants would cover a protected face, try the low bed
+      // at the same supports. The original visibility test still decides.
+      for(const crop of ['corn-furrow','cabbages']){
+        stamp=make(crop,localSeed)
+        const stock=stamp.objects.filter((o,i)=>/^(corn|cab)/.test(stamp.evidence[i].art))
+        stamp.objects=stock.slice(0,Math.min(strip.cells.length,budget-row.planned))
+        for(const [i,o] of stamp.objects.entries()){
+          o.x=strip.cells[i].x-at.x
+          o.y=strip.cells[i].y-at.y
+        }
+        test=attempt(map,reg,p,t,stamp,used,guards,'field')
+        if(test!=='view')break
+      }
+      if(typeof test==='string'){refuse(test);continue}
+      for(const k of test.mark)used.add(k)
+      stamps.push({t,stamp,at,type:'field',id:'ls-'+seed.toString(36)+'-row-'+first.col+'-'+first.row})
+      row.planned+=stamp.objects.length
+    }
+  }
+  // Keep existing beach wreckage as a landmark. Only consider an
+  // additional strand assembly on an otherwise vacant wash line.
+  const bareShore=profile===profiles.bank&&!map.objects.some(o=>/^shorjnk/.test(reg.get(o.proto)?.tags?.[2]))
+  const passes=brush?profile.passes:[...profile.passes,...bareShore?[['shore',.4,'beach-line dune-lip']]:[],['open',0,open]]
+  for(const [type,rate,choices] of passes){
     const keys=choices.split(' '),candidates=[],seen=new Map()
     const id=salt(type)
     for(const t of p.tiles.values()){
@@ -116,23 +150,37 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
       if(w)candidates.push({t,rank:-Math.log(1-noise(seed,t.u,t.v,id))/w})
     }
     candidates.sort((a,b)=>a.rank-b.rank||a.t.u-b.t.u||a.t.v-b.t.v)
-    const budget=brush?.budget??Math.round(area*rate/100*(.91+.18*noise(seed,id,13)))
+    const scope=brush?area:type==='house'?land.front:type==='shoulder'?land.verge:
+      type==='ridge'||type==='toe'&&profile===profiles.rock?land.deep:land.play
+    // Utility and shoreline assemblies already contain accent plants.
+    const accents=type==='open'?stamps.filter(a=>['house','shore','shoulder'].includes(a.type))
+      .flatMap(a=>a.stamp.objects).filter(o=>/^weed(0[1-4]|2[456])$/.test(reg.get(o.proto)?.tags?.[2])).length:0
+    const budget=brush?.budget??(type==='open'?Math.max(0,tufts(land)-accents):Math.round(scope*rate/100))
     const row={type,budget,candidates:candidates.length,planned:0}
     stats.passes.push(row)
     for(const {t} of candidates){
-      if(row.planned>=budget||budget<2)break
+      if(row.planned>=budget||budget<2&&type!=='open'||type==='house'&&seen.size===keys.length||type==='shoulder'&&seen.size)break
       const roll=random(Math.floor(noise(seed,t.u,t.v,id+9)*4294967296))
       const center=W.project(map,t.u,t.v)
       const nearest=origins.reduce((a,b)=>Math.min(a,steps(center,b)),Infinity)
-      if(nearest<(type==='belt'?11:type==='shore'?10:type==='open'?5:type==='grove'?2.65:3.2)){refuse('gap');continue}
+      if(nearest<(type==='belt'?11:type==='shore'?10:type==='open'?5:type==='grove'?2.2:3.2)){refuse('gap');continue}
       if(type==='toe'&&nearest>7&&origins.length&&roll(6)){refuse('remote');continue}
-      const gid=keys[roll(keys.length)],s=roll(65536)*65536+roll(65536)
+      const remaining=budget-row.planned
+      const gid=type==='open'&&remaining<=2?'seed-pair':keys[roll(keys.length)],s=roll(65536)*65536+roll(65536)
       if(type==='house'&&seen.has(gid)&&[...seen.values()].some(n=>n<seen.get(gid))){refuse('diversity');continue}
       if((type==='house'||type==='shore')&&seen.has(gid)&&seen.size<keys.length&&roll(12)){refuse('diversity');continue}
+      if((type==='house'||type==='shoulder')&&seen.has(gid))continue
       const stamp=make(gid,s)
+      if(type==='open')stamp.objects=stamp.objects.slice(0,remaining)
       adapt(stamp,type,roll)
-      if(stamp.objects.length>budget-row.planned+2&&row.planned)break
-      const test=attempt(map,reg,p,t,stamp,used,guards,type)
+      if(stamp.objects.length>remaining+2&&(row.planned||type==='house'||type==='shoulder'))continue
+      let test=attempt(map,reg,p,t,stamp,used,guards,type)
+      if(type==='grove'&&typeof test==='string'){
+        // A tree fork may narrow to one side. Never truncate architectural
+        // or brush assemblies. Recheck every surviving contact together.
+        stamp.objects=stamp.objects.filter(o=>typeof attempt(map,reg,p,t,{...stamp,objects:[o]},used,guards,type)!=='string')
+        if(stamp.objects.length>=2)test=attempt(map,reg,p,t,stamp,used,guards,type)
+      }
       if(typeof test==='string'){refuse(test);continue}
       const mask=gid+stamp.objects.map(o=>o.x+','+o.y).sort().join('/')
       if(footprints.has(mask)&&roll(5)){refuse('repeat');continue}

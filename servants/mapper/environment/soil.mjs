@@ -3,6 +3,8 @@
 // Keep the signed axes. No image operations or shuffled architectural joins.
 import {ensure} from '../project.mjs'
 import {name} from './plan.mjs'
+import {finish} from './joins.mjs'
+import {random} from './shapes.mjs'
 export function noise(seed,x,y,salt=0){
   let h=(seed^Math.imul(x,0x85ebca6b)^Math.imul(y,0xc2b2ae35)^Math.imul(salt,0x27d4eb2f))>>>0
   h=Math.imul(h^h>>>16,0x7feb352d)
@@ -63,6 +65,7 @@ export function soil(map,reg,plan,profile,seed){
     t.mask=mask
     map.terrain[k]=print(map,pick,u,v,mask,seed)
   }
+  finish(tiles,map,pick,random(seed),profile.cut)
   return hist
 }
 

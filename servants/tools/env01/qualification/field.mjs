@@ -178,7 +178,7 @@ export function before(set,base){
   return {map,stats:{card:card.id,prior:digest(card),count:card.objects.length,kept,veto}}
 }
 
-export function after(set,base){
+export function after(set,base,seed=227404){
   const {reg,make}=set,{m,profile,cells}=base
   let {map,stats}=compose(m,reg,make,{profile,seed})
   const plot=[...cells].filter(k=>name(reg,m.terrain[k]).startsWith('gar2')).sort()
