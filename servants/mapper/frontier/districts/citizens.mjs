@@ -15,6 +15,7 @@ const station=(m,[c,r,dir=2])=>{
 // Existing premises and their business books move together. The clock,
 // class, standing, portraits and quest callbacks still belong to Servants.
 export const posts={
+  prisonerJora:[134,110,3],
   deputyRook:[116,141,2],permitClerk:[149,134,3],vault8Guard:[151,125,3],
   'assignments-relief':[95,154,3],'assignments-coat':[97,150,3],
   'gardens-seams':[112,210],'gardens-canal':[118,198],'gardens-fruit':[121,204],'gardens-wait':[114,203],
@@ -32,7 +33,7 @@ export const staff=[
   ['waitingDetail','Kitchen applicant','Peasant',93,157,'Put me down for onions. I can peel them in my sleep.'],
   ['linenDetail','Laundry applicant','Skirt',97,157,'You ever try to count a hundred sheets in a crosswind?'],
   ['supplyRunner','Dispensary runner','Jacket',146,138,'A permit gets you an audience. The blast door has its own guard.'],
-  ['shopFitter','Bench fitter','Jacket',134,166,'Valerie works downstairs. Those steps at the end of the benches.'],
+  ['shopFitter','Bench fitter','Jacket',134,166,'Valerie works downstairs. Take the hatch beside the benches.'],
   ['toolHand','Tool keeper','Peasant',130,157,'Three people signed for my wrench. Nobody signed it back.'],
   ['windingHand','Coil winder','Skirt',135,170,'Take the broken ones downstairs. I just wind the new ones.'],
   ['stockHand','Stock assistant','Peasant',145,154,'Shirts through the back door. Groceries out front.'],
@@ -79,6 +80,11 @@ export function population(z,map,wards){
   }
 }
 export function migrate(z){
+  const held=state.npcCombat?.['vcDowntown:prisonerJora']
+  if(held&&!held.dead&&!held.hostile&&!held.moved&&!held.ko&&!held.prone&&powered(state.story)){
+    const post=z.zoneActors.find(a=>a.id==='prisonerJora')
+    if(post)Object.assign(held,{x:post._homeX,y:post._homeY})
+  }
   if(state.story.citizenWalk)return
   const book=state.npcCombat||{}
   for(const a of z.zoneActors){
@@ -100,7 +106,21 @@ export function migrate(z){
 }
 
 // Reuse the three existing one-shot operations, including their saved flag.
-export function furnish(map,drafts){
+export const cellGate='survey-94372'
+export function powered(story){
+  return !!story.imprisoned||!story.joraFreed&&story.dornResolved!=='soldJora'
+}
+export function furnish(map,drafts,reg){
+  // VCTYDWTN has three opaque FORCFD03 placeholders in Corrections.
+  // Only the north-east bunk room is the story-controlled Cell B.
+  map.survey.custody=[135,111]
+  for(const id of ['survey-68744','survey-80004',cellGate]){
+    const screen=map.objects.find(o=>o.id===id)
+    screen.proto=reg?.has('cell-light')?'cell-light':'sv-s1564-1549'
+  }
+  // The booking locker keeps its own script. Lose the floating alarm.
+  map.objects=map.objects.filter(o=>o.id!=='locker-call')
+
   // The tap counter sits immediately behind this original double wall.
   // Use the same local fade as the Courtyard for the occupied taproom.
   const front=new Set([266448,269008,270944,272968,275080,275168,275256,275432,275520,
@@ -114,9 +134,9 @@ export function furnish(map,drafts){
     map.objects.push({id,proto,label,examine,action,...pin(map,c,r),solid:true,sight:false,foot:[26,13]})
   }
   map.objects.push({id:'sales-desk',proto:'clean-steel-desk',...pin(map,152,166),solid:true,sight:false,foot:[55,21]})
-  // Same service stair and return. Keep the repair floor and Valerie.
+  // Keep the landing on the near side of the access hatch.
   const stairs=map.objects.find(o=>o.counter==='maintenanceDoor')
-  Object.assign(stairs,pin(map,136,171))
+  Object.assign(stairs,pin(map,136,171),{proto:'square-hatch',solid:false,castsShadow:false})
   map.exits.find(e=>e.host==='maintenanceDoor').cell=[136,171]
 }
 
@@ -161,6 +181,8 @@ export function service(m){
   const s=m.scene,regular=m.talk
   const face=(t,c)=>{
     const test=barriers[t.id]
+    if(t.id==='prisonerJora'&&c&&!t.dead&&!t.hostile&&s.ids.has(cellGate))
+      return c.col===132&&(c.row===112||c.row===113)&&s.at(t)===s.at(hex(s.map,134,110))
     if(!test||!c||t.dead||t.moved||t.hostile||s.at(t)!==s.at(hex(s.map,...posts[t.id])))return false
     if(!test.slice(0,2).some(([x,y])=>c.col===x&&c.row===y)||s.trace(c,t,'sight'))return false
     const id=s.trace(c,t,'interact')?.id
@@ -168,6 +190,10 @@ export function service(m){
   }
   m.atCounter=(t,p)=>face(t,p.cell)
   m.talk=(t,from)=>{
+    if(t.id==='prisonerJora'&&!t.dead&&s.ids.has(cellGate)){
+      const {cost}=paths(from,{occupied:occupancy(s,m.actors())})
+      return [112,113].map(r=>s.at(hex(s.map,132,r))).find(c=>cost.has(c)&&face(t,c))
+    }
     if(!barriers[t.id]||t.dead||t.moved||s.at(t)!==s.at(hex(s.map,...posts[t.id])))return regular(t,from)
     const held=occupancy(s,m.actors()),{cost}=paths(from,{occupied:held})
     return barriers[t.id].slice(0,2).map(pair=>s.at(hex(s.map,...pair))).filter(c=>cost.has(c)&&face(t,c)).sort((a,b)=>cost.get(a)-cost.get(b))[0]

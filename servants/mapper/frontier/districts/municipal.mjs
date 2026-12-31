@@ -83,6 +83,8 @@ function counters(z,{m,s,refs,signs},approach){
       t.label='Inspect the freight rail'
     }
     badge(t,e,!t.look)
+    if(key==='maintenanceDoor')Object.assign(t,{name:'Workshop hatch',label:'Climb down to Valerie’s workshop',examine:'The maintenance hatch stands open. The iron rungs are polished bright.'})
+    if(key==='maintExitDoor')Object.assign(t,{name:'Workshop ladder',label:'Climb to Citizen’s Walk',examine:'An iron ladder leads up to the open hatch by the benches.'})
     const c=approach(t.goal)
     ensure(t.look||c,'Move the counter near an open hex · '+key)
     if(c)t.anchor=pair(c)
@@ -257,11 +259,22 @@ function configure(table,z,reg,art,regional){
       }
       // Preserve both sides of a shut door, but never land on a stray
       // hex behind a window or inside the thickness of a corner.
-      const ok=c=>c&&grid.has(c.row*4096+c.col)
+      const ok=c=>c&&(grid.has(c.row*4096+c.col)||city.downtown(m)&&c.col>=133&&c.col<=141&&c.row>=102&&c.row<=116)
       live.cells=doors.length?live.scene.allCells.filter(ok):live.scene.cells
       fitCourtyard(z,live,{approach,closeTo})
       if(city.downtown(m)){
         city.service(live)
+        // Reuse the room and door state. Never tie the field to the
+        // last choice clicked, which also runs on failure and refusal.
+        const enqueue=live.enqueue
+        live.syncCell=()=>{
+          const on=city.powered(state.story)
+          if(on===live.scene.ids.has(city.cellGate))return
+          live.setBarrier(s.ids.get(city.cellGate).o,on)
+          resolve()
+          if(window.ACTIVE_ZONE_ID===z.id)window.rebuildZoneGrid(z.id)
+        }
+        live.enqueue=(...args)=>{live.syncCell();enqueue(...args)}
         live.workday=workday(z,live,city.work)
         live.openPublic=id=>{
           const leaf=live.scene.ids.get(id)?.o.door
@@ -363,7 +376,7 @@ function configure(table,z,reg,art,regional){
       state.story.shopCounter=true
     }
     if(window.ACTIVE_ZONE_ID===z.id)z.turnout?.advance(z.id,0,true)
-    if(city.downtown(m))city.migrate(z)
+    if(city.downtown(m)){city.migrate(z);live.syncCell()}
     migrateLot(state,z.id,live.scene,live.cells,z.zoneActors)
     for(const a of z.herd||[]){
       const saved=state.npcCombat?.[z.id+':'+a.id]
@@ -436,8 +449,18 @@ export async function installTown({kit,drafts}){
   const index=surveyTown(drafts,kit.reg,SERVANTS_ZONES,DistrictDetails)
   const walk=index.get('vcDowntown')
   if(walk&&city.downtown(walk.m)){
-    city.furnish(walk.m,drafts)
+    city.furnish(walk.m,drafts,kit.reg)
     walk.s=W.compilePlay(unlocked(walk.m),kit.reg)
+    const service=index.get('vcMaintenance')
+    if(service){
+      const up=service.m.objects.find(o=>o.counter==='maintExitDoor')
+      Object.assign(up,{proto:'sv-s143-139',offset:[0,0],scale:1,castsShadow:false})
+      // Retain addressed tools, counter, diagnostic terminal and floor drain.
+      const loose=new Set(['exit-call','feed','runoff','vice','jigs','burner'])
+      service.m.objects=service.m.objects.filter(o=>!loose.has(o.id))
+      service.s=W.compilePlay(unlocked(service.m),kit.reg)
+      service.refs.set('maintExitDoor',service.s.ids.get(up.id))
+    }
     walk.refs.set('maintenanceDoor',walk.s.ids.get('at-maintenance-door'))
     walk.gates.set('vcMaintenance',walk.s.at(W.hex(walk.m,135,171)))
     walk.add=walk.add.filter(e=>!city.lanes.includes(e.to))

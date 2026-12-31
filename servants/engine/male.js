@@ -261,9 +261,14 @@ const maleMotion = (() => {
   return !!bank?.[f+'/Equip']&&!!bank[f+'/Idle']&&!!bank[f+'/Walk']&&
    (pistol(t.weapon)?!!bank[f+'/High']:!!bank[f+'/Raise']&&!!bank[f+'/Fire']);
  }
+ function onPost(t){
+  return t.zoneId==='vcDowntown'&&(t.id==='vault8Guard'||t.id==='correctionsGuard')&&
+    t.skin==='Combat'&&!t.dead&&!t.moved&&!t.movingPose&&!t.prone&&!t.ko&&!t.downed&&!t.hostile&&
+    !inBattle()&&authored(t.weapon)&&!!humanFrames[t.skin]?.[family(t.weapon)+'/Idle'];
+ }
  function equipped(t){
   return fieldFighter(t)||guardBanks(t)&&authored(t.weapon)&&family(t.weapon)!=='spear'&&
-    (t.hostile&&inBattle()||(guards.get(t)?.amount||0)>0);
+    (onPost(t)||t.hostile&&inBattle()||(guards.get(t)?.amount||0)>0);
  }
  function dress(t,dt){
   window.castMotion?.dress(t,dt);
@@ -305,6 +310,7 @@ const maleMotion = (() => {
    return frame(id,'Raise',Math.max(0,count-1-Math.floor(lower*count)));
   }
   if(t.attackPose)return t.attackPose;
+  if(onPost(t))return idle(t.weapon,0);
   if(equipped(t)){
    const amount=guards.get(t)?.amount||0;
    // Only some banks include a two-handed or pistol hit. Stay armed

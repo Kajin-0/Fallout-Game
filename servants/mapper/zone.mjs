@@ -220,6 +220,13 @@ export function zoneFor(scene,visual,art) {
       }
       return false
     }
+    m.setBarrier=(piece,on)=>{
+      const objects=scene.map.objects.filter(o=>o.id!==piece.id)
+      if(on)objects.push(piece)
+      scene=W.compile({...scene.map,objects},scene.reg,scene)
+      visual=artwork(scene,art,visual)
+      refresh()
+    }
     m.changeFixture=(id,actors)=>{
       scene=W.changeFixture(scene,id,actors)
       visual=artwork(scene,art,visual)
