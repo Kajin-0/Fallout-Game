@@ -54,12 +54,16 @@ def angle(a, b):
     return float(np.degrees(np.arctan2(np.linalg.norm(np.cross(a, b)), a @ b)))
 
 
+def frame_axes(a):
+    """Apply the registered rig's roundoff check before composing local axes."""
+    m = np.asarray(a, dtype=float)
+    if (m.shape != (3, 3) or not np.isfinite(m).all()
+            or np.max(np.abs(m.T @ m - np.eye(3))) > 3e-5 or np.linalg.det(m) <= 0):
+        raise ValueError('Expected a proper rotation')
+    return Rotation.from_matrix(m).as_matrix()
+
+
 def rotation_gap(a, b):
     """Geodesic angle in degrees. Reject reflected, scaled or skew frames."""
-    m = np.array([a, b], dtype=float)
-    if (m.shape != (2, 3, 3) or not np.isfinite(m).all()
-            or not np.allclose(m @ m.transpose(0, 2, 1), np.eye(3), atol=1e-5)
-            or (np.linalg.det(m) <= 0).any()):
-        raise ValueError('Expected two proper rotations')
-    r = Rotation.from_matrix(m)
+    r = Rotation.from_matrix([frame_axes(a), frame_axes(b)])
     return float(np.degrees((r[0].inv() * r[1]).magnitude()))

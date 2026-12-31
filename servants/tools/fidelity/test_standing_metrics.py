@@ -43,3 +43,6 @@ class StandingTests(unittest.TestCase):
         self.assertAlmostEqual(rotation_gap(np.eye(3), [y, -x, z]), 90)
         with self.assertRaises(ValueError):
             rotation_gap(np.eye(3), [y, x, z])
+        with self.assertRaises(ValueError):
+            rotation_gap(np.eye(3), 1.001 * np.eye(3))
+        self.assertAlmostEqual(rotation_gap(np.eye(3), 1.000008 * np.eye(3)), 0)
