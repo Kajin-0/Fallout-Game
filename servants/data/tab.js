@@ -87,7 +87,7 @@
       line:'Deal — grab a pencil. I never trust odds calculated purely inside somebody’s skull.'},
     {id:'newWrap',when:c=>!c.s.pitRank,skill:['doctor',35],minutes:25,rep:{followers:1},discovery:'pit',
       ask:'“You’re wrapping that fighter’s thumb backward — you’ll break his hand on the first jab. Let me show you.”',simple:'“You wrapped his thumb wrong! Let me fix it.”',
-      line:'Wait — that guy at ringside told me to bend it back tight. ...Hold on, he’s betting against my fighter, isn’t he?'}
+      line:'Wait — that guy at ringside told me to bend it back tight. …Hold on, he’s betting against my fighter, isn’t he?'}
   ]);
   add('oldSkeev',[
     {id:'loanInk',when:c=>!c.s.skeevDeal&&c.d.spikes&&c.p.caps>=7,skill:['gambling',36],roll:['gambling',29],
@@ -99,7 +99,7 @@
     {id:'forty',when:c=>c.d.loanInk===1&&!c.s.skeevDeal&&!c.s.downtownCleared,
       cost:40,heat:2,crime:'contraband',bargain:'service',give:{skeevBadPass:1},set:{skeevDeal:'badPass'},
       ask:'“Here’s forty caps for one of your uncut Inner Gate passes — I’ll risk the ink myself.”',simple:'“Forty caps for a fake pass.”',
-      line:'Just keep your thumb over the second letter when you flash it — reads a lot smoother that way.'}
+      line:'Just keep your thumb over the second word when you flash it — reads a lot smoother that way.'}
   ]);
   news.set('mittsPaid',{where:house,return:true,after:120,unless:c=>c.dead('barPatron2'),
     note:'The patron whose hand you bandaged is happily counting out drink caps with his healed fingers.'});

@@ -103,7 +103,7 @@
     note:'An empty optics case sits on Valerie’s bench beneath a furious handwritten reward notice.'});
   news.set('brokenCase',{where:'vcMaintenance',return:true,after:210,rep:{vaultCity:-2},heat:1,
     unless:c=>c.dead('valerieMech')||c.dead('deputyRook',town),
-    note:'Deputy Rook returned Valerie’s empty optics case — with your name still written on the claim slip.'});
+    note:'Deputy Commissioner Castellano returned Valerie’s empty optics case — with your name still written on the claim slip.'});
   greetings.push((c,id)=>{
     if(id==='followersMedic'&&c.d.lampOut)return 'You stole my Stimpak and sold it to a caravan guard. Remember that when someone dies for lack of supplies.';
     if(id==='cassVisitor'&&c.d.shelf)return 'He told me you traded my whiskey for a cold soda. I’d have bought you one myself.';

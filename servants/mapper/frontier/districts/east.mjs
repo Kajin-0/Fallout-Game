@@ -108,7 +108,7 @@ function detail(root,reg){
   b.operate('box','Servant assignment board','A wooden roller displays this week’s servant work crews. Nobody bothered to lock the public copy.',
     'You crank the roller back to yesterday’s sheet, exposing the names of the servants who were quietly scratched off today’s list.', ['receipt',6,20,{scale:.75}])
   post(b,'relief','Patrick','Combat',4.47,9.5,'Corrections detail',
-    '“If you’ve lost a servant, check the holding cages back on Citizen’s Walk. If you’ve found a runaway, put him in line.”',
+    '“If you’ve lost a servant, check the holding cages up by Corrections. If you’ve found a runaway, put them in line.”',
     {ai:'guard',weapon:'pistol',hp:53,dt:5,dr:40,faction:'guards',skills:{smallGuns:79}})
   post(b,'coat','Marcella','Skirt',8.35,5.15,'Effects clerk',
     '“We tuck a servant’s medical notes and work orders into their coat pocket when we process them. The coat’s usually the last personal thing they’re allowed to keep.”')

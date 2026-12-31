@@ -40,7 +40,7 @@
       line:'We thought that old relay north of the Courtyard was dead. I’ll pay well for its transmission log — just don’t make me pay for a body bag.'}
   ]);
   news.set('weighed',{where:'outerCourtyard',return:true,after:150,unless:c=>c.dead('courtyardTrader'),
-    note:'An NCR customs seal is slapped across Bram’s long weapon crates. True to his word, Deputy Rook left Bram’s name off the seizure order.'});
+    note:'An NCR customs seal is slapped across Bram’s long weapon crates. True to his word, Deputy Commissioner Castellano left Bram’s name off the seizure order.'});
   add('tunnelRunner',[
     {id:'twiceCold',skill:['smallGuns',50],when:c=>!c.s.cisternCleared&&!c.s.bexCisternAlly&&!c.dead('bexCistern','vcOverflowCistern'),
       ask:'“Both your magazines are cold — nobody’s relieved you all shift. Let me take a watch so you can sleep.”',

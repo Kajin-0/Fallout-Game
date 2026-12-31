@@ -56,12 +56,12 @@
       line:'There’s a violet surgical-ward stamp inside his wrist, and the knife wound barely bled — Guthrie was already dead from a clinical dose before anyone stabbed him.'},
     {...find('spoon','knife','finding the barman’s notch'),stat:['PE',7],
       ask:'Tilt the planted knife under the streetlight to inspect the handle.',simple:'Look close at knife handle.',
-      line:'Three punched notches in a row — The Spittoon marks its kitchen cutlery that way. Someone bought this blade at the bar and wrapped it in Vault City blue cloth.'}
+      line:'Three punched notches in a row — The Spittoon marks its kitchen cutlery that way. Someone bought this blade at the bar, and there’s blue lint from a Citizen’s cuff still snagged in the hilt.'}
   ]);
   add('oldSkeev',[
     {...find('tab','knife','tracing the knife backward through the bar'),cost:7,
       ask:'“Here’s 7 caps — who bought one of The Spittoon’s notched kitchen knives last night?”',simple:'“Seven caps. Who bought knife?”',
-      line:'Didn’t catch a name — short guy in a crisp Vault 8 jumpsuit. Grabbed a notched knife straight out of the utensil drawer, threw down caps, and bolted without waiting for change.'}
+      line:'Didn’t catch a name — short guy in a crisp Vault 8 jumpsuit. Asked for the rustiest blade I could lift from Curtis’s drawer, threw down twenty caps, and bolted without waiting for change.'}
   ]);
   add('valerieMech',[
     {...find('doorTeeth','doorLog','matching the cache on the maintenance bench',c=>c.bag.probateBadge),
@@ -72,7 +72,7 @@
   add('chamberCorvus',[
     {id:'wardPardon',when:c=>proof(c)&&enough(c)&&clerk(c),crime:'blackmail',quest:'appeal',heat:-2,rep:{vaultCity:-1,followers:2},
       xp:90,reason:'holding the aide’s entry against the Council',set:{murderStage:2,murderOutcome:'blackmailed'},
-      ask:'“No caps. Keep Security out of Hollis’s clinic and Pass Four stays between us.”',
+      ask:'“No caps. Keep Security out of Hollis’s dispensary and Pass Four stays between us.”',
       simple:'“Hands off doctor. I don’t tell.”',tone:'bad',later:'safeWard',
       line:'Write it down? Dear child. If I wrote things down you’d be on your third auction by now. The doctor has my word.'},
     {id:'swallow',stat:['CH',-3],when:c=>proof(c)&&!enough(c)&&!c.s.murderClues?.doorLog&&!c.s.chiefServant,
@@ -82,7 +82,7 @@
       apply:c=>{(c.s.murderClues??={}).doorLog=true;},heat:1,discovery:'crime scene'}
   ]);
   news.set('safeWard',{after:180,where:'vcDowntown',return:true,unless:c=>!clerk(c),
-    note:'Vault City Security has pulled back from the clinic supply counter. Dr. Hollis looks like he can finally breathe.'});
+    note:'Vault City Security has pulled back from the medical supply counter. Dr. Hollis looks like he can finally breathe.'});
   // A sworn deposition and a complete chain of proof buy an NCR bid.
   // The sealed account cannot also cause the public scandal.
   add('chamberRook',[
@@ -117,7 +117,7 @@
       ask:'“Proconsul Mercer turned Calloway down, Guthrie held the estate file, and Halvorsen’s aide entered at 02:15. I’ll testify myself.”',
       simple:'“Me saw proof. Me testify against Halvorsen.”',set:{murderStage:2,murderOutcome:'exposed'},rep:{stacks:2,ncr:1},
       heat:2,xp:110,karma:24,reason:'swearing out a complaint in person',later:'bench',
-      line:'Put this on the Council record and they’ll have to move the vote up five days. You can still play the Charter too — Swanson, summon Guthrie’s widow.'}
+      line:'Put this on the Council record and they’ll have to move the annexation vote up five days. You can still lay Calloway’s Charter on the table — Swanson, summon Guthrie’s widow.'}
   ]);
   news.set('bench',{after:240,where:'vcCouncil',return:true,
     note:'Someone hastily painted over Halvorsen’s aide’s nameplate in Council Plaza. The paint is still wet.',rep:{vaultCity:-1}});
@@ -138,7 +138,7 @@
   });
   greetings.push((c,k)=>{
     if(k==='chamberMarsh' && c.q.sponsor==='ownName')return 'At least they pronounced your name right on the floor this time.';
-    if(k==='permitClerk' && c.d.safeWard)return 'Security walked right past my clinic door twice without looking in. Whatever you said to Halvorsen worked.';
+    if(k==='permitClerk' && c.d.safeWard)return 'Security walked right past my dispensary door twice without looking in. Whatever you said to Halvorsen worked.';
     if(k==='auctionClerk' && c.q.sponsor==='hisName')return 'Councilor Marsh instructed me to read Citizen Calloway’s name first.';
   });
 })(window.DistrictLife);

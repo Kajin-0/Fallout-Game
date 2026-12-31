@@ -25,14 +25,14 @@
     {id:'blot',from:'twoThumbs',ask:'Stamp the exact same thumb into both boxes on his form.',rep:{vaultCity:-1},
       line:'Scanner rejects duplicate prints in the same shift — somebody’s been teaching you tricks. Wipe that ink off on somebody else’s desk.'},
     {id:'lickIt',from:'twoThumbs',ask:'Stick both thumbs in your mouth. “No deal! Don’t wanna sign voluntary.”',
-      line:'Leave it blank, then. Tell Council Member Marsh you refused to sign — she loves collecting stubborn cases like yours.'},
+      line:'Leave it blank, then. Tell Councilor Marsh you refused to sign — she loves collecting stubborn cases like yours.'},
     {id:'rentThumb',from:'twoThumbs',ask:'“Give me two caps and I’ll stamp your voluntary box!”',caps:2,karma:-3,later:'inkDry',
       line:'Here’s two caps — legally a stipend, not a bribe. Five thousand voluntary thumbprints this year and Acquisitions keeps its second transport truck.'},
     {id:'whoLast',from:'lickIt',ask:'“Did that dead man Calloway sign my witness box?”',
       line:'He insisted on leaving the witness line blank. When I asked how you’d ever prove it, he said that was between him and you.'}
   ],c=>!c.s.act1Outcome);
   news.set('inkDry',{where:'vcCouncil',after:45,return:true,unless:c=>c.dead('councilorMarsh'),
-    note:'Council Member Marsh’s aide pinned a greasy thumbprint to the minutes of a Council hearing you never attended.',rep:{vaultCity:1}});
+    note:'Councilor Marsh’s aide pinned a greasy thumbprint to the minutes of a Council hearing you never attended.',rep:{vaultCity:1}});
   spoken('cook',[
     {id:'seventh',ask:'Count the tin plates on her bench. “Six people eating, seven spoons — who’s the extra spoon for?”',
       line:'I always set one clean spoon for the missing. When a servant disappears, Guards clear their plate before they even move the body — somebody ought to remember them.'},
@@ -100,7 +100,7 @@
     {id:'bareWrist',from:'tessaKnot',ask:'Re-tie her wrist string in a loose slipknot so she can yank it off fast if guards grab her.',rep:{stacks:1},
       line:'Took me a whole year and I never thought of that. Leave it loose — the short Security officer loves grabbing wrists.'},
     {id:'tieMyself',from:'manyLoops',ask:'Slip your finger through her third loop. “Found you!”',
-      line:'You’re all right. Listen — if Security takes me, don’t give Marta’s raid ledger to Taggart at the Field Post. Take it straight to Deputy Rook Downtown.'}
+      line:'You’re all right. Listen — if Security takes me, don’t give Marta’s raid ledger to Taggart at the Field Post. Take it straight to Deputy Commissioner Castellano Downtown.'}
   ],c=>yard(c)&&!c.dead('cook','processingGate')&&!c.s.sealDelivered);
   spoken('tunnelLurker',[
     {id:'mouthFull',ask:'“You keep yelling toll, and the pipe keeps yelling gurgle!” Wait for the next bubble.',

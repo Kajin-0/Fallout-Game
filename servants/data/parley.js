@@ -15,7 +15,7 @@
   add('loadedDice',[{
     id:'breadTin',when:c=>c.s.redCaught&&!c.dead('curtisBar','vcSpittoon')&&!c.dead('redGambler','vcSpittoon'),
     rep:{stacks:1},karma:5,later:'runningTab',
-    ask:'“Keep your card game going — just put seventy caps on Curtis’s kitchen tab and let everyone eat dinner on your dime.”',
+    ask:'“Keep your dice game going — just put seventy caps on Curtis’s kitchen tab and let everyone eat dinner on your dime.”',
     simple:'“Buy dinner for the bar and nobody stays mad at you.”',
     line:'Half the bar just heard you say that. Fine — call it a charitable impulse. If anyone asks, I’ve been known to have them.'
   }])
@@ -75,9 +75,9 @@
   add('tunnelRunner',[
     {id:'callBack',when:c=>clean(c,'corporal')&&!c.s.haleOutcome&&!c.s.relaySilenced&&!c.s.chiefServant&&c.s.ridgeTracked,
       minutes:100,apply:settle('corporal'),rep:{bos:-1},later:'outAgain',
-      ask:'“Radio Corporal Hale on Relay 04 and pass off my standoff as a routine readiness drill. I’ll share my back route behind his bunker.”',
+      ask:'“Radio Corporal McAllister on Relay 04 and pass off my standoff as a routine readiness drill. I’ll share my back route behind his bunker.”',
       simple:'“Tell the ridge soldier it was just practice. I’ll show you my secret trail.”',
-      line:'He asked for an exercise code, so I gave him my birthday. He bought it and tore up his hostile report — just don’t yell at him again.'}
+      line:'He barked for a Navarro drill code, so I rattled off my birthday in phonetic. Carrier went quiet and he stood down — just don’t yell at him again.'}
   ]);
   add('barracksServant',[
     {id:'runSoap',when:c=>c.s.caughtBy?.barracksServant&&!c.s.chiefServant&&!c.s.witnessedMurders?.stacks,
@@ -87,14 +87,14 @@
       line:'The real trick is knowing where to stand when the soap drain lets go — actually, no, you can learn that the hard way.'}
   ]);
   news.set('outAgain',{where:'vcPerimeterRidge',after:60,return:true,unless:c=>c.dead('haleEnclave')||c.s.haleOutcome,
-    note:'Corporal Hale scratched today’s date into the boulder and neatly crossed it out twice.'});
+    note:'Corporal McAllister scratched today’s date into the boulder and neatly crossed it out twice.'});
   journals.push(c=>{
     const lines=[];
     if(c.book.challenges?.red==='leaving')lines.push('Red let me walk out of the Spittoon once; if I go back, he’ll shoot.');
     if(c.book.challenges?.griggs==='leaving')lines.push('Griggs gave me one warning to clear out of the tunnels.');
     if(clean(c,'red'))lines.push('Bram supplies whiskey to the Spittoon — he could carry a peace offer to Red.');
     if(clean(c,'griggs'))lines.push('Old Sneed knows Griggs and could mediate a truce in the tunnels.');
-    if(clean(c,'corporal')&&!c.s.relaySilenced)lines.push('Trix knows military radios — she might be able to call off Corporal Hale.');
+    if(clean(c,'corporal')&&!c.s.relaySilenced)lines.push('Trix knows military radios — she might be able to call off Corporal McAllister.');
     return lines.length?{title:'Out of range',note:lines.join(' ')}:null;
   });
   greetings.push((c,id)=>{

@@ -139,7 +139,7 @@
     ['stele','architecture',1370,277,29,93,'retaining wall','The wall follows the cliff. The cliff appears to have had some work done.'],
     ['spit','humor',159,322,19,43,'street lamp','No place to sit. Excellent lighting to appreciate that fact by.'],
     ['summer','machine',1628,694,71,36,'air intake','Hot air comes out of the service shop in short bursts.',['repair',33,'Somebody’s testing a load on a bench motor. Three last strains before it cuts.'],'c'],
-    ['palm','quest',446,827,55,37,'trimmed hedge','Broken twigs on the far side of the hedge snag a shred of gray broadcloth.',['outdoorsman',37,'Heavy cart mud crushed right onto freshly trimmed stems — a heavy load crossed here after dawn. Ask Deputy Rook.'],'*'],
+    ['palm','quest',446,827,55,37,'trimmed hedge','Broken twigs on the far side of the hedge snag a shred of gray broadcloth.',['outdoorsman',37,'Heavy cart mud crushed right onto freshly trimmed stems — a heavy load crossed here after dawn. Ask Deputy Commissioner Castellano.'],'*'],
     ['razor','remains',398,626,39,22,'road drain','A clump of short gray hair, a button and half a pigeon.'],
     ['coupon','sign',927,1082,46,23,'tree plaque','“Presented in lieu of flowers.”'],
     ['ledge','damage',2011,742,34,41,'wall joint','Cracked from the bottom up. Somebody filled it with plaster and drew the crack back on.'],

@@ -91,7 +91,7 @@
   const free=c=>!c.s.relaySilenced&&!c.bag.enclaveHolodisk;
   add('haldenBos',[
     {id:'seep',when:c=>free(c)&&!c.s.haleOutcome,skill:['outdoorsman',40],rep:{bos:1},discovery:'gully',
-      ask:'“Want to flush Corporal Hale out of that bunker? There’s a lone water seep down the gully he’ll have to visit eventually.”',
+      ask:'“Want to flush Corporal McAllister out of that bunker? There’s a lone water seep down the gully he’ll have to visit eventually.”',
       simple:'“He has to come down to that water seep to drink.”',
       line:'And I plan to be waiting there first. If you want him alive, kill his radio beacon — I can’t track him once he goes silent.'},
     {id:'copperSick',stat:['LK',7],when:c=>c.bag.enclaveFragment&&!c.s.haldenSawFrag,minutes:10,rep:{bos:2},

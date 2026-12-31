@@ -54,19 +54,19 @@
     'Bruised pink and ugly — and I left a good belt buckle under that shutter. Next time you’re Downtown, ask Barkus if he kept it.');
   ask('curtisBar','highBack','backstop','I bluffed Butch off Della’s trail by pointing behind me. Who actually had my back by the stove?','Who was standing behind me by the stove?',
     'You could’ve turned around and looked — that’s where I lean my long push-broom. From across a dim bar, the handle looks a lot like a rifle barrel.');
-  ask('oldSkeev','trueSlug','brassFace','The Estate Registry terminal spat out Calloway’s charter for one bent brass token. Do you sell those?','That bent slug worked on the machine. Sell more?',
-    'That’s a Citizen’s override key — you’re supposed to return it. Wait, don’t tell me if you kept it. Let’s talk outside.');
+  ask('oldSkeev','trueSlug','brassFace','The Estate Registry terminal popped open for one bent bottle cap. You sell slugs like that?','That bent cap worked on the machine. Sell more?',
+    'Not a cap — must’ve jammed a worn Citizen override slug already stuck in the chute. Wait, don’t tell me if you kept it. Let’s talk outside.');
   ask('proconsulExam','queueNine','badNumber','I got my estate papers by sitting on the floor shouting number nine. Does that work at your desk too?','Does yelling number nine work here too?',
     'Indeed — we had a similar incident years ago. You’ll notice there is nowhere comfortable to sit in this office.');
-  ask('permitClerk','noVisit','wardPardon','I got Council Member Halvorsen to keep Security away from your clinic. How quiet should I keep it?','Guards will leave your clinic alone. Keep it secret?',
-    'Quiet enough that the first scared servant who walks through my door doesn’t panic and run. I’ll pass the word myself — leave it with me.',
+  ask('permitClerk','noVisit','wardPardon','I got Councilor Halvorsen to keep Security away from your dispensary. How quiet should I keep it?','Guards will leave your dispensary alone. Keep it secret?',
+    'Quiet enough that the first scared servant who walks past my counter doesn’t panic and run. I’ll pass the word myself — leave it with me.',
     c=>!c.dead('chamberCorvus','vcCouncilChamber'));
   ask('deputyRook','dryRibbon','pouch','What happens to the Guthrie murder evidence once your courier pouch reaches the NCR?','What will NCR do with the murder proof?',
     'Some clerk weighs the dossier, and an official three pay grades above me decides what concessions Vault City owes us to bury it.');
   ask('chamberMarsh','openSeat','corroborate','Is there actually a gallery seat for a servant who testifies about Guthrie’s murder?','Where do I sit when I testify?',
     'There are no seats for witnesses. I’ll stand up when you walk into the chamber, and we’ll see who else on the Council has the spine to stand with me.');
-  ask('haldenBos','badHarness','straps','Corporal Hale let me fix his lopsided pack harness. Did you see how much easier he walked?','I fixed the soldier’s pack. Did you see?',
-    'I saw an Enclave scout suddenly able to march another hundred miles. You could’ve at least done us the courtesy of leaving him with a limp.');
+  ask('haldenBos','badHarness','straps','Corporal McAllister let me square his crooked armor pack yoke. Did you see how much easier he walked?','I fixed the soldier’s armor pack. Did you see?',
+    'I saw an Enclave trooper suddenly able to march another hundred miles. You could’ve at least done us the courtesy of leaving him with a limp.');
   ask('caravanMira','loadAgain','weighedIn','The caravan master says load the next wagon by hand — and he’s paying back the thirty-pound skim.','Boss is paying you back. Loading by hand.',
     'By hand? Hell, next time I’ll haul thirty pounds in my teeth — right after I inspect his scales myself.');
   ask('barPatron1','dryFeet','softWear','I traded a bottle of booze so you could keep your boots. Going to keep them laced?','Got your boots back. Keep them on?',

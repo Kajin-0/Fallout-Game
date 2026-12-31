@@ -54,7 +54,7 @@
   tell('summerCell','cellHeat','drTroy','Officer Barkus told me to ask a doctor how long the air in his cellblock lasts.','Barkus asked if the cell air is safe.',
     'About fifteen minutes before heat exhaustion sets in. He asked me last summer and didn’t like the answer, so he keeps shopping for another doctor.')
   tell('glassDue','payTongue','cassVisitor','Curtis says he wants his empty whiskey bottle back.','Curtis wants his bottle back.',
-    'Make him walk out here and get it himself. He’s never been past the north road in his life — promised him a look at the wastes before we’re both too old.')
+    'Tell him to step out from behind that counter and grab it off my saddlebag himself. He’s never been past the north road in his life — promised him a look at the wastes before we’re both too old.')
   tell('looseBet','nines','pitPromoter','Red says some of his gambling losses go to help a kid here. How’s his eyesight?','Red’s money helping the kid’s eyes?',
     'He can see out of one eye now. Red sits him in the bright corner where he spots the same fight tells I do — my fighters are learning to hit with both hands.')
   tell('wallRack','stick','curtisBar','Why do you let Red keep a walking stick stashed behind your bar?','Why does Red keep a stick here?',
@@ -64,6 +64,6 @@
     {when:c=>c.s.day>=2})
   tell('missingLug','lug','valerieMech','Bram has some heavy gun barrels missing their mounting lugs. Interested in buying them?','Want to buy Bram’s stripped barrels?',
     'Last time I bought parts from Bram he charged me for both ends, then sent a polite note asking what the middle was worth. Hard pass.')
-  tell('harness','straps','haldenBos','I adjusted Corporal Hale’s pack harness. How long have you been watching him?','How long have you been watching that guy?',
-    'Nine days. First day I thought he had a bad leg; by day eight I realized his pack was lopsided. Honestly? I was counting on it slowing him down.')
+  tell('harness','straps','haldenBos','I squared Corporal McAllister’s armor pack yoke. How long have you been watching him?','How long have you been watching that guy?',
+    'Nine days. First day I thought his left actuator was shot; by day eight I realized his dorsal pack was riding crooked. Honestly? I was counting on it slowing him down.')
 })(window.DistrictLife);

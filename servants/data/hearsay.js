@@ -50,7 +50,7 @@
     'My relief guard swears it’s a quarantine — and since he walks past twice a night, that might explain why he’s late relieving me.')
   heard('curtisBar','stoolTax','sock','Why does that patron keep kicking his boots off in the bar?','No boots again?',
     'He’s convinced there’s a Citizen in here who buys a round for every pair of bare feet. Still hasn’t told me how I’m supposed to collect.')
-  heard('barPatron2','noLuck','fedUp','So Red’s cut off everybody’s credit at the card table?','No more credit?',
+  heard('barPatron2','noLuck','fedUp','So Red’s cut off everybody’s credit at the dice table?','No more credit?',
     'The guy at the end of the bar says you can still borrow on a bad hand — as long as someone with a good hand co-signs for you.')
   heard('tunnelRunner','littleSoldiers','underWater','Did somebody really dump gun catalogs down the main drain?','Pictures of guns in the pipe?',
     'They swore a whole stack floated through at dawn. I hiked all the way to the grate and found one soggy page — you can still read the caliber chart, though.')
@@ -67,5 +67,5 @@
   heard('barPatron1','boyPays','shortTill','Is Curtis’s bar-boy really paying back the missing money out of his own pocket?','The kid’s paying back the till?',
     'Every single night. Someone told him it’ll earn him a share of the tavern, though judging by his face, that’s the last thing he wants.')
   heard('redGambler','redDinner','runningTab','How long is the Spittoon kitchen staying open tonight?','Still serving dinner?',
-    'Until Cass’s seventy-cap tab runs dry. Whoever calculated how far seventy caps goes didn’t count half the caravan road coming back for seconds.')
+    'Until my seventy caps run dry. Whoever calculated how far seventy caps goes didn’t count half the caravan road coming back for seconds.')
 })(window.DistrictLife);

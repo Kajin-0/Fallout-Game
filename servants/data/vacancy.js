@@ -71,7 +71,7 @@
       ['knife','doorLog','autopsy'].every(k=>c.s.murderClues?.[k]),
     set:{murderStage:2,murderOutcome:'pouch',rookBriefed:true},heat:2,rep:{ncr:1},minutes:90,
     xp:65,reason:'testifying on Guthrie in private',
-    ask:'“Council Member Marsh is gone, so there’s no public hearing. I have the knife, the door log, and the autopsy — take my testimony for the NCR.”',
+    ask:'“Councilor Marsh is gone, so there’s no public hearing. I have the knife, the door log, and the autopsy — take my testimony for the NCR.”',
     simple:'“Marsh is dead. Take my murder proof — knife, door log, autopsy — in private.”',
     line:'My office can keep your name sealed. Ninety minutes from now you’ll walk right back out like nothing happened. Close and lock the door.'
   });

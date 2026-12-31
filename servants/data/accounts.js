@@ -65,7 +65,7 @@
     'I already found it in the lint trap after holding her boots all night. Fine — take the shift, I’m going to bed.',
     {minutes:90,karma:3,when:c=>!c.s.chiefServant})
   settle('scopeAfter','haldenBos','shade','straps',
-    '“Earlier I asked you to draw Corporal Hale’s fire, then I ended up helping fix his pack. Call off your sights — leave him alone.”','“I fixed that soldier’s pack. Don’t shoot him.”',
+    '“Earlier I asked you to draw Corporal McAllister’s fire, then I ended up helping fix his pack. Call off your sights — leave him alone.”','“I fixed that soldier’s pack. Don’t shoot him.”',
     'Rifle’s off him. Next time you want to test a soldier’s nerve, send him a postcard — that’s the last time I expose myself on that ridge for you.',
     {rep:{bos:-1},when:c=>!c.dead('haleEnclave','vcPerimeterRidge')})
 })(window.DistrictLife);

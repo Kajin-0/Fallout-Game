@@ -79,7 +79,7 @@
     'Right out in the open where he sees me — I’d rather keep his eyes locked on me than searching for you.')
   back('rings','opal',35,'Did Connar ask you to stash anything else besides his holotape?','What else did Connar give you?',
     'His wedding ring — told me to sell it if he didn’t come back. I wired it inside my coat lining right in front of him.')
-  back('exercise','callBack',45,'Did you really give Corporal Hale your actual birthday as the drill code?','Did you give him your real birthday?',
+  back('exercise','callBack',45,'Did you really give Corporal McAllister your actual birthday as the drill code?','Did you give him your real birthday?',
     'Gave him my sister’s. Still keep meaning to ask what the prize is if we won his little war game.')
   back('ladder','snow',20,'Ever accidentally step on a radscorpion down in the dark cistern?','Ever step on a scorpion down there?',
     'Once — thought I’d stepped on two separate critters, which made my first jump a lot more expensive.')
@@ -87,7 +87,7 @@
     'Ruined one work shirt, sold it to a mechanic — and he came back to buy a second stained shirt on purpose.')
   back('proofHouse','lug',45,'Does the NCR customs inspector ever actually open your weapon crates?','Does the inspector check inside the boxes?',
     'Every single crate. I stand at the end of the table telling him if his count is right — and he actually pays me for it.')
-  back('gateBook','gentle',60,'Did Captain Stark give you any grief over our escort drill?','Was Stark mad about our guard drill?',
+  back('gateBook','gentle',60,'Did Sergeant Stark give you any grief over our escort drill?','Was Stark mad about our guard drill?',
     'Not a bit — wants to run the whole rookie class through tomorrow. Now I need eight more volunteers who know how to keep quiet.')
   back('decks','openBarrel',90,'How can you tell whether a worker riding a caravan wagon is free or bonded?','How do you tell free workers from servants?',
     'Ask the passenger where they’re getting off, then ask the driver. Had to make more than a few drivers walk home.')

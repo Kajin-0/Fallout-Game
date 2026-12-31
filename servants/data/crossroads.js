@@ -82,14 +82,14 @@
     {id:'blindBooth',standing:['bos',-2,0],when:c=>channel(c)&&!c.s.ridgeTracked,
       ask:'“Need a spotter? I’ll watch the low end of the canyon wash for an hour.”',
       simple:'“Me watch low canyon for you.” (1 hour)',minutes:60,rep:{bos:1},set:{ridgeTracked:true},
-      line:'Appreciate the extra eyes. Here — I marked the blind spot where Hale can’t see you from the bunker. Normally we keep that off civilian maps.'},
+      line:'Appreciate the extra eyes. Here — I marked the blind spot where McAllister can’t see you from the bunker. Normally we keep that off civilian maps.'},
     {id:'keepNames',standing:['bos',1],when:c=>order(c)&&c.bag.enclaveHolodisk&&!c.s.bosRecognized,
       ask:'“I’ll let you inspect the Enclave patrol disk one page at a time — no copying the civilian names.” (45 min)',
       simple:'“Look one page at a time. No stealing names.”',minutes:45,bargain:'standing',rep:{bos:2},set:{bosRecognized:true},
       xp:75,reason:'allowing a limited inspection of the spool',
       line:'I get the Enclave turret coordinates and you keep your people’s names private. Remind me why we used to fight over this stuff.'},
     {id:'shade',standing:['bos',3],when:c=>channel(c)&&!c.s.relaySilenced,minutes:20,
-      ask:'“Draw Corporal Hale’s attention toward your side of the ridge so I can slip into the bunker.” (20 min)',
+      ask:'“Draw Corporal McAllister’s attention toward your side of the ridge so I can slip into the bunker.” (20 min)',
       simple:'“Make armor man look away so me sneak in.”',discovery:'relay',
       line:'I’ll glint my scope glass to keep his eyes glued west. Don’t touch the holotape spool with bare hands.'},
     {id:'shield',standing:['bos',6],when:c=>order(c)&&c.bag.enclaveHolodisk&&!c.s.rookGotEnclaveDisk,
@@ -97,15 +97,15 @@
       simple:'“Make NCR copy without names?”',
       line:'Easy. Personnel names will print out as solid black bars — enough for the NCR to count Enclave patrols without exposing anyone.'},
     {id:'cutMast',when:c=>channel(c)&&!c.s.relaySilenced&&(c.d.seep||c.d.coldSignal||c.d.doubleGlass===1),quest:'lineSide',rep:{bos:-3},
-      minutes:20,ask:'“Hale’s sick and stranded down there — I’m snapping your rangefinder pole before you use him for target practice.”',
+      minutes:20,ask:'“McAllister’s sick and stranded down there — I’m snapping your rangefinder pole before you use him for target practice.”',
       simple:'“Armor man sick! Me break your range stick!”',tone:'bad',
       line:'Go ahead and snap it — the damn pole was bent anyway. Next time I need a reliable spotter I’ll follow the NCR’s lead and hire one.'}
   ]);
   add('relayBeacon',[
     {id:'eyesWest',when:c=>c.d.shade&&channel(c)&&!c.s.relaySilenced&&!c.bag.enclaveHolodisk&&!c.d.cutMast,
       set:{relaySilenced:true},give:{enclaveHolodisk:1},xp:45,reason:'crossing under a friendly lens',
-      ask:'Slip through the bunker service door while Hale watches Torrence, shut down the beacon, and take the holodisk.',
-      simple:'Sneak in while armor man looks away. Take disk.',line:'A flash of scope glint pulls Hale’s eyes west while you shut down the relay and pocket the Enclave holodisk unnoticed.'}
+      ask:'Slip through the bunker service door while McAllister watches Torrence, shut down the beacon, and take the holodisk.',
+      simple:'Sneak in while armor man looks away. Take disk.',line:'A flash of scope glint pulls McAllister’s eyes west while you shut down the relay and pocket the Enclave holodisk unnoticed.'}
   ]);
   add('deputyRook',[
     {id:'readCopy',when:c=>bear(c)&&c.d.shield&&c.bag.enclaveHolodisk&&!c.s.rookGotEnclaveDisk,

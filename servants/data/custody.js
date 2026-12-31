@@ -96,12 +96,12 @@
       line:'Keep your mouth shut — I’ve got a good racket going. Fine, I’ll take the south road. You won’t see me around Vault City again.'},
     {...shake,id:'splitPot',skill:['gambling',38],roll:['gambling',25],xp:70,reason:'winning Della’s bounty in a cut',
       when:c=>risk(c)&&c.p.caps>=15,ask:'“High card cut: my fifteen caps against Della’s bounty warrant. We’ll even use your deck.”',
-      simple:'“Cut cards. My fifteen caps for her paper.”',line:'A six? You’re beating me with a damn six? ...Christ. Fine, I’ll burn the warrant myself.',
+      simple:'“Cut cards. My fifteen caps for her paper.”',line:'A six? You’re beating me with a damn six? …Christ. Fine, I’ll burn the warrant myself.',
       fail:{cost:15,line:'His thumb never leaves the bottom card as he pockets your fifteen caps. The warrant stays right in his coat.'}},
     {...shake,id:'backstop',skill:['smallGuns',48],xp:75,reason:'backing Butch away from a bad shot',
       ask:'“That shotgun spreads wide. Pull the trigger in here and you’ll clip half the bar — look at how many armed men are sitting behind me.”',
       simple:'“You shoot, you hit them too. They shoot back.”',rep:{caravan:1},
-      line:'Didn’t notice the caravan guards by the stove. A hundred and eighty caps won’t buy me a new jaw. Forget it — keep her.'}
+      line:'Didn’t notice the caravan guards by the stove. Two hundred caps won’t buy me a new jaw. Forget it — keep her.'}
   ]);
   add('joraStacks',[
     {id:'courierRate',when:c=>c.q.hunter==='secondFee'&&!c.d.tellKin&&!c.s.soldHands&&!c.s.dellaLeft,

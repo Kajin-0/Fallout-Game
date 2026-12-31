@@ -74,7 +74,7 @@
     note:'A clinic runner is whispering to Dr. Lin while tracing a big X in the dirt.'});
   add('followersMedic',[
     {id:'cross',when:c=>c.d.runner && !c.s.passRevoked && !c.s.downtownCleared,
-      ask:'“Did your clinic runner get her impounded box back?”',line:'She did! Show Captain Stark that same cross mark and he’ll clear you onto our Downtown medical run. Honestly, you could’ve charged us.',
+      ask:'“Did your clinic runner get her impounded box back?”',line:'She did! Show Sergeant Stark that same cross mark and he’ll clear you onto our Downtown medical run. Honestly, you could’ve charged us.',
       apply:c=>{c.s.runnerVouches=true;},rep:{followers:1}}
   ]);
   add('caravanMira',[

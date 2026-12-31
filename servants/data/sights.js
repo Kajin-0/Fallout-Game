@@ -98,7 +98,7 @@
   })
   tell('coldAsh','haldenBos',{
     id:'twinPlugs',when:c=>!c.s.ridgeTracked&&!c.s.haleOutcome&&!c.dead('haleEnclave','vcPerimeterRidge'),
-    ask:'“Those are Enclave boot-tread marks around your cold campfire. Did you switch sides, or was Corporal Hale here?”',simple:'Point at the tracks by the fire. “Was the Enclave guy here?”',
+    ask:'“Those are Enclave boot-tread marks around your cold campfire. Did you switch sides, or was Corporal McAllister here?”',simple:'Point at the tracks by the fire. “Was the Enclave guy here?”',
     set:{ridgeTracked:true},
     line:'His fire — I got here just as he pulled back to his bunker. Crawl along the west ridge lip and you’ll find a blind gully leading straight behind him.'
   })

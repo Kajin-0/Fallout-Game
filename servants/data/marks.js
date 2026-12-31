@@ -16,7 +16,7 @@ window.TradeMarks=(()=>{
     cellKey:['lockpick',34,'Corrections master keycard with a yellow emitter stripe. A second wear groove cuts across the strip from heavy use.'],
     enclaveFragment:['energyWeapons',32,'An Enclave power-armor transceiver still drawing trickle power — four long pulses and a pause on a military frequency.'],
     vault8Pass:['science',36,'A Vault 8 medical escort pass encoded for Level 1 only — the memory chip doesn’t even have a second bank for a lower floor.'],
-    skeevBadPass:['barter',32,'A counterfeit Inner Gate pass on decent stock, except the smudged seal misspells it “CTIY.” Captain Stark spots fakes like this instantly.'],
+    skeevBadPass:['barter',32,'A counterfeit Inner Gate pass on decent stock, except the smudged seal misspells it “CTIY.” Sergeant Stark spots fakes like this instantly.'],
     opticKit:['smallGuns',40,'Matched precision scope lenses with blue anti-glare coating and a loose recoil spring underneath — needs Valerie’s bench to align.'],
     whiskey:['outdoorsman',25,'Strong caravan whiskey. The sealing wax under the stopper has gritty Spittoon bar dust pressed into it.'],
     bookScience:['science',28,'A Brotherhood scribe’s copy with thumbprints all over the feedback-circuit chapter. Reading adds up to 8% Science.'],

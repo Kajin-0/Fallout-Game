@@ -37,7 +37,7 @@ const target = process.argv[2] || path.resolve(__dirname, '../index.html');
 
       await p.locator('.choices button', { hasText: 'scorpion doing by the east fence' }).click();
       opts = await labels();
-      ok(opts[0] === '“Can I ask you something else?”' && opts[1] === 'Understood.',
+      ok(opts[0] === '“Can I ask you something else?”' && opts[1] === '“Understood.”',
         'Second Vance question also stays in conversation: ' + JSON.stringify(opts));
 
       // Verify Review (R) preserves full multi-question transcript

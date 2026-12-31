@@ -95,7 +95,7 @@
       line:'I was born on the Citizen side. My mother passed the exam — I never had to take it. Please appreciate that I didn’t have to admit that.'},
     {id:'measurePaper',from:'copyPaper',when:c=>c.d.felt&&!c.d.askedFirst,
       ask:'Show him the ring mark on Calloway’s charter. “Could you have helped pull my file through?”',apply:c=>{c.d.askedFirst=1;},
-      line:'I could have interfered with the Registry machine — and I didn’t. Show that mark to Council Member Marsh when you report Guthrie’s murder.'},
+      line:'I could have interfered with the Registry machine — and I didn’t. Show that mark to Councilor Marsh when you report Guthrie’s murder.'},
     {id:'cheatPaper',from:'foldPaper',ask:'Draw a neat straight pencil line right across every answer row, using up your one attempt.',
       set:{citizenshipAttempted:true,lowIntMercer:true},xp:25,reason:'drawing a boundary on the Citizenship Test',
       line:'The scanner reads a straight row of nines — remarkably neat, and wrong on every single question. My condolences. Leave the pencil.'}

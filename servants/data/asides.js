@@ -46,7 +46,7 @@
   ask('retained','deputyRook','Why are there two Julys listed in the detention logs?','Two Julys?',
     'Happens back in the NCR too. Whenever an election’s coming up, the paperwork magically sprouts an extra month of “good numbers.”')
   ask('washTub','proconsulExam','Is there a servants’ entrance around the back of those Council steps?','Back door here?',
-    'Not today. The maintenance crew is still scrubbing the front stairs so Citizens don’t scuff their shoes.')
+    'Not today — Citizens are using the back steps while Maintenance scrubs the front stairs.')
   ask('garland','councilorMarsh','How many ornamental trees did the Council actually vote to plant?','How many trees?',
     'Six. When I ran for my seat there were five, and someone trimmed the sixth out of the official Council photograph.')
   ask('sitting','chamberCorvus','How long has the palm had a seat on the Council?','Tree votes?',
@@ -63,8 +63,8 @@
     'Saw one crawl back out once. Poor bastard had to walk halfway across the bar before it remembered how to fly.')
   ask('glasses','barPatron2','How do people get coins back out of that melted glass ring on the counter?','Money stuck?',
     'With a sharp knife — which reminds me, I just lent mine to the guy who glued the coins in there.')
-  ask('loose','citizenPhyllis','Which wall clock do you go by when your medical shift ends?','Which clock right?',
-    'Whichever one the patient is looking at. It’s the only clock in Vault 8 I can talk into moving a little faster.')
+  ask('loose','citizenPhyllis','Which wall clock do you go by when your archive shift ends?','Which clock right?',
+    'Whichever one the Citizen at the desk is watching. It’s the only clock in Vault 8 I can talk into moving a little faster.')
   ask('smile','drTroy','Has Engineering fixed that flickering green status light yet?','Green light fixed?',
     'Oh, certainly. This is an entirely different flickering green light.')
   ask('swillPool','bexCistern','Would you actually drink out of that cistern runoff?','Drink that water?',

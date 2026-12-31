@@ -41,7 +41,7 @@ export const staff=[
   ['tapMason','Mason','Jacket',138,190,'This wall still bears my father’s thumbprint. Second course, by the door.'],
   ['tapBuyer','Grain buyer','Vest',142,190,'NCR buyers count by the sack. We weigh the grain. Guess who buys the sacks.'],
   ['tapDriver','Cart driver','Peasant',144,194,'The Spittoon’s outside. Here they bring the mop before you spill anything.'],
-  ['pumpTenant','Retired pump tender','Vest',122,161,'Thirty-three years ago I knew every bad seal in this street. Same seals. New paint.'],
+  ['pumpTenant','Retired pump tender','Vest',122,161,'Back when Lynette still ran the Council I knew every bad seal in this street. Same seals. New paint.'],
   ['teaHand','Housekeeper','Skirt',119,164,'Please wipe your boots. The floor inspection is this afternoon.'],
   ['tailor','Mender','Jacket',128,172,'For a Citizen I turn a collar. For a servant I have to hide the number first.'],
   ['familyCook','Family cook','Skirt',102,175,'If the school asks, the second loaf burned.'],
@@ -224,7 +224,7 @@ const remarks=[
   ['contract','tapDriver','Any wagons due from the south?','tapBuyer','Ask me when the price goes down.'],
   ['needle','tailor','It’s a patch. I never promised you a pocket.']
 ]
-export const chatter=()=>state.story.vcLockdown?[['hold','dtGuard1','Keep the centre of the road clear.']]:remarks
+export const chatter=()=>state.story.vcLockdown?[['hold','dtGuard1','Keep the center of the road clear.']]:remarks
 export const work={
   passage,chatter,
   ids:Object.keys(rounds),
