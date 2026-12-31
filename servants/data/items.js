@@ -11,8 +11,8 @@ window.SERVANTS_ITEMS = {
     value: 0,
     equippable: false,
     art: 'art/items/bondReceipt.webp',
-    description: 'Your stamped Vault City servant tag and brass collar plate: Lot #09, UNVERIFIED. Yard runner until the auction in three days.',
-    transcript: 'VAULT CITY ACQUISITION FILE — LOT #09\nOrigin: Vault 13-born. No Vault 8 citizenship. Status: UNVERIFIED.\nFormer Owner: Citizen Calloway (dead). Up for re-auction in 3 days.\nWORK DETAIL (Clerk Lindner): Run supply and laundry errands between the Stacks, yard, and Courtyard barracks. Show up for roll call or end up in Corrections.\nOff-Limits: Processing Annex, service tunnels, and the Inner City.\nWarning: Do not alter or deface your Vault jumpsuit.'
+    description: 'Your brass Vault City servant collar plate and Section 9 bond file: Lot #09, UNVERIFIED. Unchained on outer-yard errands until Central Council re-auctions you in three days.',
+    transcript: 'VAULT CITY ACQUISITION FILE — LOT #09 (“THIRTEEN”)\nClassification: Bonded Servant (Vault City Charter Section 9 — legally city property; never entered as “slave” on municipal records).\nOrigin: Vault 13 jumpsuit, no Vault 8 citizenship. Status: UNVERIFIED.\nHistory: Bought in 2272 by Citizen Calloway, who kept you on light estate errands and died before his Article IV freedom challenge reached the floor. The NCR census lifted the two-year estate freeze — Central Council re-auctions Lot #09 in 3 days.\nWORK DETAIL (Clerk Lindner): Unchained outer-ring errand runner between Processing Yard, The Stacks shantytown, and Outer Courtyard barracks. Errand caps may be spent at Courtyard stalls.\nHARD LIMITS: Report to Clerk Lindner for morning roll call or face Security Heat and Corrections Cell B. Inner Downtown requires a stamped Day Pass (20:00 curfew). Crossing the South Highway with an active collar plate triggers automated turret lock and a 200-cap runaway bounty. Keep weapons holstered near patrols (Ordinance 4) and do not deface your Vault jumpsuit.'
   },
   connarKey: {
     name: "Connar's Locker Key",
