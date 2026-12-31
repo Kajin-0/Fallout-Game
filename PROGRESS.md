@@ -4,6 +4,8 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**ENV01 · P27** · the User · bounded Mapper correction from 426d6b2. P26 missed density and directed soil adjacency on eight detached fields. Preserve the protected approaches, masks, input digests, ordinary saved documents and the fixed comparison seed. Check local soil joins and natural spacing against the same native windows, then verify F5 on reopened drafts. Private evidence in ENV01-P27. Stop at handoff.
+
 **MECH01 · [Combat, equipment and character rules](docs/mechanics-ce-01.md)** · the User · from e0a7195. Measured against Fallout 2 CE and the supplied MASTER.DAT. Check the partial magazine, powered fist, perk picker and delayed medicine in the private M01 update. Follow-up work on critical tables, stray rounds and transferring loaded guns is scoped in the record.
 
 **ENV01 · P26** · the User · [Eight detached comparisons](servants/tools/env01/qualification/README.md) against the original MAPs and pre-ENV01 Mapper. All eight fixed-seed pairs retained their routes and exact replay. All missed the density and floor-adjacency targets. Qualification only. P25, campaigns and encounter code remain unchanged.
