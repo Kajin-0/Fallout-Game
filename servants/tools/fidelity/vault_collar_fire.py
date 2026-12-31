@@ -105,6 +105,7 @@ class CollarVaultFire(DrapedVaultFire):
         if not self.finish:
             return v
         p = self.patch
+        before = v[p].copy()
         trans = rigid_matrix(self.matrices(), self.neutral)
 
         def move(j):
@@ -123,6 +124,13 @@ class CollarVaultFire(DrapedVaultFire):
         v[p] += self.finish * self.piping * (origin[p] + trial[p] - v[p])
         centre = self.average @ v
         v[p] += self.finish * self.gate * 0.28 * (centre - v[p])
+        # The shared carry endpoint is frozen. Spread the cloth change
+        # over the turn out of carry and its reverse, otherwise the 13
+        # changes shape all at once. Use actor-space prop yaw, independent
+        # of camera or timeline. At aim and throughout firing this is zero.
+        mount = self.prop[2]
+        yaw = np.degrees(np.arctan2(mount[1, 0], mount[0, 0]))
+        v[p] += (before - v[p]) * ramp((yaw - 1.0) / 85.0)
         # The parent audited its entire rigid envelope *before* the
         # textile pass. Independently check the final non-cloth subset.
         fixed = self.fixed
