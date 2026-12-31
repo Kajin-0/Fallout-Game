@@ -70,7 +70,7 @@ export function restoredCast(banks=installed, load=decode, budget=64*1024*1024) 
         try {
           const image = await load(row.page)
           if (!valid(row,image)) throw Error('Invalid page')
-          next.set(id,{row,image:joinedPage(image)})
+          next.set(id,{row,image:joinedPage(image,row.sid===106&&!!row.supports)})
         } catch {
           if (sequences.has(row.name)) incomplete.add(skin+'/'+row.group)
         }

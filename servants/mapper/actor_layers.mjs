@@ -33,7 +33,7 @@ export function groundPlane(src,width,height){
   return out
 }
 
-export function joinedPage(image){
+export function joinedPage(image,retain=false){
   if(typeof document==='undefined'||masks.has(image))return image
   const c=document.createElement('canvas')
   const width=c.width=image.naturalWidth||image.width
@@ -41,8 +41,10 @@ export function joinedPage(image){
   const g=c.getContext('2d',{willReadFrequently:true})
   g.drawImage(image,0,0)
   const {data}=g.getImageData(0,0,width,height)
-  c.width=c.height=0
-  masks.set(image,{id:++serial,width,alpha:groundPlane(data,width,height)})
+  // A large walk may lose its browser decode while the actor idles.
+  // Reuse the existing readback surface for world tiles on that page.
+  if(!retain)c.width=c.height=0
+  masks.set(image,{id:++serial,width,alpha:groundPlane(data,width,height),source:retain?c:null})
   return image
 }
 
@@ -55,6 +57,7 @@ function drop(key,item){
 export function releaseJoined(image){
   const page=masks.get(image)
   if(!page)return
+  if(page.source)page.source.width=page.source.height=0
   masks.delete(image)
   for(const [key,item] of tiles)if(item.id===page.id)drop(key,item)
 }
@@ -86,7 +89,7 @@ function planes(image,page,u,v,w,h){
   g.putImageData(pixels,0,0)
   g.beginPath();g.rect(2,2,w,h);g.clip()
   g.globalCompositeOperation='source-out'
-  g.drawImage(image,u,v,w,h,2,2,w,h)
+  g.drawImage(page.source||image,u,v,w,h,2,2,w,h)
   item={id:page.id,tile,size:pixels.data.byteLength}
   while(tiles.size&&bytes+item.size>limit)drop(...tiles.entries().next().value)
   tiles.set(key,item);bytes+=item.size

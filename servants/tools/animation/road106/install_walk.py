@@ -14,6 +14,7 @@ MAPPER = 'servants/mapper/'
 CAST = MAPPER + 'restored.mjs'
 WALK = MAPPER + 'passenger.mjs'
 SHEETS = MAPPER + 'sheets.mjs'
+LAYERS = MAPPER + 'actor_layers.mjs'
 ENGINE = 'servants/engine/modules.js'
 SUMS = 'SHA256SUMS'
 # File receipts only. The approved art and the sprite timing stay private.
@@ -57,7 +58,7 @@ def compile_walk(donor, assets, dest):
         src = donor / name
         if not src.is_relative_to(donor) or src.resolve() != src or '..' in Path(name).parts:
             raise ValueError('Unsafe manifest path')
-    for name in (ENGINE, SHEETS):
+    for name in (ENGINE, SHEETS, LAYERS):
         if checked(donor / name, files[name]) != previous(name):
             raise ValueError(f'Reconcile newer private code in {name} before staging')
     raw = {n: checked(assets / n, pin) for n, pin in INPUTS.items()}
@@ -79,6 +80,7 @@ def compile_walk(donor, assets, dest):
     module = module.replace('/* private 106 support */ null', raw['support.json'].decode())
     payload = {
         ENGINE: (ROOT / ENGINE).read_bytes(), SHEETS: (ROOT / SHEETS).read_bytes(),
+        LAYERS: (ROOT / LAYERS).read_bytes(),
         WALK: module.encode(), 'servants/art/restored/' + data['page']: raw['atlas.webp'],
         CAST: (ROOT / CAST).read_text().replace(slot, json.dumps(banks, separators=(',', ':'))).encode(),
     }
