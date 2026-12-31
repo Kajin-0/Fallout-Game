@@ -1,3 +1,4 @@
+import {reserveApproach} from './frontier/formations.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {field} from './field.mjs'
@@ -76,18 +77,24 @@ test('Frontier useSkill() applies explicit Repair and Lockpick tool bonuses clea
   assert(h.notes.some(n=>n.includes('Unlocked Steel Locker')))
 })
 
-test('Motion Sensor (+20%) and Cautious Nature (+10%) boost World Map encounter detection cleanly',()=>{
+test('Motion Sensor adds 20 tracking, Cautious Nature adds only three PE at the ambush',()=>{
   const base=bestTracker({bag:{},perks:[]},35)
   const withSensor=bestTracker({bag:{motionSensor:1},perks:[]},35)
   const withBoth=bestTracker({bag:{motionSensor:1},perks:['cautiousNature']},35)
   assert.equal(base,35)
   assert.equal(withSensor,55)
-  assert.equal(withBoth,65)
+  assert.equal(withBoth,55)
+  const order={family:'pincer'}
+  reserveApproach(order,{profile:{perception:6},perks:['cautiousNature']})
+  assert.equal(order.approach,9)
   // Compatible with validNotice() and spottingXP()
   const run={seed:42,serial:1}
   const call=reserve({id:'geckos',state:'warned'},'42/leg/1',withBoth)
   assert.equal(validNotice(run,call),true)
-  assert.equal(call.detection.skill,65)
+  assert.equal(call.detection.skill,55)
+  const legacy=reserve({id:'geckos',state:'warned'},'42/leg/1',65)
+  assert(validNotice(run,legacy))
+  assert.equal(legacy.detection.skill,65)
   assert(spottingXP(call)>=0)
 })
 

@@ -17,8 +17,9 @@ export function bestTracker(s,player){
     if(Number.isFinite(tracking)&&Math.trunc(tracking)>best)best=Math.trunc(tracking)
   }
   const sensorBonus=s?.bag?.motionSensor>0?20:0
-  const cautiousBonus=Array.isArray(s?.perks)&&s.perks.includes('cautiousNature')?10:0
-  return best+sensorBonus+cautiousBonus
+  // Cautious Nature changes the surrounding distance, once. It is not
+  // another tracking skill. Previously reserved notices carry their skill.
+  return best+sensorBonus
 }
 
 function draw(stamp,id){

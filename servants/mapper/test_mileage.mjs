@@ -56,15 +56,19 @@ export function auditMiles(root){
       const stop=currentCall(road)
       const tick=n=>{state.clockMin+=n;sync(road,state.clockMin)}
       if(stop){
-        assert(!events.some(([id])=>id===stop.id))
+        // A recurring family may use the same layout on a later watch.
+        // Only the occurrence can be paid and retired once.
+        if(!stop.family)assert(!events.some(([id])=>id===stop.id))
         const card=roadCard(root,stop)
         assert.equal(card?.id,stop.id)
         if(stop.family){
           assert.equal(card.family,stop.family)
-          assert(!stop.reason&&!events.some(([id])=>id.startsWith('range-')))
+          assert(!stop.reason&&!events.some(e=>e[4]===stop.stamp))
+          const last=events.findLast(e=>e[4])
+          if(last)assert(stop.due-last[1]>=840)
           assert(stop.stamp.startsWith(road.seed+'/'))
         }else assert(root.encounters.some(e=>e.id===stop.id))
-        events.push([stop.id,stop.due,stop.bypass,stop.east])
+        events.push([stop.id,stop.due,stop.bypass,stop.east,stop.stamp])
         // Waiting for the encounter response must not spend road minutes.
         S.advance(root,road,state,10,()=>assert.fail('Moved before resolving a stop'),skill)
         const fee=stop.bypass?0:30
