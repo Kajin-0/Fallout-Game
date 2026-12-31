@@ -31,7 +31,7 @@ rows={}
 if 'between' not in __import__('sys').argv:
  raw={k:a for k,a in np.load(O/'Vault-keys.npz').items() if '/' in k}
  raw.update(dict(np.load(O/'classic-poses.npz')))
- raw.update({k[:-4]+'/Run':a for k,a in np.load(F/'Vault-run.npz').items() if k.endswith('_mat')})
+ raw.update({k[:-4]+'/Run':a for k,a in np.load(F/'Vault-run.npz').items() if k=='free_mat'})
  for k,t in raw.items():
   for i,key in enumerate(t):apply(k,i,key)
  assert len(rows)==800
@@ -40,7 +40,7 @@ else:
  rig=bpy.data.objects['Gate · Vault']
  scene=bpy.context.scene
  bones=[rig.pose.bones[n] for n in src['names'].tolist()]
- for k in ['pistol/Walk','huntingRifle/Walk','huntingRifle/Stop2','huntingRifle/Stop6','free/Run','pistol/Run','huntingRifle/Run','classic/kick','classic/interact','body/Forward','body/RiseChest','body/Climb','body/RiseBack','body/Back']:
+ for k in ['pistol/Walk','huntingRifle/Walk','huntingRifle/Stop2','huntingRifle/Stop6','free/Run','classic/kick','classic/interact','body/Forward','body/RiseChest','body/Climb','body/RiseBack','body/Back']:
   a=bpy.data.actions[k]
   rig.animation_data.action=a;rig.update_tag()
   step=2 if k.endswith('/Run') else 4

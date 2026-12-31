@@ -60,7 +60,6 @@ def title(key):
     if k=='Survey':return 'Lookout'
     if k=='Stow':return 'Stow in game'
     if k=='OneRound':return 'Raise, shoot & lower'
-    if k=='Depart':return 'Step off & walk'
     if family=='spear' and k in ('Low','Near'):return k+' thrust'
     if k.startswith('Stop'):return 'Stop · phase '+k[4:]
     return TITLES.get(k,k)

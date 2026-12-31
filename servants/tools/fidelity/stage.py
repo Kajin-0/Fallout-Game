@@ -3,8 +3,8 @@ import argparse
 import json
 from pathlib import Path
 import sys
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from motion_registry import active
 from stage_guard import retire_link, writable
 import re
 import shutil
@@ -26,6 +26,7 @@ def cell(r,size):
 def register(folder,out,actor,keys):
     files={};bank={}
     for key in keys:
+        if not active(key): raise ValueError('Unsupported motion '+key)
         path=folder/actor/(key.replace('/','-')+'.json')
         r=json.loads(path.read_text())
         if r['partial'] or r['actor']!=actor or r['key']!=key or r['head_local']>1e-8 or r['head_raster']>1e-5:
@@ -188,9 +189,9 @@ def stage(dest,combat,folder,actors,extras,styles=None,animals=None,workwear=Non
         for family,rest in (('minigun','Idle'),('heavy','Idle'),('knife','Thrust'),('rocketLauncher','Idle')):
             if family+'/Reel' in actions and family+'/'+rest not in actions:
                 raise ValueError('Reaction without an approved equipped return')
-        if 'huntingRifle/Run' in actions:
+        if 'huntingRifle/RaiseHigh' in actions:
             native={'Idle':15,'Walk':8,'Equip':6,'Raise':5,'RaiseHigh':5,
-                    'Fire':8,'FireHigh':8,'Run':20,**{'Stop'+str(i):4 for i in range(8)}}
+                    'Fire':8,'FireHigh':8,**{'Stop'+str(i):4 for i in range(8)}}
             for k,n in native.items():
                 if name!='Vault' or len(actions['huntingRifle/'+k]['frames'])!=n:
                     raise ValueError('Incomplete held rifle')

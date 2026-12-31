@@ -63,32 +63,29 @@ def plate(bank, actor, key):
 
 
 def native(text, target, bank, out, family=FAMILY):
-    sheets, tracks = [data(text, key)[0] for key in ('humanSheets', 'runSheets')]
-    if any(Path(p).is_absolute() or ".." in Path(p).parts for p in [*sheets, *tracks]):
+    if any(set(group) != {'free'} for group in data(text, 'runCells')[0].values()):
+        raise ValueError('Use a current unarmed run registry')
+    sheets = data(text, 'humanSheets')[0]
+    if any(Path(p).is_absolute() or ".." in Path(p).parts for p in sheets):
         raise ValueError("Expected only relative page paths")
-    tables = [data(text, key) for key in ('humanFrames', 'runCells', 'humanLayers')]
-    (frames, _), (run, _), (layers, _) = tables
+    tables = [data(text, key) for key in ('humanFrames', 'humanLayers')]
+    (frames, _), (layers, _) = tables
     report = {}
     for actor, motions in frames.items():
         pages = [i for i, name in enumerate(sheets)
                  if name.startswith('art/human/'+actor+'-'+family+'-')]
-        strides = [i for i, name in enumerate(tracks)
-                   if name.startswith('art/run/'+actor+'-'+family+'-')]
-        if not pages or not strides:
+        if not pages:
             raise ValueError('Missing native pages for '+actor)
-        for registry, ids in ((frames, pages), (run, strides)):
-            for owner, book in registry.items():
-                for action, rows in book.items():
-                    if actor == owner and action.split('/')[0] == family:
-                        continue
-                    if any(cell[0] in ids for row in rows for cell in row):
-                        raise ValueError('Foreign cell on dedicated page')
-        bodies, runs, aux, errors = [], [], [], []
+        for owner, book in frames.items():
+            for action, rows in book.items():
+                if actor == owner and action.split('/')[0] == family:
+                    continue
+                if any(cell[0] in pages for row in rows for cell in row):
+                    raise ValueError('Foreign cell on dedicated page')
+        bodies, aux, errors = [], [], []
         group = {k: v for k, v in motions.items() if k.startswith(family+'/')}
-        group[family+'/Run'] = run[actor][family]
         for key, rows in group.items():
             page, sample = plate(bank, actor, key)
-            bucket = runs if key.endswith('/Run') else bodies
             for i, (row, samples) in enumerate(zip(rows, sample, strict=True)):
                 pose = key+':'+str(i)
                 for d, (cell, src) in enumerate(zip(row, samples, strict=True)):
@@ -96,7 +93,7 @@ def native(text, target, bank, out, family=FAMILY):
                     if src['ppm'] != ppm:
                         raise ValueError('Density mismatch')
                     cell[5:7] = src['origin']
-                    bucket.append((cell, tile(page, src)))
+                    bodies.append((cell, tile(page, src)))
                     marker = src['joints'].get('muzzle')
                     if bool(marker) != (len(cell) >= 9):
                         raise ValueError('Missing or added muzzle marker')
@@ -127,26 +124,24 @@ def native(text, target, bank, out, family=FAMILY):
             # Mixed sheets also carry legacy effects and other classes.
             # Migrate family entries only, preserving every other crop.
             pack(bodies+aux, pages, sheets, out)
-        pack(runs, strides, tracks, out)
         if family == 'pistol':
             # The two inventory aliases are separate registry slots backed by
             # the same installed WebP. Keep their IDs and per-item metadata.
             for alias in ('pistol223', 'plasmaPistol'):
                 for key, rows in group.items():
-                    running = key.endswith('/Run')
-                    paths = tracks if running else sheets
-                    if not running and alias+key[len(family):] not in motions:
+                    paths = sheets
+                    if alias+key[len(family):] not in motions:
                         if key != "pistol/React":
                             raise ValueError("Missing sidearm alias")
                         continue
-                    other = run[actor][alias] if running else motions[alias+key[len(family):]]
+                    other = motions[alias+key[len(family):]]
                     for source, dest in zip(rows, other, strict=True):
                         for cell, copy in zip(source, dest, strict=True):
                             if len(cell) != len(copy):
                                 raise ValueError('Sidearm alias schema mismatch')
                             name = paths[cell[0]].replace('-pistol-', '-'+alias+'-')
                             copy[:9] = [paths.index(name), *cell[1:9]]
-        report[actor] = dict(body=len(bodies), run=len(runs), layers=len(aux),
+        report[actor] = dict(body=len(bodies), run=0, layers=len(aux),
                              markers=len(errors), max_error=max(errors))
     book = '{\n' + ',\n'.join(plain(k)+':'+plain(v) for k, v in frames.items())+'\n}'
     target.write_text(splice(text, [(span, book if item is frames else plain(item))
@@ -162,6 +157,8 @@ def overlays(text, target, bank, residents, out, family=FAMILY):
     for table, folder in ((actions, bank), (field['cast'], residents)):
         for actor, motions in table.items():
             for key, rec in motions.items():
+                if key.endswith('/Run') and key != 'free/Run':
+                    raise ValueError('Stale equipped run in overlay')
                 if 'src' not in rec:
                     continue
                 name = rec['src']
