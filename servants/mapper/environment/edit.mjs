@@ -12,11 +12,14 @@ export function guards(map,reg,entries,options){
   const doors=map.objects.filter(o=>o.door||o.action||o.container)
   const occupied=new Set(map.objects.map(o=>key(W.hexAt(map,o))))
   const before=W.compilePlay(map,reg)
+  const open=new Set(before.cells.map(key))
+  const roofs=new Set(before.roofs.map(e=>W.roomAddress(map,e.o)))
   for(const o of entries){
     const c=W.hexAt(map,o),k=key(c)
-    ensure(c.x===o.x&&c.y===o.y&&before.byHex.has(k)&&!occupied.has(k),'Occupied or off the playable lattice.')
+    ensure(c.x===o.x&&c.y===o.y&&open.has(k)&&!occupied.has(k)&&!roofs.has(W.roomAddress(map,o)),'Occupied or off the playable lattice.')
     occupied.add(k)
     const wide=o.multiHex?1:0
+    if(wide)ensure(W.neighbors(map,c).every(n=>open.has(key(n))&&!occupied.has(key(n))),'Leave room for the entire footprint.')
     ensure(points.every(p=>distance(o,p)>1.01+wide)&&doors.every(p=>distance(o,p)>2.01+wide),
       'Protect entries, working faces and door swings.')
     ensure(route.every(p=>distance(o,p)>wide+.01),'Keep the path clear.')
@@ -42,13 +45,32 @@ export function connected(before,after,options){
 
 const art=(reg,id)=>reg.get(id)?.tags?.[2]||''
 const ground={
-  earth:/^edg(?:[1-7]|s)/, field:/^gar2/, green:/^grass/,
+  pass:/^edg/,earth:/^edg(?:[1-7]|s)/, field:/^gar2/, green:/^grass/,
   verge:/^(edg|curb|crbm)/, bank:/^(edg|shore0[1-7]$)/,
   apron:/^(edg|cmt|crbm|curb)/
 }
-export function support(m,reg,o,d){
+export function accepts(m,reg,o,d){
   const id=m.terrain[W.address(m,o)],name=art(reg,id)
-  ensure(reg.get(id)?.survey&&ground[d.surface]?.test(name),'Needs '+d.surface+' ground.')
+  if(!reg.get(id)?.survey||!ground[d.surface]?.test(name))return false
+  if(d.surface==='bank')return art(reg,o.proto).startsWith('shorjnk')===name.startsWith('shore')
+  return true
+}
+export function context(m,reg,d,objects){
+  if(d.id==='back-belt'){
+    const wall=new Set(m.survey.pins.map(String))
+    const y=Math.min(...objects.map(o=>o.y))
+    return objects.filter(o=>o.y===y).every(o=>wall.has(key(W.hexAt(m,{x:o.x+42,y:y-32}))))
+  }
+  if(d.surface==='pass')return m.id==='yard-pass'&&m.objects.filter(o=>o.prefab?.source==='cliff').length===6
+  if(d.surface==='verge'){
+    const [u,v]=W.tileAt(m,objects[0])
+    return [-1,0,1].some(i=>[-1,0,1].some(j=>/^(road|curb)/.test(art(reg,m.terrain[[u+i,v+j]]))))
+  }
+  return true
+}
+export function support(m,reg,o,d){
+  const id=m.terrain[W.address(m,o)]
+  ensure(accepts(m,reg,o,d),'Needs '+d.surface+' ground.')
   return id
 }
 
@@ -75,6 +97,11 @@ export function adjustGround(before,after,reg,options={}){
     stamps.push([o,to])
   }
   if(!moving.length)return
+  for(const instance of new Set(moving.map(o=>o.bundle).filter(Boolean))){
+    const parts=after.objects.filter(o=>o.bundle===instance)
+    const pref=parts.find(o=>o.prefab?.surface)?.prefab
+    if(pref)ensure(context(after,reg,{...pref,id:pref.source.slice(4)},parts),'Preserve the group backing.')
+  }
   const ids=new Set(moving.map(o=>o.id))
   const empty={...after,objects:after.objects.filter(o=>!ids.has(o.id))}
   guards(empty,reg,moving,options)

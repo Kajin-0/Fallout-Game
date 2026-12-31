@@ -44,7 +44,7 @@ if(process.argv[2]){
     const recipe=prepare(reg,d.id,level(d))
     const {root,placed}=demonstrate(reg,recipe,24)
     assert.deepEqual(X.decode(X.encode(root,reg),reg),root)
-    assert.equal(placed.objects.length,root.maps[0].objects.length)
+    assert.equal(placed.objects.length,root.maps[0].objects.filter(o=>o.prefab?.source==='env-'+d.id).length)
     assert(W.compilePlay(root.maps[0],reg).start)
   }
   console.log('PASS verified source, refusal, movement and project round trips')

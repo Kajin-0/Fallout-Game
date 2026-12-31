@@ -2,10 +2,10 @@
 // No source document, recipe interpreter or RNG is needed at play time.
 import * as W from '../world.mjs'
 import {instance} from '../construction.mjs'
-import {recover,surveyPin} from '../recovered.mjs'
+import {recover,selectSource,surveyPin} from '../recovered.mjs'
 import {create,ensure} from '../project.mjs'
-import {layout,random,dry} from './shapes.mjs'
-import {guards,connected,support} from './edit.mjs'
+import {layout,random,dry,stones,plants,edges,yards} from './shapes.mjs'
+import {guards,connected,support,accepts,context} from './edit.mjs'
 import {expected} from './levels.mjs'
 
 const catalog=[]
@@ -14,6 +14,10 @@ function section(family,rows){
     catalog.push(Object.freeze({id,name,site,level:0,pin,family,surface,axes:Object.freeze(axes),draw,side}))
 }
 section('Grass and soil',dry)
+section('Stone',stones)
+section('Vegetation',plants)
+section('Fields and banks',edges)
+section('Yards and ruins',yards)
 export const groups=Object.freeze(catalog)
 
 function checked(map,d){
@@ -58,15 +62,30 @@ function palette(reg,map,d){
 // beneath a bank, road or field. Never bring people, scripts or loot.
 function yard(reg,d,m,seed){
   const focus=pin(d.pin),[u,v]=W.tileAt(m,focus)
+  if(d.surface==='pass'){
+    // Recover the complete composite and its original collision backing as
+    // fixed yard context. Only the foreground population is procedural.
+    const spec={...d,id:'cliff',pins:[15273,15503,14299,14492,15697,14886],count:6}
+    const facet=recover(spec,m,reg)
+    ensure(facet&&facet.objects.every(o=>/^mount0[1-6]$/.test(art(reg,o.proto))),'Incomplete cliff.')
+    const {format,version,kit,width,height,origin,hexY,spawn,elevation,spatial}=m
+    const map=structuredClone({format,version,kit,width,height,origin,hexY,spawn,elevation,spatial,
+      terrain:m.terrain,survey:{pins:m.survey.pins,opaque:m.survey.opaque},
+      objects:[],id:'yard-pass',actors:[],exits:[],title:d.name})
+    instance(map,reg,facet,selectSource(spec,m)[0])
+    return map
+  }
   const terrain={},roll=random(seed),soil=[...new Set(Object.values(m.terrain))]
     .filter(id=>/^edg[45]/.test(art(reg,id)))
   const permitted={earth:/^edg/,green:/^grass/,field:/^(gar2|edg)/,
     verge:/^(edg|curb|crbm|road|cmt)/,bank:/^(edg|shore)/,apron:/^(edg|curb|crbm|road|cmt)/}
-  const fallback=d.surface==='green'?Object.values(m.terrain).filter(id=>/^grass/.test(art(reg,id))):soil
+  const turf=Object.values(m.terrain).find(id=>art(reg,id)==='grass01')
+  const fallback=d.surface==='green'?[turf].filter(Boolean):soil.filter(id=>/^edg5/.test(art(reg,id)))
   ensure(fallback.length,'Missing yard material.')
   const survey={pins:[]}
   for(let i=-16;i<=16;i++)for(let j=-16;j<=16;j++){
     const k=[u+i,v+j].join(),id=m.terrain[k]
+    if(d.surface==='green'){terrain[k]=turf;continue}
     terrain[k]=permitted[d.surface].test(art(reg,id))?id:fallback[roll(fallback.length)]
   }
   const map={format:'servants.map',version:1,kit:{id:W.KIT,version:W.VERSION},
@@ -74,7 +93,12 @@ function yard(reg,d,m,seed){
     spatial:1,hexY:0,elevation:0,terrain,survey,objects:[],actors:[],exits:[]}
   const a=W.hexAt(map,focus)
   map.spawn=[a.col,a.row+6]
+  if(d.id==='back-belt'){
+    const y=W.project(map,...W.unproject(map,focus).map(Math.round)).y-5-3*32
+    for(const c of W.compilePlay(map,reg).allCells)if(c.y<=y)survey.pins.push([c.col,c.row])
+  }
   if(d.surface==='bank'){
+    map.spawn[0]+=6
     const sea=[]
     for(const c of W.compilePlay(map,reg).allCells)
       if(/^shore(08|09|10)$/.test(art(reg,terrain[W.address(map,c)])))sea.push([c.col,c.row])
@@ -117,10 +141,11 @@ export function prepare(reg,id,source){
 
 // Stage on a copy. A refusal never consumes an ID or leaves half a floor.
 export function place(map,reg,plan,point,options={}){
-  ensure(map.survey&&map.spatial&&!map.district,'Choose a detached survey-lattice draft.')
+  ensure(map.survey&&map.spatial&&!map.district&&!map.survey.source,'Choose a detached survey-lattice draft.')
   const d=plan.environment
   const next={...map,terrain:{...map.terrain}},roll=random(plan.seed)
   const placed=instance(next,reg,plan,point)
+  ensure(context(map,reg,d,placed.objects),'This composition needs its documented edge or backing.')
   const before=guards(map,reg,placed.objects,options)
   const used=new Set()
   for(const o of placed.objects){
@@ -129,7 +154,14 @@ export function place(map,reg,plan,point,options={}){
     const prior=support(map,reg,o,d),address=W.address(map,o)
     if(used.has(address))continue
     used.add(address)
-    const choices=plan.variants.get(art(reg,prior).slice(0,4))?.filter(id=>id!==prior)
+    const bare=d.id==='dust-scuff'||d.id==='washout'
+    const choices=plan.variants.get(bare?'edg4':art(reg,prior).slice(0,4))?.filter(id=>{
+      if(id===prior)return false
+      return ![[1,0],[0,1],[-1,0],[0,-1]].some(([x,y])=>{
+        const [u,v]=W.tileAt(map,o)
+        return next.terrain[[u+x,v+y]]===id
+      })
+    })
     if(!choices?.length)continue
     const tile=choices[roll(choices.length)]
     next.terrain[address]=tile
@@ -142,9 +174,27 @@ export function place(map,reg,plan,point,options={}){
   return placed
 }
 
+// Choose only a supported origin in the detached example. Never translate
+// an author's click behind their back. A stamp either fits there or fails.
+export function trialPoint(reg,map,recipe,plan){
+  const [u,v]=W.tileAt(map,recipe.focus),d=recipe.descriptor,candidates=[]
+  for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
+    const p=W.project(map,u+i,v+j)
+    const objects=plan.objects.map(o=>({...o,x:o.x+p.x,y:o.y+p.y}))
+    if(objects.some(o=>!accepts(map,reg,o,d)))continue
+    if(!context(map,reg,d,objects))continue
+    const a=W.hex(map,...map.spawn)
+    if(objects.some(o=>Math.abs(o.x-a.x)<145&&Math.abs(o.y-a.y)<65))continue
+    candidates.push({p,distance:Math.hypot(p.x-recipe.focus.x,(p.y-recipe.focus.y)*2)})
+  }
+  candidates.sort((a,b)=>a.distance-b.distance)
+  ensure(candidates.length,'No supported practice position.')
+  return candidates[0].p
+}
+
 export function demonstrate(reg,recipe,seed){
   const map=recipe.bed(seed),plan=recipe.generate(seed)
-  const [u,v]=W.unproject(map,recipe.focus).map(Math.round)
-  const placed=place(map,reg,plan,W.project(map,u,v))
-  return {root:create('trial-'+recipe.descriptor.id,plan.name,map),placed,plan}
+  const point=trialPoint(reg,map,recipe,plan)
+  const placed=place(map,reg,plan,point)
+  return {root:create('trial-'+recipe.descriptor.id,plan.name,map),placed,plan,point}
 }
