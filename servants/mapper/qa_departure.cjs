@@ -18,6 +18,34 @@ boot(async ctx=>{
   assert.equal(await d.ev(()=>ACTIVE_ZONE_ID),gallery?'vcCouncil':'vcCouncilChamber')
   const here=()=>d.ev(()=>[ACTIVE_ZONE_ID,!!window.mapperSession,state.clockMin,state.profile.name])
   if(gallery){
+    // An export made on the public street has two real doors between
+    // the player and the podium. Its marker stays hidden under the roof.
+    const inside=()=>d.ev(()=>!document.querySelector('[data-zone-prop="auctionPodium"]').hidden)
+    if(!await inside()){
+      const walk=async(col,row)=>{
+        const pt=await d.ev(([x,y])=>{
+          const c=SERVANTS_ZONES.vcCouncil.mapper.scene.byHex.get(x+','+y)
+          return [c.x,c.y]
+        },[col,row])
+        await d.click(pt)
+        await d.still()
+      }
+      const open=async id=>{
+        if(await d.ev(k=>!SERVANTS_ZONES.vcCouncil.mapper.scene.ids.get(k).o.door.open,id)){
+          await d.visit('part-'+id)
+          await d.still()
+        }
+      }
+      if(await d.ev(()=>player.cell.row>=155)){
+        await walk(111,158)
+        await open('dome-2')
+      }
+      await walk(109,143)
+      await walk(104,146)
+      await open('survey-97644')
+      await walk(99,152)
+      await d.wait(()=>!document.querySelector('[data-zone-prop="auctionPodium"]').hidden)
+    }
     await d.visit('auctionPodium')
     await d.pick('Call the clerk')
     await d.still()

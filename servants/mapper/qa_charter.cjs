@@ -61,18 +61,16 @@ boot(async ctx=>{
   const trip=async(to,id)=>{io=await n.travel(to,id)}
   const start=async()=>{
     if(role){
-      const {p:next,d,vote}=await require('./qa_lives.cjs').intake(ctx,role)
+      const {p:next,vote}=await require('./qa_lives.cjs').intake(ctx,role)
       p=next;n=north(ctx,p)
-      await d.key('F2')
-      const {rulings}=await import('./frontier/bond.mjs')
-      await d.pick(rulings[vote][4])
       io=await n.field()
       await io.idle()
       const gate=await save('scales')
       assert.equal(gate.state.story.act1Outcome,vote)
       assert.equal(gate.road.filed,gate.state.clockMin)
       assert(!gate.road.known.wells)
-      pass('F2 after the auction',gate.road.events.bond)
+      assert.equal(gate.field.visit.tokens.cylinder,1)
+      pass('Automatic departure after the auction',gate.road.events.bond)
       await n.certificate(io)
     }else{
       const d=await n.districtStart()
