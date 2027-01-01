@@ -297,7 +297,7 @@ export function course(s,tiles){
 // clickable footprint exactly. Do not fan them out onto open water.
 export function street(s,e,edges,clip,roomAt,tileAt){
   const offshore=s.map.survey&&e.tiles.some(t=>openWater.test(s.reg.get(s.map.terrain[tileAt(t)])?.label))
-  if(!e.side||offshore){
+  if(e.street||!e.side||offshore){
     const local=()=>e.tiles.map(footprint)
     return carpet(null,local,clip)
   }

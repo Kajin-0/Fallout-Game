@@ -6,6 +6,7 @@ import * as W from '../../../mapper/world.mjs'
 import {roofAt} from '../../../mapper/render.mjs'
 import {pair,name,detached} from '../../../mapper/environment/plan.mjs'
 import {registry,leg} from '../settlement/native.mjs'
+import {contacts} from './fittings.mjs'
 import {hash} from '../stop.mjs'
 
 export const forms=JSON.parse(readFileSync(new URL('forms.json',import.meta.url)))
@@ -38,6 +39,7 @@ function mount({reg,sites},m,item,occupied){
     occupied.add(k)
   }
   const walls=[],members=[],roof=[],doors=[]
+  const fittings=contacts(src,reg,src.objects.filter(o=>f.fit.includes(Number(o.id.slice(7)))))
   for(const o of src.objects){
     const [u,v]=W.tileAt(src,o),k=String([u+du,v+dv])
     if(!keys.has(k))continue
@@ -45,8 +47,11 @@ function mount({reg,sites},m,item,occupied){
     const wall=p.layer==='walls'&&!/^(FEN|TFEN)/.test(p.label),cap=p.layer==='roof'
     if(!wall&&!cap&&!f.fit.includes(Number(o.id.slice(7))))continue
     assert(!o.action&&!o.script&&!o.target&&!o.contents&&!o.scale&&!o.footprints,'Unsupported binding')
-    const part={...structuredClone(o),...shift(o),id:id+'-'+o.id.replace(/^survey-/,'')}
+    const delta=f.refit?.[o.id.slice(7)]||[0,0]
+    const part={...structuredClone(o),...shift({x:o.x+delta[0],y:o.y+delta[1]}),id:id+'-'+o.id.replace(/^survey-/,'')}
     for(const k of ['container','examine','label'])delete part[k]
+    const fit=fittings.find(t=>t.o===o)
+    if(fit?.bearing)part.contactEnd=[...fit.bearing]
     if(wall)walls.push(o)
     if(o.door){
       doors.push(part.id)
@@ -55,21 +60,35 @@ function mount({reg,sites},m,item,occupied){
       assert.equal(o.group,f.roof,'Foreign eave')
       roof.push(k)
       part.group=id
-    }else if(wall&&(u===l||v===bottom||/^(JCS|JDS)/.test(p.label))){
+    }
+    if(wall&&(u===l||v===bottom||/^(JCS|JDS)/.test(p.label))){
       part.group=id
       part.cutaway=true
     }
-    assert.equal(W.address(m,part),k,'Lattice phase')
+    assert.equal(W.address(m,shift(o)),k,'Lattice phase')
+    assert(keys.has(W.address(m,part)),'Fitting outside')
     members.push(part)
   }
   assert.equal(roof.length,src.objects.filter(o=>reg.get(o.proto).layer==='roof'&&o.group===f.roof).length,'Incomplete roof')
   assert(roof.length&&members.some(o=>o.cutaway))
   assert.deepEqual(doors,f.doors.map(n=>id+'-'+n))
   for(const n of f.fit)assert(members.some(o=>o.id===id+'-'+n),'Missing fitting '+n)
-  const contacts=walls.concat(src.objects.filter(o=>f.fit.includes(Number(o.id.slice(7)))))
-  const pins=src.survey.pins.filter(h=>contacts.some(o=>W.hexDistance(o,W.hex(src,...h))<=1))
-    .map(h=>pair(W.hexAt(m,shift(W.hex(src,...h)))))
-  assert.equal(pins.length,f.contacts,'Fitting contacts')
+  const nearby=walls.concat(fittings.map(t=>t.o))
+  const ring=src.survey.pins.filter(h=>nearby.some(o=>W.hexDistance(o,W.hex(src,...h))<=1))
+  assert.equal(ring.length,f.contacts,'Fitting contacts')
+  const pins=[]
+  const put=(h,delta=[0,0])=>{
+    const p=shift(W.hex(src,...h)),q=pair(W.hexAt(m,{x:p.x+delta[0],y:p.y+delta[1]}))
+    assert(!members.some(o=>!o.door&&o.solid&&String(pair(W.hexAt(m,o)))===String(q)),'Contact overlap')
+    if(!pins.some(n=>String(n)===String(q)))pins.push(q)
+    else assert(!delta.some(Boolean),'Overlapping refit')
+  }
+  for(const h of ring)if(walls.some(o=>W.hexDistance(o,W.hex(src,...h))<=1))put(h)
+  for(const {o,signed} of fittings){
+    const delta=f.refit?.[o.id.slice(7)]
+    const hits=ring.filter(h=>W.hexDistance(o,W.hex(src,...h))<=1)
+    for(const h of new Set([...hits,...signed]))put(h,delta)
+  }
   assert.equal(src.survey.pins.filter(h=>walls.some(o=>W.hexDistance(o,W.hex(src,...h))<=1)).length,f.pins,'Pin inventory')
   for(const h of pins){
     const k=W.address(m,W.hex(m,...h))

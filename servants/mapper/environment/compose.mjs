@@ -48,6 +48,13 @@ function weight(type,t){
   const {mass,density,building,road,route,a,zone}=t
   if(!t.legal||!t.cells.length)return 0
   const e=Math.min(...t.cells.map(c=>c.edge))
+  // Street surveys have a reserved inner yard. Keep the low rubbly
+  // fringe on the distant, exposed shoulders of the relief, fading to
+  // bare dirt at the playable boundary. Never concentrate it on a gate.
+  if(type==='fringe'){
+    if(e<4||zone==='sparse'||building<14||road<9||route<14)return 0
+    return density*Math.min(1,(e-3)/10)*Math.min(1,(route-13)/8)
+  }
   if(type==='belt')return e>=1&&e<=4?1:0
   if(type==='shore')return /^shore0[1-7]$/.test(a)?1:0
   if(e<1)return 0
@@ -150,6 +157,10 @@ export function populate(map,reg,p,make,profile,seed,stats,brush,adaptive=false)
   // additional strand assembly on an otherwise vacant wash line.
   const bareShore=profile===profiles.bank&&!map.objects.some(o=>/^shorjnk/.test(reg.get(o.proto)?.tags?.[2]))
   const passes=brush?profile.passes:[...profile.passes,...bareShore?[['shore',.4,'beach-line dune-lip']]:[],['open',0,open]]
+  if(!brush&&map.roadGrids===1&&(profile===profiles.road||profile===profiles.yard)){
+    const scrub='thorn-wedge brush-island cactus-toe stone-halo'
+    passes.push(['fringe',1.75,profile===profiles.yard?scrub+' brush-island grass-islets':scrub+' stone-verge talus-tail'])
+  }
   for(const [type,rate,choices] of passes){
     const keys=choices.split(' '),candidates=[],seen=new Map()
     const id=salt(type)
@@ -162,7 +173,7 @@ export function populate(map,reg,p,make,profile,seed,stats,brush,adaptive=false)
     }
     candidates.sort((a,b)=>a.rank-b.rank||a.t.u-b.t.u||a.t.v-b.t.v)
     const scope=brush?area:type==='house'?land.front:type==='shoulder'?land.verge:
-      type==='ridge'||type==='toe'&&profile===profiles.rock?land.deep:land.play
+      type==='fringe'||type==='ridge'||type==='toe'&&profile===profiles.rock?land.deep:land.play
     // Utility and shoreline assemblies already contain accent plants.
     const accents=type==='open'?stamps.filter(a=>['house','shore','shoulder'].includes(a.type))
       .flatMap(a=>a.stamp.objects).filter(o=>/^weed(0[1-4]|2[456])$/.test(reg.get(o.proto)?.tags?.[2])).length:0
@@ -178,7 +189,7 @@ export function populate(map,reg,p,make,profile,seed,stats,brush,adaptive=false)
       const nearest=origins.reduce((a,b)=>Math.min(a,steps(center,b)),Infinity)
       const remaining=budget-row.planned
       const groveGap=brush?2.2:2.65+1.2*(1-t.mass)
-      const gap=type==='belt'?11:type==='shore'?10:type==='open'?(climate?.broken>.25?3:5):type==='grove'?groveGap:type==='toe'&&stats.glade?2.3:3.2
+      const gap=type==='fringe'?5.5:type==='belt'?11:type==='shore'?10:type==='open'?(climate?.broken>.25?3:5):type==='grove'?groveGap:type==='toe'&&stats.glade?2.3:3.2
       // A short tail belongs just beyond the broken dry line. Leave
       // the wider expanse clear instead of starting a distant singleton.
       const tail=type==='open'&&!brush&&remaining===1&&seen.has('wind-row')

@@ -25,7 +25,7 @@ export function localState(save,id=save.here){
 }
 export function regionMap(root,save,id){
   const map=structuredClone(W.arrivalMap(X.page(root,id),save.flags))
-  if(root.m01)map.borders=fieldEdges(root,map)
+  if(root.m01||map.roadGrids!==undefined)map.borders=fieldEdges(root,map)
   const region=save.regions[id]||{doors:{}}
   map.objects=map.objects.map(o=>W.restoredObject(o,region))
   return map
@@ -348,6 +348,7 @@ export function createSession(root,kit,frame,options={}){
       let cell=exit.verge?roadCell(target,exit.arrival,taken):landing
       for(const trap of api.state.traps||[])if(trap.armed&&trap.zoneId===record.zone.id)taken.add(target.at(trap))
       const back=record.zone.exits.find(e=>e.link&&e.id===exit.target)
+      if(back?.street)X.ensure(cell&&!taken.has(cell),'The landing is occupied.')
       if(back&&!exit.arrival)cell=inside(target,record.zone.exits,back,taken)
       else if(record.zone.exits.length)cell=inside(target,record.zone.exits,null,taken,cell)
       else if(taken.has(cell))cell=[...W.paths(landing,{limit:3}).cost.keys()].find(p=>!taken.has(p))
