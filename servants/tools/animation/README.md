@@ -291,3 +291,35 @@ hair. Do not substitute a model export for the procedural bake.
 Run `python3 -m unittest test_female_hands test_female_weights` with the
 animation tools on the module path. Keep calibrated targets, archives,
 clip banks, actor pages, save records and delivery receipts private.
+
+### VF04-R01 armed motion comparison
+
+Use the installed VF04 sheet 133 pages as controls. Keep each class prop
+separate from inventory art. For example, the crowbar uses the stick
+motion. Keep the VF04 fist, unarmed Run route, Walk, free Throw, approved
+weights and independently solved hair. The source headers and the engine
+dispatcher use different clocks. Record both, including shots and release.
+
+1. Read the private sheet and all six matching original directions at each
+   key. Keep their signed pins and displacement. Distinguish an uncertain
+   weapon edge or an occluded hand from a measured landmark. Use
+   `female_fit.triangulate` for weighted point estimates. Preserve depth
+   from the control when an observation is weak.
+2. Fit a single articulated pose and rigid class mount with
+   `rigid_jacobian` and `step`. Move joints by rotation about their
+   parents. Check the planted feet, elbow guides, wrist, grip axis, stock,
+   muzzle and hair before accepting a take. Replay both private surface
+   solvers and measure contact again. Keep comparisons of the registered
+   and centered outlines. Review failures in all views and preserve
+   stronger VF04 takes by whole strip.
+3. Recover from the private fit bank, original inputs and selected strip
+   list. Regenerate the body, hair, hand response, prop and effects.
+   Run `female_fit.register` with an independent replay and
+   `verify_armed` with the exact adoption list. Store pages separately
+   and replace the private registration atomically in a fresh build.
+   Preserve the prior installation for rollback.
+4. Check `python3 -m unittest test_female_fit test_female_hands` here.
+   Verify the mounted player, cold page digests, six headings, equipment
+   aliases, combat and stop routes separately. Keep selector fixtures
+   distinct from map footage. Record the coverage and limitations in
+   the private handoff.
