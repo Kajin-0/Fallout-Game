@@ -7,7 +7,7 @@ import {groups,prepare} from './library.mjs'
 import {accepts,context,connected} from './edit.mjs'
 import {plan,detached,key,pair} from './plan.mjs'
 import {soil,noise} from './soil.mjs'
-import {habitat,tufts,rows} from './habitat.mjs'
+import {habitat,tufts,rows,fold} from './habitat.mjs'
 import {random} from './shapes.mjs'
 
 // Contact intensities per 100 relevant hexes. Separate constructed work
@@ -29,7 +29,7 @@ export const profiles={
   bank:{cut:.596,passes:[]}
 }
 const open='seed-pair grass-tongue grass-islets'
-const ids=new Set([...open.split(' '),'corn-furrow','cabbages','beach-line','dune-lip',...Object.values(profiles).flatMap(f=>f.passes.flatMap(p=>p[2].split(' ')))])
+const ids=new Set([...open.split(' '),'wind-row','corn-furrow','cabbages','beach-line','dune-lip',...Object.values(profiles).flatMap(f=>f.passes.flatMap(p=>p[2].split(' ')))])
 export const sources=[...new Set(groups.filter(g=>ids.has(g.id)).map(g=>g.site))]
 export function compiler(reg,maps){
   const cache=new Map()
@@ -109,8 +109,10 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
   if(land?.plants){
     // About one crop per cultivated square, capped at two thirds of the free
     // contacts so a narrow protected corner is never forced to carry a bed.
-    const budget=Math.round(Math.min(land.bed/4,land.plants*2/3))
-    const strips=rows(p,seed)
+    // Leave additional breathing room where most of the bed is usable.
+    const reserve=Math.max(0,land.plants-land.bed/2)/20
+    const budget=Math.round(Math.min(land.bed/4-reserve,land.plants*2/3))
+    const strips=rows(p,seed,land.plants>land.bed/2)
     const row={type:'field',budget,candidates:strips.length,planned:0}
     stats.passes.push(row)
     for(const strip of strips){
@@ -163,15 +165,29 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
       const roll=random(Math.floor(noise(seed,t.u,t.v,id+9)*4294967296))
       const center=W.project(map,t.u,t.v)
       const nearest=origins.reduce((a,b)=>Math.min(a,steps(center,b)),Infinity)
-      if(nearest<(type==='belt'?11:type==='shore'?10:type==='open'?5:type==='grove'?2.2:3.2)){refuse('gap');continue}
+      if(nearest<(type==='belt'?11:type==='shore'?10:type==='open'?5:type==='grove'&&brush?2.2:3.2)){refuse('gap');continue}
       if(type==='toe'&&nearest>7&&origins.length&&roll(6)){refuse('remote');continue}
       const remaining=budget-row.planned
-      const gid=type==='open'&&remaining<=2?'seed-pair':keys[roll(keys.length)],s=roll(65536)*65536+roll(65536)
+      const wild=!brush&&type==='open'
+      const narrow=wild&&land.verge>land.earth/2
+      const sweep=wild&&remaining>=6&&land.deep>land.earth/3&&
+        land.front+land.verge+land.beach+land.bed<land.earth/4
+      const gid=type==='open'&&(remaining<=2||narrow)?'seed-pair':sweep?'wind-row':keys[roll(keys.length)]
+      const s=roll(65536)*65536+roll(65536)
       if(type==='house'&&seen.has(gid)&&[...seen.values()].some(n=>n<seen.get(gid))){refuse('diversity');continue}
       if((type==='house'||type==='shore')&&seen.has(gid)&&seen.size<keys.length&&roll(12)){refuse('diversity');continue}
       if((type==='house'||type==='shoulder')&&seen.has(gid))continue
       const stamp=make(gid,s)
+      if(wild&&land.beach>land.earth/3&&gid==='grass-tongue'){
+        // Keep the off-axis seed head even on a shortened tongue.
+        // Salt dieback opens the space between it and the short line.
+        const last=stamp.objects.at(-1),first=stamp.objects[0]
+        last.x+=last.x-first.x
+        last.y+=last.y-first.y
+        stamp.objects=[...stamp.objects.slice(0,remaining-1),last]
+      }
       if(type==='open')stamp.objects=stamp.objects.slice(0,remaining)
+      if(sweep)fold(stamp.objects,stamp.environment.axes,roll)
       adapt(stamp,type,roll)
       if(stamp.objects.length>remaining+2&&(row.planned||type==='house'||type==='shoulder'))continue
       let test=attempt(map,reg,p,t,stamp,used,guards,type)

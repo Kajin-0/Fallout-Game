@@ -37,7 +37,7 @@ export function tufts(land){
 // Walk planted beds along the native V axis. Each address contributes up
 // to four supports. Use a common axial phase across adjacent beds. Short
 // gaps may resume a row but a fragment never bridges a path or a door.
-export function rows(p,seed){
+export function rows(p,seed,roomy=false){
   const lanes=new Map()
   for(const c of p.cells.values()){
     if(!c.legal||!p.tiles.get(c.addr)?.a.startsWith('gar2'))continue
@@ -47,16 +47,42 @@ export function rows(p,seed){
   }
   const groups=[]
   for(const [q,cells] of lanes){
-    let group,previous
+    let group,previous,skip=0
     const score=noise(seed,q,0,89)+((q+seed)&1)*.85
     for(const c of cells.sort((a,b)=>a.row-b.row)){
       if(!group||group.cells.length===group.max||previous+1!==c.row){
-        group={max:4+Math.floor(4*noise(seed,q,c.row,43)),score:score+noise(seed,q,c.row,42)*.3,cells:[]}
+        skip=0
+        const max=(roomy?5:4)+Math.floor((roomy?3:4)*noise(seed,q,c.row,43))
+        group={max,score:score+noise(seed,q,c.row,42)*(roomy?.7:.3),cells:[]}
         groups.push(group)
       }
       previous=c.row
-      if(!group.cells.length||noise(seed,q,c.row,91)>.18)group.cells.push(c)
+      if(roomy){
+        // Keep the native two-contact pitch with an occasional close
+        // transplant or failed plant. Restart after a split in the bed.
+        if(skip){skip--;continue}
+        group.cells.push(c)
+        const step=noise(seed,q,c.row,91)
+        skip=step<.2?0:step<.88?1:2
+      }else if(!group.cells.length||noise(seed,q,c.row,91)>.18)group.cells.push(c)
     }
   }
+  // Prefer unbroken runs over repeating identical short ends on
+  // several neighbouring lanes. Keep the ends as fallbacks.
+  if(roomy)for(const g of groups)g.score+=.16*Math.max(0,4-g.cells.length)
   return groups.filter(g=>g.cells.length>=2).sort((a,b)=>a.score-b.score)
+}
+
+// An unbroken dry reach can carry a compact, wind-aligned patch.
+// Fold the long line back on the lee side. Retain the original art,
+// contacts and allowed axes, leaving all placement vetoes to the caller.
+export function fold(objects,axes,roll){
+  const turn=axes[roll(axes.length)],width=Math.ceil(objects.length/2)
+  const stagger=roll(2)
+  for(const [i,o] of objects.entries()){
+    let r=i>=width?1:0,q=i%width-Math.floor(width/2)-r*stagger
+    for(let j=0;j<turn;j++)[q,r]=[-r,q+r]
+    o.x=84+84*q+42*r
+    o.y=-5+32*r
+  }
 }
