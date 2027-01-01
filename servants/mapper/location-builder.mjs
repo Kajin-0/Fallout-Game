@@ -1,7 +1,7 @@
 // Detached proposals never enter project history, autosave or F5 until Apply.
 import {capabilities,specification,version,defaults,siteOptions} from './location-spec.mjs'
 import {choices,profiles,landscape} from './location-brief.mjs'
-import {frameField,suitability} from './loc02/preview.mjs'
+import {frameField,suitability,routes} from './loc02/preview.mjs'
 import * as X from './project.mjs'
 import {compilePlay} from './world.mjs'
 import {artwork} from './render.mjs'
@@ -37,6 +37,8 @@ export function locationBuilder(api){
   let recipe='terrain/road',seed='227404',site=defaults()
   let profile='rocky_valley',time='day',dressing='0',exclude=[]
   const isField=()=>recipe===landscape.recipe
+  const isTown=()=>recipe.startsWith('town/')
+  const shared=()=>isField()||isTown()
   function load(data){
     const spec=specification(JSON.parse(data))
     recipe=spec.recipe
@@ -50,8 +52,9 @@ export function locationBuilder(api){
   try{load(localStorage.getItem(store))}catch{}
   const current=()=>{
     if(!/^(0|[1-9]\d*)$/.test(seed))throw Error('Use whole decimal digits without leading zeroes.')
-    if(isField()){
+    if(shared()){
       if(!/^(0|[1-9]\d*)$/.test(dressing))throw Error('Use decimal digits for dressing.')
+      if(isTown())return specification({version:2,recipe,seed:Number(seed),time,dressing:Number(dressing)})
       return specification({version:2,recipe,profile,seed:Number(seed),time,dressing:Number(dressing),exclude})
     }
     return specification({version,recipe,seed:Number(seed),...(recipe.startsWith('site/')?{site}:{})})
@@ -74,11 +77,13 @@ export function locationBuilder(api){
     $('locCut').hidden=!ready||isField()
     $('locCut').setAttribute('aria-pressed',!!proposal?.cut)
     for(const node of cell.querySelectorAll('select,input,button[data-spec]'))node.disabled=busy
-    $('locLandscape').hidden=!isField()
+    $('locLandscape').hidden=!shared()
+    $('locProfile').parentElement.hidden=!isField()
+    $('locPlan').textContent=isTown()?'Streets':'Suitability'
     $('locProfile').value=profile
     $('locWeather').value=time
     $('locDress').value=dressing
-    $('locPlan').hidden=!ready||!isField()
+    $('locPlan').hidden=!ready||!shared()
     $('locPlan').setAttribute('aria-pressed',!!proposal?.heat)
     $('locExclude').textContent=exclude.length+' protected areas · Clear'
     $('locExclude').hidden=!isField()||!exclude.length
@@ -110,11 +115,13 @@ export function locationBuilder(api){
     const size=canvas.clientWidth+'x'+canvas.clientHeight
     if(size!==proposal.size){
       view.fit(map)
-      if(isField())frameField(view,canvas,map,proposal.manifest.bounds)
+      if(shared()&&map.streetBounds)frameField(view,canvas,map,map.streetBounds)
+      else if(isField())frameField(view,canvas,map,proposal.manifest.bounds)
       proposal.size=size
     }
-    const overlay=proposal.heat?suitability(map,proposal.fields,proposal.manifest.roads):null
-    view.render({scene,visual,cut,selection:[],overlay,previewHour:isField()?proposal.root.hero.hour:undefined})
+    const overlay=!proposal.heat?null:isTown()?routes(map,proposal.manifest.districts.find(d=>d.map===map.id)):
+      suitability(map,proposal.fields,proposal.manifest.roads)
+    view.render({scene,visual,cut,selection:[],overlay,previewHour:shared()?proposal.root.hero.hour:undefined})
   }
   function show(index){
     const {root,registry,report}=proposal,{kit}=state()
@@ -129,6 +136,8 @@ export function locationBuilder(api){
     reflect([map.title,r.reachable+' reachable · '+map.objects.length+' pieces',
       ...(isField()?[proposal.heat?'Green fit · Red excluded · Ivory public · Amber freight · Mint lot':
         proposal.manifest.stats.groups+' groups · '+proposal.manifest.roads.lot.choices+' viable lots']:[]),
+      ...(isTown()?[proposal.heat?'Gold haul route · Mint lots and alleys · Gold dots at doors':
+        r.exits+' links · '+r.portals.length+' doors · '+proposal.spec.stage]:[]),
       ...report.warnings].join('\n'))
   }
   async function preview(){
@@ -165,7 +174,7 @@ export function locationBuilder(api){
       if(state().root!==root||state().doc!==doc||api.dirty()||!cell?.isConnected||
          locks.size||hidden.size||!$('session').hidden)throw Error('Draft changed. Preview again.')
       job=null
-      proposal={root:next,origin:root,registry,report,manifest,fields,view:viewport(canvas,kit.art),cut:false}
+      proposal={spec,root:next,origin:root,registry,report,manifest,fields,view:viewport(canvas,kit.art),cut:false}
       isolate(true)
       show(next.maps.indexOf(X.page(next)))
     }catch(e){if(!signal.aborted)cancel(e.message)}

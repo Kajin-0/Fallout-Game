@@ -31,22 +31,25 @@ export function context(kit,library){
   const base=read('catalog'),survey=read('survey/pieces')
   const reg=W.prototypes({...base,pieces:[...base.pieces,...survey]})
   const inputs=Object.freeze({...digests})
+  function donor(site){
+    ensure(/^[a-z][a-z0-9-]*$/.test(site),'Invalid source')
+    if(!donors.has(site))donors.set(site,read('survey/sites/survey-'+site).maps[0])
+    return donors.get(site)
+  }
   const make=(key,seed)=>{
     const d=groups.find(g=>g.id===key)
     ensure(d,'Unknown ENV01 group')
-    if(!cache.has(key)){
-      if(!donors.has(d.site)){
-        const doc=read('survey/sites/survey-'+d.site)
-        donors.set(d.site,doc.maps[0])
-      }
-      cache.set(key,prepare(reg,key,donors.get(d.site)))
-    }
+    if(!cache.has(key))cache.set(key,prepare(reg,key,donor(d.site)))
     return cache.get(key).generate(seed)
   }
   // A manifest is per request, independent of preceding warm requests.
   function batch(){
     const used=new Set()
     return {
+      site(key){
+        used.add('survey/sites/survey-'+key)
+        return donor(key)
+      },
       make(key,seed){
         const item=make(key,seed)
         used.add('survey/sites/survey-'+item.environment.site)

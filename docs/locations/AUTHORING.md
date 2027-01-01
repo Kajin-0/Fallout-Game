@@ -65,6 +65,12 @@ node "$L" check "$D/terrain-271101/project.json"
 
 Use a new private output directory. Keep brief, manifest, fields and audit beside the project. [Geography rules and API](../../servants/tools/loc02/README.md#p0713--geography) describe units, exclusions, replay and the limits of floor studies. The version 1 presets remain available.
 
+### Four linked districts
+
+Select **Blackpit · four districts** in Location Builder. Preview 271101 with **Streets** on. The pale roads connect to the amber haul route and blue-green service lanes. The labels mark reserved uses. Walk east from Company row to the repair junction, then follow the haul road north to the scales. The abandoned block offers an alternate path. A new seed can put the mine on the other side. Try the same brief at night. The ordinary P20 street study uses recovered shell interiors. Keep later stages distinct from this control.
+
+For automated authoring, use `{"version":2,"recipe":"town/mine","seed":271101,"stage":"streets"}` with the [shared command](../../servants/tools/loc02/README.md#p1420--a-connected-street-study). Keep the returned manifest. It includes the work graph, parcel assignments, pole offsets, observed route lengths and terrain contact limits.
+
 ### Agent example
 
 ```sh
