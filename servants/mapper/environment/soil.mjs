@@ -2,7 +2,8 @@
 // selected by the exposed U/V sides observed in the unbound EDG family.
 // Keep the signed axes. No image operations or shuffled architectural joins.
 import {ensure} from '../project.mjs'
-import {name} from './plan.mjs'
+import {name,dirt} from './plan.mjs'
+import {preferFinish} from './faces.mjs'
 import {finish} from './joins.mjs'
 import {random} from './shapes.mjs'
 export function noise(seed,x,y,salt=0){
@@ -67,6 +68,15 @@ export function soil(map,reg,plan,profile,seed){
   }
   const canopy=map.objects.filter(o=>/^tre/.test(name(reg,o.proto))).length
   finish(tiles,map,pick,random(seed),profile.cut,canopy/Math.max(1,tiles.size))
+  for(const t of tiles.values())if(t.paint)t.a=name(reg,map.terrain[t.k])
+  const bank=new Set()
+  for(const p of reg.values())if(p.survey&&p.layer==='terrain'&&dirt(p.tags[2])&&
+    (p.registration||p.extra||p.reviewPaint))bank.add(p.tags[2])
+  preferFinish(tiles,bank,(t,options)=>{
+    const a=options[Math.floor(noise(seed,t.u,t.v,77)*options.length)]
+    map.terrain[t.k]=pick(a)
+    return a
+  })
   return hist
 }
 

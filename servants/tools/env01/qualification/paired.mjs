@@ -9,7 +9,7 @@ import {surveyCell} from '../../../mapper/frontier/desert.mjs'
 import {briefs,seed,setup,load,digest,save,prepare,after} from './field.mjs'
 import {neighbours,adjacent,tv,change,within} from './score.mjs'
 import {legs} from './legs.mjs'
-import {clusterStudy,patches} from './spatial.mjs'
+import {clusterStudy,patches,clearings} from './spatial.mjs'
 import {audit} from './audit.mjs'
 
 const [kit,old,folder,prior,mode='check']=process.argv.slice(2)
@@ -33,9 +33,10 @@ for(const [i,brief] of briefs.entries()){
   for(const k of fixed)assert.equal(name(reg,m.terrain[k]),raw.floor[k])
   const cluster=clusterStudy(core)
   const survey=(pts,floor)=>({...neighbours(core,pts),all:adjacent(cells,floor),paint:adjacent(paint,floor),
-    pairs:cluster(pts),rim:patches(cells,paint,floor)})
-  const frozen=({pairs,rim,...v})=>v
+    clearing:clearings(core,pts),pairs:cluster(pts),rim:patches(cells,paint,floor)})
+  const frozen=({clearing,...v})=>v
   const original=survey(raw.nature.map(([h])=>surveyCell(h)).filter(x=>core.has(String(x))),raw.floor)
+  assert.equal(original.clearing.count/core.size,original.open)
   assert.deepEqual(frozen(original),frozen(reference[i].original))
   const priorRoot=load(join(prior,'projects',id+'-after.json'))
   assert.equal(digest(priorRoot),log.hashes[1])
@@ -48,6 +49,7 @@ for(const [i,brief] of briefs.entries()){
     const pts=marks.map(o=>pair(W.hexAt(map,o))).filter(x=>core.has(String(x)))
     const floor=Object.fromEntries([...cells].map(k=>[k,name(reg,map.terrain[k])]))
     const values=survey(pts,floor)
+    assert.equal(values.clearing.count/core.size,values.open)
     const delta={density:change(original.density,values.density),spacing:change(original.spacing,values.spacing),
       all:tv(original.all,values.all),paint:tv(original.paint,values.paint)}
     delta.rim=tv(original.rim,values.rim)

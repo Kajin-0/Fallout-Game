@@ -59,3 +59,27 @@ export function patches(cells,paint,floor){
   return {n,opposed,soilEdges,hist,components:sizes.length,single:sizes.filter(x=>x===1).length,
     largest:sizes.reduce((a,b)=>Math.max(a,b),0)}
 }
+
+// Split the historical >4 statistic into connected components on the
+// same finite, odd-row core. No flood through a masked or missing cell.
+export function clearings(core,points){
+  const free=new Set()
+  for(const k of core){
+    const xy=k.split(',').map(Number)
+    if(!points.some(q=>separation(xy,q)<=4))free.add(k)
+  }
+  const sizes=[],count=free.size
+  for(const k of free){
+    const queue=[k]
+    free.delete(k)
+    for(const at of queue){
+      const [x,y]=at.split(',').map(Number),d=x+(y&1)
+      for(const v of [[x-1,y],[x+1,y],[d-1,y-1],[d,y-1],[d-1,y+1],[d,y+1]]){
+        const key=v.join()
+        if(free.delete(key))queue.push(key)
+      }
+    }
+    sizes.push(queue.length)
+  }
+  return {count,sizes:sizes.sort((a,b)=>b-a),largest:sizes[0]||0}
+}
