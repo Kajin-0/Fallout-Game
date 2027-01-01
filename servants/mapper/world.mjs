@@ -1,3 +1,4 @@
+import {validateThrow} from './loc02/poles.mjs'
 // Pure map contract shared by the desktop mapper, Servants playtest and Node.
 // Coordinates are native floor pixels, independent of art resolution and camera.
 import {structure,ceiling,raise,draftRise} from './shell.mjs'
@@ -180,6 +181,8 @@ export function validate(map, reg) {
         (!l.outage||validId(l.outage))&&(!('backup' in l)||typeof l.backup==='boolean')&&
         (!l.source||pair(l.source)&&l.source.every(n=>n>=0&&n<=1)),'Invalid lamp on '+obj.id)
     }
+    if(obj.lamp&&'throw' in obj.lamp)
+      require(map.survey&&!map.survey.source&&validateThrow(obj),'Invalid street light projection on '+obj.id)
     const p = reg.get(obj.proto)
     require(p && p.layer !== 'terrain', 'Missing object prototype on ' + obj.id)
     require(Number.isFinite(obj.x) && Number.isFinite(obj.y) &&

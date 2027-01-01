@@ -60,3 +60,21 @@ console.log(field.manifest.roads, field.manifest.metrics)
 - Ground edges are checked where native material contacts can be classified. Reject incompatible signatures, pure islands and excessive single mixed prints. A clean score leaves texture, unknown contacts and player-scale readability to check visually. The ENV01 groups remain ordinary individual objects with their original edit metadata. No generator runs in F5.
 
 Run `node --test servants/tools/loc02/landscape.test.mjs`. With KIT this also checks independent streams, publication safety and replay. Use `matrix(ctx)` from profiles.mjs to enumerate the three fixed terrain seeds per profile, one record per draw including failures. Use `qa_loc02.cjs` in Mapper against the source test server for UI parity. Terrain-only examples are deliberately more open than developed town references. Five underground profiles qualify floor materials and reservations only. Tunnel and bunker supports repeat across seeds. Normalized path geometry and ground material diversity are separate measurements.
+
+## P14–20 · A connected street study
+
+Choose **Blackpit · four districts** in Location Builder, preview and toggle **Streets**. Use the map list to inspect each district. Reopen the exported copy before F5. Repeat with 271102 and 271103. Use a different output directory on every invocation.
+
+```sh
+L=servants/tools/locations.mjs
+printf '%s\n' '{"version":2,"recipe":"town/mine","stage":"streets","seed":271101,"time":"day"}' | node "$L" author "$D/street-271101"
+node "$L" check "$D/street-271101/project.json"
+```
+
+The same request works with `generateLocation(request, ctx)` above. Keep the manifest next to the export. The v2.2 street study uses GEN01 verified shell and furniture crops for capacity only. Its signs of use, staffing, services and subterranean destinations remain unproven. Public and freight itineraries describe movement, with no economic simulation. Preserve the draft rather than replaying onto a changed project.
+
+- `basin.mjs` places jobs around a mineral prospect. It resolves four itineraries and checks a return for each district pair. Ore and salvage must reach repair without crossing homes. The mine can change bank. A different dressing stream cannot change the routes.
+- `fronts.mjs` matches supported, unrotated door faces to frontage. `axis.mjs` joins approaches to edge openings. Compare `streetPlan(graph, request, ward)` with the same function given `undefined, {flat:true}` as the last two arguments. The control changes route cost only. Keep these floor waypoints distinct from W.hex destinations.
+- `borough.mjs` runs the native joins before restoring exposed earth at the donor boundary. The manifest counts opposed, known floor edges, including undeletable printed contacts in protected lots. It checks clear approaches on the compiled walk mesh and records directed step counts between landings and destinations. A click towards a corner tip may first touch another legal trigger cell of that same opening. Test that first cell.
+- `power.mjs` requires an open pool over the carriageway two hex steps from the solid post. STRLIT1–4 use their own calibrated glass position and a separate floor offset. STRLIT5–7 remain unpowered. These are turn-zero R01 engineering controls, including BROKEN1, a shared foundation reserved from statistical fitting. The powered sample uses Mapper units, 64 rays and a 560-pixel radius. It does not infer the state of every native street lamp.
+- `node --test servants/tools/loc02/{basin,streets}.test.mjs` with KIT covers rejection, geometry, camera bounds, light offsets and export checks. For a street comparison, from this directory pipe `node road-data.mjs "$D/street-271101/project.json"` to `python street_compare.py --dat "$DAT" --ce "$CE" --env "$B/data" --sites "$S" ncr1.0 denbus1.0` with the same private inputs as atlas.py. The projected street mask measures tagged road and curb supports. Unmarked dirt stretches may contribute zero even on a through road. Use routed steps for those.
