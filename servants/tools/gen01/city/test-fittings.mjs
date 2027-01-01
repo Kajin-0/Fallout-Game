@@ -1,4 +1,5 @@
-// Optional final argument is the archived P35 directory, read only.
+import {effective,stops} from '../../../mapper/survey/furniture.mjs'
+// Optional final argument is the archived P35 or R01 directory, read only.
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
@@ -25,7 +26,7 @@ for(const dirName of [before,dir].filter(Boolean))for(const n of freeze.seeds)fo
   const {maps}=read('project'),{sites:wards,reports}=read('receipt')
   for(const [i,map] of maps.entries()){
     const m=unlocked(map),sc=W.compilePlay(m,reg)
-    const pins=new Set(m.survey.pins.map(String)),checked=new Set()
+    const pins=new Set([...m.survey.pins,...m.objects.flatMap(stops)].map(String)),checked=new Set()
     const row={old,n,place,id:m.id,objects:0,anchors:0,contacts:0,lost:0,walkable:0,
       without:[],edgeFaces:0,over:0,under:0,edges:0,samples:0,wrong:0,unsafe:0,faces:0,around:0,isolated:0,receivers:0}
     for(const unit of wards[i].units){
@@ -48,7 +49,7 @@ for(const dirName of [before,dir].filter(Boolean))for(const n of freeze.seeds)fo
         assert(!checked.has(key(pin)),'Stacked solids '+e.p.label)
         checked.add(key(pin))
         row.objects++
-        if(bearing&&!old)assert.deepEqual(e.o.contactEnd,bearing)
+        if(bearing&&!old)assert.deepEqual(effective(e.o).bearing,bearing)
         // Project source displacements from the actual mounted anchor.
         const ring=src.survey.pins.filter(h=>W.hexDistance(o,W.hex(src,...h))<=1)
         const body=new Set([key(pin)])
@@ -56,6 +57,7 @@ for(const dirName of [before,dir].filter(Boolean))for(const n of freeze.seeds)fo
           const c=W.hex(src,...h),dest=W.hexAt(m,{x:c.x-o.x+pin.x,y:c.y-o.y+pin.y})
           body.add(key(dest))
           row.contacts++
+          if(!old)assert(stops(e.o).some(h=>String(h)===key(dest)),'Not owned by fitting')
           if(!pins.has(key(dest)))row.lost++
           if(sc.byHex.has(key(dest)))row.walkable++
         }
@@ -97,16 +99,17 @@ for(const dirName of [before,dir].filter(Boolean))for(const n of freeze.seeds)fo
         if(['TABLE7','DESK2'].includes(e.p.label)){
           const back={x:pin.x+84,y:pin.y}
           const front={x:pin.x+84,y:pin.y+128}
-          assert.equal(below(e,back),!old)
+          assert.equal(below(e,back),!old||!!e.o.contactEnd)
           assert.equal(below(e,front),false)
           if(e.o.id===d.receiver&&unit.id==='public'&&['house','hall'].includes(unit.type)){
             assert.equal(key(target),key(W.hexAt(m,back)))
-            assert.equal(sc.byHex.has(key(W.hexAt(m,{x:pin.x+84,y:pin.y+64}))),old)
+            assert.equal(sc.byHex.has(key(W.hexAt(m,{x:pin.x+84,y:pin.y+64}))),old&&!e.o.contactEnd)
           }
         }
       }
     }
     if(!old)for(const k of ['lost','walkable','wrong','unsafe'])assert.equal(row[k],0,k)
+    if(!old)assert.equal(row.faces,row.objects)
     console.log(JSON.stringify(row))
   }
 }

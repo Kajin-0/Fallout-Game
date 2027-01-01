@@ -1,3 +1,4 @@
+import {applyFitting,editedFrame} from './furniture.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as X from '../../../mapper/project.mjs'
@@ -113,9 +114,9 @@ export function test(ctx,f,root){
   assert.deepEqual({...root,maps:[]},{...f.root,maps:[]},'Project drift')
   assert.equal(root.maps.length,f.frames.length)
   const reports=root.maps.map((m,i)=>{
-    const fixed=f.frames[i].fixed,strip=x=>({...x,terrain:null,objects:null,landscape:null,landscapeInput:null})
+    const frame=editedFrame(ctx,f.frames[i],m),fixed=frame.fixed,strip=x=>({...x,terrain:null,objects:null,landscape:null,landscapeInput:null})
     assert.deepEqual(strip(m),strip(fixed),'District drift')
-    return qualify(ctx,f.frames[i],m)
+    return qualify(ctx,frame,m)
   })
   return {reports,...network(ctx,root,f.frames)}
 }
@@ -149,5 +150,20 @@ export function revise(ctx,g,previous,id,seed){
     doc.maps[i]=map
     const {root}=reopen(ctx,doc)
     return {root,report:test(ctx,f,root)}
+  })
+}
+
+// Returns a new document only after a full structural and travel audit.
+// Undo and redo exchange the two immutable roots, including their ledger.
+export function editFurniture(ctx,g,previous,ward,request,cached){
+  return transaction(previous,doc=>{
+    const f=cached??scaffold(ctx,g),i=doc.maps.findIndex(m=>m.id===ward)
+    assert.equal(reservations.get(f),hash([g,f]),'Scaffold drift')
+    assert(i>=0,'Unknown district')
+    const m=doc.maps[i],frame=editedFrame(ctx,f.frames[i],m)
+    assert.deepEqual(m.objects.slice(0,frame.fixed.objects.length),frame.fixed.objects,'Assembly drift')
+    applyFitting(m,ctx.reg,structuredClone(frame.units),request)
+    const {root}=reopen(ctx,doc)
+    return {root,undo:previous,report:test(ctx,f,root)}
   })
 }

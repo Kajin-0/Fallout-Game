@@ -1,3 +1,4 @@
+import {effective} from './survey/furniture.mjs'
 import {prepareSoil,soilBytes} from './survey/soil-print.mjs'
 import {plane,materialY} from './shell.mjs'
 import {textures} from './textures.mjs'
@@ -393,10 +394,11 @@ export function depth(e,actor) {
   if (e.support) return depth(e.support,actor)+.01
   const offset=e.o.depth||0
   if (!actor) return e.anchor.y+offset
-  if(e.o.contactEnd){
+  const end=e.o.fitting?effective(e.o).bearing:e.o.contactEnd
+  if(end){
     // Static sorting retains the original pin. A walker crosses the
     // projected return continuously, including between two footfalls.
-    const [dx,dy]=e.o.contactEnd
+    const [dx,dy]=end
     return e.o.y+dy*clamp((actor.x-e.o.x)/dx,0,1)+offset
   }
   if(e.dx)return e.o.y + e.dy*clamp((actor.x-e.o.x)/e.dx,0,1)+offset
@@ -430,12 +432,21 @@ function canStamp(g){
   const m=g.getTransform()
   return m.a===1&&m.d===1&&!m.b&&!m.c&&Number.isInteger(m.e)&&Number.isInteger(m.f)
 }
+// Cache the lookup key only. Never pin an evicted raster or retain a
+// previous art mode. Integer camera motion does not affect the phase.
+const stampKeys=new WeakMap()
 function stamp(g,img,x,y,w,h,limit=512*1024){
   const left=Math.floor(x),upper=Math.floor(y),dx=x-left,dy=y-upper
   const width=Math.ceil(w+dx),height=Math.ceil(h+dy)
   if(!(width>0&&height>0)||width*height>limit)return g.drawImage(img,x,y,w,h)
   if(!sources.has(img))sources.set(img,++serial)
-  const key=[sources.get(img),dx,dy,w,h,g.imageSmoothingQuality].join('/')
+  const quality=g.imageSmoothingQuality
+  let last=stampKeys.get(img)
+  if(!last||last.dx!==dx||last.dy!==dy||last.w!==w||last.h!==h||last.quality!==quality){
+    last={dx,dy,w,h,quality,key:[sources.get(img),dx,dy,w,h,quality].join('/')}
+    stampKeys.set(img,last)
+  }
+  const key=last.key
   let tile=surveyStamps.read(key)
   if(!tile){
     tile=surface(width,height)
@@ -454,8 +465,15 @@ export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=fals
   const asset=art.get(e.p.id), img=e.source&&asset?.registered?.image||classic&&(asset?.city||asset?.sourceFrame)||asset?.image
   if(!img||e.invisible)return
   if(e.p.survey){
-    g.save()
-    g.globalAlpha=opacity*(e.o.cutaway?1-cut:1)
+    // Unmasked survey stamps do not modify the scene context. Avoid
+    // pushing the whole clip stack for every static wall on every tick.
+    const alpha=opacity*(e.o.cutaway?1-cut:1)
+    if(cache&&!alpha)return
+    const keep=cache&&alpha===g.globalAlpha
+    if(!keep){
+      g.save()
+      g.globalAlpha=alpha
+    }
     const strip=phase&&asset.strip
     function paint(target,l,t,width,height){
       if(!strip||e.p.loop.overlay)target.drawImage(img,l,t,width,height)
@@ -468,7 +486,7 @@ export function drawPiece(g,e,art,cut=0,opacity=1,phase=0,mask=null,classic=fals
     if(local)g.drawImage(local,x,y,w,h)
     else if(cache&&!e.p.loop&&!e.o.door)stamp(g,img,x,y,w,h)
     else paint(g,x,y,w,h)
-    g.restore()
+    if(!keep)g.restore()
     return
   }
   g.save()
@@ -919,6 +937,7 @@ export function orderDrawables(list){
       }
     }
   }
+  if(!prior.size)return
   let n=0
   function add(d){
     if(emitted.has(d))return

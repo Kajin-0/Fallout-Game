@@ -1,3 +1,4 @@
+import {reconcile} from '../../../mapper/environment/faces.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {frontage} from '../../../mapper/road-grids.mjs'
@@ -226,6 +227,10 @@ export function frame(ctx,r){
     zones[k]=bed.has(k)?'clear':mask?'wear':'sparse'
     lock.add(k)
   }
+  // Only the procedural substrate is eligible. Respect imported lots,
+  // planted ground and the donor highway before sealing the scaffold.
+  if(m.streetBounds)reconcile(m,reg,k=>!volume.has(k)&&!garden.has(k)&&
+    !(b.terrain==='road'&&Math.abs(Number(k.split(',')[0])-x)<=2))
   for(const k of volume){zones[k]='keep';lock.add(k)}
   m.landscapeInput={routes,work:[service,yard,...checks.map(d=>d.exterior)],keep,zones,
     sight:[[junction,upper],[lower,service]],lock:[...lock],

@@ -65,3 +65,40 @@ export function preferFinish(tiles,bank,choose){
     t.a=choose(t,fresh.length?fresh:options)
   }
 }
+
+// Final pass over actual print identities. Vertex masks and exposure are
+// proposals. Neither sees every fixed neighbour after substitution.
+export function reconcile(map,reg,editable){
+  const dirs=[[1,0],[0,1],[-1,0],[0,-1]]
+  const bank=new Map()
+  for(const [id,p]of reg){
+    const a=p.tags?.[2]
+    if(p.survey&&p.layer==='terrain'&&/^edg/.test(a)&&dirs.some((_,d)=>face(a,d)))
+      bank.set(id,{id,a,sign:dirs.map((_,d)=>face(a,d)),finish:!!(p.registration||p.extra||p.reviewPaint)})
+  }
+  const field=map.terrain
+  let changed=0
+  for(const key of Object.keys(field)){
+    const old=bank.get(field[key])
+    if(!old||!editable(key))continue
+    const [x,y]=key.split(',').map(Number)
+    const peers=dirs.map(([i,j])=>bank.get(field[[x+i,y+j]]))
+    const opposite=peers.map((n,d)=>n?.sign[d^2]||0)
+    if(!opposite.some((v,d)=>v*old.sign[d]<0))continue
+    let best,low=Infinity
+    for(const item of bank.values()){
+      if(item.sign.some((v,d)=>v*opposite[d]<0))continue
+      let cost=item.finish===old.finish?0:2
+      for(let d=0;d<4;d++){
+        if(item===peers[d])cost+=4
+        if(item.sign[d]!==old.sign[d])cost+=opposite[d]?1:2
+        if(!item.sign[d]&&opposite[d])cost+=2
+      }
+      if(cost<low){best=item;low=cost}
+    }
+    // No new mismatch is ever introduced. Leave an unsatisfied
+    // junction visible to the auditor when no signed print fits.
+    if(best){field[key]=best.id;changed++}
+  }
+  return changed
+}

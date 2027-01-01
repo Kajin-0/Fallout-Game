@@ -1,5 +1,6 @@
 // The historical square and hex lattices share a projection. Never round
 // between the two, or accumulate a half-cell error at a long facade.
+import {stops} from './furniture.mjs'
 export const A=[126,-32], B=[84,64], ridge=256
 // The kit's two pixels per source pixel become 84/32 horizontally
 // and 32/12 vertically. Registered frames already carry those dimensions.
@@ -68,6 +69,7 @@ export function lattice(map,entries,existingFloor){
   const special=new Set()
   for(const e of entries)if(e.flags.move){
     const o=e.o
+    if(o.fitting)for(const h of stops(o))blocked.add(cellKey(...h))
     const i=Math.floor((o.x-75)/84),j=o.y/32
     if(e.solid&&e.p.survey&&!o.footprints&&!o.foot&&!o.scale&&Number.isInteger(j)&&
         o.x===75+84*i+42*(j&1)){

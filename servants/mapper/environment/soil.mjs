@@ -3,7 +3,7 @@
 // Keep the signed axes. No image operations or shuffled architectural joins.
 import {ensure} from '../project.mjs'
 import {name,dirt} from './plan.mjs'
-import {preferFinish} from './faces.mjs'
+import {preferFinish,reconcile} from './faces.mjs'
 import {finish} from './joins.mjs'
 import {random} from './shapes.mjs'
 export function noise(seed,x,y,salt=0){
@@ -77,6 +77,7 @@ export function soil(map,reg,plan,profile,seed,adaptive=false){
     map.terrain[t.k]=pick(a)
     return a
   })
+  if(map.streetBounds)reconcile(map,reg,k=>tiles.get(k)?.paint)
   return hist
 }
 
