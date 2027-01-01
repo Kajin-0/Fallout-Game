@@ -92,6 +92,8 @@ def start_here(data):
     # platform and media instructions, retire only obsolete player advice.
     text = data.decode('utf-8').replace('\r\n', '\n')
     text = re.sub(r'(?m)^Prior layout, separate records[^\n]*\n', '', text)
+    text = re.sub(r'(?m)^ *https?://[^\n]*/mapper/frontier\.html\?f0[56]=1 *\n', '', text)
+    text = text.replace('Start at Intake.', 'Start on the Courtyard work street.')
     text = re.sub(r'(?m)^  chmod \+x WorldMapper .*$', '  chmod +x WorldMapper ' + ' '.join(SCRIPTS), text)
     text = re.sub(r'F06 \.frontier\.json exports.*?Avoid multiple tabs',
                   'Development saves are unsupported. Start a new campaign in M01. '

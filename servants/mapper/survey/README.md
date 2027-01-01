@@ -16,11 +16,8 @@ with `--edit-m01` and `--survey` as alternatives.
   container into a new campaign character or loot source.
 * **2274** opens a working map with the original campaign IDs, dialogue,
   items and exit requirements. The project assembles against one exact
-  prepared Charter digest. The previous edition remains available through
-  `F06`. Export a journey before changing editions. Import old journeys
-  through F7. Original records are validated before positions are mapped.
-  Inventory, time and witness receipts keep their values. A position that
-  cannot be placed safely must fail visibly.
+  prepared Charter digest. F7 accepts current M01 journeys. Older
+  development saves require a new character. Keep the originals separate.
 * **World Mapper** keeps drafts and project JSON separate from journeys.
   Select a floor under World. Hold **Source** or **F8** to compare the
   unedited floor at the same zoom. Release to return. Use **R** for roofs,
@@ -121,7 +118,7 @@ roll and initial equipment. Keep it separate from ordinary journeys.
 
 The M01 stock edition assembles the intake ward before validation. Saved
 Mapper documents retain their own layouts. The plain F06 project remains
-available for migration. The door importer adds only local strips to the
+available for authoring only. The door importer adds only local strips to the
 private index. Without them, the same doors use their two endpoint frames.
 For recovery, restore the previous matching index and application together.
 

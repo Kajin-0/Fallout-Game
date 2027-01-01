@@ -8,12 +8,30 @@ import {join} from 'node:path'
 import {slotsFor,fromDistrict} from './frontier/records.mjs'
 import {hex} from './world.mjs'
 import {campaign,districts} from './frontier/current.mjs'
+import {outdoors,sectors} from './frontier/camps.mjs'
+import {registry,page} from './project.mjs'
 const kit=process.argv[2]
 const get=n=>JSON.parse(read(join(kit,n+'.json')))
 const book=get('charter-'+get('catalog').charterHash)
 const k=get('catalog')
-const source=edition(book,prototypes({...k,pieces:k.pieces.concat(get('survey/pieces'))}),get('survey/bound'))
+const reg=prototypes({...k,pieces:k.pieces.concat(get('survey/pieces'))})
+const source=edition(book,reg,get('survey/bound'))
 const projected=campaign(source)
+const ids=new Set(projected.maps.map(m=>m.id))
+let edges=0
+for(const m of projected.maps)for(const e of m.exits){
+  assert(page(projected,e.to)?.exits.some(r=>r.id===e.target&&r.to===m.id),m.id+'/'+e.id)
+  ++edges
+}
+const sectorsById=sectors(projected.routes)
+outdoors(projected,registry(reg,projected))
+for(const id of sectorsById.keys()){
+  assert(!ids.has(id))
+  const generated=page(projected,id)
+  assert.equal(generated.id,id)
+  for(const e of generated.exits)assert(page(projected,e.to),e.to)
+}
+console.log('PASS registered maps, authored exits and distinct sector addresses',ids.size,edges,sectorsById.size)
 const pages=projected.maps.filter(m=>m.district)
 assert.equal(pages.length,11)
 for(const m of pages){

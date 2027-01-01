@@ -10,6 +10,10 @@ const boot=async (test,entry='',disk=false)=>{
   const url=new URL(process.argv[2]||'http://127.0.0.1:8175/mapper/')
   assert(['127.0.0.1','localhost'].includes(url.hostname))
   fs.mkdirSync(proof,{recursive:true})
+  const requested=new URL(entry,url)
+  const study=['pilot','f05','f06'].some(k=>requested.searchParams.has(k))
+  const fixture=requested.pathname==='/index.html'||requested.pathname.endsWith('/game.html')||
+    requested.pathname.endsWith('/frontier.html')&&(study||requested.searchParams.has('dev'))
   const errors=[]
   const launch={executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage']}
   // Only a newly created temporary profile is ever passed to Chromium.
@@ -30,11 +34,8 @@ const boot=async (test,entry='',disk=false)=>{
     const page=p
     // Synthetic engine assertions and named Mapper studies have no standing
     // as campaign footage. No query parameter enables this harness.
-    const mode=new URL(entry,url)
-    if(mode.pathname==='/index.html'||mode.pathname.endsWith('/game.html')||
-       mode.pathname.endsWith('/frontier.html')&&(mode.searchParams.has('dev')||
-       mode.searchParams.get('m01')!=='1'&&mode.searchParams.has('pilot'))){
-      console.log('ISOLATED FIXTURE · not player campaign proof',mode.pathname)
+    if(fixture){
+      console.log('ISOLATED FIXTURE · not player campaign proof',requested.pathname)
       await page.addInitScript(()=>{window.__mapperFixture=true})
     }
     await page.route('**/*',route=>{
@@ -73,14 +74,10 @@ const boot=async (test,entry='',disk=false)=>{
   try{
     const page=await open()
     const destination=new URL(entry,url)
-    if(destination.pathname.endsWith('/frontier.html')&&!destination.searchParams.has('local')&&
-       !destination.searchParams.has('pilot')){
-      destination.searchParams.delete('f05')
-      destination.searchParams.delete('f06')
+    if(destination.pathname.endsWith('/frontier.html')&&!study&&!destination.searchParams.has('local'))
       destination.searchParams.set('m01','1')
-    }
     await page.goto(destination.href)
-    await test({p:page,url,requestedURL:new URL(entry,url).href,launchURL:destination.href,open,snap,engine,pass,file,assert,errors})
+    await test({p:page,url,requestedURL:requested.href,launchURL:destination.href,open,snap,engine,pass,file,assert,errors})
     assert.deepEqual(errors,[])
     pass('Local requests only, no uncaught, console or HTTP errors')
   } catch(e){

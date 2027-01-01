@@ -48,7 +48,7 @@ On Windows run **WorldMapper.exe** or **M01.cmd**. On Linux run **./WorldMapper*
 4. **Save** keeps the map in this browser and port. **Open** lists those saves and the original sample. **Export** downloads a JSON file. Open → Import reads it on another installation with the same kit. New starts a blank hardpan yard. The draft is recovered on refresh.
 5. **F5** starts the current document, including unsaved edits, with the Vault character. Walk into the wide bay and across to the till. Exit through the narrow door. Click the parts chest outside. In F01 the door sits under the curved pipe and the chest beside the tyres. **F5** returns to the editor. Move a piece and play again.
 
-Playtest keeps its campaign storage in memory. Returning discards the play session. Changes to the map persist in the editor. Normal Act I remains available at the server's `/index.html`.
+Playtest keeps its campaign storage in memory. Returning discards the play session. Changes to the map persist in the editor. The campaign opens at `/mapper/frontier.html?m01=1`.
 
 ## Working with a larger kit
 

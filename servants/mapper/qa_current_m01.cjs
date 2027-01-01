@@ -12,9 +12,12 @@ boot(async ctx=>{
   await d.pick(/^Take /);await d.still()
   const key='servants.frontier.m01-release.frontier.r1.'
   const read=name=>p.evaluate(k=>localStorage.getItem(k),key+name)
-  const check=async()=>assert(await d.ev(()=>{
+  const check=async()=>assert(await d.ev(async()=>{
+    const {hex}=await import("./mapper/world.mjs")
     const z=SERVANTS_ZONES[ACTIVE_ZONE_ID],m=z.mapper
     return z.id==='outerCourtyard'&&m.scene.map.id==='outer-court'&&m.workStreet&&m.buildings&&
+      [['processingAnnex',116,164],['vcSpittoon',141,148],['stacksTenements',105,172]]
+        .every(([site,x,y])=>m.siteAt(m.scene.at(hex(m.scene.map,x,y)))===site)&&
       ['intake','shaft','bunks-152032','works-hatch','public-docket'].every(id=>m.scene.ids.has(id))&&
       ['processingAnnex','stacksTenements','vcSpittoon','vcCouncilChamber','vcMaintenance','vcAmenities','vcAllocation']
         .every(id=>!campaignDistrict(id)&&!SERVANTS_ZONES[id]?.mapper&&!SERVANTS_ZONES[id]?.walkPoly)
