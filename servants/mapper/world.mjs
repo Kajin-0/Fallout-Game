@@ -6,6 +6,7 @@ import {physicalFrame,measured,installation} from './physical.mjs'
 import {registered,exception} from './frame-fit.mjs'
 import {A,B,ridge,kitX,kitY,markedPiece,lattice,populate} from './survey/grid.mjs'
 import {landmarks} from './frontier/districts/landmarks.mjs'
+import {validateFitting,workSide} from './survey/furniture.mjs'
 import {checkObject, polygon, layers, blocker, contains, ray, paths, route, index} from './spatial.mjs'
 export {blocker,contains,ray,paths,route}
 export const KIT = 'turnout'
@@ -133,6 +134,11 @@ export function validate(map, reg) {
   const start = hex(map, ...map.spawn)
   require(start.x <= map.width-42 && start.y <= map.height-36, 'Spawn outside the movement grid')
   require(Number.isInteger(map.elevation??0)&&Math.abs(map.elevation??0)<=16, 'Invalid elevation')
+  if(map.streetBounds!==undefined){
+    const b=map.streetBounds
+    require(map.survey&&!map.survey.source&&map.roadGrids===1&&Array.isArray(b)&&b.length===4&&
+      b.every(x=>Number.isInteger(x)&&x>=0&&x<100)&&b[0]<b[2]&&b[1]<b[3],'Street grid: bad field')
+  }
   if(map.boundary)polygon(map.boundary,'walk boundary')
   for(const flag of ['indoor','lighting','roofShelter'])require(!(flag in map)||typeof map[flag]==='boolean','Invalid '+flag)
   require(!map.watch||validId(map.watch),'Invalid night watch')
@@ -199,6 +205,7 @@ export function validate(map, reg) {
     if ('slope' in obj) require(p.layer==='props' && Number.isFinite(obj.slope) &&
       Math.abs(obj.slope)<=1, 'Invalid footprint angle on '+obj.id)
     if ('offset' in obj) require(pair(obj.offset) && Math.abs(obj.offset[0])<=128 && obj.offset[1]>=-520 && obj.offset[1]<=128, 'Invalid art offset')
+    if(obj.fitting!==undefined)validateFitting(obj,p,map)
     if(obj.contactEnd!==undefined)require(map.survey&&p.survey&&p.layer==='props'&&obj.solid&&
       Array.isArray(obj.contactEnd)&&obj.contactEnd.length===2&&obj.contactEnd[0]!==0&&
       obj.contactEnd.every((v,i)=>Number.isInteger(v)&&Math.abs(v)<=(i?96:252)&&v%(i?32:42)===0),
@@ -528,7 +535,7 @@ export function approach(scene,o,start=scene.start,occupied,tree,contact=false) 
       if(c)local.push(c)
     }
   }
-  const targets=local.filter(c=>(contact?hexDistance(c,o)<=1:dist(c)<138)&&!occupied?.has(c)&&
+  const targets=local.filter(c=>workSide(o,c)&&(contact?hexDistance(c,o)<=1:dist(c)<138)&&!occupied?.has(c)&&
     !blocker(scene.layers.interact,c,o,o.id)).sort((a,b)=>dist(a)-dist(b))
   if(!occupied && start===scene.start)return targets.find(c=>scene.cells.includes(c))
   const reach=tree||paths(start,{occupied})

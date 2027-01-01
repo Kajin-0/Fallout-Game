@@ -1,6 +1,7 @@
+import {reconcile} from '../../../mapper/environment/faces.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {opening} from '../../../mapper/road-grids.mjs'
+import {frontage} from '../../../mapper/road-grids.mjs'
 import * as W from '../../../mapper/world.mjs'
 import {plan,pair,name} from '../../../mapper/environment/plan.mjs'
 import {contact} from '../../../mapper/environment/layouts.mjs'
@@ -37,7 +38,7 @@ const rosters={
 }
 export const freeze=JSON.parse(readFileSync(new URL('freeze.json',import.meta.url)))
 const at=(m,p)=>pair(contact(m,...p))
-export function district(place,seed,id='center',program=cores[place]){
+export function district(place,seed,id='center',program=cores[place],roads={}){
   const b=briefs[place],x=45,y=49
   const get=k=>draw(place,seed,freeze.schema+'/'+id+'/'+k)
   const streams=Object.fromEntries(['relief','water','street','lots','use','soil','weather'].map(k=>[k,get(k)]))
@@ -49,6 +50,19 @@ export function district(place,seed,id='center',program=cores[place]){
   })
   const site=sites.sort((a,b)=>b.value-a.value)[0]
   const mid=y+site.station+(program.offset||0),road=b.terrain==='road',gap=(road?4:2)+lots%2+(program.setback||0)
+  const bounds=[x-27,y-27,x+27,y+27]
+  const reserved=new Set()
+  for(const [direction,d]of Object.entries(roads)){
+    const sign=+direction,end=sign<0?bounds[1]:bounds[3]
+    // Keep the entire run and inbound lane free of lot overhangs.
+    const reach=Math.ceil(d.span/4)
+    for(let j=0;j<=Math.max(d.inset,Math.ceil(d.turn/2));j++){
+      const c=d.turn?bounds[2]-Math.floor((d.span-d.turn)/4):x+d.offset/2
+      const start=d.turn?Math.min(c-reach,x):c-reach
+      for(let i=Math.floor(start);i<=Math.ceil(c+reach);i++)
+        if(j<2||d.turn||Math.abs(i-c)<=1)reserved.add([i,end-j*sign].join())
+    }
+  }
   const tenancies=rosters[place][id][(seed+1)%2]
   program={...program,forms:[program.forms[0],...tenancies]}
   const [publicType,serviceType,annexType]=program.forms
@@ -74,7 +88,8 @@ export function district(place,seed,id='center',program=cores[place]){
   const yards=[head[0]-2,head[1]+1]
   const bend=road?0:program.turn??((street%3)-1)
   const spine=[[x,y-11],[x,mid-5],[x+bend,mid],[x,mid+5],[x,y+11]]
-  return {place,seed,id,title:b.title+' / '+program.title,program,x,y,streams,site,block,parcels,head,yards,spine}
+  for(const l of parcels)assert(!l.cells.some(k=>reserved.has(k)),'Lot obstructs road reserve')
+  return {place,seed,id,roads,bounds,title:b.title+' / '+program.title,program,x,y,streams,site,block,parcels,head,yards,spine}
 }
 function landmark(ctx,m,r){
   const [site,n,total]=r.program.landmark||briefs[r.place].resourcePart,src=ctx.sites[site]
@@ -110,7 +125,14 @@ export function frame(ctx,r){
   const volume=new Set(parcels.flatMap(l=>l.cells)),beds=[],zones={},lock=new Set()
   const rough=(u,v)=>smooth(streams.relief,u,v,4,9)+.26*noise(streams.weather,u,v)>.67
   const edges={}
-  for(let u=x-27;u<=x+27;u++)for(let v=y-27;v<=y+27;v++){
+  if(Object.keys(r.roads).length){
+    base.streetBounds=r.bounds
+    base.roadGrids=1
+    for(const s of Object.keys(r.roads))edges[s]=frontage(base,+s<0?'N':'S',r.roads[s])
+  }
+  // Paint beyond the walk lattice for the normal player camera.
+  const extent=base.streetBounds?39:27
+  for(let u=x-extent;u<=x+extent;u++)for(let v=y-extent;v<=y+extent;v++){
     const k=String([u,v]),edge=27-Math.max(Math.abs(u-x),Math.abs(v-y))
     const relief=smooth(streams.relief,u,v,6,9),n=noise(streams.weather,u,v)
     const du=head[0]-u,dv=v-head[1]
@@ -143,11 +165,7 @@ export function frame(ctx,r){
   const apron=arrival(m,W.compilePlay(m,reg).ids.get('resource'),x,y)
   if(apron)m.spawn=apron
   const sc=W.compilePlay(m,reg),keep=[],party=[]
-  for(const s of [-1,1]){
-    const cell=at(m,[x,y+s*11]),landing=at(m,[x,y+s*9])
-    const seats=[-1,1].map(i=>at(m,[x+i,y+s*9]))
-    const side=s===1?'S':'N',grid=opening(m,cell,side)
-    edges[s]={cell,landing,seats,side,grid}
+  for(const {grid,landing,seats} of Object.values(edges)){
     keep.push(...grid,landing,...seats)
     party.push(...seats)
   }
@@ -169,7 +187,14 @@ export function frame(ctx,r){
     routes.push(path)
   }
   const [north,upper,junction,lower,south]=spine.map(p=>at(m,p))
-  line(north,edges[-1].landing,upper,junction,lower,edges[1].landing,south)
+  line(north,upper,junction,lower,south)
+  for(const s of [-1,1]){
+    const e=edges[s]
+    if(!e)continue
+    const way=[s<0?north:south]
+    if(e.design.turn)way.push(at(m,[x,y+s*21]),at(m,[x+17,y+s*22]))
+    line(...way,e.landing,e.cell)
+  }
   line(m.spawn,junction,checks[0].exterior)
   line(junction,checks[1].exterior)
   line(lower,service,yard)
@@ -202,6 +227,10 @@ export function frame(ctx,r){
     zones[k]=bed.has(k)?'clear':mask?'wear':'sparse'
     lock.add(k)
   }
+  // Only the procedural substrate is eligible. Respect imported lots,
+  // planted ground and the donor highway before sealing the scaffold.
+  if(m.streetBounds)reconcile(m,reg,k=>!volume.has(k)&&!garden.has(k)&&
+    !(b.terrain==='road'&&Math.abs(Number(k.split(',')[0])-x)<=2))
   for(const k of volume){zones[k]='keep';lock.add(k)}
   m.landscapeInput={routes,work:[service,yard,...checks.map(d=>d.exterior)],keep,zones,
     sight:[[junction,upper],[lower,service]],lock:[...lock],

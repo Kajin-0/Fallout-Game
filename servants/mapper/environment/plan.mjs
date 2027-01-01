@@ -1,5 +1,6 @@
 // P17. The source floor, rendered roof and movement hex have different picks.
 // Fields are hex distances through the floor footprint, not movement costs.
+import {stops} from '../survey/furniture.mjs'
 import * as W from '../world.mjs'
 import {ensure} from '../project.mjs'
 
@@ -56,6 +57,10 @@ export function plan(m,reg,opts={}){
   for(const o of m.objects){
     const c=W.hexAt(m,o),at=W.address(m,o),p=reg.get(o.proto)
     locked.add(at)
+    if(o.fitting)for(const h of stops(o)){
+      reserved.add(String(h))
+      locked.add(W.address(m,W.hex(m,...h)))
+    }
     if(p.layer==='walls'||p.layer==='roof')features.add(key(c))
     if(o.door||o.action||o.container||o.examine||o.counter){
       works.add(key(c))

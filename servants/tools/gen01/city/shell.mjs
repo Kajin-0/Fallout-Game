@@ -1,3 +1,4 @@
+import {defaults,stops} from '../../../mapper/survey/furniture.mjs'
 // Complete translation-only survey courses. No reflection, dilation or assembly joins.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -51,7 +52,14 @@ function mount({reg,sites},m,item,occupied){
     const part={...structuredClone(o),...shift({x:o.x+delta[0],y:o.y+delta[1]}),id:id+'-'+o.id.replace(/^survey-/,'')}
     for(const k of ['container','examine','label'])delete part[k]
     const fit=fittings.find(t=>t.o===o)
-    if(fit?.bearing)part.contactEnd=[...fit.bearing]
+    if(fit){
+      const ring=src.survey.pins.filter(h=>W.hexDistance(o,W.hex(src,...h))<=1)
+      const pins=[...new Set([...ring,...fit.signed])].map(h=>{
+        const c=W.hex(src,...h)
+        return [c.x-o.x,c.y-o.y]
+      })
+      part.fitting=defaults(part.proto,pins,fit.bearing)
+    }
     if(wall)walls.push(o)
     if(o.door){
       doors.push(part.id)
@@ -84,6 +92,7 @@ function mount({reg,sites},m,item,occupied){
     else assert(!delta.some(Boolean),'Overlapping refit')
   }
   for(const h of ring)if(walls.some(o=>W.hexDistance(o,W.hex(src,...h))<=1))put(h)
+  const shared=pins.slice()
   for(const {o,signed} of fittings){
     const delta=f.refit?.[o.id.slice(7)]
     const hits=ring.filter(h=>W.hexDistance(o,W.hex(src,...h))<=1)
@@ -95,9 +104,9 @@ function mount({reg,sites},m,item,occupied){
     assert(m.terrain[k]&&(keys.has(k)||!occupied.has(k)),'Projecting contact')
   }
   for(const h of pins)occupied.add(W.address(m,W.hex(m,...h)))
-  m.survey.pins.push(...pins)
+  m.survey.pins.push(...shared)
   m.objects.push(...members)
-  return {id,type,doors,entry:doors[f.entry],receiver:id+'-'+f.fit[0],pins,roof,members:members.map(o=>o.id)}
+  return {id,type,doors,entry:doors[f.entry],receiver:id+'-'+f.fit[0],pins:shared,roof,members:members.map(o=>o.id)}
 }
 export function build(ctx,input,lots){
   assert(detached(input)&&!input.actors.length&&!input.exits.length&&!input.landscape,'Detached empty survey only')
@@ -193,6 +202,10 @@ export function inspect({reg},map,units,party=[]){
     d.leave=leg(sc,d.inside,d.exterior,used)
     assert(d.into.some(h=>String(h)===String(d.joins[0].mouth)),'Outside receiver')
     d.via=d.joins.filter(j=>d.into.some(h=>String(h)===String(j.mouth)))
+  }
+  for(const o of m.objects)if(o.fitting){
+    assert(!get(sc,pair(W.hexAt(m,o)))&&stops(o).every(h=>!get(sc,h)),'Missing solid '+o.id)
+    assert(W.approach(sc,o,sc.start,null,null,true),'No work side '+o.id)
   }
   assert(!sc.islands.length,'Isolated walkable cells '+sc.islands.length)
   for(const {door,a,b} of order.reverse()){

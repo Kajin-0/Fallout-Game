@@ -190,7 +190,9 @@ export function zoneFor(scene,visual,art) {
     for(const edge of zone.exits)if(edge.link){
       const tile=scene.at(edge)
       Object.assign(zone.zoneProps['way-'+edge.id],{x:tile.x,y:tile.y,goal:tile,anchor:[tile.x,tile.y],
-        hit:[84,128/3],border:edge})
+        // Keep keyboard travel. A pointer-sized button stole the midpoint
+        // from the green area and reported USE rather than the road label.
+        hit:map.streetBounds&&edge.street?[0,0]:[84,128/3],border:edge})
     }
     zone.blockedPolys=scene.sight.map(a=>a.poly.map(p=>[p.x,p.y]))
     zone.solidPolys=scene.sight.map((_,i)=>i)
