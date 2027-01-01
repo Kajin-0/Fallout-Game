@@ -32,3 +32,20 @@ Replay checks the complete A, B and C schedule, shared neutral endpoints, rigid 
 The numerical helpers use caller-supplied geometry, neutral poses, bind edges, contact intervals, camera bases and projection scale. A released foot has no drift score. Pass root travel for in-place locomotion. Motion second differences include clip boundaries and can flag intentional holds or cuts. Review their neighbours before interpreting them as defects.
 
 The contact detector needs a C++17 compiler. Build crossings.cpp as a position-independent shared library in the private working directory and pass the absolute path to Crossings. Each tested segment is the first edge of a face in spatial order. Stride reduces the sampled set. Every tested edge is queried against all triangle bounds, skipping shared endpoints and close bind neighbours. Counts identify strict crossings grouped by region. They exclude tangencies and coplanar overlap, may miss small intersections, and do not measure penetration depth. Compare with intended contact pairs separately. No vertex or gameplay updates are made.
+
+### Optional surface experiments
+
+The offline module `vf01.surface` solves a screened Poisson problem on
+an explicit triangle mask. Supply a mesh with NumPy arrays `world` and
+`faces`, a Boolean domain and two positive cotangent bounds. Use local
+vertex order `domain.ids` throughout. Call `setup` once with weights
+summing to one per vertex, lengths and a cutoff. Short lengths and the
+outer ring act as hard constraints. For each pose pass boundary and soft
+targets plus one 3×3 rotation per weight column to `reconstruct`. Scatter
+the result only to `domain.ids[domain.j]`. For local rotation fitting,
+call `local_setup` once and then `refine` with the same targets.
+
+Run `python -m unittest vf01.test_surface` from the animation tools
+directory with NumPy and SciPy. Fixtures are synthetic. The caller owns all
+pose data, support masks, parameter choices and contact interpretation.
+The frozen replay path and game do not import this experiment.
