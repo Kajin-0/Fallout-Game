@@ -27,7 +27,7 @@ for(const dirName of [before,dir].filter(Boolean))for(const n of freeze.seeds)fo
     const m=unlocked(map),sc=W.compilePlay(m,reg)
     const pins=new Set(m.survey.pins.map(String)),checked=new Set()
     const row={old,n,place,id:m.id,objects:0,anchors:0,contacts:0,lost:0,walkable:0,
-      without:[],over:0,under:0,edges:0,samples:0,wrong:0,unsafe:0,faces:0,around:0,isolated:0,receivers:0}
+      without:[],edgeFaces:0,over:0,under:0,edges:0,samples:0,wrong:0,unsafe:0,faces:0,around:0,isolated:0,receivers:0}
     for(const unit of wards[i].units){
       const f=forms[unit.type],src=sites[f.site],d=reports[i].doors.find(x=>x.id===unit.id)
       const target=sc.byHex.get(String(d.inside)),outside=sc.byHex.get(String(d.exterior))
@@ -63,6 +63,12 @@ for(const dirName of [before,dir].filter(Boolean))for(const n of freeze.seeds)fo
         const near=sc.cells.filter(c=>W.hexDistance(pin,c)<=4)
         if(near.some(c=>W.hexDistance(c,pin)<=1&&!W.blocker(sc.layers.interact,c,e.o,e.o.id)))row.faces++
         else row.without.push([unit.type,e.p.label,e.o.id])
+        // A multi-hex solid can have a working side next to a pin
+        // even if all direct neighbours of its origin are occupied.
+        if([...body].some(h=>{
+          const v=W.hex(m,...h.split(',').map(Number))
+          return near.some(c=>W.hexDistance(c,v)===1&&!W.blocker(sc.layers.interact,c,v,e.o.id))
+        }))row.edgeFaces++
         const sides=[[],[]]
         for(const c of near){
           const dy=c.y-pin.y,dx=c.x-pin.x
@@ -95,7 +101,7 @@ for(const dirName of [before,dir].filter(Boolean))for(const n of freeze.seeds)fo
           assert.equal(below(e,front),false)
           if(e.o.id===d.receiver&&unit.id==='public'&&['house','hall'].includes(unit.type)){
             assert.equal(key(target),key(W.hexAt(m,back)))
-            assert(!sc.byHex.has(key(W.hexAt(m,{x:pin.x+84,y:pin.y+64})))!==old)
+            assert.equal(sc.byHex.has(key(W.hexAt(m,{x:pin.x+84,y:pin.y+64}))),old)
           }
         }
       }
