@@ -18,7 +18,7 @@ import {residentKey} from './districts/turnout.mjs'
 // trades. The original 21 serializer still owns district NPCs and stock.
 import {ensure as check,safeTree,page} from '../project.mjs'
 import {integer,object,counts} from '../content.mjs'
-import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers,validCopies,validTurn} from '../saves.mjs'
+import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers,validCopies,validTurn,validSavedHealth} from '../saves.mjs'
 
 export const format='servants.frontier',version=1,limit=2400000
 export const stageNames={city:'Vault City',field:'Frontier',route:'On the road'}
@@ -74,7 +74,7 @@ function validateState(s,rules,root,location){
   const slots=Object.keys(items)
   const place=id=>districts[id]||id?.startsWith('mapper-')&&page(root,id.slice(7))
   const bag=x=>counts(x,slots)
-  check(s&&object(s.profile)&&integer(s.profile.level,1,99)&&integer(s.hp,1,s.maxHP)&&integer(s.maxHP,1,999),
+  check(s&&object(s.profile)&&integer(s.profile.level,1,99)&&validSavedHealth(s)&&integer(s.maxHP,1,999),
     'Missing character or invalid health')
   check(object(s.combat?.foe)&&!s.ending,'Missing combat record or game over.')
   const party=[s.companion,...(s.party||[])].filter(Boolean)

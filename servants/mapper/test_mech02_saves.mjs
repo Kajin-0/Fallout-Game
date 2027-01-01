@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
-import {slotStore,validTurn,validCopies} from './saves.mjs'
+import {slotStore,validTurn,validCopies,validSavedHealth} from './saves.mjs'
 import {fromDistrict} from './frontier/records.mjs'
 const core=readFileSync(new URL('../engine/core.js',import.meta.url),'utf8')
 function controls(){
@@ -38,6 +38,9 @@ test('P05 turn identity, map, modes, remaining AP and corruption checks',()=>{
   assert(!validTurn(saved,state,null,'yard'))
   const data={v:21,state:{...state,combat:saved},zoneId:'yard',player:{x:220,y:55}}
   assert(g.validDistrictSlot2274(data))
+  for(const d of [{ap:0},{round:0},{modes:[]},{remaining:['@player']},{actorOrder:['@player','@player']},
+    {damageBy:{missing:'@player'}},{bursts:[{}]},{activeEnemy:{}}])
+    assert(!g.validDistrictSlot2274({...data,state:{...data.state,combat:{...saved,...d}}}))
   data.player.x=-1;assert(!g.validDistrictSlot2274(data))
   data.player.x=220;data.state.party=[{id:'ally'},{id:'ally'}];assert(!g.validDistrictSlot2274(data))
 })
@@ -65,4 +68,18 @@ test('P05 interrupted, oversized, orphan and truncated writes preserve the reada
   assert.equal(mem.get('quick'),before)
   mem.set('quick',before.slice(0,-20))
   assert.deepEqual(slots.latest().record,JSON.parse(before))
+})
+
+test('P05/P14 previous v21 Buffout slots honor only the remaining temporary HP until the original deadline',()=>{
+  const {g,state}=controls()
+  const old={...state,hp:44,maxHP:29,clockMin:510,chems:{active:{buffout:870},tempHP:{buffout:15}}}
+  for(const valid of [g.validSavedHealth2274,validSavedHealth]){
+    assert(valid(old))
+    assert(valid({...old,clockMin:869,clockTick:599}))
+    assert(valid({...old,clockMin:undefined},510))
+    for(const mod of [{hp:45},{hp:0},{hp:40.5},{clockMin:870},{clockMin:509},{chems:{}},
+      {chems:{...old.chems,tempHP:{buffout:16}}},{chems:{...old.chems,legacyUntil:{buffout:510}}}])
+      assert(!valid({...old,...mod}))
+    assert(valid({...old,hp:29,chems:{}}))
+  }
 })

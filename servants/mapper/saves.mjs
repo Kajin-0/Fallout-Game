@@ -274,10 +274,20 @@ export function validCopies(s,items){
   if(s.hands&&!s.hands.every(k=>!k||(bag[k]||0)>=Number(s.armor===k)+s.hands.reduce((sum,h,i)=>sum+(h===k?(s.reserved?.[i]||1):0),0)))return false
   return (s.drops||[]).every(d=>!d?.loads||array(d.loads,d.qty)&&d.loads.every(m=>ok(d.id,m)))
 }
-function validateGear(hero,root){
+// A v21 Buffout dose could add up to 15 temporary HP. Never extend
+// the exception past the original deadline, even if another dose overlaps.
+export function validSavedHealth(s, minute=s.clockMin) {
+  const ch=s.chems, end=ch?.legacyUntil?.buffout ?? ch?.active?.buffout
+  const extra=ch?.tempHP?.buffout
+  if (extra!=null && !(extra===15 && Number.isInteger(minute) && Number.isInteger(end) &&
+      end>minute && end<=minute+360 && ch.active?.buffout>=end)) return false
+  return Number.isInteger(s.hp) && s.hp>0 && Number.isInteger(s.maxHP) && s.maxHP>0 &&
+    s.hp<=s.maxHP+(extra||0)
+}
+function validateGear(hero,root,minute){
   check(validCopies(hero),'Invalid item copy')
   check(validTreatmentTimers(hero),'Invalid treatment timers')
-  check(matchKeys(hero,[...playerKeys,'fight'])&&integer(hero.hp,1,hero.maxHP)&&integer(hero.maxHP,1,999)&&
+  check(matchKeys(hero,[...playerKeys,'fight'])&&validSavedHealth(hero,minute)&&integer(hero.maxHP,1,999)&&
     integer(hero.caps,0,1000000)&&counts(hero.bag,supplies),'Invalid health or inventory')
   check(integer(hero.active,0,1)&&array(hero.hands,2)&&hero.hands.length===2&&hero.hands.every(id=>id===null||hero.bag[id]>0)&&
     array(hero.reserved,2)&&hero.reserved.length===2&&hero.reserved.every(n=>integer(n))&&
@@ -357,7 +367,7 @@ export function validateSave(save,root,reg,{campaign=false,stock=supplies}={}){
   // both map families. Its regional delta must never contain another one.
   if(campaign)check(!Object.hasOwn(save,'hero'),'Unexpected regional inventory')
   else {
-    validateGear(hero,root)
+    validateGear(hero,root,v.minute)
     if(hero.fight)check(validTurn(hero.fight,hero,save),'Invalid or orphaned combat turn')
   }
   if(!campaign&&hero.party){

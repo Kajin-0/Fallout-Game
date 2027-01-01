@@ -5569,10 +5569,20 @@ function resumeTurn2274(saved, roster) {
   setYardMode16(c.attackMode ? 'attack' : 'move', true);
   syncMusicZone16();renderSlot();renderVitals();
 }
+// A v21 Buffout dose could add up to 15 temporary HP. Never extend
+// the exception past the original deadline, even if another dose overlaps.
+function validSavedHealth2274(s, minute=s.clockMin) {
+  const ch=s.chems, end=ch?.legacyUntil?.buffout ?? ch?.active?.buffout;
+  const extra=ch?.tempHP?.buffout;
+  if (extra!=null && !(extra===15 && Number.isInteger(minute) && Number.isInteger(end) &&
+      end>minute && end<=minute+360 && ch.active?.buffout>=end)) return false;
+  return Number.isInteger(s.hp) && s.hp>0 && Number.isInteger(s.maxHP) && s.maxHP>0 &&
+    s.hp<=s.maxHP+(extra||0);
+}
 function validDistrictSlot2274(data) {
   const s = data?.state, c = s?.combat, p = data?.player;
   const zone = window.SERVANTS_ZONES[data?.zoneId || (s?.room ? 'processingAnnex' : 'processingGate')];
-  if (data?.v !== 21 || !s || !c?.foe || !p || !zone || !(s.hp > 0 && s.hp <= s.maxHP) ||
+  if (data?.v !== 21 || !s || !c?.foe || !p || !zone || !validSavedHealth2274(s) ||
       !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x < 0 || p.y < 0 || p.x > zone.width || p.y > zone.height ||
       !s.bag || !Object.entries(s.bag).every(([k,n]) => Object.hasOwn(goods,k) && Number.isInteger(n) && n >= 0 && n <= 1000000) ||
       !Array.isArray(s.hands) || s.hands.length !== 2 || !s.hands.every(h => !h || s.bag[h] > 0) ||
@@ -5584,8 +5594,13 @@ function validDistrictSlot2274(data) {
     party.some(t => '@party/' + t.id === id) || Object.hasOwn(s.npcCombat || {}, id));
   return (!c.turnVersion || c.turnVersion === 1) && c.turn === 'player' && !c.action && !c.queue &&
     [c.ap,c.round,c.guard || 0,c.freeMoveAP || 0].every(v => Number.isInteger(v) && v >= 0 && v < 1000000) &&
+    !c.reaction && !c.activeEnemy && !c.opening && !c.pendingLoot && !c.bursts?.length && !c.blasts?.length &&
     (!c.targetId || ref(c.targetId)) && ['actorOrder','remaining','acted','openingPair','victims'].every(k =>
-      c[k] == null || Array.isArray(c[k]) && c[k].every(ref));
+      c[k] == null || Array.isArray(c[k]) && c[k].every(ref) && new Set(c[k]).size === c[k].length) &&
+    (!c.turnVersion || c.ap > 0 && c.round > 0 && Array.isArray(c.modes) && c.modes.length === 2 &&
+      c.modes.every(n => Number.isInteger(n) && n >= 0 && n <= 100) &&
+      Array.isArray(c.remaining) && c.remaining.every(id => c.actorOrder?.includes(id) && !c.acted?.includes(id))) &&
+    Object.entries(c.damageBy || {}).every(([target,source]) => ref(target) && ref(source));
 }
 function serializeGame21(label = '', thumbnail = true) {
   const clk = formatClock21();
@@ -5653,8 +5668,7 @@ function readSlot21(slotIdx) {
   for (const suffix of slotIdx < 0 ? [''] : ['', '.previous']) {
     try {
       const raw = localStorage.getItem(SAVE_PREFIX21 + slotIdx + suffix);
-      if (!raw) return null;
-      if (raw.length > 2400000) continue;
+      if (!raw || raw.length > 2400000) continue;
       const data = JSON.parse(raw);
       if (validDistrictSlot2274(data)) return {...data, recovered: !!suffix};
     } catch {}
