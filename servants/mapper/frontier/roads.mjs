@@ -188,7 +188,7 @@ export function advance(r,s,minutes,tick){
     n=travelTime(t,s,n,tick)
     sync(r,s.clockMin)
   }
-  if(next&&next.due===t.done)next.state='warned'
+  if(!(s.hp<=0)&&next&&next.due===t.done)next.state='warned'
   return n
 }
 export function land(r,now,to,title){

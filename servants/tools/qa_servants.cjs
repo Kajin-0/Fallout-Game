@@ -1700,7 +1700,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     state.companion.hp = 0; state.companion.downed = true;
     state.profile.skills = { ...(state.profile.skills || {}), doctor: 95 };
     const origR = Math.random; Math.random = () => 0.1;
-    useDoctor16();
+    useDoctor16(state.companion);
     Math.random = origR;
     const afterRevive = { downed: state.companion.downed, hp: state.companion.hp };
     // Dismiss returns custom weapon & armor cleanly back to player pack!
@@ -3085,7 +3085,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     state.crippled = 'arm';
     const twoHandedLocked = armLocked('sniperRifle') && armLocked('bozar') && !armLocked('pistol');
     state.bag.doctorsBag = 1;
-    useItem('doctorsBag');
+    useDoctor16('self','doctorsBag',()=>0.05);
     const doctorsBagMended = state.crippled === null;
 
     state.hp = Math.max(1, state.maxHP - 10);
@@ -3095,8 +3095,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const foodHealed = state.hp === hpBeforeFood + 5;
     const itemsAndChemsOk = chWithShades === chBefore + 1 && psychoApplied && jetAntidoteCured && twoHandedLocked && doctorsBagMended && foodHealed;
 
-    // 8. Pip-Boy Rest sync (heals companion, ticks chems, resets First Aid/Doctor uses on 6h+ rest, never deadlocks even if motion20 active)
-    state.firstAidUses = 0; state.doctorUses = 0;
+    // 8. Pip-Boy Rest sync (heals companion, ticks chems, preserves unexpired First Aid/Doctor uses, never deadlocks even if motion20 active)
+    const visits=Array(3).fill(gameTicks2274());
+    state.treatmentHistory={doctor:[...visits],firstAid:[...visits]};
+    refreshTreatments2274();
     state.companion = {
       id: 'bex', name: 'Trix', skin: 'Jacket', hp: 10, maxHP: 42, ac: 12,
       weapon: 'pistol', bag: { pistol: 1, ammo: 12 }, playerGiven: {}
@@ -3105,7 +3107,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     openPipBoy21('rest');
     pane.querySelector('[data-rest="morning"]')?.click();
     hide();
-    const restSyncedOk = state.companion.hp > 10 && !state.chems.active.psycho && state.firstAidUses === 3 && state.doctorUses === 2;
+    const restSyncedOk = state.companion.hp > 10 && !state.chems.active.psycho && state.firstAidUses === 0 && state.doctorUses === 0;
 
     // 9. Authentic Fallout 2 crosshair color tones (Green ally, Yellow neutral & Skilldex, Red hostile)
     travelToZone('processingGate');

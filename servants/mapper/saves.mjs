@@ -87,8 +87,9 @@ export function hydrate(s,save){
   const hero=structuredClone(save.hero)
   // A save from before timed effects cannot inherit a queue from the
   // playthrough it replaces.
-  if(hero)Object.assign(api.state,{treatmentHistory:{},party:[],sneakSuccess:false,sneakDue:undefined,sneakCheck:undefined,playerProne:false,playerStun:0,koUntil:0,killCounts:{},playerKO:false,weapons:{},extraLoads:{},handLoad:[0,0],attachment:false,loadVersion:0,loadQuarantine:[],containerLoads:{},clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
+  if(hero)Object.assign(api.state,{treatmentHistory:undefined,party:[],sneakSuccess:false,sneakDue:undefined,sneakCheck:undefined,playerProne:false,playerStun:0,koUntil:0,killCounts:{},playerKO:false,weapons:{},extraLoads:{},handLoad:[0,0],attachment:false,loadVersion:0,loadQuarantine:[],containerLoads:{},clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
   if(hero)globalThis.resumeSneak2274?.(api.state)
+  if(hero)globalThis.refreshTreatments2274?.(api.state)
   for(const a of s.root.maps.flatMap(m=>m.actors||[])){
     const shop=save.shops[a.id]
     if(a.shop&&shop)api.state.merchants['stall-'+a.id]={...structuredClone(shop),barter:a.shop.barter??30,name:a.name}

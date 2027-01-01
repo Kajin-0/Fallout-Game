@@ -15,7 +15,7 @@ function cut(s,a,b){
 const script=new vm.Script([
   cut(c,'die16','baseStrength2274'),cut(c,'percentRoll2274','skillCritical2274'),
   cut(c,'gameTicks2274','advanceTicks2274'),cut(c,'crippledMap2274','moveStepCost2274'),
-  cut(c,'treatmentSlots2274','useFirstAid16'),cut(m,'stealFacingMod22','pick22'),
+  cut(c,'migrateTreatments2274','patient2274'),cut(m,'stealFacingMod22','pick22'),
   cut(m,'fuseDelay2274','manageFuse2274'),cut(m,'checkTrapTrigger2274','drawTraps2274')
 ].join('\n'))
 function run(){

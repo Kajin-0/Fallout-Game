@@ -1683,9 +1683,7 @@ function tickSuperStimpak2274(minutes = 0, combatTurn = false, s = state) {
         if (typeof spawnFloat16 === 'function' && typeof player !== 'undefined') spawnFloat16(player, '−' + ev.dmg + ' STIM', 'fumble');
         if (typeof update === 'function') update('Super Stimpak backlash hits you for −' + ev.dmg + ' HP.');
         if (typeof renderVitals === 'function') renderVitals();
-        if (s.hp <= 0 && inBattle() && typeof nextAction === 'function') {
-          state.combat.faceDown = true; nextAction('down', .67); audio.play('defeat');
-        }
+        if (s.hp <= 0 && inBattle()) timedDefeat2274(s);
       }
     } else if (ev.targetKey === 'companion' || ev.targetKey.startsWith('party:')) {
       const cp = ev.targetKey === 'companion' ? s.companion :
@@ -1705,6 +1703,7 @@ function tickSuperStimpak2274(minutes = 0, combatTurn = false, s = state) {
         if (nt.hp <= 0) {
           nt.dead = true; nt.hostile = false; nt.fallT = 0; nt.attackPose = null;
           if (typeof syncNpcVisual === 'function') syncNpcVisual(nt);
+          if (typeof recordKill2274 === 'function') recordKill2274(nt,player);
           if (typeof defeatReward === 'function') defeatReward(nt, 'Super Stimpak overdose');
           if (typeof update === 'function') update(nt.name + ' collapses silently from Super Stimpak overdose!');
         } else if (typeof update === 'function') {
@@ -2879,15 +2878,31 @@ function updateCursorVisual16(e, hit) {
 
 // Medical and mechanical skill histories are independent. A slot opens
 // when the oldest use is more than 24 *completed* hours old.
+function migrateTreatments2274(s=state){
+  if(s.treatmentHistory)return;
+  // Legacy shift counters have no timestamps. Keep the spent applications
+  // and start their recovery at the saved clock. A pristine sheet gets 3/3.
+  const stamp=gameTicks2274(s);
+  s.treatmentHistory={};
+  for(const [id,prior] of [['doctor',2],['firstAid',3]]){
+    const spent=Math.max(0,Math.min(prior,prior-(s[id+'Uses']??prior)));
+    if(spent)s.treatmentHistory[id]=Array(spent).fill(stamp);
+  }
+}
 function treatmentSlots2274(id,s=state){
+  migrateTreatments2274(s);
   const now=gameTicks2274(s),history=s.treatmentHistory?.[id]||[];
   return Math.max(0,3-history.filter(t=>now-t<25*36000).length);
+}
+function refreshTreatments2274(s=state){
+  for(const id of ['firstAid','doctor'])s[id+'Uses']=treatmentSlots2274(id,s);
 }
 function recordTreatment2274(id,s=state){
   if(!treatmentSlots2274(id,s))return false;
   const used=(s.treatmentHistory??={})[id]??=[];
   used.push(gameTicks2274(s));
   if(used.length>3)used.shift();
+  refreshTreatments2274(s);
   return true;
 }
 function patientDamage2274(t){
@@ -2902,7 +2917,7 @@ function mendPatient2274(t,key){
     else t.blind=false;
   }
   if(t!==state){
-    if(key.endsWith('Arm'))t.arms=crippledArmCount2274(t);
+    if(key.endsWith('Arm'))t.arms=!!crippledArmCount2274(t);
     if(key.endsWith('Leg'))t.slow=!!crippledLegCount2274(t);
   }
 }
@@ -2929,93 +2944,115 @@ function repairPatient2274(t,tool,rng=Math.random){
 }
 
 // === 8. Real Skilldex Skill Actions ===
-function useFirstAid16(target='auto') {
-  if (inBattle()) return warn('That skill is unavailable in combat. Use a medical item.');
-  if (!canManage()) return;
-  const cp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
-  const healComp = cp && target!=='self' && (cp.downed || (target==='companion'&&cp.hp<cp.maxHP) || target==='auto'&& (state.hp >= state.maxHP && cp.hp < cp.maxHP));
-  if(target==='companion'&&!healComp)return update('No wounds to treat.');
-  if(healComp&&!withinReach(cp)){
-    if(inBattle())return warn('Move closer to your companion.');
-    hide();return approachSkill('firstAid','companion');
+function patient2274(target,id){
+  if(target==='auto'){
+    if(state.hp<state.maxHP||id==='doctor'&&patientDamage2274(state).length)return state;
+    return companionsPresentHere2274().find(t=>t.downed||t.hp<t.maxHP||id==='doctor'&&patientDamage2274(t).length)||state;
   }
-  if (!healComp && state.hp >= state.maxHP) { hide(); return update('You are already at full health.'); }
-  if ((state.firstAidUses ?? 3) <= 0) { hide(); return warn('You are too fatigued for more First Aid this shift — rest to recover.'); }
-  state.firstAidUses = (state.firstAidUses ?? 3) - 1;
-  if (!inBattle() && typeof advanceClock21 === 'function') advanceClock21(30);
-  const faKitBonus = (state.bag?.fieldMedicKit > 0) ? 40 : (state.bag?.firstAidKit > 0) ? 20 : 0;
-  const r = skillRoll16('firstAid', faKitBonus);
-  hide();
-  if (r.ok) {
-    const healerBonus = typeof perkRank2274 === 'function' ? perkRank2274('healer') * 6 : 0;
-    if (healComp) {
-      const wasDown = !!cp.downed;
-      cp.downed = false;
-      const gain = Math.min(cp.maxHP - cp.hp, Math.max(8, 5 + Math.floor(r.val / 10) + healerBonus));
-      cp.hp += gain;
-      audio.play('skillOk');
-      spawnFloat16(cp, wasDown ? 'REVIVED!' : '+' + gain + ' HP', 'heal');
-      update('First Aid (' + r.val + '%): ' + (wasDown ? 'Revived ' : 'Treated ') + cp.name + ' (+' + gain + ' HP).');
-      awardXP21(25);
-      return;
-    }
-    const gain = Math.min(state.maxHP - state.hp, 4 + Math.floor(r.val / 12) + healerBonus);
-    state.hp += gain;
-    audio.play('skillOk');
-    spawnFloat16(player, '+' + gain + ' HP', 'heal');
-    update('First Aid (' + r.val + '%): You heal ' + gain + ' hit points.');
-    awardXP21(25);
-  } else {
-    audio.play('denied');
-    update('First Aid (' + r.val + '%): You fail to do any healing.');
-  }
+  if(target==='self'||target===player||target===state)return state;
+  if(target==='companion')return companionPresentHere();
+  return target;
 }
-
-function useDoctor16(target='auto') {
-  if (inBattle()) return warn('That skill is unavailable in combat. Use a medical item.');
-  if (!canManage()) return;
-  const cp = typeof companionPresentHere === 'function' ? companionPresentHere() : null;
-  const anyCrippled = hasCrippledLimb2274();
-  const healComp = cp && target!=='self' && (cp.downed || (target==='companion'&&cp.hp<cp.maxHP) || target==='auto'&& (state.hp >= state.maxHP && !state.poison && !anyCrippled && cp.hp < cp.maxHP));
-  if(target==='companion'&&!healComp)return update('No wounds to treat.');
-  if(healComp&&!withinReach(cp)){
-    if(inBattle())return warn('Move closer to your companion.');
-    hide();return approachSkill('doctor','companion');
-  }
-  if (!healComp && state.hp >= state.maxHP && !state.poison && !anyCrippled) { hide(); return update('No wounds, venom, or crippled limbs to treat.'); }
-  if ((state.doctorUses ?? 2) <= 0) { hide(); return warn('Doctor skill exhausted for this shift — rest to recover.'); }
-  state.doctorUses = (state.doctorUses ?? 2) - 1;
-  if (!inBattle() && typeof advanceClock21 === 'function') advanceClock21(60);
-  const docBagBonus = (state.bag?.doctorsBag > 0) ? 20 : 0;
-  const r = skillRoll16('doctor', ((healComp && cp.downed) || state.poison || anyCrippled ? 15 : 0) + docBagBonus);
-  hide();
-  if (r.ok) {
-    const healerBonus = typeof perkRank2274 === 'function' ? perkRank2274('healer') * 6 : 0;
-    if (healComp) {
-      const wasDown = !!cp.downed;
-      cp.downed = false;
-      const gain = Math.min(cp.maxHP - cp.hp, Math.max(12, Math.round(cp.maxHP * 0.45) + healerBonus));
-      cp.hp += gain;
-      audio.play('skillOk');
-      spawnFloat16(cp, wasDown ? 'REVIVED!' : '+' + gain + ' HP', 'heal');
-      update('Doctor (' + r.val + '%): ' + (wasDown ? 'Stabilized and revived ' : 'Field surgery on ') + cp.name + ' (+' + gain + ' HP).');
-      awardXP21(30);
-      return;
-    }
-    const cured = state.poison > 0, mended = hasCrippledLimb2274();
-    state.poison = 0; clearCrippled2274();
-    const gain = Math.min(state.maxHP - state.hp, 6 + Math.floor(r.val / 10) + healerBonus);
-    state.hp += gain;
-    audio.play('skillOk');
-    spawnFloat16(player, (cured || mended) ? 'CURED' : '+' + gain + ' HP', 'heal');
-    const parts = [cured && 'venom purged', mended && 'crippled limb splinted', gain && ('+' + gain + ' HP')].filter(Boolean).join(', ');
-    update('Doctor (' + r.val + '%): ' + parts + '.');
-    awardXP21(25);
-  } else {
-    audio.play('denied');
-    update('Doctor (' + r.val + '%): Treatment fails.');
-  }
+function patientAllowed2274(t){
+  if(!t||t.dead||t.hostile||t.hp<=0&&!t.downed||t.isRat||t.isWild||t.skin==='Radscorpion'||isMechanicalTarget2274(t))return false;
+  if(t===state)return state.hp>0;
+  if(t.zoneId&&t.zoneId!==window.ACTIVE_ZONE_ID)return false;
+  if(allCompanions2274().includes(t))return companionsPresentHere2274().includes(t);
+  return !!(t.isNpc&&t.key&&state.npcCombat?.[t.key]===t);
 }
+function patientItem2274(id,t,slot=null){
+  const item=goods[id];
+  if(!item?.heal||!patientAllowed2274(t)||t!==state&&!withinReach(t)||inBattle())return warn('No suitable patient in reach.');
+  if(t.hp>=t.maxHP&&id!=='super')return warn('Already at full health.');
+  const use=slot!=null&&state.hands[slot]===id?slot:loose16(state,id)>0?null:state.hands.indexOf(id);
+  if(use===-1||!takeCopies2274(state,id,1,use))return warn('No supplies left.');
+  const hp=medicalGain2274(item,t);
+  t.hp+=hp;
+  if(t.downed&&t.hp>0)t.downed=false;
+  if(id==='super')queueSuperStimpak2274(t);
+  if(t.isNpc&&hp>0&&typeof modNpcReaction2274==='function')modNpcReaction2274(t,20);
+  audio.play('stimpak');renderVitals();renderSlot();
+  spawnFloat16(t===state?player:t,hp?'+'+hp+' HP':'INJECTED','heal');
+  update(item.name+' · '+(t===state?'You':t.name)+' +'+hp+' HP.');
+  return true;
+}
+function treatmentGain2274(id,rank,rng){
+  const aid=id==='firstAid',min=(aid?1:4)+4*rank,max=(aid?5:10)+10*rank;
+  return min+die16(max-min+1,rng)-1;
+}
+function treatPatient2274(id,target,kit=null,rng=Math.random){
+  if(inBattle())return warn('Field treatment is unavailable during combat.');
+  if(!canManage())return;
+  const t=patient2274(target,id),doctor=id==='doctor',name=doctor?'Doctor':'First Aid';
+  if(!patientAllowed2274(t))return warn(isMechanicalTarget2274(t)?'This patient needs Repair.':'No living patient in reach.');
+  if(t!==state&&!withinReach(t)){
+    const party=allCompanions2274().includes(t);
+    hide();
+    if(kit)return approachItem2274(kit,party?'companion':t.id,{actor:t});
+    return approachSkill(id,party?'companion':t.id,{actor:t});
+  }
+  if(kit&&(!(state.bag?.[kit]>0)||goods[kit]?.treatment!==id))return warn('Check your medical supplies.');
+  refreshTreatments2274();
+  if(!treatmentSlots2274(id))return warn(name+' exhausted. Try again after the oldest use reaches 25 hours.');
+  const injuries=doctor?patientDamage2274(t):[];
+  const minutes=doctor?60*(1+injuries.length):30;
+  const point=t===state?player:t;
+  const result={id,patient:t===state?'@player':t.id,minutes,healed:0,repaired:[],rolls:[],xp:0,spent:false};
+  const bonus=kit?goods[kit].skillBonus:0;
+  const dice=k=>typeof combatDice2274==='function'?combatDice2274('treatment/'+k,rng):rng;
+  const roll=part=>{
+    // skill.cc passes Critical Chance + kit to skillRoll for First Aid
+    // and individual limbs. Doctor's final HP roll uses the practitioner's
+    // own skill value, with the modifier on the critical roll.
+    const r=doctor&&part==='hp'?
+      percentRoll2274(skillVal16(id),skillCritical2274()+bonus,rng,state,'skill/doctorHP'):
+      skillRoll16(id,skillCritical2274()+bonus,rng,point,{tool:0});
+    result.rolls.push({part,...r});
+    return r.ok;
+  };
+  hide();
+  for(const part of injuries){
+    if(!roll(part))continue;
+    mendPatient2274(t,part);
+    result.repaired.push(part);
+    recordTreatment2274(id);
+    result.xp+=50;
+  }
+  if(t.hp<t.maxHP&&roll('hp')){
+    const rank=typeof perkRank2274==='function'?perkRank2274('healer'):0;
+    result.healed=Math.min(t.maxHP-t.hp,treatmentGain2274(id,rank,dice('hp')));
+    t.hp+=result.healed;
+    if(t.downed&&t.hp>0)t.downed=false;
+    if(!result.repaired.length)recordTreatment2274(id);
+    result.xp+=doctor?50:25;
+  }
+  if(kit&&result.rolls.length&&die16(10,dice('supplies'))===1){
+    result.spent=!!takeCopies2274(state,kit,1,loose16(state,kit)>0?null:state.hands.indexOf(kit));
+    if(result.spent)update(goods[kit].name+' supplies ran out.');
+  }
+  const patient=t===state?'You':t.name;
+  const sites={eye:'eyes',leftArm:'left arm',rightArm:'right arm',rightLeg:'right leg',leftLeg:'left leg'};
+  const parts=result.repaired.map(k=>sites[k]).join(', ');
+  if(result.xp){
+    awardXP21(result.xp,name);
+    spawnFloat16(point,result.healed?'+'+result.healed+' HP':'MENDED','heal');
+  }
+  audio.play(result.xp?'skillOk':'denied');
+  const text=result.rolls.length?('+'+result.healed+' HP'+(parts?' · treated '+parts:'')+
+    (injuries.length>result.repaired.length?' · '+(injuries.length-result.repaired.length)+(injuries.length-result.repaired.length===1?' injury remains':' injuries remain'):'')):'No wounds need treatment.';
+  const start=gameTicks2274();
+  if(typeof window.workDistrictMinutes==='function'&&!window.mapperSession)window.workDistrictMinutes(minutes,false,{treatment:true});
+  else advanceClock21(minutes,{treatment:true});
+  result.elapsed=gameTicks2274()-start;
+  result.interrupted=result.elapsed<600*minutes||state.hp<=0;
+  if(state.hp>0){
+    update(name+' · '+patient+' · '+text+' · '+Math.floor(result.elapsed/600)+' min'+(result.interrupted?' (interrupted)':'')+'.');
+    renderVitals();renderSlot();renderStatus16();
+  }
+  return result;
+}
+function useFirstAid16(target='auto',kit=null,rng=Math.random){return treatPatient2274('firstAid',target,kit,rng);}
+function useDoctor16(target='auto',kit=null,rng=Math.random){return treatPatient2274('doctor',target,kit,rng);}
 
 function useRepairOnPump16() {
   if (!state.key && !state.picked) { hide(); return warn('The wheel is locked. Get the key or pick the lock first.'); }
@@ -4259,7 +4296,7 @@ function schedule2274(kind, owner, delay, data = {}, s = state) {
 function cancelEvent2274(id, s = state) {
   if (s.events2274) s.events2274 = s.events2274.filter(e => e.id !== id);
 }
-function advanceTicks2274(ticks, {rest = false, combat = false} = {}) {
+function advanceTicks2274(ticks, {rest = false, combat = false, treatment = false} = {}) {
   if (!Number.isSafeInteger(ticks) || ticks < 0) throw Error('Invalid elapsed time');
   const s = state, start = gameTicks2274(s), end = start + ticks;
   let now = start, poison = 0, interrupted = false;
@@ -4285,8 +4322,10 @@ function advanceTicks2274(ticks, {rest = false, combat = false} = {}) {
     }
     if (s.sneak && s.sneakDue <= now && typeof checkSneak2274 === 'function') checkSneak2274();
     if (minutes && s.story?.districtLife) window.notifyDistrictLife?.('clock',minutes);
-    if (s.hp <= 0 || s.ending || (rest && s.hp < before && s.hp <= 5)) { interrupted = true; break; }
+    if (s.hp <= 0 || s.ending || (rest && s.hp < before && s.hp <= 5) ||
+        (treatment && (s.hp < before || inBattle() || typeof hasEngagedHostile==='function'&&hasEngagedHostile()))) { interrupted = true; break; }
   }
+  if (s.treatmentHistory && typeof refreshTreatments2274==='function') refreshTreatments2274(s);
   if (s.hp <= 0) timedDefeat2274(s);
   if (Math.floor(start/600) !== s.clockMin) syncSky21();
   return {elapsed:now-start,poison,interrupted:interrupted || now < end};
@@ -4335,7 +4374,7 @@ function canRest21() {
 // party heals on complete three-hour boundaries, using individual rates.
 let pipRestMinutes2274 = 0;
 function restElapsed2274(minutes, advance, {until = '', carry = 0} = {}) {
-  const s = state, start = s.clockMin ?? 360;
+  const s = state, startTick=gameTicks2274(s);
   const members = allCompanions2274(s).filter(m => !m.dead && !m.downed && m.hp > 0);
   const needsCare = () => s.hp < s.maxHP || (until === 'party' && members.some(m => m.hp < m.maxHP));
   let elapsed = 0, healed = 0, poisonDmg = 0, interrupted = false;
@@ -4372,11 +4411,7 @@ function restElapsed2274(minutes, advance, {until = '', carry = 0} = {}) {
       m.hp = Math.min(m.maxHP, m.hp + ownRate);
     }
   }
-  if (Math.floor(s.clockMin / 1440) > Math.floor(start / 1440) || elapsed >= 360) {
-    s.firstAidUses = 3;
-    s.doctorUses = 2;
-  }
-  return {elapsed, carry, healed, poisonDmg, interrupted};
+  return {elapsed, elapsedTicks:gameTicks2274(s)-startTick, carry, healed, poisonDmg, interrupted};
 }
 
 function restAlarm2274(minutes, until = '') {
@@ -4393,10 +4428,10 @@ function restAlarm2274(minutes, until = '') {
 function restPipBoy21(minutes, untilHealed = false) {
   const gate = canRest21();
   if (!gate.ok) { audio.play('denied'); update(gate.why); openPipBoy21('rest'); return; }
-  const {elapsed, healed, poisonDmg, interrupted} = restAlarm2274(minutes, untilHealed ? 'self' : '');
+  const {elapsed, elapsedTicks, healed, poisonDmg, interrupted} = restAlarm2274(minutes, untilHealed ? 'self' : '');
   if (elapsed) {
     audio.play(interrupted ? 'denied' : 'skillOk');
-    update('Rested ' + elapsed + ' min.' + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison damage.' : ''));
+    update('Rested ' + (elapsedTicks%600?elapsedTicks/10+' s.':elapsed+' min.') + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison damage.' : ''));
     renderVitals();
   }
   if (interrupted) return hide();
@@ -5618,7 +5653,7 @@ function loadSlot21(slotIdx = 0) {
       weapons: cp.weapons ? Object.fromEntries(Object.entries(cp.weapons).map(([wk, wv]) => [wk, { ...wv }])) : undefined
     })) : [],
     chems: s.chems ? structuredClone(s.chems) : { active: {}, addicted: {} },
-    treatmentHistory: structuredClone(s.treatmentHistory||{}),
+    treatmentHistory: s.treatmentHistory&&structuredClone(s.treatmentHistory),
     traps: (s.traps || []).map(tr => ({ ...tr })),
     drops: (s.drops || []).map(d => ({ ...d })),
     npcCombat: Object.fromEntries(Object.entries(s.npcCombat || {}).map(([k, v]) => [k, { ...v, cell: null, attackPose: null, movingPose: 0, hitT: 0, loot: { ...(v.loot || {}) } }])),

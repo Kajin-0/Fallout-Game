@@ -2320,7 +2320,7 @@ const goods = {
     description:'A heavy, armored radscorpion tail. The venom sac is still intact. A doctor could use it to make an antidote.'}
 };
 function newLoadout(){
-  return {hp:65,maxHP:90,baseStrength:5,armor:"power",ac:35,dt:12,dr:40,hands:[null,null],reserved:[0,0],poison:0,sneak:false,tookDose:false,firstAidUses:3,doctorUses:2,picked:false,persuaded:false,active:0,rounds:12,ammoType:'ammo',gunMode:0,caps:150,crippled:null,clockMin:360,xpEarned:0,levelUps:0,foeXP:false,traits:[],drops:[],cacheBag:null,merchants:null,bag:{shot:2,radio:1,power:1,leather:1,jacket:1,combat:1,metal:1,ammo:24,pistol:1},searched:false};
+  return {hp:65,maxHP:90,baseStrength:5,armor:"power",ac:35,dt:12,dr:40,hands:[null,null],reserved:[0,0],poison:0,sneak:false,tookDose:false,firstAidUses:3,doctorUses:3,treatmentHistory:{},picked:false,persuaded:false,active:0,rounds:12,ammoType:'ammo',gunMode:0,caps:150,crippled:null,clockMin:360,xpEarned:0,levelUps:0,foeXP:false,traits:[],drops:[],cacheBag:null,merchants:null,bag:{shot:2,radio:1,power:1,leather:1,jacket:1,combat:1,metal:1,ammo:24,pistol:1},searched:false};
 }
 function protection(s,id=s.armor){
   const a=goods[id];
@@ -4438,7 +4438,7 @@ function checkHostileRange(){
   player.moving=false;player.step=-1;player.phase=0;
   return startCombat(true,foe);
 }
-const retryFields2274=['clockTick','eventSerial','events2274','flares','loadVersion','handLoad','extraLoads','attachment',
+const retryFields2274=['treatmentHistory','clockTick','eventSerial','events2274','flares','loadVersion','handLoad','extraLoads','attachment',
   'loadQuarantine','containerLoads','sneak','sneakSuccess','sneakDue','sneakCheck','playerKO','loseTurn','koUntil','killCounts','playerBlind','lastDamage','exposure','effects'];
 function duelSnapshot(){
   const c=state.combat;
@@ -5116,7 +5116,7 @@ function partyIncident2274(cp,source,direct){
   cp.holdFire=true;
   spawnFloat16(cp,'WATCH IT!','bark');
 }
-const COMPANION_HEAL_ORDER_2274=['super','shot','fieldMedicKit','doctorsBag','firstAidKit','healingPowder','mutatedFruit'];
+const COMPANION_HEAL_ORDER_2274=['super','shot','healingPowder','mutatedFruit'];
 
 function ensureCompanionInventory2274(cp=state?.companion){
   if(!cp)return null;
@@ -5787,38 +5787,24 @@ function openCompanionControl2274(backFn=hide,targetCp=null){
     audio.play(eq?.weapon?weaponSfx2274(eq.weapon).reload:'tick');
     reopen();
   }]);
-  if(cp.downed){
-    if((state.bag.shot||0)>0){
-      opts.push(['Revive '+cp.name.split(' (')[0]+' with 1 Stimpak.',()=>{
-        state.bag.shot--;if(!state.bag.shot)delete state.bag.shot;
-        cp.downed=false;cp.hp=Math.max(12,Math.round(cp.maxHP*.45));
-        audio.play('stimpak');spawnFloat16(cp,'REVIVED!','heal');
-        update('Revived '+cp.name+' with a Stimpak ('+cp.hp+'/'+cp.maxHP+' HP).');
-        reopen();
+  if(cp.downed||cp.hp<cp.maxHP||patientDamage2274(cp).length){
+    if(!cp.downed&&cp.hp<cp.maxHP&&COMPANION_HEAL_ORDER_2274.some(k=>cp.bag[k]>0)){
+      opts.push(['Tell '+cp.name.split(' (')[0]+' to heal from their own pack.',()=>{companionUseHealingItem2274(cp);reopen();}]);
+    }
+    if(state.bag.shot>0&&cp.hp<cp.maxHP){
+      opts.push([(cp.downed?'Revive with':'Use')+' 1 Stimpak from your pack (+10–20 HP).',()=>{
+        hide();approachItem2274('shot','companion',{actor:cp});
       }]);
     }
-    opts.push(['Revive with Doctor / First Aid skill.',()=>{hide();useDoctor16();}]);
-  }else if(cp.hp<cp.maxHP){
-    if(COMPANION_HEAL_ORDER_2274.some(k=>(cp.bag[k]||0)>0)){
-      opts.push(['Tell '+cp.name.split(' (')[0]+' to heal from their own pack.',()=>{
-        companionUseHealingItem2274(cp);
-        reopen();
-      }]);
-    }
-    if((state.bag.shot||0)>0){
-      opts.push(['Use 1 Stimpak from your pack (+10–20 HP).',()=>{
-        state.bag.shot--;if(!state.bag.shot)delete state.bag.shot;
-        const g=medicalGain2274(goods.shot,cp);
-        cp.hp+=g;audio.play('stimpak');
-        spawnFloat16(cp,'+'+g+' HP','heal');
-        update('Healed '+cp.name+' (+'+g+' HP).');
-        reopen();
-      }]);
+    for(const [id,name] of [['firstAid','First Aid'],['doctor','Doctor']]){
+      opts.push([name+' · '+treatmentSlots2274(id)+' uses left',()=>{hide();treatPatient2274(id,cp);}]);
     }
   }
   if(!cp.downed&&state.hp<state.maxHP&&((cp.bag.shot||0)>0||(cp.bag.super||0)>0)){
     opts.push(['Ask '+cp.name.split(' (')[0]+' to patch you up with a Stimpak.',()=>{
+      if(!withinReach(cp)||cp.dead||cp.downed||state.hp>=state.maxHP)return warn('Move closer to a companion with supplies.');
       const itemId=(cp.bag.shot||0)>0?'shot':'super';
+      if(!cp.bag[itemId])return warn('No supplies left.');
       cp.bag[itemId]--;if(cp.bag[itemId]<=0)delete cp.bag[itemId];
       const gain=medicalGain2274(goods[itemId],state);
       state.hp+=gain;
@@ -9454,7 +9440,7 @@ function useItem(id){
  if(inBattle()&&!goods[id].heal)return warn('Use INV to free this hand.');
  const fromPack=modal.open&&modal.classList.contains('inventory');
  if(goods[id].heal){
-   const canHeal=state.hp<state.maxHP||(id==='doctorsBag'&&((typeof hasCrippledLimb2274==='function'?hasCrippledLimb2274():!!state.crippled)||state.poison>0));
+   const canHeal=state.hp<state.maxHP;
    const healCue=(id==='shot'||id==='super'||id==='antidote'||id==='doctorsBag'||id==='firstAidKit'||id==='fieldMedicKit')?'stimpak':'pickup';
    if(!fromPack&&canHeal){
      if(!spend(Rules.price(id)))return;
@@ -10119,20 +10105,12 @@ function inventory(selection,opts=null){
  function self(src){
   const id=src.dataset.loot,item=goods[id];if(!item)return;
   if(item.skillBook&&!inBattle())return exitPack(()=>useItem(id));
+  if(item.treatment&&!inBattle())return exitPack(()=>treatPatient2274(item.treatment,state,id));
   if(item.chem||item.antidoteChem||item.jetCure||item.radCure){
    if(typeof useChem2274==='function'&&useChem2274(id)){commit(null);return;}
   }
   if(!item.heal)return;
   const before=state.bag[id]||0,hp=state.hp,poison0=state.poison;
-  if(id==='doctorsBag'&&((typeof hasCrippledLimb2274==='function'?hasCrippledLimb2274():!!state.crippled)||state.poison>0)){
-   if(typeof clearCrippled2274==='function')clearCrippled2274();else state.crippled=null;
-   state.poison=0;
-   const gain=Math.min(state.maxHP-state.hp,item.heal||20);
-   state.hp+=gain;deduct16(state,id,Number(src.dataset.bin));state.bag[id]--;
-   if(!state.bag[id]){delete state.bag[id];for(let h=0;h<state.hands.length;h++)if(state.hands[h]===id){state.hands[h]=null;if(state.reserved)state.reserved[h]=0}}
-   state.history.push("Used Doctor's Bag — splinted limbs & purged venom" + (gain ? ' (+' + gain + ' HP)' : '') + '.');
-   return commit('stimpak');
-  }
   const msg=consume(state,id,Number(src.dataset.bin));
   const used=(state.bag[id]||0)<before||state.hp>hp||state.poison<poison0;
   if(used&&id==='healingPowder'&&state.chems){state.chems.active??={};state.chems.active.healingPowder=(state.clockMin||0)+120;}
@@ -10158,7 +10136,7 @@ function inventory(selection,opts=null){
   if(!item||!to)return false;
   if(item.kind==='Ammo')return canLoad18(tgt.dataset.loot,src.dataset.loot,copyOf(tgt));
   if(to==='pack')return from!=='pack';
-  if(to==='self')return isSelfItem(item)||(!!item.skillBook&&!inBattle());
+  if(to==='self')return isSelfItem(item)||(!!(item.skillBook||item.treatment)&&!inBattle());
   if(to==='armor')return item.kind==='Armor';
   if(from==='armor')return to==='0'||to==='1';
   return item.equippable!==false;
@@ -10328,7 +10306,7 @@ function inventory(selection,opts=null){
      update(itemId==='caps'?'You cannot use Money that way.':'Unequip armor to pack before using items.');
      return;
     }
-    return exitPack(()=>window.approachItem2274?.(itemId,useTarget.id,useTarget));
+    return exitPack(()=>window.approachItem2274?.(itemId,useTarget.id,{...useTarget,slot:copyOf(b)}));
    }
    return;
   }

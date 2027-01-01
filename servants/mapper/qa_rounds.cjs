@@ -16,7 +16,7 @@ boot(async ctx=>{
     const {t,zone}=patient(h)
     const start=await d.ev(({story,who,zone,initial})=>{
       hide()
-      Object.assign(state,{story:{...initial,...story},firstAidUses:3,doctorUses:2,clockMin:580,npcCombat:{}})
+      Object.assign(state,{story:{...initial,...story},treatmentHistory:{},firstAidUses:3,doctorUses:3,clockMin:580,npcCombat:{}})
       if(ACTIVE_ZONE_ID!==zone)travelToZone(zone,undefined,true)
       const actor=getNpcCombatant(who)
       if(!actor||actor.dead||actor.hostile)return false
@@ -38,7 +38,7 @@ boot(async ctx=>{
     const before=await d.ev(key=>({left:state[key],x:player.x,y:player.y,clock:state.clockMin,
       text:modal.open?pane.innerText:state.history.at(-1)}),charge)
     if(!before.text?.includes(h.ask)){fail.push([h.id,before.text?.slice(0,90)]);continue}
-    assert.equal(before.left,t.p[charge])
+    assert.equal(before.left,3)
     if(['sickDesk','loopGrip','lastBlock'].includes(h.id))await n.show('visit-'+h.id)
     await d.f.locator('.choices button').first().click()
     const check=await d.ev(({id,key})=>{

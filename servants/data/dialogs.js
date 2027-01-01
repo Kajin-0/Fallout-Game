@@ -161,8 +161,7 @@ window.initServantsModule = function initServantsModule() {
   };
   function onDayAdvance2274(prevDay, newDay) {
     const s = st();
-    state.firstAidUses = 3;
-    state.doctorUses = 2;
+    if(typeof refreshTreatments2274==='function')refreshTreatments2274();
     if (newDay >= 2 && !s.bramRestockedDay2) {
       s.bramRestockedDay2 = true;
       if (state.merchants?.bram?.bag) {
@@ -974,20 +973,10 @@ window.initServantsModule = function initServantsModule() {
     if (goods[id]?.chem || goods[id]?.antidoteChem || goods[id]?.jetCure || goods[id]?.radCure) {
       return useChem2274(id);
     }
-    if (id === 'doctorsBag' && (hasCrippledLimb2274() || state.poison > 0) && (state.bag[id] || 0) > 0) {
-      const fromPack = modal.open && modal.classList.contains('inventory');
-      if (inBattle() && !fromPack && !spend(2)) return;
-      state.bag[id] -= 1;
-      if (!state.bag[id]) delete state.bag[id];
-      const curedP = state.poison > 0, curedC = hasCrippledLimb2274();
-      state.poison = 0; clearCrippled2274();
-      const gain = Math.min(state.maxHP - state.hp, goods[id].heal || 20);
-      state.hp += gain;
-      audio.play('stimpak');
-      spawnFloat16(player, curedC ? 'MENDED' : 'CURED', 'heal');
-      renderVitals(); renderSlot(); renderStatus16();
+    if(goods[id]?.treatment){
+      if(inBattle())return warn('Use field kits outside combat.');
       hide();
-      return update("Used Doctor's Bag — " + [curedC && 'crippled limbs splinted', curedP && 'venom purged', gain && ('+' + gain + ' HP')].filter(Boolean).join(', ') + '.');
+      return chooseFieldItem2274(id);
     }
     if (id === 'geigerCounter') {
       startAudio(); audio.play('tick');
@@ -1204,9 +1193,10 @@ window.initServantsModule = function initServantsModule() {
     workMinutes(1,true);
     if(typeof tickChems2274==='function')tickChems2274();
   };
-  function workMinutes(minutes,walking=false) {
+  function workMinutes(minutes,walking=false,options) {
     const s=st(), day=s.day, before=Math.floor(state.clockMin/1440);
-    advanceClock21(minutes);
+    advanceClock21(minutes,options);
+    if(state.hp<=0)return;
     if(Math.floor(state.clockMin/1440)>before){
       s.day=Math.min(3,day+1);
       if(s.day!==day)onDayAdvance2274(day,s.day);
@@ -1253,36 +1243,12 @@ window.initServantsModule = function initServantsModule() {
       ]);
     }
 
-    // 1. Self healing or using medical items on wounded NPCs / companions / Toma (classic Fallout 2!)
-    if (item?.heal) {
-      if (rawId === 'player') return useItem(itemId);
-      if (z === 'processingGate' && rawId === 'dose') return talkToma();
-      if (rawId === 'companion' && state.companion && !state.companion.dead) {
-        const cp = meta?.actor || state.companion;
-        if (cp.hp >= cp.maxHP && itemId !== 'super') { audio.play('tick'); return update(cp.name + ' is already at full health.'); }
-        const gain = medicalGain2274(item, cp);
-        cp.hp += gain;
-        state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
-        if (!state.bag[itemId]) delete state.bag[itemId];
-        if (itemId === 'super' && typeof queueSuperStimpak2274 === 'function') queueSuperStimpak2274(cp);
-        audio.play((itemId === 'shot' || itemId === 'super' || itemId === 'antidote' || itemId === 'doctorsBag' || itemId === 'firstAidKit' || itemId === 'fieldMedicKit') ? 'stimpak' : 'pickup');
-        spawnFloat16(cp, gain ? ('+' + gain + ' HP') : 'INJECTED', 'heal');
-        return update('You use ' + item.name + ' on ' + cp.name + (gain ? ' (+' + gain + ' HP).' : '.'));
-      }
-      if (npcTgt && !npcTgt.dead && !npcTgt.hostile && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
-        if (npcTgt.hp >= npcTgt.maxHP && itemId !== 'super') { audio.play('tick'); return update(npcTgt.name + ' does not need healing.'); }
-        const gain = medicalGain2274(item, npcTgt);
-        npcTgt.hp += gain;
-        state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
-        if (!state.bag[itemId]) delete state.bag[itemId];
-        if (itemId === 'super' && typeof queueSuperStimpak2274 === 'function') queueSuperStimpak2274(npcTgt);
-        audio.play((itemId === 'shot' || itemId === 'super' || itemId === 'antidote' || itemId === 'doctorsBag' || itemId === 'firstAidKit' || itemId === 'fieldMedicKit') ? 'stimpak' : 'pickup');
-        spawnFloat16(npcTgt, gain ? ('+' + gain + ' HP') : 'INJECTED', 'heal');
-        if (gain > 0 && typeof modNpcReaction2274 === 'function') modNpcReaction2274(npcTgt, 20);
-        return update('You use ' + item.name + ' on ' + npcTgt.name + (gain ? ' (+' + gain + ' HP — they look grateful).' : '.'));
-      }
-      audio.play('tick');
-      return update('That does nothing.');
+    if (item?.heal||item?.treatment) {
+      if(z==='processingGate'&&rawId==='dose')return talkToma();
+      const patient=rawId==='player'?state:meta?.actor||(rawId==='companion'?companionPresentHere():npcTgt);
+      if(item.treatment)return treatPatient2274(item.treatment,patient,itemId);
+      if(patient===state)return useItem(itemId);
+      return patientItem2274(itemId,patient,meta?.slot);
     }
 
     // 2. Keys & Access Cards on matching doors, lockers, emitters & kiosks
@@ -1430,8 +1396,8 @@ window.initServantsModule = function initServantsModule() {
       return update('You can’t use ' + skill + ' on yourself.');
     }
     if (rawId === 'companion') {
-      if (skill === 'firstAid') return useFirstAid16('companion');
-      if (skill === 'doctor') return useDoctor16('companion');
+      if (skill === 'firstAid') return useFirstAid16(meta?.actor||'companion');
+      if (skill === 'doctor') return useDoctor16(meta?.actor||'companion');
       if (skill === 'steal') { audio.play('tick'); return update('Click ' + (state.companion?.name || 'your companion') + ' directly to manage their gear.'); }
       audio.play('tick');
       return update('That has no effect on ' + (state.companion?.name || 'your companion') + '.');
@@ -1464,33 +1430,11 @@ window.initServantsModule = function initServantsModule() {
       if (z === 'processingGate' && rawId === 'dose') return talkToma();
       if (npcTgt) {
         if (npcTgt.dead) { audio.play('tick'); return update(npcTgt.name + ' is dead — beyond ' + (skill === 'doctor' ? 'Doctor' : 'First Aid') + ' help.'); }
-        if (npcTgt.hp < npcTgt.maxHP && !npcTgt.hostile && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
-          const isDoc = skill === 'doctor';
-          const remKey = isDoc ? 'doctorUses' : 'firstAidUses';
-          const defRem = isDoc ? 2 : 3;
-          if ((state[remKey] ?? defRem) <= 0) {
-            return warn(isDoc ? 'Doctor skill exhausted for this shift — rest to recover.' : 'You are too fatigued for more First Aid this shift — rest to recover.');
-          }
-          state[remKey] = (state[remKey] ?? defRem) - 1;
-          if (!inBattle() && typeof advanceClock21 === 'function') advanceClock21(isDoc ? 60 : 30);
-          const kitBonus = isDoc
-            ? ((state.bag?.doctorsBag > 0) ? 20 : 0)
-            : ((state.bag?.fieldMedicKit > 0) ? 40 : (state.bag?.firstAidKit > 0) ? 20 : 0);
-          const r = skillRoll16(skill, 10 + kitBonus);
-          if (r.ok) {
-            const gain = Math.min(npcTgt.maxHP - npcTgt.hp, isDoc ? 14 : 8);
-            npcTgt.hp += gain;
-            audio.play('skillOk');
-            spawnFloat16(npcTgt, '+' + gain + ' HP', 'heal');
-            if (!npcTgt._healedOnce) { npcTgt._healedOnce = true; awardXP21(15, 'treating ' + npcTgt.name + '’s wounds'); addKarma2274(2); }
-            return update((isDoc ? 'Doctor' : 'First Aid') + ' (' + r.val + '%): You patch up ' + npcTgt.name + ' (+' + gain + ' HP).');
-          }
-          audio.play('denied');
-          return update((isDoc ? 'Doctor' : 'First Aid') + ' (' + r.val + '%): Your treatment fails to help ' + npcTgt.name + '.');
-        }
+        if(npcTgt.hp<npcTgt.maxHP||skill==='doctor'&&patientDamage2274(npcTgt).length)
+          return treatPatient2274(skill,npcTgt);
         const c=life.current(), visit=window.DistrictRounds.offer(c,npcTgt,skill);
         if (visit) {
-          if (visit.empty) return warn(skill==='doctor'?'Doctor skill exhausted for this shift.':'You are too fatigued for more First Aid this shift.');
+          if(visit.empty)return warn('Too tired. Wait until the oldest treatment reaches 25 hours.');
           const person={name:npcTgt.name,skin:npcTgt.skin};
           return c.api.say(person,visit.start,[life.choice(visit.row,person,c),['Leave it be.',hide]]);
         }
@@ -7296,7 +7240,8 @@ window.initServantsModule = function initServantsModule() {
       const prevDay = Math.floor(state.clockMin / 1440);
       const oldStoryDay = st().day;
       const until = code === 'party' ? 'party' : code === '0' ? 'self' : '';
-      const {elapsed, healed, poisonDmg, interrupted} = restAlarm2274(deltaMin, until);
+      const {elapsed, elapsedTicks, healed, poisonDmg, interrupted} = restAlarm2274(deltaMin, until);
+      if(state.hp<=0)return;
       if (!elapsed) return update('No one needs to rest.');
       deltaMin = elapsed;
       if (Math.floor(state.clockMin / 1440) > prevDay) {
@@ -7308,7 +7253,7 @@ window.initServantsModule = function initServantsModule() {
       if (typeof renderScene16 === 'function') renderScene16();
       audio.play(interrupted ? 'denied' : 'skillOk');
       const clkNow = formatClock21();
-      const spanLabel = deltaMin < 60 ? (deltaMin + 'm') : ((deltaMin % 60 === 0 ? (deltaMin / 60) : (deltaMin / 60).toFixed(1)) + 'h');
+      const spanLabel = elapsedTicks%600 ? elapsedTicks/10+'s' : deltaMin < 60 ? (deltaMin + 'm') : ((deltaMin % 60 === 0 ? (deltaMin / 60) : (deltaMin / 60).toFixed(1)) + 'h');
       update('Rested ' + spanLabel + '.' + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison dmg.' : '') + ' Clock: ' + (clkNow.time || clkNow) + ' (' + (window.isNight2274() ? 'Night shift' : 'Day shift') + ', Day ' + st().day + ' of 3).');
       if (interrupted) { hide(); return warn('Your injuries interrupt your rest.'); }
       if (checkDay3Summons2274()) return;

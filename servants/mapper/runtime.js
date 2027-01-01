@@ -720,8 +720,8 @@
         if(inBattle())leaveBattle('The sled closes around you.');
         return true;
       },
-      time:n=>{const damage=advanceClock21(n);session.visit.minute=state.clockMin;tickChems2274();session.shift?.();return damage},
-      rest:n=>restElapsed2274(n,session.api.time),
+      time:(n,options)=>{const damage=advanceClock21(n,options);session.visit.minute=state.clockMin;if(state.hp>0){tickChems2274();session.shift?.()}return damage},
+      rest:n=>restElapsed2274(n,m=>session.api.time(m,{rest:true})),
       karma:n=>addKarma2274(n),skill:skillVal16,skillRoll:skillRoll16,toolBonus:toolSkillBonus2274,hasPerk:hasPerk2274,stat:k=>effectiveStat2274(k),
       observe:()=>startCombat(false,null,true),
       fight:t=>{t.hostile=true;t.watch=false;session.sides?.alert(t);return startCombat(true,t)},

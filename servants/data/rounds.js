@@ -102,9 +102,13 @@ window.DistrictRounds=(()=>{
     const h=cases.get(person?.id)
     if(!h||h.skill!==skill||c.d[h.id]||c.s.imprisoned||c.s.act1Outcome||!h.when(c)||
       person.dead||person.shaken||person.hostile||person.hp!==person.maxHP||person.zoneId!==c.zone)return
-    const clinic=skill===doc, key=skill+'Uses', left=()=>c.p[key]??(clinic?2:3)
+    const clinic=skill===doc, key=skill+'Uses'
+    const left=()=>typeof treatmentSlots2274==='function'?treatmentSlots2274(skill,c.p):c.p[key]??(clinic?2:3)
     const bonus=clinic?(c.bag.doctorsBag?20:0):(c.bag.fieldMedicKit?40:c.bag.firstAidKit?20:0)
-    const use={apply:()=>{c.p[key]=left()-1},minutes:h.minutes}
+    const use={apply:()=>{
+      if(typeof recordTreatment2274==='function')recordTreatment2274(skill,c.p)
+      else c.p[key]=left()-1
+    },minutes:h.minutes}
     const row={id:h.id,ask:h.ask+' '+h.minutes+' min.',roll:[skill,bonus+10],
       when:t=>c.p===t.p&&left()>0&&!person.dead&&!person.hostile&&person.hp===person.maxHP&&h.when(t),
       line:h.ok,...use,...h.terms,fail:{...use,line:h.no}}

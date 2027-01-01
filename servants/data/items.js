@@ -97,7 +97,8 @@ window.SERVANTS_START_LOADOUT = {
   sneak: false,
   tookDose: false,
   firstAidUses: 3,
-  doctorUses: 2,
+  doctorUses: 3,
+  treatmentHistory: {},
   picked: false,
   persuaded: false,
   active: 0,
@@ -795,7 +796,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 2,
     value: 200,
     equippable: false,
-    heal: 15,
+    targetUse: true, treatment: 'firstAid', skillBonus: 20,
     art: 'art/items/First_Aid_Kit.webp',
     description: 'A small kit containing bandages, wraps, and antiseptic spray (+20% First Aid in Fallout 2).'
   },
@@ -806,7 +807,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 2,
     value: 400,
     equippable: false,
-    heal: 25,
+    targetUse: true, treatment: 'firstAid', skillBonus: 40,
     art: 'art/items/Field_Medic_First_Aid_Kit.webp',
     description: 'Upgraded military triage kit stocked with field dressings and trauma packs (+40% First Aid in Fallout 2).'
   },
@@ -817,8 +818,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 5,
     value: 300,
     equippable: false,
-    heal: 20,
-    curesCrippled: true,
+    targetUse: true, treatment: 'doctor', skillBonus: 20,
     art: 'art/items/Doctors_Bag.webp',
     description: 'Brown leather satchel holding surgical instruments and splints for treating crippled limbs (+20% Doctor in Fallout 2).'
   },
