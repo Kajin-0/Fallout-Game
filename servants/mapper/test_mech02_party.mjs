@@ -144,3 +144,25 @@ test('P10.07–08 only a superior specialist in reach, fixed wait point, no down
   }
   w.placeCompanionNearPlayer(cp,true);assert.equal(cp.zoneId,'road');assert.notEqual(cp.cell,w.player.cell)
 })
+test('P05.04 every district crossing handles a waiting leader and both other followers independently',()=>{
+  const w=bench(),s=w.state
+  s.profile.charisma=8
+  assert(w.recruitCompanion2274('kess'))
+  assert(w.recruitCompanion2274('jora'))
+  const lead=s.companion
+  lead.waitingZone='gate';lead.weapons.huntingRifle.rounds=3
+  const post=[lead.x,lead.y]
+  const arrival=slice('if (typeof placeCompanionNearPlayer','if (typeof syncCompanionMarker2274',read('engine/world_scroll.js'))
+  const travel=zone=>{w.ACTIVE_ZONE_ID=zone;vm.runInContext(arrival,w)}
+  travel('annex')
+  assert.deepEqual([...w.companionsPresentHere2274()].map(cp=>cp.id),['kess','bex'])
+  assert.equal(new Set(s.party.map(cp=>cp.cell)).size,2)
+  assert.equal(lead.zoneId,'gate')
+  travel('gate')
+  assert.equal(w.companionsPresentHere2274().length,3)
+  assert.deepEqual([lead.x,lead.y],post)
+  lead.waitingZone=null
+  travel('annex')
+  assert.equal(w.companionsPresentHere2274().length,3)
+  assert.equal(lead.weapons.huntingRifle.rounds,3)
+})

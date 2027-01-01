@@ -1762,7 +1762,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       player.row=view<3?view-1:4-view;
       delete z.mapper.inbound;
     }
-    if (typeof placeCompanionNearPlayer === 'function') placeCompanionNearPlayer(state?.companion, false);
+    // Each follower has an independent order. The lead may be waiting behind.
+    if (typeof placeCompanionNearPlayer === 'function') placeCompanionNearPlayer();
     if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
     route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;
     window.clearHexCursor2274?.();

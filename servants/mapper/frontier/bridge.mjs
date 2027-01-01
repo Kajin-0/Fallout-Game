@@ -36,11 +36,11 @@ export async function connect(hooks,tell){
     try{
       if(returning)release=window.leaveMapperField()
       if(!loadSlot21(-1))throw Error('The district save could not be restored.')
-      // The district staging grid has no authority over a companion
-      // who was saved beside the player in another region.
+      // District staging must not move a field party onto its own grid.
       if(!field)window.frontierExit?.news?.(window.ACTIVE_ZONE_ID)
-      if(field&&raw.state.companion){
-        state.companion=structuredClone(raw.state.companion)
+      if(field){
+        state.companion=structuredClone(raw.state.companion??null)
+        state.party=structuredClone(raw.state.party??[])
       }
     }finally{localStorage.removeItem(key);release?.()}
   }
