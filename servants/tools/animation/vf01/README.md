@@ -79,3 +79,19 @@ Only the free vertices are returned. Assemble with rigid vertices from the
 original and parent-following vertices from the control. Recheck boundary
 strain, collisions and independent motions on the target mesh. All masks,
 calibration and motion banks remain external. No runtime code loads this tool.
+
+### Offline flexible interfaces
+
+Use `transport.transport` on offsets from a moving joint's pivot, then
+restore the joint rotation and translation. A bounded attachment field
+can vary through space. The integrator evaluates the field along the
+moving path and carries no state across poses, holds or cuts.
+
+For two materials joined on a single surface, `transport.ContactBand`
+can insert two distinct rows of vertices across selected mixed edges.
+The intervening triangles maintain coverage and allow independent motion
+of the rows. This is a compliant connection. It cannot reconstruct an
+occluded second surface or provide frictionless sliding. Append
+`rails(points)` to the original vertices and use `corners(uv)` with the
+refined faces. Test correspondence and intersections on both topologies.
+All masks, motion inputs and actor parameters stay outside this library.
