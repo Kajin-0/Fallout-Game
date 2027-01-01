@@ -65,6 +65,7 @@ export function deploy(s,id){
   if(s.companion&&!park(s))return false
   delete s.story.train.reserve[id]
   s.companion=cp
+  globalThis.restorePartyStats2274?.(s)
   return true
 }
 

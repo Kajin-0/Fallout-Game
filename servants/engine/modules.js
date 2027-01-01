@@ -5428,6 +5428,14 @@ function companionsPresentHere2274(s=state){
 }
 window.partyLimit2274=partyLimit2274;
 window.allCompanions2274=allCompanions2274;
+// Earlier saves lack training sheets. Initialize the party at adoption so
+// a specialist's first action does not depend on opening trade or combat.
+function restorePartyStats2274(s=state){
+  for(const cp of allCompanions2274(s)){
+    if(!cp.natural&&Number.isFinite(cp.hp)&&Number.isFinite(cp.maxHP))companionStats2274(cp);
+  }
+}
+window.restorePartyStats2274=restorePartyStats2274;
 window.companionsPresentHere2274=companionsPresentHere2274;
 
 function companionPresentHere(){

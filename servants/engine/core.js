@@ -5729,6 +5729,7 @@ function loadSlot21(slotIdx = 0) {
   };
   // Pre-frontier slots may store the dossier field at the root.
   if(state.profile)state.profile.sex??=s.sex??'male';
+  restorePartyStats2274(state);
   Appearance.apply(state.appearance);
   // Rebuild the saved zone before looking up a cell. Old saves predate the trimetric grid.
   if (typeof resetZoneActorHomes === 'function') resetZoneActorHomes();

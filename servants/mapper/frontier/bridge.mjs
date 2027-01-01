@@ -41,6 +41,7 @@ export async function connect(hooks,tell){
       if(field){
         state.companion=structuredClone(raw.state.companion??null)
         state.party=structuredClone(raw.state.party??[])
+        restorePartyStats2274(state)
       }
     }finally{localStorage.removeItem(key);release?.()}
   }

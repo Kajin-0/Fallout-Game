@@ -5,6 +5,7 @@ import vm from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {formerCompanion} from './handback.mjs'
+import {hydrate} from './saves.mjs'
 import {deploy} from './frontier/charter/march.mjs'
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
 const m=read('engine/modules.js'),c=read('engine/core.js')
@@ -165,4 +166,53 @@ test('P05.04 every district crossing handles a waiting leader and both other fol
   travel('annex')
   assert.equal(w.companionsPresentHere2274().length,3)
   assert.equal(lead.weapons.huntingRifle.rounds,3)
+})
+test('P10.07 / P13.02 imported specialists can act before visiting inventory',()=>{
+  const w=bench(),s=w.state
+  s.profile.charisma=8
+  assert(w.recruitCompanion2274('jora'))
+  s.combat.active=false
+  const legacy=structuredClone({companion:s.companion,party:s.party})
+  for(const cp of [legacy.companion,...legacy.party]){
+    for(const key of ['skills','natural','apMax'])delete cp[key]
+  }
+  Object.assign(legacy.party[0],{hp:26,crippled:{rightLeg:true}})
+  const old=structuredClone(legacy)
+  const session={api:{state:s},root:{maps:[]},visit:{minute:521}}
+  const prior=globalThis.restorePartyStats2274
+  try{
+    globalThis.restorePartyStats2274=w.restorePartyStats2274
+    hydrate(session,{hero:legacy})
+    const [helper,patient]=w.allCompanions2274()
+    assert.equal(helper.skills?.doctor,68)
+    assert.equal(patient.skills?.repair,49)
+    assert.equal(w.specialist2274('doctor',17,patient),helper)
+    assert.equal(helper.apMax,8)
+    assert.equal(patient.hp,26);assert(patient.crippled.rightLeg)
+    assert.deepEqual(legacy,old)
+    // A parked member uses the same initializer, even before their first trade.
+    const parked=structuredClone(old.companion)
+    const wagon={story:{train:{reserve:{[parked.id]:parked}}}}
+    assert(deploy(wagon,parked.id))
+    assert.equal(wagon.companion.skills.doctor,68)
+    // A custom recruit can carry an authored specialty with no training track.
+    const custom={id:'resident',hp:11,maxHP:35,skill:41,skills:{repair:79},zoneId:'gate'}
+    w.restorePartyStats2274({party:[custom]})
+    assert.equal(custom.skills.repair,79)
+    assert.equal(custom.natural.skills.smallGuns,41)
+    assert.equal(custom.apMax,8)
+    assert.equal(custom.hp,11)
+    const otherCopy=structuredClone(custom)
+    w.restorePartyStats2274({companion:custom})
+    assert.deepEqual(structuredClone(custom),otherCopy)
+    // The next load keeps an existing trained sheet and does not restock it.
+    helper.skills.doctor=helper.natural.skills.doctor=88
+    helper.weapons.huntingRifle.rounds=1
+    const now=structuredClone({companion:helper,party:[patient]})
+    hydrate(session,{hero:now})
+    assert.deepEqual(structuredClone({companion:s.companion,party:s.party}),now)
+  }finally{
+    if(prior)globalThis.restorePartyStats2274=prior
+    else delete globalThis.restorePartyStats2274
+  }
 })
