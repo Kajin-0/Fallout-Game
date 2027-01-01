@@ -111,3 +111,38 @@ async function terrainTest(api,mark=async()=>{}){
 module.exports={launch,terrainTest}
 if(require.main===module)launch(process.argv[2],terrainTest).then(r=>console.log(JSON.stringify(r)))
   .catch(e=>{console.error(e);process.exitCode=1})
+
+async function townTest(api,request,mark=async()=>{}){
+  const {page,click,ready,draft,preview,download}=api
+  const doc=await download('#export')
+  await page.setInputFiles('#locFile',{name:'town.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(request))})
+  await page.waitForFunction(key=>document.getElementById('locPreset').value===key,request.recipe)
+  const spec=JSON.parse(await download('#locSave'))
+  const a=await preview()
+  assert.deepEqual(spec,a.spec)
+  await mark('proposal')
+  await click('#locPlan')
+  for(const m of a.root.maps){
+    assert((await page.textContent('#locStatus')).includes(m.title))
+    await mark(m.id)
+    await click('#locFloor')
+  }
+  await click('#locCut')
+  await mark('cut')
+  await click('#locApply')
+  await ready()
+  assert.equal(digest(await download('#export')),a.sha256)
+  await click('#undo')
+  assert.equal(digest(await download('#export')),digest(doc))
+  await click('#redo')
+  await click('#save')
+  await page.reload()
+  await ready()
+  await click('#open')
+  await page.locator('[data-file]').filter({hasText:a.root.id}).click()
+  await ready()
+  assert.equal(digest(JSON.stringify(await draft())),digest(JSON.stringify(a.root)))
+  await mark('restored')
+  return {sha256:a.sha256,elapsed:a.elapsed,maps:a.root.maps.length}
+}
+module.exports.townTest=townTest

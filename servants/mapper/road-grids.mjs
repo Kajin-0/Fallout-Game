@@ -17,6 +17,7 @@ export function opening(m,cell,side){
   return grid
 }
 
+const reverse={N:'S',S:'N',W:'E',E:'W'}
 export function streets(root,map){
   require(!root.m01&&!root.charter&&!root.edition&&!root.routes&&!map.indoor&&!map.district&&
     !map.highland&&!map.trail&&!map.perimeter&&map.survey&&!map.survey.source&&map.spatial===1&&
@@ -27,7 +28,7 @@ export function streets(root,map){
     const other=root.maps.find(m=>m.id===link.to)
     const back=other?.exits?.find(e=>e.id===link.target)
     require(other?.id!==map.id&&other?.roadGrids===1&&back?.to===map.id&&back.target===id&&
-      back.side===(side==='N'?'S':'N')&&!link.step&&link.arrival&&back.arrival,'unpaired link '+id)
+      Object.hasOwn(reverse,side)&&back.side===reverse[side]&&!link.step&&link.arrival&&back.arrival,'unpaired link '+id)
     if(map.streetBounds){
       require(link.frontage,'missing frontage')
       const a=frontage(map,side,link.frontage)
@@ -68,7 +69,7 @@ export function frontage(m,side,design){
   const [u,v,right,bottom]=m.streetBounds
   const {span,turn,offset,inset}=design
   const end=2*(right-u),last=2*(bottom-v)+1,s=side==='S'?1:-1
-  require(['N','S'].includes(side)&&[span,turn,offset,inset].every(Number.isInteger)&&
+  require(Object.hasOwn(reverse,side)&&[span,turn,offset,inset].every(Number.isInteger)&&
     span>=11&&span<=38&&turn>=0&&turn<=span/2&&inset>=3&&inset<=10,'invalid approach')
   const p=W.project(m,u,v),x=p.x+84,y=p.y-5
   function at(i,j){
@@ -76,6 +77,17 @@ export function frontage(m,side,design){
     require(i>=-1&&i<=end&&j>=0&&j<=last,'missing support')
     const c=W.hexAt(m,{x:x+84*i-42*n+42*j,y:y+32*(j-n)})
     return [c.col,c.row]
+  }
+  // Along A the last playable half-columns have opposite phase.
+  // Lateral mouths use straight courses along B. Turns are supported
+  // on the N/S run and keep the established R02 end-column convention.
+  if(side==='W'||side==='E'){
+    require(!turn,'lateral corner')
+    const d=side==='W'?-1:1,lip=d<0?-1:end
+    const mid=Math.floor(last/2)+offset,first=mid-Math.floor(span/2)
+    const inside=lip-d*inset
+    return {side,design,grid:Array.from({length:span},(_,i)=>at(lip,first+i)),
+      cell:at(lip,mid),landing:at(inside,mid),seats:[at(inside,mid-2),at(inside,mid+2)]}
   }
   const lip=s>0?last:0,mid=turn?end-Math.floor((span-turn)/2):Math.floor(end/2)+offset
   const first=turn?end+1-(span-turn):mid-Math.floor(span/2)
@@ -95,6 +107,14 @@ export function roadCover(map,side,design,dry){
     cells.set(t.col+1024*t.row,t)
     // Retain the first straddling hex too. The exact floor clip trims it.
     return dry(t)
+  }
+  if(side==='W'||side==='E'){
+    const d=side==='E'?1:-1
+    for(const h of grid){
+      let p=W.hex(map,...h)
+      for(let j=0;add(p);j++)p=W.hexAt(map,{x:p.x+d*(j%2?42:84),y:p.y-d*(j%2?32:0)})
+    }
+    return cells
   }
   function outward(t){
     let p=t

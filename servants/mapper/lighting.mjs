@@ -20,8 +20,11 @@ const beams=new WeakMap()
 export function emission(scene,e){
   const {o,rect:r,anchor}=e,l=o.lamp
   const [u,v]=l.source||[.5,.3]
-  const x=r.x+u*r.w,y=r.y+v*r.h
-  const position={x,y:anchor.y}
+  const bulbX=r.x+u*r.w,y=r.y+v*r.h
+  // Registered street arms throw an independent pool onto the carriageway.
+  // Existing room lights, beams and cave markers retain their old origin.
+  const x=l.throw?anchor.x+l.throw[0]:bulbX
+  const position={x,y:anchor.y+(l.throw?.[1]??0)}
   const room=o.onRoof||o.cutaway?null:scene.roofCells.get(roomAddress(scene.map,anchor))
   const reach=l.radius
   // Directional ground spill shares the measured light layer. A ray stops
@@ -35,7 +38,7 @@ export function emission(scene,e){
     const f=wall?1-wall.opacity*(1-wall.t):1
     skirt.push({x:x+dx*f,y:position.y+dy*f})
   }
-  return {o,l,x,y,ground:position.y,skirt,room,outer:o.onRoof||o.cutaway?o.group:null}
+  return {o,l,x,y,bulbX,ground:position.y,skirt,room,outer:o.onRoof||o.cutaway?o.group:null}
 }
 function emitter(scene,e){
   const lamp=emission(scene,e),clip=new Path2D()
@@ -155,7 +158,7 @@ function draw(scene,m,sky,lights,cuts){
     g.fillRect(0,0,width,height)
   }
   for(let i=0;i<lights.length;i++){
-    const {l,x,y,ground,clip}=m.lights[i]
+    const {l,x,y,bulbX,ground,clip}=m.lights[i]
     const strength=lights[i]*sky.lamps*l.strength
     if(strength<.01)continue
     const r=l.radius,c=hues[l.color],bulb=l.beam?100:r
@@ -188,10 +191,10 @@ function draw(scene,m,sky,lights,cuts){
     g.restore()
     g.globalCompositeOperation='destination-out'
     if(l.pool)continue
-    glow(g,x,y,bulb*.33,bulb*.33,'0,0,0',strength*.94)
+    glow(g,bulbX,y,bulb*.33,bulb*.33,'0,0,0',strength*.94)
     g.globalCompositeOperation='source-over'
-    glow(g,x,y,bulb*.45,bulb*.45,c,strength*.42)
-    glow(g,x,y,13,12,'255,244,205',strength*.87)
+    glow(g,bulbX,y,bulb*.45,bulb*.45,c,strength*.42)
+    glow(g,bulbX,y,13,12,'255,244,205',strength*.87)
   }
 }
 // F5 moves an integer-sized actor canvas inside the world. Replaying the

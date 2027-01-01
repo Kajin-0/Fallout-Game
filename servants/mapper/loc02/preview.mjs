@@ -30,3 +30,34 @@ export function suitability(map,fields,roads){
     g.restore()
   }
 }
+
+// Lines stay in floor coordinates through camera drags, floor changes and zoom.
+export function routes(map,ward){
+  return (g,z)=>{
+    if(!ward)return
+    g.save()
+    for(const p of ward.front){
+      const [u,v,r,b]=p.rect
+      const corners=[[u,v],[r+1,v],[r+1,b+1],[u,b+1]].map(c=>project(map,...c))
+      path(g,corners)
+      g.fillStyle='#0b29227d';g.fill()
+      g.strokeStyle='#97e6dd';g.lineWidth=1.3/z;g.stroke()
+    }
+    const palette={haul:'#ffc068',trunk:'#fff7d0',caravan:'#e8c186',foot:'#d8e9fb',lane:'#faead1',alley:'#80ddd3'}
+    for(const l of ward.lines){
+      g.beginPath();g.lineJoin='round';g.lineCap='round'
+      for(const [u,v] of l.points){const p=project(map,u+.5,v+.5);g.lineTo(p.x,p.y)}
+      const width=['trunk','haul','caravan'].includes(l.kind)?3:1.6
+      g.strokeStyle='#112126';g.lineWidth=(width+2)/z;g.stroke()
+      g.strokeStyle=palette[l.kind];g.lineWidth=width/z;g.stroke()
+    }
+    for(const p of ward.front){
+      const [u,v]=p.wall,{x,y}=project(map,u+.5,v+.5)
+      g.fillStyle='#fff2b3';g.strokeStyle='#101817';g.lineWidth=1.5/z
+      g.beginPath();g.arc(x,y,3.5/z,0,Math.PI*2);g.fill();g.stroke()
+      g.font='bold '+12/z+'px sans-serif';g.textAlign='center'
+      g.lineWidth=4/z;g.strokeText(p.id,x,y-8/z);g.fillText(p.id,x,y-8/z)
+    }
+    g.restore()
+  }
+}

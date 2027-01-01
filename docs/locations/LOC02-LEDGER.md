@@ -21,14 +21,14 @@ Manual review by the User is pending. A passed row records a demonstrated automa
 | P11 | passed | 10 | Bend and grade costs, keep-outs, service spur and play mesh proof | `node --test landscape.test.mjs` | P13/scaffold · reroute around partial barrier, no public approach across a full barrier. Reserved paths checked after dressing | 51c7504 | Measure repetitions |
 | P12 | passed | 11 | 40 terrain profiles in nine families with three fixed draws | `profiles.mjs matrix` | P13/matrix · 120 of 120 reopened, 100 normalized approaches and 116 distinct floor layouts. Bunker and tunnel surfaces repeat | 51c7504 | Check actual F5 |
 | P13 | passed | 12 | Preview suitability, apply, reopen and walk terrain samples | `qa_loc02.cjs + F5` | P13/Landforms, Walks, Evidence · 11 samples both art paths. Measured terrain shortfalls remain. No excavations | 51c7504 | Connect four districts |
-| P14 | active | 13 | Use Rocky valley 271101 and the measured unbuilt approaches | `locations.mjs capabilities 2` | P13/terrain · preserve the first landscape as the unbuilt control | 51c7504 | Derive the access graph |
-| P15 | pending | 14 | — | — | — | — | Lay out trunk streets, local lanes, alleys, caravan tracks and footpaths |
-| P16 | pending | 15 | — | — | — | — | Fit curbs, crossings, shoulders, eroded pavement and dirt transitions |
-| P17 | pending | 16 | — | — | — | — | Subdivide frontage into buildable parcels with entrances, yards and delivery faces |
-| P18 | pending | 17 | — | — | — | — | Reuse random encounter boundary construction and verify against native maps |
-| P19 | pending | 18 | — | — | — | — | Fit STRLIT1–4 by arm direction with independently validated emitters |
-| P20 | pending | 19 | — | — | — | — | Compose four connected Blackpit districts with existing shells |
-| P21 | pending | 20 | — | — | — | — | Define typed parcel connections for floors, walls, doors, windows, service faces, roofs and vertical reservations |
+| P14 | passed | 13 | Plan four work and public itineraries including a western alternative | `node --test basin.test.mjs` | P20/basins · connected 4 by 4 district matrix per seed, ore and salvage avoid homes | ef059eb | Compare native streets |
+| P15 | passed | 14 | Lay out street classes with shared geography and fixed-cost ablation | `road-data.mjs into street_compare.py` | P20/streets · 215 routed segments, 4 altered by terrain cost. Paved span 83–86 vs NCR1 151 steps, untagged dirt undercounted | ef059eb | Check exposed contacts |
+| P16 | passed | 15 | Rejoin exposed native earth after shell recovery, preserve fixed prints | `node --test streets.test.mjs + walks` | P20/joints · 192 editable conflicts cleared, 12 locked pairs remain. Outer dirt difficult at overview scale | ef059eb | Verify frontages |
+| P17 | passed | 16 | Match doors to approach and work clearances using unrotated frontage | `streets.test.mjs + verifyDistrict` | P20/parcels · 36 lots, 366 directed within-district paths, wrong-facing and oversized refusals | ef059eb | Prove outer grids |
+| P18 | passed | 17 | Fit whole lateral and folded street areas with off-grid arrivals | `basin.test.mjs + camera and canvas probes` | P20/view · 458 triggers, 72 views, 0 of 773829 interior sample mismatches, permission, occupancy and AP controls | ef059eb | Qualify lamps |
+| P19 | passed | 18 | Support four working street arms and unpowered broken posts | `streets.test.mjs + 3 interleaved pairs` | P20/pole-test · two art modes, 64 rays per working pole. P19 fixture before final soil pass. No full performance qualification yet | ef059eb | Walk settlement |
+| P20 | passed | 19 | Expose four linked districts in Mapper and CLI with role shells | `qa_loc02.cjs + F5` | P20/Blackpit, Trip, Evidence · 3 draws and 12 districts. Primary 8 directions, 1428 day steps per art path. No active services | ef059eb | Integrate purpose-led construction |
+| P21 | active | 20 | Keep v2.2 street exports as the P20 control | `locations.mjs capabilities 2` | P20/manifest · 12 lots, 4 districts per study | ef059eb | Specify architectural contacts |
 | P22 | pending | 21 | — | — | — | — | Generate shacks, homes, compounds and tenements |
 | P23 | pending | 22 | — | — | — | — | Generate saloons, shops, hotels and trading posts |
 | P24 | pending | 23 | — | — | — | — | Generate workshops, warehouses, garages and mine heads |

@@ -7,7 +7,7 @@ import {noise,smooth,palette,print} from '../../mapper/environment/soil.mjs'
 // intersection. Each arm extends its own end section along the source axes.
 const asphalt=['curb16','curb02','road01','road06','road05','curb13','curb16']
 const cross=['curb16','curb11','road09','road07','road03','curb08','curb16']
-function junction(u,v){
+export function junction(u,v){
   const side=u>=0&&u<7,main=v>=0&&v<7
   if(!side)return asphalt[v]
   if(!main)return cross[u]

@@ -1,3 +1,4 @@
+import {town} from './loc02/borough.mjs'
 // Front door for the existing, detached survey generators. No installation or campaign writes.
 import {choices,profiles} from '../mapper/location-brief.mjs'
 import {context} from './loc02/inputs.mjs'
@@ -141,7 +142,7 @@ export function generateLocation(input,cache){
   const spec=specification(input)
   if(spec.version===2){
     const ctx=cache||context(kitPath(),process.env.P10_MANIFEST)
-    return landscape(ctx,spec)
+    return spec.recipe.startsWith('town/')?town(ctx,spec):landscape(ctx,spec)
   }
   const temp=mkdtempSync(join(tmpdir(),'mapper-location-'))
   try{
