@@ -1,3 +1,4 @@
+import {brief,plain} from './location-brief.mjs'
 // Shared, closed request language. Labels are presentation, never arguments.
 export const version=1
 const families=[
@@ -26,6 +27,7 @@ export const siteOptions={
 }
 export const defaults=()=>({brief:'D',upkeep:'kept',time:'day'})
 export function specification(input){
+  if(plain(input)&&input.version===2)return brief(input)
   if(!input||Object.getPrototypeOf(input)!==Object.prototype||
      input.version!==version)
     throw Error('Use a version 1 specification with a recipe and seed.')

@@ -1,0 +1,113 @@
+'use strict'
+// Run only in a fresh browser against a local source editor. F5 studies do
+// not check, replace or read player saves.
+const fs=require('node:fs')
+const assert=require('node:assert/strict')
+const {createHash}=require('node:crypto')
+const {chromium}=require('playwright')
+const digest=v=>createHash('sha256').update(v).digest('hex')
+
+async function launch(url,run){
+  assert.equal(new URL(url).hostname,'127.0.0.1')
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--disable-dev-shm-usage']})
+  const page=await b.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const click=s=>page.locator(s).click()
+  const ready=()=>page.locator('#loading').waitFor({state:'hidden',timeout:90000})
+  const draft=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('servants.mapper.v1.references.project.draft')))
+  const download=async id=>{
+    const done=page.waitForEvent('download')
+    await click(id)
+    return fs.readFileSync(await (await done).path(),'utf8')
+  }
+  const preview=async(button='#locPreview')=>{
+    const start=Date.now(),pending=page.waitForResponse(r=>r.url().endsWith('/location-preview'),{timeout:95000})
+    await click(button)
+    const response=await pending
+    assert.equal(response.status(),200)
+    const result=await response.json()
+    assert.equal(digest(result.text),result.sha256)
+    assert.equal(result.manifest.sha256,result.sha256)
+    await page.waitForFunction(()=>document.body.classList.contains('location-preview')||
+      !document.getElementById('locPreview').hidden,null,{timeout:60000})
+    assert(await page.isVisible('#locApply'),await page.textContent('#locStatus'))
+    return {...result,elapsed:Date.now()-start,root:JSON.parse(result.text)}
+  }
+  try{
+    await page.goto(new URL(url).origin+'/mapper/?references=1')
+    await ready()
+    assert.equal(await draft(),null)
+    await click('[data-desk=build]')
+    await click('#builder summary')
+    await page.locator('#locPreview:enabled').waitFor()
+    const api={page,click,ready,draft,download,preview}
+    const result=await run(api)
+    assert.deepEqual(errors,[])
+    return result
+  }finally{await b.close()}
+}
+
+async function terrainTest(api,mark=async()=>{}){
+  const {page,click,ready,draft,download,preview}=api
+  const before=await download('#export')
+  await page.selectOption('#locPreset','landscape/terrain')
+  await page.selectOption('#locProfile','rocky_valley')
+  await page.fill('#locSeed','271101')
+  await page.fill('#locDress','-1')
+  await click('#locPreview')
+  assert.match(await page.textContent('#locStatus'),/decimal/)
+  await page.fill('#locDress','0')
+  const spec=JSON.parse(await download('#locSave'))
+  assert.equal(spec.version,2)
+  await mark('choose')
+  const a=await preview()
+  assert.deepEqual(spec,a.spec)
+  await mark('proposal')
+  await click('#locPlan')
+  assert.match(await page.textContent('#locStatus'),/freight/)
+  await mark('suitability')
+  const canvas=await page.locator('#field').boundingBox()
+  await page.mouse.move(canvas.x+canvas.width*.48,canvas.y+canvas.height*.5)
+  await page.mouse.wheel(0,-130)
+  await page.mouse.down()
+  await page.mouse.move(canvas.x+canvas.width*.6,canvas.y+canvas.height*.52,{steps:4})
+  await page.mouse.up()
+  await click('#locPlan')
+  await page.keyboard.press('Escape')
+  assert.equal(await draft(),null)
+  await page.fill('#locDress','29')
+  const b=await preview()
+  assert.equal(a.manifest.roadHash,b.manifest.roadHash)
+  assert.notEqual(a.sha256,b.sha256)
+  await click('#locReject')
+  await page.selectOption('#locProfile','dry_wash')
+  await page.setInputFiles('#locFile',{name:'terrain.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(spec))})
+  await page.waitForFunction(()=>document.getElementById('locProfile').value==='rocky_valley')
+  const c=await preview()
+  assert.equal(c.sha256,a.sha256)
+  const d=await preview('#locReroll')
+  assert.equal(d.spec.seed,271102)
+  assert.notEqual(d.manifest.roadHash,a.manifest.roadHash)
+  await mark('alternative')
+  await click('#locApply')
+  await ready()
+  assert.deepEqual(await draft(),d.root)
+  assert.equal(digest(await download('#export')),d.sha256)
+  await click('#undo')
+  assert.equal(digest(await download('#export')),digest(before))
+  await click('#redo')
+  assert.deepEqual(await draft(),d.root)
+  await click('#save')
+  await page.reload()
+  await ready()
+  await click('#open')
+  await page.locator('[data-file]').filter({hasText:d.root.id}).click()
+  await ready()
+  assert.deepEqual(await draft(),d.root)
+  await mark('reopened')
+  return [a,b,c,d].map(({sha256,elapsed,manifest:{roadHash}})=>({sha256,elapsed,roadHash}))
+}
+module.exports={launch,terrainTest}
+if(require.main===module)launch(process.argv[2],terrainTest).then(r=>console.log(JSON.stringify(r)))
+  .catch(e=>{console.error(e);process.exitCode=1})

@@ -14,14 +14,14 @@ Manual review by the User is pending. A passed row records a demonstrated automa
 | P04 | passed | 03 | Projected doors, cover, fitting and vertical contacts. Inspected paired crops | `atlas.py plates` | P06/inspect · 982 of 1,171 two-sided leaves. 11 of 12 sampled doors reached. Four nearest fittings fully overdrawn statically | 1ff2d47 | Verify use separately |
 | P05 | passed | 04 | Measured static role paths, lights and service call hints | `atlas.py find … services gecksetl` | P06/field · 884 role searches, 359 paths. 2,560 enabled lights. 2,324 bound actors. No original schedule execution | 1ff2d47 | Preserve uncertainties |
 | P06 | passed | 05 | Searchable source atlas, strata, fit split and inspection guide | `python -m unittest test_survey + node --test cases.test.mjs` | P06/Field-Guide, Tables, Flint-Drift · 99 fit and 33 reserve foundations. 1,216 stratified summaries. Frozen 1,000 cases | 1ff2d47 | Integrate only fit evidence |
-| P07 | active | 06 | Extend the same Mapper and CLI contract | `cases.mjs` | P06/freeze · 720 development, 180 validation and 100 adversarial | d70008d | Prove stream isolation |
-| P08 | pending | 07 | — | — | — | — | Generate landform, substrate, rock and drainage fields |
-| P09 | pending | 08 | — | — | — | — | Place vegetation, dry channels, exposure and contamination from compatible materials |
-| P10 | pending | 09 | — | — | — | — | Map resources, old foundations, travel costs, protected approaches and buildable land |
-| P11 | pending | 10 | — | — | — | — | Route a public approach and service corridor around constraints |
-| P12 | pending | 11 | — | — | — | — | Qualify at least 30 profiles, stretch 40, across desert, rocky, woodland, farmland, industrial, urban, ruined, contaminated and underground families |
-| P13 | pending | 12 | — | — | — | — | Expose landscape previews in Mapper and CLI |
-| P14 | pending | 13 | — | — | — | — | Build a district graph from jobs, resources and public destinations |
+| P07 | passed | 06 | Closed v2 contract, per-draw inputs and named streams in both author paths | `landscape.test.mjs + qa_loc02.cjs` | P13/ui · 4 previews, unchanged road hash through dressing, exact primary and alternate exports | 51c7504 | Build continuous terrain |
+| P08 | passed | 07 | Coordinate fields, native contacts and protected ground | `landscape.test.mjs + profiles.mjs matrix` | P13/terrain · 499,412 of 710,640 pairs signed. Zero opposed, zero pure islands. Mixed centers max 1.51% vs fit max 1.69% | 51c7504 | Compare held-out families |
+| P09 | passed | 08 | Reuse ENV01 groups on exposure, water and substrate masks | `priors.py + profiles.mjs matrix` | P13/reserves · 2,704 groups. Industrial open 74.1% vs Redding 24.3% before construction. Five underground floor rules only | 51c7504 | Explain receiving sites |
+| P10 | passed | 09 | Rank land and reason about rejected ground before placement | `locations.mjs preview + profiles.mjs` | P13/table · 120 selected lots and 120 explanations of excluded ground | 51c7504 | Prove public and freight legs |
+| P11 | passed | 10 | Bend and grade costs, keep-outs, service spur and play mesh proof | `node --test landscape.test.mjs` | P13/scaffold · reroute around partial barrier, no public approach across a full barrier. Reserved paths checked after dressing | 51c7504 | Measure repetitions |
+| P12 | passed | 11 | 40 terrain profiles in nine families with three fixed draws | `profiles.mjs matrix` | P13/matrix · 120 of 120 reopened, 100 normalized approaches and 116 distinct floor layouts. Bunker and tunnel surfaces repeat | 51c7504 | Check actual F5 |
+| P13 | passed | 12 | Preview suitability, apply, reopen and walk terrain samples | `qa_loc02.cjs + F5` | P13/Landforms, Walks, Evidence · 11 samples both art paths. Measured terrain shortfalls remain. No excavations | 51c7504 | Connect four districts |
+| P14 | active | 13 | Use Rocky valley 271101 and the measured unbuilt approaches | `locations.mjs capabilities 2` | P13/terrain · preserve the first landscape as the unbuilt control | 51c7504 | Derive the access graph |
 | P15 | pending | 14 | — | — | — | — | Lay out trunk streets, local lanes, alleys, caravan tracks and footpaths |
 | P16 | pending | 15 | — | — | — | — | Fit curbs, crossings, shoulders, eroded pavement and dirt transitions |
 | P17 | pending | 16 | — | — | — | — | Subdivide frontage into buildable parcels with entrances, yards and delivery faces |

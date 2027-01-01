@@ -1,4 +1,7 @@
 // Front door for the existing, detached survey generators. No installation or campaign writes.
+import {choices,profiles} from '../mapper/location-brief.mjs'
+import {context} from './loc02/inputs.mjs'
+import {landscape} from './loc02/terrain.mjs'
 import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {mkdtempSync,rmSync,existsSync,mkdirSync,readFileSync,realpathSync,statSync,writeFileSync} from 'node:fs'
@@ -29,7 +32,8 @@ const recipes=[
   needsLibrary:['site','plan','building','cellar','native'].includes(family)
 }))
 const usage=`node servants/tools/locations.mjs list | doctor | catalog | check PROJECT.json
-  capabilities | preview < spec.json
+  capabilities [2] | preview < spec.json
+  author NEW_DIRECTORY < location-v2.json
   build FAMILY/CHOICE SEED NEW_DIRECTORY
   build native/KEY NEW_DIRECTORY
 Set KIT to the private survey kit. Plan, building, cellar and native also use P10_MANIFEST.
@@ -133,8 +137,12 @@ function build(args,settings){
 // Same dispatch, replay proofs and survey-aware audit as build. The preview
 // caller controls only the small specification. A process owns its scratch
 // directory so cancellation can dispose of all generator intermediates.
-export function generateLocation(input){
+export function generateLocation(input,cache){
   const spec=specification(input)
+  if(spec.version===2){
+    const ctx=cache||context(kitPath(),process.env.P10_MANIFEST)
+    return landscape(ctx,spec)
+  }
   const temp=mkdtempSync(join(tmpdir(),'mapper-location-'))
   try{
     const out=join(temp,'trial')
@@ -147,9 +155,34 @@ export function generateLocation(input){
     return {spec,text,sha256:item.sha256,report}
   }finally{rmSync(temp,{recursive:true,force:true})}
 }
+// CLI only. Neither the source editor nor a brief can choose the output path.
+// Construct and audit in memory before making even the output directory.
+function author(input,output){
+  const spec=specification(input),kit=kitPath()
+  requireThat(spec.version===2,'Use build for v1 recipes.')
+  const parent=realpathSync(dirname(resolve(output))),out=join(parent,basename(resolve(output)))
+  const probe=git(parent,'rev-parse','--git-dir')
+  requireThat(probe.status===128&&probe.stderr.includes('not a git repository'),'Keep projects outside Git.')
+  for(const source of [kit,process.env.P10_MANIFEST&&dirname(libraryPath())].filter(Boolean))
+    requireThat(out!==source&&!out.startsWith(source+sep),'Keep drafts separate from kit and library.')
+  requireThat(!existsSync(out),'Output exists. Use a new directory.')
+  const {text,report,manifest,fields}=generateLocation(spec)
+  mkdirSync(out,{mode:0o700})
+  const save=(key,body)=>writeFileSync(join(out,key+'.json'),typeof body==='string'?body:JSON.stringify(body)+'\n',
+    {flag:'wx',mode:0o600})
+  save('brief',spec)
+  save('manifest',manifest)
+  if(fields)save('fields',fields)
+  save('audit',report)
+  save('project',text)
+  return {id:report.id,sha256:manifest.sha256,maps:report.maps.length,
+    warnings:report.warnings,output:out}
+}
 function main([cmd,...args]){
   if(!cmd||cmd==='--help')return console.log(usage)
   requireThat(Number(process.versions.node.split('.')[0])>=22,'Use Node 22 or newer')
+  if(cmd==='capabilities'&&args.length===1&&args[0]==='2')return {choices,profiles}
+  if(cmd==='author'&&args.length===1)return author(JSON.parse(readFileSync(0,'utf8')),args[0])
   if(cmd==='capabilities'&&!args.length)return capabilities
   if(cmd==='preview'&&!args.length)return generateLocation(JSON.parse(readFileSync(0,'utf8')))
   if(cmd==='list'&&!args.length)return recipes
