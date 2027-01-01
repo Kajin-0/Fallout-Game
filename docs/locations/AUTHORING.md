@@ -69,6 +69,20 @@ The preview envelope contains the spec, encoded project text, SHA-256 and audit.
 
 For a directional fitting, try `plan/shop 271501`. Enter the front door in F5 and click the rusted locker on the right. The player walks to its left-facing handle to inspect it. New trade and repair rooms prefer a matching wall and reserve the approach before placing more furniture. See the [furnishing rule and fallback](../../servants/tools/gen02/modular/README.md#loc01--left-facing-rusted-lockers). Reopening a previous draft preserves its placements.
 
+### A building with surroundings
+
+In **Build → Location Builder**, choose **Building and surroundings**. With seed 271501, compare **Paved street**, **Paved crossroads**, **Service yard**, **Dirt junction**, **Rocky wilderness** and **Woodland**. Keep **Enclosed court** to compare the same structure. Change **Building** for a shop, workshop or house. **Upkeep** changes the boarded bays, eave, lighting and service clutter. **Start** sets the opening hour in F5. The drawing canvas stays at drafting brightness.
+
+```sh
+node "$L" build site/crossroads 271501 "$D/intersection"
+printf '%s\n' '{"version":1,"recipe":"site/paved","seed":271501,"site":{"brief":"shop","upkeep":"patched","time":"night"}}' > "$D/shop.location.json"
+node "$L" preview < "$D/shop.location.json" > "$D/shop-preview.json"
+node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(0)).text)' < "$D/shop-preview.json" > "$D/night-shop.json"
+node "$L" check "$D/night-shop.json"
+```
+
+Load the small spec to reroll. Import the project to keep exact output. Follow the track from the road through the door and use the counter. Look at the pools beside the curb and the rear wall after dark. Check the [site contracts and limitations](../../servants/tools/loc01/README.md) before changing access. For `plan/ladder`, `cellar/ladder` and the two stair variants, move both ends of each new stack together and recheck the party pads. Older drafts retain their directed links.
+
 ## Choose a starting point
 
 Pass each example after `node "$L" build`, followed by a **new** output directory. The parent must exist outside Git and the inputs. Each row starts independently. A city seed does not automatically incorporate a separate building or cellar. Use only supported placement operations on a copy.

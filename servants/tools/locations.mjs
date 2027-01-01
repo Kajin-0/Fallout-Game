@@ -15,6 +15,7 @@ const read=f=>JSON.parse(readFileSync(f,'utf8'))
 const sha=f=>createHash('sha256').update(readFileSync(f)).digest('hex')
 const git=(cwd,...args)=>spawnSync('git',args,{cwd,encoding:'utf8',env:{...process.env,LC_ALL:'C'}})
 const recipes=[
+  ['site','paved crossroads yard dirt rock wood',271501,'loc01/cli.mjs','Detached PLAN01 building, light fittings and ENV01 surroundings.'],
   ['terrain','road wood rock yard bank',227404,'env01/example.mjs','Outdoor drafts. Inspect material edges and spacing.'],
   ['highway','stores',270101,'gen01/cli.mjs','Control plus amber, ochre and slate.'],
   ['settlement','hamlet mine caravan',271101,'gen01/settlement/cli.mjs','One district. Terrain transfer is experimental.'],
@@ -25,7 +26,7 @@ const recipes=[
   ['native','KEY',null,'gen02/cli.mjs','One reviewed P10 form. Choose KEY with catalog.']
 ].map(([family,choices,exampleSeed,script,scope])=>({
   family,choices:choices.split(' '),exampleSeed,script,scope,
-  needsLibrary:['plan','building','cellar','native'].includes(family)
+  needsLibrary:['site','plan','building','cellar','native'].includes(family)
 }))
 const usage=`node servants/tools/locations.mjs list | doctor | catalog | check PROJECT.json
   capabilities | preview < spec.json
@@ -87,12 +88,13 @@ function invocation(family,key,seed,kit,library){
     case 'settlement':return [[kit,'drafts',seed,key],['drafts/'+key+'/project.json']]
     case 'city':return [[kit,'drafts',key,seed],['drafts/'+seed+'/'+key+'/project.json']]
     case 'native':return [['place',library,kit,key,'project.json'],['project.json']]
+    case 'site':
     case 'plan':
     case 'building':
     case 'cellar':return [[kit,library,key,seed,'draft'],['draft/project.json']]
   }
 }
-function build(args){
+function build(args,settings){
   const {recipe,id,choice,seed,output}=parse(args)
   const kit=kitPath(),library=recipe.needsLibrary?libraryPath():null
   if(recipe.family==='native')requireThat(forms(library).some(x=>x.key===choice),'Unreviewed native key')
@@ -113,14 +115,14 @@ function build(args){
   mkdirSync(out,{mode:0o700})
   const save=(name,data)=>writeFileSync(join(out,name),data,{flag:'wx',mode:0o600})
   try{
-    const run=spawnSync(process.execPath,[join(here,recipe.script),...params],{cwd:out,encoding:'utf8',maxBuffer:8*1024*1024})
+    const run=spawnSync(process.execPath,[join(here,recipe.script),...params],{cwd:out,input:settings?JSON.stringify(settings):'',encoding:'utf8',maxBuffer:8*1024*1024})
     save('generator.log',(run.stdout||'')+(run.stderr||''))
     if(run.error)throw run.error
     requireThat(run.status===0,'Generator refused or failed. See generator.log and any refusal records.')
     const projects=files.map(file=>({...check(join(out,file),reg),file}))
     save('audit.json',JSON.stringify(projects,null,2)+'\n')
     requireThat(projects.every(p=>!p.errors.length),'Project failed Mapper audit. See audit.json.')
-    const result={...receipt,status:'draft',projects:projects.map(p=>({file:p.file,id:p.id,sha256:p.sha256,maps:p.maps.length,warnings:p.warnings.length}))}
+    const result={...receipt,status:'draft',...(settings?{site:settings}:{}),projects:projects.map(p=>({file:p.file,id:p.id,sha256:p.sha256,maps:p.maps.length,warnings:p.warnings.length}))}
     save('build.json',JSON.stringify(result,null,2)+'\n')
     return {output:out,...result}
   }catch(error){
@@ -136,7 +138,7 @@ export function generateLocation(input){
   const temp=mkdtempSync(join(tmpdir(),'mapper-location-'))
   try{
     const out=join(temp,'trial')
-    const result=build([spec.recipe,String(spec.seed),out])
+    const result=build([spec.recipe,String(spec.seed),out],spec.site)
     const [item]=result.projects
     const capability=capabilities.find(c=>c.recipe===spec.recipe)
     requireThat(result.projects.length===1&&item.maps===capability.maps,'Unexpected project count')

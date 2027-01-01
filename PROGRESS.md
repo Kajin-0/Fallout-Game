@@ -3,6 +3,7 @@
 Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**LOC01 · P09–20** · the User · Detached Builder only. Co-register ladder anchors and preserve measured NEWR4 stair run. Check the cf417c6 court courses under the P08 moving mask. Use native survey joints, hardware and source lighting for six approaches to the same building. Verify reopened F5 movement, service access and original art.
 **LOC01 · P08 wall review** · the User · Compare CE e97087b and MASTER.DAT with moving PLAN01 thresholds and a detached GEN01 depot. Keep the tile decision separate from the moving egg and editor cuts. Verify in both F5 art modes.
 **LOC01 · P08 locker check** · the User · Check generated LOCKER6 against REDMENT and DENBUS1. Preserve solid contacts, door swings and manual placements. Verify the left approach in reopened F5 shops.
 **LOC01 · P01–P08** · the User · from 1d21d12 · Detached Mapper presets only. Preserve classic FO2 ground-floor continuity, CE foreground reveal and native registration. Compare PLAN01 court and mixed street 271501 in both art paths. Prove preview isolation, CLI parity, browser history and reopened F5 travel.

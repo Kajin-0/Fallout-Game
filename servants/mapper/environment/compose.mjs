@@ -105,7 +105,11 @@ function adapt(stamp,type,roll){
     if(!stamp.objects.some(t=>t.x===x&&t.y===y)){o.x=x;o.y=y}
   }
 }
-export function populate(map,reg,p,make,profile,seed,stats,brush,adaptive=false){
+// Detached street service. Restrict the working apron to compatible
+// groups without changing the ordinary ENV01 distribution.
+const yards={stores:'crate-apron barrel-strip',trade:'crate-apron',repair:'barrel-strip',
+  home:'cull-pile',salvage:'cull-pile paper-corner'}
+export function populate(map,reg,p,make,profile,seed,stats,brush,adaptive=false,service){
   const guards=[...p.cells.values()].filter(c=>c.route===0||c.works===0||c.rays===0||c.reserved===0)
   const used=new Set(),origins=[],stamps=[],footprints=new Set()
   const refuse=k=>stats.veto[k]=(stats.veto[k]||0)+1
@@ -161,15 +165,20 @@ export function populate(map,reg,p,make,profile,seed,stats,brush,adaptive=false)
     const scrub='thorn-wedge brush-island cactus-toe stone-halo'
     passes.push(['fringe',1.75,profile===profiles.yard?scrub+' brush-island grass-islets':scrub+' stone-verge talus-tail'])
   }
+  if(service)ensure(Object.hasOwn(yards,service),'Unknown street service')
   for(const [type,rate,choices] of passes){
-    const keys=choices.split(' '),candidates=[],seen=new Map()
+    const yard=service&&type==='house'
+    const keys=(yard?yards[service]:choices).split(' '),candidates=[],seen=new Map()
     const id=salt(type)
+    const face=yard&&(map.objects.find(o=>o.id==='unit-service')||map.objects.find(o=>o.id==='unit-entry'))
     for(const t of p.tiles.values()){
       // The low fringe favours gaps between crowns. Avoid concentrating
       // all undergrowth at the same high-mass anchors as the canopy.
       const fringe=type==='toe'&&stats.glade&&t.zone==='auto'
       const w=brush?t.legal?brush.weight(t):0:weight(type,t)*(fringe?(1-t.mass)**2:1)
-      if(w)candidates.push({t,rank:-Math.log(1-noise(seed,t.u,t.v,id))/w})
+      if(!w)continue
+      const access=face?1/(1+(steps(W.project(map,t.u,t.v),face)/8)**3):1
+      candidates.push({t,rank:-Math.log(1-noise(seed,t.u,t.v,id))/(w*access)})
     }
     candidates.sort((a,b)=>a.rank-b.rank||a.t.u-b.t.u||a.t.v-b.t.v)
     const scope=brush?area:type==='house'?land.front:type==='shoulder'?land.verge:
@@ -354,14 +363,15 @@ export function compose(input,reg,make,recipe){
   ensure(recipe.context==null||recipe.context==='exposure-v1','Unknown soil context')
   const adaptive=recipe.context==='exposure-v1'
   stats.masks=soil(map,reg,p,profiles[profile],seed,adaptive)
-  const items=populate(map,reg,p,make,profiles[profile],seed,stats,null,adaptive)
+  const service=recipe.service??input.landscape?.service
+  const items=populate(map,reg,p,make,profiles[profile],seed,stats,null,adaptive,service)
   const placed=bake(map,reg,p,items,opts,stats)
   const under=Object.fromEntries(Object.entries(before).filter(([k,a])=>map.terrain[k]!==a))
   stats.tiles=Object.keys(under).length
   stats.groups=placed.length
   stats.parts=placed.reduce((n,g)=>n+g.objects.length,0)
   map.landscapeInput=opts
-  map.landscape={version:1,soilEdges:1,...adaptive?{context:recipe.context}:{},profile,seed,lock:opts.lock||[],prints:{...map.terrain},under:{...saved?.under,...under},groups:[...saved?.kept||[],...structuredClone(placed)]}
+  map.landscape={version:1,soilEdges:1,...adaptive?{context:recipe.context}:{},profile,seed,...service?{service}:{},lock:opts.lock||[],prints:{...map.terrain},under:{...saved?.under,...under},groups:[...saved?.kept||[],...structuredClone(placed)]}
   W.validate(map,reg)
   return {map,plan:p,stats}
 }

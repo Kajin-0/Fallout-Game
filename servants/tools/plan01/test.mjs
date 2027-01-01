@@ -52,6 +52,8 @@ for(const kind of ['A','B','C','D','home','shop','workshop']){
       fn(bad)
       assert.throws(()=>verify(bad,reg,d))
     }
+    assert(q.proof.joins.edges>0&&q.proof.joins.leaves===q.gates.length)
+    change(m=>m.objects.find(o=>o.id.startsWith('unit-jcd')).offset=[-42,0])
     if(kind==='D'&&n===0){
       // Reproduce the original gap while retaining every wall contact.
       const panel=m.objects.find(o=>o.id==='unit-jds1000-8-16')

@@ -129,7 +129,7 @@
 #envControls label{font-size:12px}
 
 #builder summary{cursor:pointer;color:var(--mint);font-weight:650}
-#builder details>label{display:grid;gap:4px;margin-top:10px}
+#builder details>label,#locSite label{display:grid;gap:4px;margin-top:10px}
 #builder :is(select,input){width:100%;min-width:0}
 #builder .row{margin-top:8px;flex-wrap:wrap}
 #builder button{flex:1;font-size:12px}

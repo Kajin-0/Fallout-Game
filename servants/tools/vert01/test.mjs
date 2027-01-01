@@ -16,6 +16,14 @@ for(const seed of [271501,271502])for(const kind of ['ladder','stairs']){
   const {text,root,proof}=generate(lib,seed,kind)
   assert.equal(text,generate(lib,seed,kind).text)
   const maps=root.maps,scenes=maps.map(m=>W.compilePlay(m,reg))
+  assert.deepEqual(maps[1].objects.filter(o=>o.lamp).map(o=>reg.get(o.proto).label),['FLAMP7','FLAMP7'])
+  for(const id of ['main-fixture','yard-fixture']){
+    const [a,b]=maps.map(m=>m.objects.find(o=>o.id===id))
+    assert.deepEqual([b.x-a.x,b.y-a.y],kind==='stairs'&&id==='main-fixture'?[-336,128]:[0,0])
+  }
+  const invalid=structuredClone(root)
+  delete invalid.maps[1].exits[1].vertical.stack
+  assert.throws(()=>V.validateFloors(invalid,reg),/Misaligned/)
   for(const [i,m] of maps.entries()){
     const sc=scenes[i],next=scenes[1-i]
     for(const e of m.exits){

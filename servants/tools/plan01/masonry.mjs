@@ -55,7 +55,9 @@ export function lay(d,{lib,m,bill,origin,stock,native,pin,part,lot}){
     }else if(h){
       part(lights.get([i,2*y].join())||!y&&glazing.get(i)||(!inside(roles[0])?'JAS1000':'JCS1001'),i,j,cut)
       pin(i,j+1)
-    }else if(['ES','ESW'].includes(nodes.get(a))){
+    }else if(['ES','ESW'].includes(nodes.get(a))&&inside(roles[1])){
+      // A left-bearing course reaches back across this hidden stop.
+      // A right-bearing JBS course instead needs its first visible half.
       pin(i,j)
     }else part(courtWall(x,y)?'JDS1000':!inside(roles[1])?'JBS1000':'JDS1001',i,j,cut)
   }

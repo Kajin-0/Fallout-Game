@@ -94,6 +94,9 @@ export function furnish(lib,{m,bill},d,origin,keep=new Set()){
       const refusals={},skip=why=>{refusals[why]=(refusals[why]||0)+1}
       for(const {c,flush} of choices){
         const o={...src,id,x:c.x,y:c.y}
+        // Donor map lighting belongs to its old scene. In particular a
+        // barrel is ordinary storage here, never an implicit lamp.
+        delete o.lamp
         const support=[c,...stops(o).map(h=>sc.byHex.get(String(h)))]
         if(support.some(a=>!free.has(a)||!eligible.includes(a)||front.has(a))){skip('contact');continue}
         const open=new Set([...free].filter(a=>!support.includes(a)))

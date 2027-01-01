@@ -1,5 +1,5 @@
 // Detached proposals never enter project history, autosave or F5 until Apply.
-import {capabilities,specification,version} from './location-spec.mjs'
+import {capabilities,specification,version,defaults,siteOptions} from './location-spec.mjs'
 import * as X from './project.mjs'
 import {compilePlay} from './world.mjs'
 import {artwork} from './render.mjs'
@@ -31,16 +31,17 @@ function audit(root,base,signal){
 export function locationBuilder(api){
   const {state,render}=api
   let opened=false,cell,job,proposal,service,note='',drag
-  let recipe='terrain/road',seed='227404'
+  let recipe='terrain/road',seed='227404',site=defaults()
   function load(data){
     const spec=specification(JSON.parse(data))
     recipe=spec.recipe
+    site=spec.site||defaults()
     seed=String(spec.seed)
   }
   try{load(localStorage.getItem(store))}catch{}
   const current=()=>{
     if(!/^(0|[1-9]\d*)$/.test(seed))throw Error('Use whole decimal digits without leading zeroes.')
-    return specification({version,recipe,seed:Number(seed)})
+    return specification({version,recipe,seed:Number(seed),...(recipe.startsWith('site/')?{site}:{})})
   }
   function reflect(text=note){
     note=text
@@ -60,6 +61,8 @@ export function locationBuilder(api){
     $('locCut').hidden=!ready
     $('locCut').setAttribute('aria-pressed',!!proposal?.cut)
     for(const node of cell.querySelectorAll('select,input,button[data-spec]'))node.disabled=busy
+    $('locSite').hidden=!recipe.startsWith('site/')
+    for(const k in siteOptions)$('loc-'+k).value=site[k]
     $('locPreset').value=recipe
     $('locSeed').value=seed
   }
@@ -139,6 +142,10 @@ export function locationBuilder(api){
     cell=host
     cell.innerHTML='<details'+(opened?' open':'')+'><summary>Location Builder</summary>'+
       '<label>Preset<select id="locPreset">'+options()+'</select></label>'+
+      '<div id="locSite" hidden>'+Object.entries(siteOptions).map(([key,choices])=>
+        '<label>'+({brief:'Building',upkeep:'Upkeep',time:'Start'})[key]+'<select id="loc-'+key+'">'+
+        Object.entries(choices).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>'
+      ).join('')+'</div>'+
       '<label>Seed<input id="locSeed" inputmode="numeric" maxlength="10"></label>'+
       '<div class="row"><button id="locPreview" class="affirm">Preview</button>'+
       '<button id="locReroll">Reroll</button><button id="locApply" class="affirm">Apply</button>'+
@@ -157,6 +164,7 @@ export function locationBuilder(api){
       seed=String(selected(recipe).seed)
       cancel()
     }
+    for(const k in siteOptions)$('loc-'+k).onchange=e=>{site[k]=e.target.value;cancel()}
     $('locSeed').oninput=e=>{seed=e.target.value;cancel()}
     $('locPreview').onclick=preview
     $('locReject').onclick=()=>cancel('Draft unchanged.')
