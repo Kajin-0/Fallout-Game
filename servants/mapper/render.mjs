@@ -9,7 +9,7 @@ import {ground as surveyFloor,tops as surveyRoofs,citySurvey} from './survey/sur
 import {bankEdge} from './excavation.mjs'
 import {residency,workingSet} from './resources.mjs'
 import {preparedKit} from './frontier/prepared.mjs'
-import {visiblePiece,address,roomAddress, prototypes, project, unproject, diamond, clamp, ROOF, heightOfRoof, contains} from './world.mjs'
+import {visiblePiece,address,roomAddress,surveyRoofKey, prototypes, project, unproject, diamond, clamp, ROOF, heightOfRoof, contains} from './world.mjs'
 
 export function surface(w,h) {
   const el = document.createElement('canvas')
@@ -710,20 +710,54 @@ function drawStrip(g,leaf,step,px,py,sx,sy){
   g.drawImage(image,step*w,0,w,h,px+x*sx,py+y*sy,w*sx/density,h*sy/density)
 }
 
+// The original unit course also survives inside prefixed street lots.
+// Translated survey shells use <group>-cap-<square>. Require the native
+// roof record on a detached pad, never a campaign or authored roof name.
+function moduleRoofs(scene,roofs){
+  const {map}=scene,groups=new Set()
+  if(!map.survey||map.survey.source||map.district)return groups
+  for(const id of roofs.keys())if(/(^|-)unit$/.test(id))groups.add(id)
+  if(map.landscapeInput)for(const {group,o,p} of scene.roofs){
+    if(p.survey&&o.id.startsWith(group+'-cap-')&&roofs.has(group))groups.add(group)
+  }
+  return groups
+}
+
+// Only the moving view needs the committed tile. Editor picks, constraints
+// and the route graph still use the authored floor coordinates.
+function playRoofs(scene,actor,modules){
+  const open=roofAt(scene,actor)
+  if(!modules.size||!actor.cell)return open
+  for(const id of open)if(modules.has(id))open.delete(id)
+  const key=surveyRoofKey(actor.cell,scene.map.origin)
+  const id=scene.roofCells.get(key)
+  if(modules.has(id))open.add(id)
+  return open
+}
+
 // Play adds these callbacks to the same feet-sorted queue as unit(player).
 // The editor calls the same functions without an actor or an animation clock.
 export function artwork(scene,art,previous) {
   const base=previous?.base||floor(scene,art), roofs=previous?.roofs||roofSurfaces(scene,art)
   const reveal=previous?.reveal||new Map(), behind=previous?.behind||new Map()
   // Only the local patch over a walker needs to be composited again.
+  const modules=moduleRoofs(scene,roofs)
+  const egg=modules.size&&scene.roofs?.length
+    ? art.get(scene.roofs[0].p.id)?.visibility?.egg : null
   let patch,nextFrame=Infinity
   const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
-  function drawRoof(g,{top,x,y,w=top.width,h=top.height},actor,fade) {
+  function drawRoof(g,{top,x,y,w=top.width,h=top.height},actor,fade,mask) {
+    // The egg moves with the sprite even when the view has not yet
+    // crossed a roof boundary. Only the roof layer is punched here.
+    if(actor&&mask){
+      const l=actor.x+mask.dx,t=actor.y+mask.dy
+      if(l>=x+w||t>=y+h||l+mask.w<=x||t+mask.h<=y)return g.drawImage(top,x,y,w,h)
+    }
     // Preserve the full raster and the live cutaway. The exterior
     // survey view used to resample each large canopy on every step.
-    if(actor&&!fade&&scene.map.roadGrids===1&&canStamp(g))
+    if(actor&&!mask&&!fade&&scene.map.roadGrids===1&&canStamp(g))
       return stamp(g,top,x,y,w,h,2*1024*1024)
-    if (!actor || !fade) return g.drawImage(top,x,y,w,h)
+    if (!actor || (!mask&&!fade)) return g.drawImage(top,x,y,w,h)
     const radius=scene.map.survey?192:144, span=radius*2
     patch ??= surface(span,span)
     const left=Math.round(actor.x)-radius, upper=Math.round(actor.y)-radius*23/16
@@ -737,14 +771,18 @@ export function artwork(scene,art,previous) {
     const temp=patch.getContext('2d')
     temp.clearRect(0,0,span,span)
     temp.drawImage(top,x-left,y-upper,w,h)
-    const soft=temp.createRadialGradient(radius,radius,radius*61/144,radius,radius,radius-1)
-    soft.addColorStop(0,'black')
-    soft.addColorStop(1,'transparent')
     temp.save()
     temp.globalCompositeOperation='destination-out'
-    temp.globalAlpha=fade
-    temp.fillStyle=soft
-    temp.fillRect(0,0,span,span)
+    if(mask){
+      temp.drawImage(mask.mask,actor.x+mask.dx-left,actor.y+mask.dy-upper,mask.w,mask.h)
+    }else{
+      const soft=temp.createRadialGradient(radius,radius,radius*61/144,radius,radius,radius-1)
+      soft.addColorStop(0,'black')
+      soft.addColorStop(1,'transparent')
+      temp.globalAlpha=fade
+      temp.fillStyle=soft
+      temp.fillRect(0,0,span,span)
+    }
     temp.restore()
     g.drawImage(patch,left,upper)
   }
@@ -791,11 +829,6 @@ export function artwork(scene,art,previous) {
   // New fittings on a surveyed street have kit depth, not FRM side flags.
   // Use the same localized egg at the survey's scale once actually in front.
   const civic=citySurvey(scene.map)
-  // GEN02 / PLAN01 reserve the unit roof course, including prefixed lots.
-  // Their cut flags are drafting aids. In play keep the actual returns and
-  // jambs together and use the registered local foreground reveal instead.
-  const modules=scene.map.survey&&!scene.map.survey.source&&!scene.map.district
-    ? new Set([...roofs.keys()].filter(id=>/(^|-)unit$/.test(id))) : null
   // The play scene and its spatial index are rebuilt together. Cache only
   // membership for an identical camera. Doors, actors, flags, depth and
   // roof fading are evaluated on every redraw, including while stationary.
@@ -811,7 +844,7 @@ export function artwork(scene,art,previous) {
     return entries
   }
   function enqueue(list,g,actor,dt=0,cutaway=false,frame=null,flags=null) {
-    const open=actor ? roofAt(scene,actor) : null
+    const open=actor ? playRoofs(scene,actor,modules) : null
     // A walker on the far side can project under the roof without entering.
     // Fade only the overhead plane in that case, leaving the walls in place.
     const covered=actor ? overhead(scene,actor) : null
@@ -825,7 +858,9 @@ export function artwork(scene,art,previous) {
     }
     const cache=actor&&scene.map.survey&&canStamp(g)
     const pending=actor?inFrame(g,frame):visible(scene,g,frame)
-    const local=actor?{actor,source:scene.map.survey?.source,native:!scene.map.survey,compact:!ward&&!scene.map.survey}:null
+    // CE tests the committed tile but moves the egg with the animation.
+    const tile=modules.size&&actor?.cell?actor.cell:actor
+    const local=actor?{actor,tile,source:scene.map.survey?.source,native:!scene.map.survey,compact:!ward&&!scene.map.survey}:null
     const fitting=civic&&local?{...local,actorSide:true}:null
     const time=(scene.map.survey||slides.size)&&actor&&!still?.matches?performance.now():null
     nextFrame=Infinity
@@ -837,9 +872,9 @@ export function artwork(scene,art,previous) {
       const side=depth(e,actor)
       // A bearing describes the walker crossing a long fitting. Use
       // its midpoint against other scenery, including in the editor.
-      const bearing=modules?.size&&e.o.fitting&&effective(e.o).bearing
+      const bearing=modules.size&&e.o.fitting&&effective(e.o).bearing
       const y=bearing?depth(e,{x:e.o.x+bearing[0]/2}):!scene.map.survey&&!ward&&e.dx?depth(e):side
-      const keepWall=e.p.layer==='walls'&&(ward||modules?.has(e.group))
+      const keepWall=e.p.layer==='walls'&&(ward||modules.has(e.group))
       const cut=actor ? (keepWall?0:reveal.get(e.group)||0) : Number(cutaway)
       const r=(e.support||e).rect
       const cover=actor && actor.y<(e.support?e.support.anchor.y:side) && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
@@ -885,7 +920,7 @@ export function artwork(scene,art,previous) {
       if (opacity>0) list.push({y:Infinity,draw:()=>{
         g.save()
         g.globalAlpha=opacity
-        drawRoof(g,roof,actor,behind.get(id))
+        drawRoof(g,roof,actor,behind.get(id),modules.has(id)&&egg)
         g.restore()
       }})
     }
