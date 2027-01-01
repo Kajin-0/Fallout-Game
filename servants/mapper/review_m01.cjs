@@ -10,6 +10,8 @@ const quick='servants.frontier.m01-release.frontier.r1.quick'
 // movement edges, but leave out actors, occupancy, clocks, lighting and fog.
 async function geometry(){
   const session=window.mapperSession
+  if(session&&(session.root.id!=='frontier'||session.root.m01!==1||session.visit.here!==session.map.id))
+    throw Error('Expected an installed M01 stop')
   const z=session?.zone||SERVANTS_ZONES[ACTIVE_ZONE_ID]
   const m=z.mapper,s=m.scene,map=s.map,story=state.story
   const digest=async data=>{
@@ -32,7 +34,8 @@ async function geometry(){
     objects:map.objects.length,cells:edges.length,solids:s.solids.length}
   const camera=[offsetX,offsetY,sceneScale],playerAt=xy(player),seed=story.courtyardSeed
   const [terrainHash,collisionHash]=await Promise.all([digest(surface),digest(collision)])
-  return {layout:{...result,terrainHash,collisionHash},camera,playerAt,seed}
+  return {layout:{...result,terrainHash,collisionHash},camera,playerAt,seed,
+    ...(session?{fieldCell:[player.cell.col,player.cell.row]}:{})}
 }
 
 async function inspect(page){
@@ -80,7 +83,10 @@ async function check(page,{manifest,commit,inventory,raw,route,step,side,before}
     if(!seen.layout.field){
       assert.equal(seen.layout.district,r.city.zoneId,'Wrong district')
       assert.deepEqual(seen.playerAt,[r.city.player.x,r.city.player.y],'Wrong return address')
-    }else assert.equal(seen.layout.field,r.field?.visit.here,'Wrong stop')
+    }else{
+      assert.equal(seen.layout.field,r.field?.visit.here,'Wrong stop')
+      assert.deepEqual(seen.fieldCell,r.field.at.cell,'Wrong stop address')
+    }
   }
   const match={route,step,launcher:'/mapper/frontier.html?m01=1',input,...seen}
   if(side==='after'){
