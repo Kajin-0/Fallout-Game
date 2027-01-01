@@ -18,7 +18,7 @@ import {residentKey} from './districts/turnout.mjs'
 // trades. The original 21 serializer still owns district NPCs and stock.
 import {ensure as check,safeTree,page} from '../project.mjs'
 import {integer,object,counts} from '../content.mjs'
-import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers,validCopies,validTurn,validSavedHealth} from '../saves.mjs'
+import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers,validCopies,validDevice,validTurn,validSavedHealth} from '../saves.mjs'
 
 export const format='servants.frontier',version=1,limit=2400000
 export const stageNames={city:'Vault City',field:'Frontier',route:'On the road'}
@@ -110,6 +110,7 @@ function validateState(s,rules,root,location){
   check(integer(s.rounds??0,0,12)&&['ammo','ammoAP'].includes(s.ammoType??'ammo'),'Invalid sidearm')
   const magazines=weapons=>{
     for(const [k,v] of Object.entries(weapons||{})){
+      if(validDevice(k,v))continue
       const w=items[k]?.weapon
       const cap=w?.chargeCapacity||w?.capacity||0
       const legacyEmpty=w?.chargeCapacity&&!v?.rounds&&v?.ammoType==null

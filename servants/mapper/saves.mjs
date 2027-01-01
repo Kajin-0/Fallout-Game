@@ -257,14 +257,24 @@ export function validTurn(c,s,field,zone){
   return c.remaining.every(id=>c.actorOrder.includes(id)&&!c.acted.includes(id))&&
     Object.entries(c.damageBy||{}).every(([target,source])=>ids.has(target)&&ids.has(source))
 }
+const deviceCapacity={geigerCounter:200,motionSensor:150}
+export function validDevice(k,m){
+  return Object.hasOwn(deviceCapacity,k)&&integer(m?.charges,0,deviceCapacity[k])&&
+    (m.nextDrain==null||k==='geigerCounter'&&Number.isSafeInteger(m.nextDrain)&&m.nextDrain>0)
+}
 export function validCopies(s,items){
   const ok=(k,m)=>{
+    if(Object.hasOwn(deviceCapacity,k))return validDevice(k,m)
     const w=items?.[k]?.weapon
     return integer(m?.rounds,0,items?(w?.chargeCapacity||w?.capacity||0):10000)&&
       (!m.rounds||(items?w?.ammo.includes(m.ammoType):supplies.includes(m.ammoType)))&&
       integer(m.gunMode??0,0,10)&&typeof (m.attachment??false)==='boolean'
   }
   const bag=s.bag||s.loot||{}
+  for(const k of Object.keys(deviceCapacity)){
+    if(s.weapons?.[k]===undefined&&s.extraLoads?.[k]===undefined)continue
+    if(!bag[k]||!validDevice(k,s.weapons?.[k]))return false
+  }
   if(s.loadVersion!=null&&!integer(s.loadVersion,0,1))return false
   if(s.extraLoads&&(!object(s.extraLoads)||!Object.entries(s.extraLoads).every(([k,a])=>
     array(a,Math.min(10000,(bag[k]||0)-1))&&a.every(v=>ok(k,v)))))return false
@@ -295,6 +305,7 @@ function validateGear(hero,root,minute){
     (hero.armor===null||suits.includes(hero.armor)&&hero.bag[hero.armor]>0),'Hands or armor disagree with stock')
   check(integer(hero.rounds,0,12)&&['ammo','ammoAP'].includes(hero.ammoType)&&integer(hero.gunMode,0,10),'Invalid pistol')
   for(const [id,w] of Object.entries(hero.weapons||{})){
+    if(validDevice(id,w))continue
     check(supplies.includes(id)&&integer(w?.rounds,0,120)&&supplies.includes(w.ammoType),'Invalid magazine')
   }
   check(object(hero.profile)&&integer(hero.profile.level,1,99)&&array(hero.traits,24)&&array(hero.perks,128)&&

@@ -1,6 +1,12 @@
 # MECH02 mechanics checks
 
-P01 through P15 cover the current Servants of the Gate campaign. Numeric comparisons use CE revision `e97087b9582f37075db347a89898887320753f8b` and the supplied base item archive. No matching official US 1.02d executable or patch overlay was verified. Patch-specific behavior remains unconfirmed. The optional local checks accept a later overlay after the base, with path replacement before PID lookup. Never distribute the game archives or saved games with the tests.
+P01 through P20 cover the current Servants of the Gate campaign. Numeric comparisons use CE revision `e97087b9582f37075db347a89898887320753f8b` and the supplied base item archive. No matching official US 1.02d executable or patch overlay was verified. Patch-specific behavior remains unconfirmed. The optional local checks accept a later overlay after the base, with path replacement before PID lookup. Never distribute the game archives or saved games with the tests.
+
+## Trading and equipment
+
+CE `inventory.cc` 4673 and 5091 scale the merchant's whole tray. At equal Barter 40 a 100-cap lighter and seven caps cost 207, or 157 with Master Trader. Try taking a stronger negotiator along, then leaving them behind. The [72-case trade check](../servants/mapper/qa_mech02_barter.cjs) includes partial boxes, loaded magazines, reaction and payment. The [market check](../servants/mapper/qa_mech02_market.cjs) covers refusal, closing, companion exchange and the original three-day restock.
+
+[The equipment check](../servants/mapper/qa_mech02_equipment.cjs) verifies hand-only shades, armor removal and Geiger counter charge per copy. Use the counter again to turn it off. Unused devices in old saves start at prototype capacity. A local run of `tools/check_ce_items.mjs` with `CE_ITEM_CATALOG` set to an unused external filename writes the item classification. The six .44, 5mm and 9mm ammunition records have no consumers among 39 campaign weapons. Existing ammunition, equipment classes and stock distribution are preserved.
 
 ## Restoring a party and using field tools
 
@@ -39,7 +45,7 @@ The last column starts with the control, then shows each successive rank. Commas
 | 14 | Sharpshooter | Existing | 1 | Range term at 10 hexes | -8 → 8 |
 | 15 | Silent Running | Existing | 1 | Sneaking after running | no → yes |
 | 16 | Survivalist | Added | 1 | Outdoorsman increase | 0 → 25 |
-| 17 | Master Trader | Existing | 1 | Power armor asking price in the current economy | 25000 → 18750 |
+| 17 | Master Trader | Existing | 1 | Power armor at Barter 0 against 40 | 31250 → 23437 |
 | 18 | Educated | Existing | 3 | Training at next level, plus two immediate points on selection | 17 → 19 → 21 → 23 |
 | 19 | Healer | Existing | 2 | First Aid minimum and maximum | 1, 5 → 5, 15 → 9, 25 |
 | 20 | Fortune Finder | Added | 1 | Initial caps on an ordinary road actor and a city resident | 22, 22 → 44, 22 |

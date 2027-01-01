@@ -1803,7 +1803,7 @@ function effectiveStat2274(stat, s = state, raw = false) {
   const chem = typeof chemMod2274 === 'function' ? chemMod2274(chemKey, s) : 0;
   const rad = typeof radMod2274 === 'function' ? radMod2274(chemKey, s) : 0;
   const armorSt = stat === 'strength' && typeof goods === 'object' ? (goods?.[s?.armor]?.st ?? 0) : 0;
-  const shadesCh = stat === 'charisma' && (s?.bag?.mirroredShades > 0) ? 1 : 0;
+  const shadesCh = stat === 'charisma' && s?.bag?.mirroredShades > 0 && s.hands?.includes('mirroredShades') ? 1 : 0;
   const adrenaline=stat==='strength'&&s?.perks?.includes('adrenalineRush')&&s.hp<Math.floor(s.maxHP/2);
   const base=naturalStat2274(stat,s)+armorSt+Number(!!adrenaline);
   const charter = stat === 'charisma' && s?.story?.reclamation_clamp === 'leg' ? -1 :
@@ -3456,8 +3456,8 @@ const TRAITS21 = [
 
 const ITEM_VALUES21 = {
   metal: 1100, power: 12500, combat: 6500, leather: 700, jacket: 250,
-  pistol: 250, ammo: 75/24, ammoAP: 100/24, shot: 175, super: 350, soda: 25,
-  wrench: 65, radio: 150, tail: 50, key: 0, tag: 0
+  pistol: 250, ammo: 75/24, ammoAP: 100/24, shot: 175, super: 350, soda: 3,
+  wrench: 65, radio: 350, tail: 50, key: 0, tag: 0
 };
 
 function defaultMerchants21() {
@@ -4355,6 +4355,7 @@ function advanceTicks2274(ticks, {rest = false, combat = false, treatment = fals
     const minutes = Math.floor(to / 600) - Math.floor(now / 600);
     now = to;
     s.clockMin = Math.floor(now / 600); s.clockTick = now % 600;
+    if (s.weapons?.geigerCounter) tickGeiger2274(s, now);
     // On ties an antidote precedes poison. Injury precedes recovery.
     if (seconds) poison += tickPoison16(combat, seconds) || 0;
     if (seconds && s.hp > 0) tickSuperStimpak2274(seconds / 60, false);
@@ -5607,6 +5608,18 @@ function validSavedHealth2274(s, minute=s.clockMin) {
   return Number.isInteger(s.hp) && s.hp>0 && Number.isInteger(s.maxHP) && s.maxHP>0 &&
     s.hp<=s.maxHP+(extra||0);
 }
+function validDevices2274(s){
+ for(const id of ['geigerCounter','motionSensor']){
+  const first=s.weapons?.[id],extra=s.extraLoads?.[id];
+  if(first===undefined&&extra===undefined)continue;
+  if(!first||!Array.isArray(extra??[])||(extra?.length||0)>=(s.bag[id]||0))return false;
+  for(const m of [first,...(extra||[])]){
+   if(!Number.isSafeInteger(m?.charges)||m.charges<0||m.charges>goods[id].deviceCharges)return false;
+   if(m.nextDrain!=null&&(id!=='geigerCounter'||!Number.isSafeInteger(m.nextDrain)||m.nextDrain<=0))return false;
+  }
+ }
+ return true;
+}
 function validDistrictSlot2274(data) {
   const s = data?.state, c = s?.combat, p = data?.player;
   const zone = window.SERVANTS_ZONES[data?.zoneId || (s?.room ? 'processingAnnex' : 'processingGate')];
@@ -5614,6 +5627,7 @@ function validDistrictSlot2274(data) {
       !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x < 0 || p.y < 0 || p.x > zone.width || p.y > zone.height ||
       !s.bag || !Object.entries(s.bag).every(([k,n]) => Object.hasOwn(goods,k) && Number.isInteger(n) && n >= 0 && n <= 1000000) ||
       !Array.isArray(s.hands) || s.hands.length !== 2 || !s.hands.every(h => !h || s.bag[h] > 0) ||
+      !validDevices2274(s) ||
       s.party && !Array.isArray(s.party) || s.events2274 && !Array.isArray(s.events2274)) return false;
   const party = [s.companion, ...(s.party || [])].filter(Boolean);
   if (new Set(party.map(t => t.id)).size !== party.length) return false;

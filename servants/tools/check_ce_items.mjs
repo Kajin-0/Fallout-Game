@@ -1,7 +1,7 @@
 // Optional local-only comparison. Read numeric fields, never extract files.
 // Use the embedded PID: for example, 00000001.PRO is not item 1.
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {effectiveItems} from './ce_records.mjs'
 import vm from 'node:vm'
 import {pathToFileURL} from 'node:url'
@@ -35,7 +35,7 @@ const weapons={
   lightSupportWeapon:355,m60:387,needlerPistol:388,gaussRifle:392,gaussPistol:394,vindicatorMinigun:395,
   pulsePistol:396,pulseRifle:397,laserRifleExt:401,megaPowerFist:407,greaseGun:332
 }
-const {records,changes,collisions}=effectiveItems([archive,...overlays])
+const {records,origins,changes,collisions}=effectiveItems([archive,...overlays])
 for(const event of changes)console.log(JSON.stringify(event))
 if(collisions.size)process.exitCode=1
 const bulk={...ammo,...weapons,caps:41,...{"shot":40,"super":144,"soda":106,"jet":259,"jetAntidote":260,"mentats":53,"psycho":110,"buffout":87,"radX":109,"radAway":48,"antidote":49,"healingPowder":273,"dynamite":51,"plasticExplosives":85,"whiskey":125,"beer":124,"gammaGulpBeer":310,"roentgenRum":311,"rotGut":469,"leather":1,"metal":2,"power":3,"combat":17,"jacket":74,"wrench":384,"radio":100,"rope":127,"shovel":289,"firstAidKit":47,"fieldMedicKit":408,"doctorsBag":91,"lockpicks":84,"expandedLockpicks":410,"electronicLockpick":77,"electronicLockpickMk2":411,"tool":75,"superToolKit":308,"motionSensor":59,"geigerCounter":52,"bookFirstAid":80,"bookScience":73,"bookGuns":102,"bookOutdoorsman":86,"bookElectronics":76,"mutatedFruit":71,"meatJerky":284,"iguanaOnAStick":81,"boxOfNoodles":226,"cheezyPoofs":295,"rubberBoots":262,"redPassKey":96,"bluePassKey":97,"yellowPassKey":223,"deckOfCards":436,"dice":325,"redCondom":316,"mirroredShades":433,"lighter":101}}
@@ -136,3 +136,64 @@ for(const [id,pid] of Object.entries(mapping)){
 const total=Object.keys(mapping).length
 console.log('Matched '+(total-failed.size)+'/'+total+' records on selected fields')
 if(failed.size)process.exitCode=1
+
+// Optional local inventory report. Never embed raw prototype bytes, names,
+// scripts, art or message text. No report is written to a tracked default.
+if(process.env.CE_ITEM_CATALOG){
+  const base=overlays.length?effectiveItems([archive]):{records,origins}
+  const defense={goods:ctx.items,window:{},state:{story:{}}}
+  vm.runInNewContext([
+    block('engine/core.js','function isMechanicalTarget2274','function applyAmmoAndTraitsDamage21'),
+    block('engine/core.js','const ITEM_VALUES21 =','function defaultMerchants21'),
+    block('engine/modules.js','const weights16=','function amount16('),
+    'this.weights=weights16;this.values=ITEM_VALUES21'
+  ].join('\n'),defense)
+  const mapped=new Map(Object.entries(bulk).map(([k,pid])=>[pid,k]))
+  const kinds=['armor','container','drug','weapon','ammo','device','key']
+  const live=Object.entries(ctx.items)
+  function classify([pid,b],source){
+    const type=kinds[b.readInt32BE(32)],id=mapped.get(pid)
+    const script=b.readInt32BE(28)!==-1
+    const row={pid,layer:source.origins.get(pid).index,type,script,weight:b.readInt32BE(44),
+      value:b.readInt32BE(48),id:id||null,status:id?'mapped':script?'unmapped script':'outside campaign'}
+    const field=i=>b.readInt32BE(57+4*i)
+    const item=ctx.items[id]
+    if(item){
+      row.localWeight=defense.weights[id]??item.weight??0
+      row.localValue=Math.round((item.value??defense.values[id]??10)*(item.box||1))
+    }
+    if(type==='ammo'){
+      const consumers=live.filter(([,v])=>id&&v.weapon?.ammo.includes(id)).map(([k])=>k)
+      Object.assign(row,{caliber:field(0),quantity:field(1),consumers})
+      row.referenceWeapons=[...source.records].filter(([,w])=>w.readInt32BE(32)===3&&w.readInt32BE(109)===row.caliber&&w.readInt32BE(117)>0).map(([key])=>key).sort((a,b)=>a-b)
+      if(id&&!consumers.length)row.status='inactive ammo'
+    }else if(type==='weapon'){
+      Object.assign(row,{caliber:field(13),defaultAmmo:field(14),capacity:field(15),perk:field(11),twoHands:!!(b.readUInt32BE(24)&512)})
+    }else if(type==='armor'){
+      row.perk=field(15)
+      if(item&&source.records===records){
+        const damage=['normal','laser','fire','plasma','electrical','emp','explosive']
+        assert.equal(item.ac,field(0),id+' AC')
+        for(const [i,d] of damage.entries()){
+          defense.state.armor=id
+          const {dt,dr}=defense.defenseForType2274(defense.state,d)
+          // Human EMP immunity saturates at 100 in the damage path.
+          assert.deepEqual([dt,dr],[field(8+i),Math.min(d==='emp'?100:90,field(1+i))],id+' '+d+' DT/DR')
+        }
+      }
+    }else if(type==='device'&&field(0)>0&&field(2)>0){
+      row.charges=field(2)
+      row.power=field(0)
+      if(item?.deviceCharges&&source.records===records)assert.equal(item.deviceCharges,row.charges,id+' charge capacity')
+    }
+    return row
+  }
+  const report=src=>[...src.records].map(row=>classify(row,src)).sort((a,b)=>a.pid-b.pid)
+  const effective=report({records,origins})
+  const extra=live.filter(([id])=>!Object.hasOwn(bulk,id)).map(([id,v])=>({id,kind:v.kind,
+    status:['Access','Papers'].includes(v.kind)?'campaign access or papers':'local definition'}))
+  const data={weaponCount:live.filter(([,v])=>v.weapon).length,baseCount:base.records.size,effectiveCount:records.size,changes,ambiguous:[...collisions],effective,extra}
+  if(overlays.length)data.base=report(base)
+  writeFileSync(process.env.CE_ITEM_CATALOG,JSON.stringify(data,null,2)+'\n',{flag:'wx',mode:0o600})
+  console.log('Local catalog',base.records.size,'base',records.size,'effective',mapped.size,'mappings',extra.length,'local definitions')
+}

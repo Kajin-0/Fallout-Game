@@ -971,7 +971,7 @@ window.initServantsModule = function initServantsModule() {
   };
 
   const origUseItem = useItem;
-  useItem = function (id) {
+  useItem = function (id, slot) {
     if (goods[id]?.chem || goods[id]?.antidoteChem || goods[id]?.jetCure || goods[id]?.radCure) {
       return useChem2274(id);
     }
@@ -981,6 +981,10 @@ window.initServantsModule = function initServantsModule() {
       return chooseFieldItem2274(id);
     }
     if (id === 'geigerCounter') {
+      if (!canManage() || inBattle()) return;
+      const device = useDevice2274(id, slot);
+      if (!device) return warn('Geiger Counter has no charges left.');
+      if (!device.nextDrain) return update('Geiger Counter is off.');
       startAudio(); audio.play('tick');
       const rs = typeof radiationStage2274 === 'function' ? radiationStage2274(state) : { rads: state.rads || 0, name: 'Clean', desc: 'Nominal.' };
       const radRes = typeof radResist2274 === 'function' ? radResist2274(state) : Math.min(95, 2 * effectiveStat2274('endurance') + (typeof chemMod2274 === 'function' ? chemMod2274('radRes') : 0));
@@ -988,7 +992,7 @@ window.initServantsModule = function initServantsModule() {
       return show('Electronics   /   Geiger Counter', 'Wattz C-Radz Geiger Counter',
         'The Geiger counter ticks quietly in your palm.\n\n• Absorbed Dose: ' + rs.rads + ' rem (' + rs.name + ')\n• Status: ' + rs.desc +
         (pendingFlush ? '\n• Active RadAway IV: −' + pendingFlush + ' rem flushing over next few hours' : '') +
-        '\n• Radiation Resistance: ' + radRes + '%\n• Ambient Reading: Vault City perimeter reads nominal background radiation.',
+        '\n• Radiation Resistance: ' + radRes + '%\n• Charges: ' + device.charges + ' / ' + goods[id].deviceCharges,
         [['Put away.', hide]]);
     }
     if (id === 'motionSensor') {

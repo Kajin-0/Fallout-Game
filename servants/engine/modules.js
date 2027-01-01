@@ -1111,7 +1111,10 @@ function weaponState(id=handAction(state),slot){
  if(w.chargeCapacity)mag.ammoType??=w.ammo[0];
  return mag;
 }
+// Devices travel through the same copy slots as magazines. Old saves
+// have no charge record, so an untouched device starts at capacity.
 function emptyLoad2274(id){
+ if(goods[id].deviceCharges)return {charges:goods[id].deviceCharges};
  return {rounds:0,ammoType:goods[id].weapon.ammo?.[0],gunMode:0};
 }
 function loadIndex2274(s,id,slot){
@@ -1127,6 +1130,7 @@ function freeLoads2274(s,id){
 function readLoad2274(s,id,i=0){
  const m=i?s.extraLoads?.[id]?.[i-1]:id==='pistol'&&s.hands?s:s.weapons?.[id];
  const load=emptyLoad2274(id);
+ if(goods[id].deviceCharges)return m?{...m}:load;
  if(m){
   load.rounds=m.rounds??0;
   load.ammoType=m.ammoType??load.ammoType;
@@ -1145,6 +1149,33 @@ function writeLoads2274(s,id,loads){
  else if(s.weapons)delete s.weapons[id];
  if(loads.length>1)(s.extraLoads??={})[id]=loads.slice(1);
  else if(s.extraLoads)delete s.extraLoads[id];
+}
+function useDevice2274(id,slot){
+ const s=state,i=loadIndex2274(s,id,slot);
+ if(!Number.isSafeInteger(i)||i<0||!(i<s.bag[id]))return null;
+ const m=readLoad2274(s,id,i);
+ if(m.nextDrain)delete m.nextDrain;
+ else{
+  if(!(m.charges>0))return null;
+  m.charges--;
+  if(id==='geigerCounter')m.nextDrain=gameTicks2274(s)+3000;
+ }
+ const loads=Array.from({length:s.bag[id]},(_,j)=>j===i?m:readLoad2274(s,id,j));
+ writeLoads2274(s,id,loads);
+ return m;
+}
+// item.cc miscItemTrickleEventProcess. Consume elapsed periods even on
+// a large time jump. The last charge lasts until the following tick.
+function tickGeiger2274(s,now){
+ const drain=m=>{
+  if(!m?.nextDrain||m.nextDrain>now)return;
+  const due=1+Math.floor((now-m.nextDrain)/3000);
+  if(due>m.charges)delete m.nextDrain;
+  else m.nextDrain+=due*3000;
+  m.charges=Math.max(0,m.charges-due);
+ };
+ drain(s.weapons.geigerCounter);
+ s.extraLoads?.geigerCounter?.forEach(drain);
 }
 function migrateLoads2274(s){
  if(!s?.bag||s.loadVersion)return;
@@ -1171,12 +1202,13 @@ function takeCopies2274(s,id,n,slot){
  const limit=!s.hands?quantity:hasSlot?(s.hands[slot]===id?amount16(s,slot):0):loose16(s,id);
  if(!Number.isSafeInteger(n)||n<1||n>limit||n>quantity)return null;
  const moved=[];
- if(magazineCapacity18(goods[id]?.weapon)){
+ if(goods[id]?.deviceCharges||magazineCapacity18(goods[id]?.weapon)){
   const ix=slot!=null&&slot!==-1?[loadIndex2274(s,id,slot)]:freeLoads2274(s,id).slice(0,n);
   if(ix.length!==n||ix.some(j=>j<0||j>=quantity||!Number.isInteger(j)))return null;
   if(!hasSlot&&s.hands&&!ix.every(j=>freeLoads2274(s,id).includes(j)))return null;
   const indexes=new Set(ix),keep=[];
   for(let j=0;j<quantity;j++)(indexes.has(j)?moved:keep).push(readLoad2274(s,id,j));
+  if(moved.some(m=>m.nextDrain))return null;
   for(let h=0;h<2;h++)if(s.hands?.[h]===id&&h!==slot){
    const j=loadIndex2274(s,id,h);
    (s.handLoad??=[0,0])[h]=j-ix.filter(k=>k<j).length;
@@ -1193,7 +1225,7 @@ function takeCopies2274(s,id,n,slot){
 }
 function receiveCopies2274(s,id,n,loads=[]){
  const count=s.bag[id]||0;
- if(magazineCapacity18(goods[id]?.weapon)){
+ if(goods[id]?.deviceCharges||magazineCapacity18(goods[id]?.weapon)){
   const all=Array.from({length:count},(_,i)=>readLoad2274(s,id,i));
   for(let j=0;j<n;j++)all.push(loads[j]?{...loads[j]}:emptyLoad2274(id));
   writeLoads2274(s,id,all);
@@ -2311,9 +2343,9 @@ const goods = {
     description:'Interlocking plates over a padded undersuit.'},
   shot: {name:'Stimpak', cell:0, verb:'USE', heal:20, healMin:10, weight:0, value:175, kind:'Medical', description:'Restores 10–20 HP. The needle is clean and the seal is intact.'},
   super: {name:'Super Stimpak', cell:4, verb:'USE', heal:75, weight:1, value:350, kind:'Medical', description:'Restores up to 75 HP. Delayed damage of 3 HP, then 6 HP. A scuffed leather cuff holds the injector in place.'},
-  soda: {name:'Nuka-Cola', dose:{pid:106,risk:10,onset:30,withdraw:{}}, cell:1, verb:'DRINK', heal:5, kind:'Drink', description:'Still fizzy after all these years. Restores up to 5 HP. Can be habit forming.'},
-  wrench: {name:'Wrench', cell:2, verb:'USE', kind:'Tool', equippable:true, targetUse:true, description:'Heavy water-detail wrench. Fits the Annex bolts and the Gecko manifold.'},
-  radio: {name:'Field radio', cell:5, verb:'TUNE', kind:'Electronics', description:'The speaker crackles on the station frequency. Tune in for news and clues.'},
+  soda: {name:'Nuka-Cola', weight:0, value:3, dose:{pid:106,risk:10,onset:30,withdraw:{}}, cell:1, verb:'DRINK', heal:5, kind:'Drink', description:'Still fizzy after all these years. Restores up to 5 HP. Can be habit forming.'},
+  wrench: {name:'Wrench', weight:4, value:65, cell:2, verb:'USE', kind:'Tool', equippable:true, targetUse:true, description:'Heavy water-detail wrench. Fits the Annex bolts and the Gecko manifold.'},
+  radio: {name:'Field radio', weight:6, value:350, cell:5, verb:'TUNE', kind:'Electronics', description:'The speaker crackles on the station frequency. Tune in for news and clues.'},
   key: {name:'Station key', cell:3, verb:'USE', kind:'Access', description:'Unlock the handwheel or access the terminal once the main pump is primed.'},
   tag: {name:'Service tag', verb:'READ', kind:'Maintenance', description:'A drop of water marks the reserve line. The reverse is stamped 6 BAR.'},
   tail: {name:'Scorpion tail', verb:'INSPECT', kind:'Barter', weight:20, value:10, equippable:false,
@@ -2356,7 +2388,7 @@ function handAction(s,index=s.active){
 }
 function equip(s,id,index=s.active){
   if((index!==0&&index!==1)||!Object.hasOwn(goods,id)||goods[id].equippable===false||!(s.bag[id]>0))return false;
-  if(magazineCapacity18(goods[id].weapon)){
+  if(goods[id].deviceCharges||magazineCapacity18(goods[id].weapon)){
     migrateLoads2274(s);
     if(s.hands[index]===id)return true;
     const free=freeLoads2274(s,id);
@@ -9864,7 +9896,7 @@ const ratings16={
  power:[[18,80],[12,60],[10,40],[20,50]],leather:[[0,20],[0,20],[0,10],[0,20]],
  jacket:[[0,20],[0,10],[0,10],[0,20]],combat:[[8,60],[4,30],[4,50],[6,40]]
 };
-const weights16={metal:goods.metal.weight,pistol:3,ammo:1,ammoAP:1,power:85,leather:8,jacket:5,combat:20,shot:0,super:1,soda:1,wrench:3,radio:2,key:0,tag:0,tail:20};
+const weights16={metal:goods.metal.weight,pistol:3,ammo:1,ammoAP:1,power:85,leather:8,jacket:5,combat:20,shot:0,super:1,soda:0,wrench:4,radio:6,key:0,tag:0,tail:20};
 function amount16(s,i){return s.hands[i]?Math.min(s.bag[s.hands[i]]||0,s.reserved?.[i]||1):0}
 function loose16(s,id){
  return (s.bag[id]||0)-(s.armor===id?1:0)-s.hands.reduce((n,h,i)=>n+(h===id?amount16(s,i):0),0);
@@ -10014,7 +10046,7 @@ function inventory(selection,opts=null){
       },'','unload'));
     }
   }else if((item.verb||item.transcript||item.skillBook)&&!item.weapon&&id!=='tail'&&!inBattle()){
-    list.push(action(item.verb||'USE',()=>exitPack(()=>useItem(id)),'','use'));
+    list.push(action(item.verb||'USE',()=>exitPack(()=>useItem(id,copyOf(src))),'','use'));
   }
   const canDropHere=(!state.room||activeGrid().length>0)&&id!=='key'&&id!=='tag'&&id!=='bondReceipt';
   if(canDropHere){
@@ -10081,6 +10113,9 @@ function inventory(selection,opts=null){
     const guns=order(state).filter(k=>goods[k].weapon?.ammo.includes(id));
     screen.lastChild.innerHTML=guns.map(k=>stat(goods[k].name,weaponState(k).rounds+'/'+magazineCapacity18(goods[k].weapon))).join('')+
       (item.box?stat('Box of '+item.box,fmtVal(item.value*item.box)):stat('Value',fmtVal(item.value)));
+  }else if(item.deviceCharges){
+    const m=readLoad2274(state,id,loadIndex2274(state,id,copyOf(src)));
+    screen.lastChild.innerHTML=stat(m.nextDrain?'Charges (on)':'Charges',m.charges+'/'+item.deviceCharges)+stat('Value',fmtVal(item.value));
   }else if(item.kind!=='Armor'&&item.value>0){
     screen.lastChild.innerHTML=stat('Value',fmtVal(item.value));
   }
@@ -10113,7 +10148,7 @@ function inventory(selection,opts=null){
   const y=pack.scrollTop;chosen=hover=null;pack.replaceChildren();
   for(const id of playerPackList2274(state)){
    const n=id==='caps'?state.caps:loose16(state,id);if(n<1)continue;
-   const individual=magazineCapacity18(goods[id]?.weapon)>0;
+   const individual=!!goods[id]?.deviceCharges||magazineCapacity18(goods[id]?.weapon)>0;
    for(const index of individual?freeLoads2274(state,id):[null]){
     const b=document.createElement('button');b.dataset.bin='pack';
     if(individual)b.dataset.copy=index;
@@ -10990,7 +11025,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
     for(const dr of pile){
      if(dr.id!==k)continue;
      const count=Math.min(left,dr.qty||1);
-     if(magazineCapacity18(goods[k].weapon)){
+     if(goods[k].deviceCharges||magazineCapacity18(goods[k].weapon)){
       for(let i=0;i<count;i++)loads.push(dr.loads?.[i]||emptyLoad2274(k));
      }
      groundMoves.push({dr,count});left-=count;
@@ -10999,7 +11034,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
     if(left)return null;
     if(loads.length)writeLoads2274(other,k,loads);
    }else{
-    const loads=magazineCapacity18(goods[k].weapon)?freeLoads2274(state,k).slice(0,n).map(i=>readLoad2274(state,k,i)):[];
+    const loads=goods[k].deviceCharges||magazineCapacity18(goods[k].weapon)?freeLoads2274(state,k).slice(0,n).map(i=>readLoad2274(state,k,i)):[];
     groundMoves.push({id:k,qty:n,loads,zoneId:window.ACTIVE_ZONE_ID,x:Math.round(nearby.anchor?.x??player.x),
      y:Math.round((nearby.anchor?.y??player.y)+6),cellIdx:activeGrid().indexOf(player.cell)});
    }
