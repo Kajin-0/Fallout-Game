@@ -1,10 +1,9 @@
-import {inhabit} from './loc02/people/inhabit.mjs'
+import {replayConflict} from './loc02/revision/reproduce.mjs'
+import {review} from './loc02/revision/review.mjs'
+import {construction} from './loc02/revision/construction.mjs'
 import {service} from './loc02/levels/service.mjs'
-import {pit} from './loc02/levels/town.mjs'
-import {developed} from './loc02/architecture/neighborhood.mjs'
 import {purposes} from '../mapper/loc02/programs.mjs'
 import {standalone} from './loc02/architecture/parcel.mjs'
-import {town} from './loc02/borough.mjs'
 // Front door for the existing, detached survey generators. No installation or campaign writes.
 import {choices,profiles} from '../mapper/location-brief.mjs'
 import {context} from './loc02/inputs.mjs'
@@ -39,7 +38,8 @@ const recipes=[
   needsLibrary:['site','plan','building','cellar','native'].includes(family)
 }))
 const usage=`node servants/tools/locations.mjs list | doctor | catalog | check PROJECT.json
-  capabilities [2] | preview < spec.json
+  capabilities [2] | preview < spec.json | revise < request.json
+  reproduce < diagnosis.json
   author NEW_DIRECTORY < location-v2.json
   build FAMILY/CHOICE SEED NEW_DIRECTORY
   build native/KEY NEW_DIRECTORY
@@ -149,11 +149,9 @@ export function generateLocation(input,cache){
   if(spec.version===2){
     const ctx=cache||context(kitPath(),process.env.P10_MANIFEST)
     if(spec.recipe==='facility/service')return service(ctx,spec)
-    if(spec.stage==='residents')return inhabit(ctx,spec)
-    if(spec.stage==='levels')return pit(ctx,spec)
-    if(['architecture','interiors','history'].includes(spec.stage))return developed(ctx,spec)
+    if(spec.recipe==='town/mine')return construction(ctx,spec)
     if(spec.recipe==='parcel/build')return standalone(ctx,spec)
-    return spec.recipe.startsWith('town/')?town(ctx,spec):landscape(ctx,spec)
+    return landscape(ctx,spec)
   }
   const temp=mkdtempSync(join(tmpdir(),'mapper-location-'))
   try{
@@ -190,12 +188,18 @@ function author(input,output){
   return {id:report.id,sha256:manifest.sha256,maps:report.maps.length,
     warnings:report.warnings,output:out}
 }
+export function reviseLocation(input,cache){
+  return review(cache||context(kitPath(),process.env.P10_MANIFEST),input)
+}
+
 function main([cmd,...args]){
   if(!cmd||cmd==='--help')return console.log(usage)
   requireThat(Number(process.versions.node.split('.')[0])>=22,'Use Node 22 or newer')
   if(cmd==='capabilities'&&args.length===1&&args[0]==='2')return {choices,profiles,purposes}
   if(cmd==='author'&&args.length===1)return author(JSON.parse(readFileSync(0,'utf8')),args[0])
   if(cmd==='capabilities'&&!args.length)return capabilities
+  if(cmd==='reproduce'&&!args.length)return replayConflict(context(kitPath(),process.env.P10_MANIFEST),JSON.parse(readFileSync(0,'utf8')))
+  if(cmd==='revise'&&!args.length)return reviseLocation(JSON.parse(readFileSync(0,'utf8')))
   if(cmd==='preview'&&!args.length)return generateLocation(JSON.parse(readFileSync(0,'utf8')))
   if(cmd==='list'&&!args.length)return recipes
   if(cmd==='doctor'&&!args.length)return doctor()
@@ -211,5 +215,5 @@ function main([cmd,...args]){
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)try{
   process.umask(0o077)
   const result=main(process.argv.slice(2))
-  if(result)console.log(JSON.stringify(result,null,2))
+  if(result)console.log(JSON.stringify(result,null,process.argv[2]==='revise'?0:2))
 }catch(error){console.error(error.message);process.exitCode=1}

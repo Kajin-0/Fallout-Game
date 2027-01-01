@@ -77,6 +77,10 @@ Choose **Building · by use** and a purpose. Preview a **Hotel** with seed 28070
 
 For an integrated example choose **Blackpit · four districts**, **Buildings and cellar**, 271101. Supply the approved kit and the reviewed P10 manifest. Follow the saloon frontage, test the staff door, sign in at the counter and test the lock again. Use the ladder itself on each floor. Keep the exterior on the same map as the bar. Crossing an edge area and operating a ladder are separate actions. Check the [parcel API and tests](../../servants/tools/loc02/README.md#p2128--buildings-and-cellar) for replay.
 
+### Rebuild an occupied block
+
+For a detached Blackpit study, use **Compare three seeds** in Location Builder. Select a proposal, review its streets, lighting, site scores and collision, then apply. Choose **Revise this town** to protect a lot or change just one district. Click a piece or find a door by ID to see the placement evidence. Keep the exported project together with its location metadata and any private diagnoses. The [protected redevelopment tutorial](../../servants/tools/loc02/revision/README.md) gives the stage and command matrix, rollback rules, and an executable example. It follows the same 271101 town through the west-block rebuild at 632101.
+
 ### Agent example
 
 ```sh

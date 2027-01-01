@@ -49,7 +49,9 @@ export function yards(frame,reg,batch,checks,spec,brief,tokens,plan){
   })
   const near=(h,to)=>W.hexDistance(h,to)
   for(const p of plots){
-    const c=plan?.find(v=>v.id===p.id)?.conditions||spec.conditions
+    const policy=plan?.find(v=>v.id===p.id)?.conditions||spec.conditions
+    const delivery=brief.orders?.find(o=>o.op==='parcel'&&o.map===m.id&&o.lot===p.id)
+    const c=delivery?{...policy,scarcity:delivery.supply}:policy
     const point=h=>W.hex(m,...pin(m,h))
     const indoor=p.form.type
     const target=point(p.service||p.yard)

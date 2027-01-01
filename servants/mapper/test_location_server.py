@@ -18,9 +18,9 @@ class BuilderTest(unittest.TestCase):
             try:
                 origin = "http://127.0.0.1:" + str(server.server_port)
 
-                def post(status, host=origin, path="", body="{}", mime="application/json"):
+                def post(status, host=origin, path="", body="{}", mime="application/json", command="preview"):
                     conn = http.client.HTTPConnection(*server.server_address, timeout=5)
-                    conn.request("POST", "/mapper/location-preview" + path, body,
+                    conn.request("POST", "/mapper/location-" + command + path, body,
                                  {"Content-Type": mime, "Origin": host})
                     reply = conn.getresponse()
                     reply.read()
@@ -28,6 +28,7 @@ class BuilderTest(unittest.TestCase):
                     self.assertEqual(reply.status, status)
 
                 post(404)
+                post(404, command="revise")
                 server.builder = ("node", "")
                 server.jobs = threading.BoundedSemaphore(1)
                 with patch.object(serve.MapperHandler, "generate", return_value=b"{}") as run:
@@ -37,7 +38,14 @@ class BuilderTest(unittest.TestCase):
                     post(404, path="?command=generate")
                     with server.jobs:
                         post(429)
+                    post(403, host="https://example.org", command="revise")
+                    post(404, command="revise/../preview")
+                    post(404, command="reproduce")
+                    # Only the validated in-memory project protocol gets a larger allowance.
                     run.assert_not_called()
+                    post(200, body="x" * 514, command="revise")
+                    run.assert_called_once_with(b"x" * 514)
+                    run.reset_mock()
                     spec = json.dumps(dict(version=1, recipe="plan/A", seed=0))
                     post(200, body=spec)
                     run.assert_called_once_with(spec.encode())

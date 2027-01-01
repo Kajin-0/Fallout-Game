@@ -141,3 +141,10 @@
 .location-preview [inert]{opacity:.4}
 
 #locLandscape .row>label{flex:1;min-width:0;margin-top:0}
+
+#builder :is(#locNew,#locActions,#locCompare,#locLens)>label{display:grid;gap:4px;margin-top:8px}
+#builder :is(#locMode,#locRank){width:100%;margin-top:8px}
+#builder :is(#locScores,#locHeld,#locLegend,#locWhy){font-size:12px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-line;margin:7px 0;color:#b9c9c5}
+#builder #locWhy{color:var(--mint)}
+#locLens .row label{display:flex;gap:5px;align-items:center;flex:2;min-width:0}
+#locLens .row button{flex:1}

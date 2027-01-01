@@ -123,7 +123,10 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
     built.set(id,b)
     return formOf(id,b.unit)
   }
-  const layout=streetPlan(g,spec,w,resolve)
+  const orders=brief.orders?.filter(o=>o.map===w.id)||[]
+  const layout=streetPlan(g,spec,w,resolve,{
+    seed:orders.find(o=>o.op==='district')?.seed,connections:orders.filter(o=>o.op==='connect')
+  })
   brief.reserveHousing?.({layout,library,built,formOf})
   const era=spec.era&&timeline(spec,brief.historyPolicy)
   const plan=era&&layout.plots.map(era.plan)
@@ -141,7 +144,8 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
       }
       if(plot?.status==='reserved')continue
       const c=plot?.conditions||spec.conditions
-      if(c)dressRooms(b,ctx.reg,batch,c)
+      const refit=orders.find(o=>o.op==='building'&&o.lot===p.id)
+      if(c)dressRooms(b,ctx.reg,batch,refit?{...c,wealth:refit.wealth}:c)
       const held=m.reservedWork?.length||0
       const {t,main,unit}=install(m,p,b,ctx.reg,tokens)
       if(plot&&['caravan','salvage','shed'].includes(p.id)){

@@ -1,5 +1,6 @@
 import {exception} from './frame-fit.mjs'
 import {signedPanel,bindPanel} from './loc02/fitting-panel.mjs'
+import {retainLocks} from './loc02/retention.mjs'
 import {checkMove} from './loc02/working.mjs'
 import {fittingNotes} from './fitting-check.mjs'
 import {regional as districtSources} from './regional-shelves.mjs'
@@ -503,6 +504,7 @@ function edit(change,select=selection(),active=doc.id) {
     if(doc.spatial)B.moveFloor(doc,map,kit.reg)
     if(doc.survey&&references)adjustGround(doc,map,kit.reg)
     if(root.location?.version===2&&doc.survey&&!doc.survey.source)checkMove(scene,map,kit.reg)
+    retainLocks(root,next)
     if(locked(root,next))throw Error('Show and unlock the affected layers first.')
     if(D.roofOverlap(map,kit.reg)&&!D.roofOverlap(doc,kit.reg))throw Error('Roof tiles already occupy that space.')
     const serialized=JSON.stringify(next)
@@ -536,12 +538,27 @@ function switchIdentity(){
   ui.cutWalls=false
   desk.reset(true)
 }
-function applyLocation(next,origin){
+function applyLocation(next,origin,revisedMap=null){
   try{
-    if(!allowLocation()||root!==origin||dirty()||drag||!$('session').hidden)
+    if(!allowLocation()||root!==origin||(!revisedMap&&dirty())||drag||!$('session').hidden)
       throw Error('Current draft changed. Save and preview again.')
     if(locks.size||hidden.size)throw Error('Show and unlock all layers first.')
     X.validate(next,base)
+    if(revisedMap){
+      if(root.location?.version!==2||root.id!==next.id||!X.page(next,revisedMap))
+        throw Error('Project or review floor changed.')
+      const prev=checkpoint()
+      install(next,revisedMap)
+      undo.push(prev)
+      if(undo.length>60)undo.shift()
+      redo.length=0
+      if(prev.map!==doc.id){view.fit(doc);mouse=null}
+      desk.reset()
+      backup()
+      selectMode('select')
+      list()
+      return true
+    }
     const original=next.id
     // Some controls intentionally share an ID across seeds.
     let n=1

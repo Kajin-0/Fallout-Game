@@ -82,7 +82,7 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         host = self.headers.get("Host")
         port = self.server.server_port
-        if self.path != "/mapper/location-preview" or not hasattr(self.server, "builder"):
+        if self.path not in {"/mapper/location-preview", "/mapper/location-revise"} or not hasattr(self.server, "builder"):
             return self.send_error(404)
         if (self.server.server_address[0] != "127.0.0.1" or self.client_address[0] != "127.0.0.1"
                 or host not in {f"localhost:{port}", f"127.0.0.1:{port}"}
@@ -92,7 +92,8 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
                 or self.headers.get("Transfer-Encoding")):
             return self.send_error(403)
         size = self.headers.get("Content-Length", "")
-        if not re.fullmatch("[1-9][0-9]{0,2}", size) or int(size) > 512:
+        limit = 6 * 1024 * 1024 if self.path == "/mapper/location-revise" else 512
+        if not re.fullmatch("[1-9][0-9]{0,6}", size) or int(size) > limit:
             return self.send_error(413)
         self.connection.settimeout(5)
         data = self.rfile.read(int(size))
@@ -117,10 +118,11 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
         with tempfile.TemporaryDirectory(prefix="mapper-preview-") as folder:
             env = dict(PATH=os.environ["PATH"], KIT=str(self.server.kit),
                        P10_MANIFEST=library, TMPDIR=folder)
-            with subprocess.Popen([node, str(TOOL), "preview"], env=env, cwd=folder,
+            command = "revise" if self.path == "/mapper/location-revise" else "preview"
+            with subprocess.Popen([node, str(TOOL), command], env=env, cwd=folder,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL, start_new_session=True) as child:
-                deadline = time.monotonic() + 90
+                deadline = time.monotonic() + (150 if command == "revise" else 90)
                 try:
                     while time.monotonic() < deadline:
                         try:

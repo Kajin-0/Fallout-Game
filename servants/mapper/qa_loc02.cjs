@@ -262,3 +262,59 @@ async function fittingTest(api,mark=async()=>{}){
   return {initial:a.sha256,id,after:digest(JSON.stringify(aimed)),failedMove:true}
 }
 module.exports.fittingTest=fittingTest
+
+// Use the locked output from revision/example.mjs in a disposable profile.
+// Exercise both kinds of protection, without granting the server a path.
+async function revisionTest(api,held,mark=async()=>{}){
+  const {page:p,click,ready,download}=api
+  const hash=()=>download('#export').then(digest)
+  assert.equal(JSON.parse(held).location.spec.stage,'residents')
+  await p.setInputFiles('#import',{name:'private-draft.json',mimeType:'application/json',buffer:Buffer.from(held)})
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('servants.mapper.v1.references.project.draft'))?.location?.plan?.locks?.length)
+  await ready()
+  assert.equal(await hash(),digest(held))
+  await click('[data-desk=build]')
+  if(!await p.isVisible('#locMode'))await click('#locTitle')
+  await click('#locMode')
+  async function tryOrder(op){
+    await p.selectOption('#locOrder',op)
+    await p.selectOption('#locDistrict','trade')
+    await p.selectOption('#locLot','saloon')
+    if(op==='building')await p.selectOption('#locWealth','prosperous')
+    else await p.selectOption('#locLayer','all')
+    await click('#locPreview')
+    await p.locator('body.location-preview').waitFor({timeout:155000})
+    return JSON.parse(await download('#locDiagnose'))
+  }
+  const failure=await tryOrder('building')
+  assert.match(failure.message,/Protected/)
+  assert.equal(failure.focus.map,'trade')
+  assert(!await p.isVisible('#locApply'))
+  await mark('blocked')
+  await click('#locFloor')
+  await click('#locFocus')
+  await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+  assert.match(await p.textContent('#locStatus'),/Repair junction/)
+  // Red ring must now fall at the focus cross, even just after a floor swap.
+  assert(await p.locator('#field').evaluate(canvas=>{
+    const {width:w,height:h}=canvas,r=window.devicePixelRatio||1
+    const {data}=canvas.getContext('2d').getImageData(w/2-5*r,h/2+31*r,10*r,10*r)
+    return data.some((v,i)=>i%4===0&&v>240&&data[i+1]<120&&data[i+2]<110)
+  }))
+  await mark('focus')
+  await click('#locReject')
+  assert.equal(await hash(),digest(held))
+  const released=await tryOrder('unlock')
+  assert.equal(released.locks.length,0)
+  assert.equal(released.manual.total,2)
+  await click('#locApply')
+  await ready()
+  assert.equal(await hash(),released.after)
+  await click('#undo')
+  assert.equal(await hash(),digest(held))
+  await click('#redo')
+  assert.equal(await hash(),released.after)
+  await mark('released')
+  return {focus:failure.focus,locked:digest(held),released:released.after}
+}
+module.exports.revisionTest=revisionTest
