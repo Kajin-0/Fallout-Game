@@ -1,0 +1,53 @@
+// Supplementary diagnostics. The paired P26/P27 scorer stays unchanged.
+import {separation,family} from './score.mjs'
+
+export const radii=[2,4,8]
+function pairs(points){
+  const counts=radii.map(()=>0)
+  for(let i=0;i<points.length;i++)for(let j=0;j<i;j++){
+    const d=separation(points[i],points[j])
+    for(let k=0;k<radii.length;k++)if(d<=radii[k]+1e-9)counts[k]++
+  }
+  return counts
+}
+
+// Fixed-size uniform sample without replacement on the same core. Every
+// eligible unordered pair has inclusion probability C(n,2) / C(N,2).
+export function clusterStudy(core){
+  const available=pairs([...core].map(k=>k.split(',').map(Number)))
+  const N=core.size
+  return points=>{
+    const n=points.length,total=n*(n-1)/2
+    return pairs(points).map((count,i)=>{
+      const expected=N<2?0:available[i]*n*(n-1)/(N*(N-1))
+      return {radius:radii[i],count,total,expected,relative:expected?count/expected:null}
+    })
+  }
+}
+
+// Four-connected patches. The diagnostic at the rim counts pairs with
+// exactly one paintable endpoint inside the original scored footprint.
+export function patches(cells,paint,floor){
+  const free=new Set(paint),sizes=[]
+  const hist={}
+  let n=0
+  for(const from of cells){
+    const [u,v]=from.split(',').map(Number)
+    for(const [axis,to] of [['U',String([u+1,v])],['V',String([u,v+1])]]){
+      if(!cells.has(to)||paint.has(from)===paint.has(to))continue
+      const k=axis+'/'+family(floor[from])+'/'+family(floor[to])
+      hist[k]=(hist[k]||0)+1
+      n++
+    }
+    if(!free.delete(from))continue
+    const queue=[from]
+    for(const k of queue){
+      const [x,y]=k.split(',').map(Number)
+      for(const at of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]].map(String))
+        if(family(floor[from])===family(floor[at]||'')&&free.delete(at))queue.push(at)
+    }
+    sizes.push(queue.length)
+  }
+  return {n,hist,components:sizes.length,single:sizes.filter(x=>x===1).length,
+    largest:sizes.reduce((a,b)=>Math.max(a,b),0)}
+}
