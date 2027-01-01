@@ -17,3 +17,18 @@ python -m vf01.parity "$MASTERS" "$ARCHIVED_RENDERS" "$R01_RECOVERY" --workers 4
 The last argument is the verified original private directory containing p05.py, fix.py, poses.npz and comparison.json. The loader checks historical hashes before reading numeric tokens as data. It never imports the private scripts. To save the sidecar locally, serialize vars(vf01.configuration(original_directory)) to private JSON. Frozen(mesh, path) accepts the directory or sidecar. Instantiate once, then call pair(pose, native_vertices) for the P05 and R01 outputs.
 
 Parity requires byte-identical pose and full vertex array digests for both surfaces on 433 pilot samples and 112 original keys across 11 actions. Repeated poses reuse their result after verifying matching reference hashes. Treat missing inputs, a changed digest or a platform mismatch as an unverified replay. No changes to the live installation are needed.
+
+## P06 offline harness
+
+Use the same environment and private working directory. The P06 recovery adds the external matrix, pose banks, timing records, reserved motion locks and per-pose audit files. Verify their original checksums separately before replay. Keep those files private.
+
+```sh
+python -m unittest vf01.test_frozen vf01.test_harness
+python -m vf01.replay "$MASTERS" "$ARCHIVED_RENDERS" "$R01_RECOVERY" "$P06_RECOVERY" --geometry
+```
+
+Replay checks the complete A, B and C schedule, shared neutral endpoints, rigid transforms, pilot and reserved motion identities and original D action keys. With the geometry option it also regenerates every distinct native, P05 and R01 surface and checks their full digests. Omit that option for a motion-only check. Check the independent reserved hashes before scoring, and report the three groups separately with split_results. The private action key map points into the original archives. indices samples exposure centres across repeated cycles, including short exposures.
+
+The numerical helpers use caller-supplied geometry, neutral poses, bind edges, contact intervals, camera bases and projection scale. A released foot has no drift score. Pass root travel for in-place locomotion. Motion second differences include clip boundaries and can flag intentional holds or cuts. Review their neighbours before interpreting them as defects.
+
+The contact detector needs a C++17 compiler. Build crossings.cpp as a position-independent shared library in the private working directory and pass the absolute path to Crossings. Each tested segment is the first edge of a face in spatial order. Stride reduces the sampled set. Every tested edge is queried against all triangle bounds, skipping shared endpoints and close bind neighbours. Counts identify strict crossings grouped by region. They exclude tangencies and coplanar overlap, may miss small intersections, and do not measure penetration depth. Compare with intended contact pairs separately. No vertex or gameplay updates are made.
