@@ -323,7 +323,7 @@ export function compose(input,reg,make,recipe){
   stats.groups=placed.length
   stats.parts=placed.reduce((n,g)=>n+g.objects.length,0)
   map.landscapeInput=opts
-  map.landscape={version:1,profile,seed,lock:opts.lock||[],prints:{...map.terrain},under:{...saved?.under,...under},groups:[...saved?.kept||[],...structuredClone(placed)]}
+  map.landscape={version:1,soilEdges:1,profile,seed,lock:opts.lock||[],prints:{...map.terrain},under:{...saved?.under,...under},groups:[...saved?.kept||[],...structuredClone(placed)]}
   W.validate(map,reg)
   return {map,plan:p,stats}
 }

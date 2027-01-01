@@ -4,6 +4,8 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
+**ENV01 · P29** · the User · Detached Mapper authoring. Repeated EDG5003 exposes ink around registered paint at native pitch and normal zoom. Preserve native silhouettes, frame pins and the original-art switch. Compare against frozen P28 projects and original panels. Test connected openings, F5 movement and edit round trips.
+
 **ENV01 · P28** · the User · [Oriented terrain edges and spatial clustering](servants/tools/env01/qualification/P28.md) for detached Mapper drafts. Eight density passes, two full adjacency passes and no editable-only passes at seed 227404. Estimated opposing soil edges fell from 60 to 14. Woodland openness regressed. Retain the original, saved P27 and regenerated P28 comparisons for manual review.
 
 **ENV01 · P27** · the User · [Support-aware density and signed soil joins](servants/tools/env01/qualification/P27.md) in detached Mapper authoring. Against saved P26 at seed 227404 all eight density checks pass and both adjacency distances improve in every field. Only one full-window distance passes and all paint-only distances miss. Keep the private ENV01-P27 comparisons for manual review.

@@ -1,5 +1,6 @@
 // Only visible floor blocks need full resolution. Keep the floor in the
 // ground layer, before actors, route markers, interaction masks and roofs.
+import {soilPrint} from './soil-print.mjs'
 import {ridge} from './grid.mjs'
 
 export function citySurvey(map){
@@ -8,9 +9,10 @@ export function citySurvey(map){
 
 function paintFor(map,art){
   const city=citySurvey(map)
+  const soil=map.landscape?.soilEdges===1&&!map.survey?.source&&!map.district&&!map.indoor
   return id=>{
     const cut=art.get(id)
-    return city&&cut?.city||cut?.image
+    return soil?soilPrint(cut?.image):city&&cut?.city||cut?.image
   }
 }
 
