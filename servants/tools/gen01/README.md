@@ -1,0 +1,7 @@
+# GEN01 · Highway stores · detached study v1
+
+Authorization by the User ends at P10. [Acceptance gates](../env01/GEN01-BRIEF.md) and [location input](brief.json). No release or campaign binding.
+
+P01 exercises the existing survey-aware examples and ordinary CLI separately. P02 freezes a flat, empty highway document and its exact catalog, survey and environment inputs in [evidence.json](evidence.json). The control is a single spur beside the highway. Freeze its export before the three comparison IDs. Allocate through frontage, back lane and divided lots without replacement using ranked topology streams. Compare geography before decoration. Repeat all arms with the listed unseen seeds. No search. Use the original desert and industrial yard holdout families as separate comparators. Treat any unmatched evidence as descriptive.
+
+P03–05 allocate named draws, stage copy-on-write, then prove the empty public lane, branch connections, service faces, party landing and a future plot before construction. P06 checks the recovered KLATRAP ground-floor store envelope with native material, signed supports, open and shut access and cutaway. The comparable is a weathered timber shack with stored fuel and boxes. No copied jobs, actor, stock, still, events or story. P07 uses ENV01 for the arrival apron and local ecology. P08–09 cover invariants, controls, references and actual saved play. P10 records findings for manual review.
