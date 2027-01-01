@@ -1,3 +1,4 @@
+import {purposes} from './loc02/programs.mjs'
 // LOC02 closed requests for both Mapper and the headless author. All distances
 // on the brief are native floor squares. Positions in report paths are hexes.
 export const profiles=Object.freeze([
@@ -46,8 +47,14 @@ export const profiles=Object.freeze([
 export const landscape=Object.freeze({version:2,recipe:'landscape/terrain',seed:271101,
   group:'Location studies',label:'Landscape & approaches',library:false,maps:1})
 export const settlement=Object.freeze({version:2,recipe:'town/mine',seed:271101,profile:'rocky_valley',
-  group:'Location studies',label:'Blackpit · four districts',library:false,maps:4})
-export const choices=Object.freeze([landscape,settlement])
+  group:'Location studies',label:'Blackpit · four districts',library:false,maps:4,
+  stages:Object.freeze([
+    Object.freeze({id:'streets',label:'Streets and shells',maps:4,library:false}),
+    Object.freeze({id:'architecture',label:'Buildings and cellar',maps:5,library:true})
+  ])})
+export const building=Object.freeze({version:2,recipe:'parcel/build',seed:271101,
+  group:'Location studies',label:'Building · by use',library:true,maps:1})
+export const choices=Object.freeze([landscape,settlement,building])
 export function insist(condition,message){
   if(!condition)throw Error(message)
 }
@@ -61,10 +68,16 @@ export function brief(input){
   const {version,recipe,seed,time='day',dressing=0}=input
   insist(uint(seed)&&uint(dressing),'Use unsigned 32-bit seed and dressing values.')
   insist(['day','night'].includes(time),'Choose day or night.')
+  if(recipe===building.recipe){
+    closed(input,['version','recipe','purpose','seed','time'])
+    const {purpose}=input
+    insist(purposes.includes(purpose),'Choose a supported building purpose.')
+    return {version,recipe,purpose,seed,time}
+  }
   if(recipe===settlement.recipe){
     closed(input,['version','recipe','seed','profile','stage','time','dressing'])
     const {stage='streets',profile=settlement.profile}=input
-    insist(stage==='streets'&&profile===settlement.profile,'Unsupported district stage or profile.')
+    insist(settlement.stages.some(s=>s.id===stage)&&profile===settlement.profile,'Unsupported district stage or profile.')
     return {version,recipe,seed,profile,stage,time,dressing}
   }
   insist(recipe===landscape.recipe,'Unsupported version 2 recipe.')

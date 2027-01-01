@@ -52,7 +52,9 @@ function options(frame,form,zone,rng){
     const bias=({caravan:2,saloon:2,clinic:1,sheriff:1,repair:.5,scales:1})[id]||0
     const rank=2*(id==='cut'?ore:0)-.85*cut-.11*gap-(local?.32:0)*bias+
       noise(seed,u,v,zone)*.62-.024*bias*distance+noise(seed,zone,7,19)*1.65
-    options.push({id,form,zone,rect,origin:[u+form.offset[0],v+form.offset[1]],wall,apron,yard,lane,
+    const service=form.service===undefined?undefined:[u+form.service,form.secondFront?v+height+1:v-2]
+    if(service&&service[1]<t+2)continue
+    options.push({id,form,zone,rect,...(service&&{service}),origin:[u+form.offset[0],v+form.offset[1]],wall,apron,yard,lane,
       local,rank,cut,ore,gap,reason:(left?'west':'south')+' entrance on '+(local?'local lane':'main street')})
   }
   return options.sort((a,b)=>b.rank-a.rank)[0]
@@ -87,7 +89,7 @@ export function allocate(frame,forms,rng){
       used.add(k)
       c.lot=p.id
     }
-    for(const [u,v] of [p.lane,p.apron,p.yard]){
+    for(const [u,v] of [p.lane,p.apron,p.yard,...(p.service?[p.service]:[])]){
       const c=frame.nodes.get([u,v].join())
       insist(c&&c.edge>=1&&!c.lot,'Trapped delivery face '+p.id)
       c.keep=true

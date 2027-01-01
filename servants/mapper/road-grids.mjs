@@ -23,7 +23,9 @@ export function streets(root,map){
     !map.highland&&!map.trail&&!map.perimeter&&map.survey&&!map.survey.source&&map.spatial===1&&
     map.elevation===0&&map.roadGrids===1,'detached outdoor survey required')
   const used=new Set([String(map.spawn)])
-  return map.exits.map(link=>{
+  // Vertical fixtures are object interactions certified by validateFloors.
+  // Never send their work hexes to the apron painter or walking trigger.
+  return map.exits.filter(link=>link.vertical===undefined).map(link=>{
     const {id,cell,side,cells:grid,label}=link
     const other=root.maps.find(m=>m.id===link.to)
     const back=other?.exits?.find(e=>e.id===link.target)
@@ -52,6 +54,11 @@ export function certifyStreets(root,map,reg){
     return c
   }
   const all=new Set(specs.flatMap(e=>e.perimeter.map(free)))
+  for(const e of map.exits.filter(e=>e.vertical)){
+    const back=root.maps.find(m=>m.id===e.to)?.exits.find(p=>p.id===e.target)
+    require(back?.vertical&&[e.cell,back.arrival,back.vertical.party].every(h=>
+      !all.has(sc.byHex.get(String(h)))),'vertical work or arrival on crossing')
+  }
   for(const e of specs){
     const tiles=new Set(e.perimeter.map(free)),seen=new Set([free(e.cell)])
     for(const c of seen)for(const q of c.near)if(tiles.has(q))seen.add(q)

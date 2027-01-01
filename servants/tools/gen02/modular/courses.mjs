@@ -1,4 +1,5 @@
 import {version as network,draw as design} from '../../plan01/network.mjs'
+import {design as parcel} from '../../loc02/architecture/program.mjs'
 import {lay} from '../../plan01/masonry.mjs'
 import assert from 'node:assert/strict'
 import * as W from '../../../mapper/world.mjs'
@@ -41,7 +42,8 @@ export function stock(lib,name,bill,accept){
 }
 export function shell(lib,input,d,origin=[38,38]){
   const {reg}=lib.ctx
-  assert.deepEqual(d,d.version===network?design(d.brief,d.seed,d.attempt,d.lot):draw(d.brief,d.seed),'Unsupported course or transform')
+  assert.deepEqual(d,d.program?parcel(d.program,d.form,d.seed,d.attempt):
+    d.version===network?design(d.brief,d.seed,d.attempt,d.lot):draw(d.brief,d.seed),'Unsupported course or transform')
   assert(origin.length===2&&origin.every(Number.isInteger),'Translation only')
   assert(detached(input)&&!input.objects.length&&!input.survey.pins.length&&!input.landscape&&
     !input.actors.length&&!input.exits.length,'Empty detached pad only')

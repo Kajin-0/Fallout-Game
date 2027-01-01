@@ -49,7 +49,7 @@ export function components(sc,d){
 }
 
 // Reconstruct barriers square by square, independently of the stroke pass.
-function fabric(m,reg,d,origin){
+export function fabric(m,reg,d,origin){
   const required=new Set(),stops=new Set(),caps=new Set(),mouths=new Map()
   const pos=o=>String([o.x,o.y]),at=(i,j)=>pos(seat(m,origin,i,j))
   for(const g of d.gates){

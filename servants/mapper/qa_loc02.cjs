@@ -146,3 +146,28 @@ async function townTest(api,request,mark=async()=>{}){
   return {sha256:a.sha256,elapsed:a.elapsed,maps:a.root.maps.length}
 }
 module.exports.townTest=townTest
+
+async function parcelTest(api,mark=async()=>{}){
+  const {page,click,ready,preview,download}=api
+  const before=await download('#export')
+  await page.selectOption('#locPreset','town/mine')
+  await page.selectOption('#locStage','architecture')
+  assert.match(await page.textContent('#locStatus'),/5 maps/)
+  await page.selectOption('#locPreset','parcel/build')
+  await page.selectOption('#locPurpose','jail')
+  await page.fill('#locSeed','281500')
+  assert(!await page.isVisible('#locStage'))
+  const a=await preview()
+  assert.deepEqual(a.spec,{version:2,recipe:'parcel/build',seed:281500,time:'day',purpose:'jail'})
+  assert.equal(a.manifest.check.restricted,1)
+  assert(!await page.isVisible('#locFloor'))
+  await click('#locCut')
+  await mark('parcel')
+  await click('#locApply')
+  await ready()
+  assert.equal(digest(await download('#export')),a.sha256)
+  await click('#undo')
+  assert.equal(digest(await download('#export')),digest(before))
+  return {sha256:a.sha256,elapsed:a.elapsed}
+}
+module.exports.parcelTest=parcelTest

@@ -140,6 +140,7 @@ function streets(frame,{flat=false}={}){
     }
     align('path-'+p.id,'foot',arrival,p.apron)
     align('yard-'+p.id,'alley',p.apron,p.yard)
+    if(p.service&&key(p.yard)!==key(p.service))draw('supply-'+p.id,'alley',p.yard,p.service)
   }
   return segment
 }

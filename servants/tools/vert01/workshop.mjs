@@ -14,7 +14,7 @@ import {partition} from '../gen02/scan.mjs'
 const origin=[38,38]
 const by=(sc,c,[dx,dy])=>sc.at({x:c.x+dx,y:c.y+dy})
 const key=c=>String(pair(c))
-function* seats({m,reg,d,at,keep},index,method,id,allowed){
+export function* seats({m,reg,d,at,keep},index,method,id,allowed){
   const sc=W.compilePlay(m,reg)
   const [proto,label,support,side]=hardware[method]
   const bay=d.bays[index],room=bay?rooms(sc,d)[index].cells:sc.cells
@@ -84,9 +84,9 @@ function stack(lib,d,lower,type){
   throw Error('No shared shaft and safe party landing across both levels')
 }
 
-function floor(lib,cursor,below){
+export function floor(lib,cursor,below){
   const {m,bill,d,reg,at,keep,main,lane}=cursor
-  const log=furnish(lib,cursor,d,at,keep)
+  const log=furnish(lib,cursor,d,at,keep,cursor.visible)
   if(below){
     const open=rooms(W.compilePlay(m,reg),d)
     for(const c of inspect(m,reg).faces)keep.add(String(c))
@@ -129,7 +129,7 @@ function floor(lib,cursor,below){
   }
   return {m,d,log,proof,main,lane}
 }
-function half(a,b,route){
+export function half(a,b,route){
   const s=a[route],t=b[route],gate=route==='lane'
   return {id:route,label:s.label,to:b.m.id,target:route,cell:s.work,arrival:t.landing,minutes:0,
     vertical:{stack:1,method:s.method,fixture:s.id,party:t.partner},
