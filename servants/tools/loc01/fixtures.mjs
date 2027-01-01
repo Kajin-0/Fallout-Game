@@ -7,13 +7,15 @@ import {pair} from '../../mapper/environment/plan.mjs'
 import {noise} from '../../mapper/environment/soil.mjs'
 
 const models={FLAMP7:'sv-s123-250',FLAMP5:'sv-s121-248',FLAMP1:'sv-s117-244'}
-export function standing(m,reg,room,keep,id,seed,label='FLAMP7'){
+export function standing(m,reg,room,keep,id,seed,label='FLAMP7',eligible=()=>true){
   const proto=models[label],p=reg.get(proto)
   assert(p?.label===label&&p.defaultSolid&&p.layer==='props','Unsupported floor lamp')
   const anchors=m.objects.filter(o=>o.door||o.fitting||o.lamp||o.action||o.id.endsWith('-fixture'))
-  const candidates=room.filter(c=>!keep.has(String(pair(c)))&&c.near.length>=3&&
+  const candidates=room.filter(c=>eligible(c)&&!keep.has(String(pair(c)))&&c.near.length>=3&&
     anchors.every(o=>W.hexDistance(o,c)>(o.door||o.action?2:1)))
-  const rank=c=>c.near.length+noise(seed,c.col,c.row)
+  // Leave the silhouette visible behind the station instead of placing
+  // the bulb immediately behind the near wall of the cutaway.
+  const rank=c=>c.near.length+noise(seed,c.col,c.row)+(label==='FLAMP7'?c.y/56:0)
   for(const c of candidates.sort((a,b)=>rank(a)-rank(b))){
     const free=new Set(room)
     free.delete(c)
