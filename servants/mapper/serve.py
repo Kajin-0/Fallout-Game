@@ -1,14 +1,34 @@
-"""Loopback-only static server. Mount a locally imported kit without copying it to Git."""
+"""Loopback server with an optional editor-only Location Builder. Mount a locally imported kit without copying it to Git."""
 import argparse
 import http.server
 import io
 import os
 import json
 import re
+import shutil
+import select
+import signal
+import subprocess
+import tempfile
+import threading
+import time
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+SOURCE = ROOT
+TOOL = SOURCE / "tools" / "locations.mjs"
+
+
+def enable_builder(server, library=None):
+    """Only an explicit editor launch can select these private inputs."""
+    node = shutil.which("node")
+    if not node or not TOOL.is_file() or os.name != "posix":
+        return
+    server.builder = (node, str(library.resolve()) if library and library.is_file() else "")
+    server.jobs = threading.BoundedSemaphore(2)
 
 
 class MapperHandler(http.server.SimpleHTTPRequestHandler):
@@ -39,7 +59,85 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
         file = (base / name.lstrip("/")).resolve()
         if not file.is_relative_to(base) or ".." in Path(name).parts:
             return str(ROOT / "missing")
+        # A detached editor can read private game resources in place.
+        # Never expose tools, parent paths or a second kit over HTTP.
+        if ROOT != SOURCE and base == ROOT:
+            relative = file.relative_to(ROOT)
+            if relative.parts[:1] == ("mapper",) or relative.as_posix() in {
+                    "engine/core.js", "engine/modules.js", "engine/world_scroll.js",
+                    "data/dialogs.js", "data/items.js"}:
+                local = (SOURCE / relative).resolve()
+                if local.is_relative_to(SOURCE) and local.is_file():
+                    return str(local)
         return str(file)
+
+    def builder_reply(self, status, data):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        return io.BytesIO(data)
+
+    def do_POST(self):
+        host = self.headers.get("Host")
+        port = self.server.server_port
+        if self.path != "/mapper/location-preview" or not hasattr(self.server, "builder"):
+            return self.send_error(404)
+        if (self.server.server_address[0] != "127.0.0.1" or self.client_address[0] != "127.0.0.1"
+                or host not in {f"localhost:{port}", f"127.0.0.1:{port}"}
+                or self.headers.get_all("Origin") != ["http://" + host]
+                or self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"
+                or self.headers.get("Content-Type") != "application/json"
+                or self.headers.get("Transfer-Encoding")):
+            return self.send_error(403)
+        size = self.headers.get("Content-Length", "")
+        if not re.fullmatch("[1-9][0-9]{0,2}", size) or int(size) > 512:
+            return self.send_error(413)
+        self.connection.settimeout(5)
+        data = self.rfile.read(int(size))
+        if not self.server.jobs.acquire(blocking=False):
+            return self.send_error(429)
+        try:
+            result = self.generate(data)
+            if result is None:
+                return
+            if not result:
+                return self.send_error(422, "Invalid specification, unavailable inputs or refused plan")
+            self.copyfile(self.builder_reply(200, result), self.wfile)
+        except (ConnectionError, TimeoutError):
+            pass
+        finally:
+            self.server.jobs.release()
+
+    def generate(self, data):
+        node, library = self.server.builder
+        # No request data in argv, env or paths. locations.mjs validates the
+        # complete spec before dispatch. Never relay tool stderr or paths.
+        with tempfile.TemporaryDirectory(prefix="mapper-preview-") as folder:
+            env = dict(PATH=os.environ["PATH"], KIT=str(self.server.kit),
+                       P10_MANIFEST=library, TMPDIR=folder)
+            with subprocess.Popen([node, str(TOOL), "preview"], env=env, cwd=folder,
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL, start_new_session=True) as child:
+                deadline = time.monotonic() + 90
+                try:
+                    while time.monotonic() < deadline:
+                        try:
+                            out, _ = child.communicate(data, timeout=.2)
+                            return out if not child.returncode else b""
+                        except subprocess.TimeoutExpired:
+                            data = None
+                            if select.select([self.connection], [], [], 0)[0]:
+                                return None  # client aborted the preview
+                    return b""
+                finally:
+                    if child.poll() is None:
+                        try:
+                            os.killpg(child.pid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                        child.wait()
 
     def send_head(self):
         if self.headers.get("Host") not in {
@@ -48,6 +146,10 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
             return None
         path = urlsplit(self.path).path
         self.tag = None
+        if path == "/mapper/location-support":
+            builder = getattr(self.server, "builder", None)
+            return self.builder_reply(200, json.dumps(dict(enabled=bool(builder),
+                                      library=bool(builder and builder[1]))).encode())
         if path == "/playtest.html":
             # Use the live entry point and its script order. Only the mapper
             # gets the sandbox bridge, before the first storage access.
@@ -130,7 +232,21 @@ if __name__ == "__main__":
     parser.add_argument("--frontier", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--verbose", action="store_true")
     parser.add_argument("--editor", action="store_true", help="Open World Mapper")
+    parser.add_argument("--installed-game", action="store_true",
+                        help="Use the verified game beside --kit for Builder playtests")
+    parser.add_argument("--builder", action="store_true", help="Enable source editor preset generation")
+    parser.add_argument("--library", type=Path, help="Private P10 manifest for building presets")
     args = parser.parse_args()
+    if args.builder and (not args.editor or args.edit_m01 or args.survey or args.edit_f05 or args.edit_f06):
+        parser.error("Use --builder only with --editor")
+    if args.library and (not args.builder or not args.library.is_file()):
+        parser.error("--library needs --builder and an installed P10 manifest")
+    if args.installed_game:
+        release = args.kit.resolve().parent
+        if not args.builder or not all((release / f).is_file() for f in (
+                "servants/index.html", "ART-ALIASES.json", "SHA256SUMS")):
+            parser.error("--installed-game requires --builder and an installed M01 kit")
+        ROOT = release / "servants"
     if not (args.kit / "catalog.json").is_file():
         parser.error("Point --kit at the output of import_kit.py build")
     player = not (args.editor or args.edit_f05 or args.edit_f06 or args.edit_m01 or args.survey)
@@ -139,11 +255,15 @@ if __name__ == "__main__":
         parser.error("Missing M01 survey. Install the complete campaign or use --editor.")
     with Server(("127.0.0.1", args.port), MapperHandler) as httpd:
         httpd.kit = args.kit.resolve()
+        if args.builder:
+            enable_builder(httpd, args.library)
+            if not hasattr(httpd, "builder"):
+                parser.error("Use the POSIX source editor with Node 22+ and tools/locations.mjs")
         index = ROOT.parent / "ART-ALIASES.json"
         httpd.aliases = json.loads(index.read_text(encoding="utf8")) if index.is_file() else {}
         httpd.tags = {}
         inventory = ROOT.parent / "SHA256SUMS"
-        if index.is_file() and inventory.is_file():
+        if not args.builder and index.is_file() and inventory.is_file():
             for line in inventory.read_text(encoding="utf8").splitlines():
                 value, sep, name = line.partition("  ")
                 if not sep or not re.fullmatch("[0-9a-f]{64}", value) or name in httpd.tags:
@@ -151,7 +271,9 @@ if __name__ == "__main__":
                 httpd.tags[name] = '"' + value + '"'
         httpd.verbose = args.verbose
         title, httpd.entry = "World Mapper", "/mapper/"
-        if player:
+        if args.builder:
+            httpd.entry = "/mapper/?references=1"
+        elif player:
             title, httpd.entry = "Servants of the Gate · M01", "/mapper/frontier.html?m01=1"
         elif args.edit_m01:
             title, httpd.entry = "World Mapper · M01", "/mapper/?edit=m01"

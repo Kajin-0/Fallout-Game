@@ -127,3 +127,15 @@
 #envDesk #envResult{color:#e7dbb6;line-height:1.4}
 #envDesk select{width:100%;text-overflow:ellipsis}
 #envControls label{font-size:12px}
+
+#builder summary{cursor:pointer;color:var(--mint);font-weight:650}
+#builder details>label{display:grid;gap:4px;margin-top:10px}
+#builder :is(select,input){width:100%;min-width:0}
+#builder .row{margin-top:8px;flex-wrap:wrap}
+#builder button{flex:1;font-size:12px}
+#builder #locStatus{white-space:pre-line;overflow-wrap:anywhere;margin-top:7px}
+#builder [data-spec]{color:#c3cccf;background:transparent}
+.location-preview #field{cursor:grab}
+.location-preview #mapTag,.location-preview #zoom,.location-preview #trace,.location-preview #command{display:none}
+.location-preview #view::after{content:"PREVIEW   ·   Drag to pan   /   Wheel to zoom   /   Esc to reject";position:absolute;left:12px;top:12px;padding:8px 10px;background:#15201fee;color:var(--mint);font-size:12px;pointer-events:none;border-radius:4px}
+.location-preview [inert]{opacity:.4}

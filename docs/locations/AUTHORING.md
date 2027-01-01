@@ -24,7 +24,7 @@ A="$HOME/artifacts/Fallout-Game"
 export KIT="$A/RE02-P04/release/M01/kit"
 export P10_MANIFEST="$A/GEN02-P01-P10/library/manifest.json"
 node "$L" doctor
-D=$(mktemp -d "$HOME/location-study.XXXXXXXX")
+D=$(mktemp -d /tmp/location-study.XXXXXXXX)
 node "$L" build building/workshop 271501 "$D/first"
 node "$L" check "$D/first/draft/project.json"
 node "$L" build building/workshop 271501 "$D/replay"
@@ -33,6 +33,39 @@ printf '%s\n' "$D"
 ```
 
 If the library is unavailable, unset `P10_MANIFEST` and start with `build terrain/road 227404 "$D/road"`. Its file is `$D/road/project.json`. The [P10 instructions](../../servants/tools/gen02/README.md) cover rebuilding the reviewed library. A different kit or source requires its own review. Never bypass a pin to force a match.
+
+
+## Location Builder · detached previews
+
+Start the **source** server from the repository root. Use Node 22+, Git and a POSIX host. The installed editor alone lacks the generator sources. Keep the existing private kit and game files in their reviewed installation. Serving F5 requires the matching private game assets too.
+
+```sh
+(cd "$KIT/.." && sha256sum --quiet -c SHA256SUMS)
+python3 servants/mapper/serve.py --kit "$KIT" --editor --builder --installed-game --library "$P10_MANIFEST"
+```
+
+With --installed-game the game entry, private files and aliases come from the verified release beside the kit. Mapper, engine core, modules, world scroll, dialogs and items come from the current source. Omit that flag in a complete source staging. Nothing is installed or updated by the server.
+
+Open `http://127.0.0.1:8174/mapper/?references=1` in a disposable profile. Choose **Build → Location Builder**. Save any edits first. Start with **Branching intake** and 271501. **Preview** opens a temporary camera on the same canvas. Drag, use the wheel, try **Cutaway** or **Switch floor** on a cellar. Check reachable hexes per floor and warnings. **Cancel** interrupts generation. **Reject** or Escape discards the proposal. **Reroll** previews the next unsigned seed, wrapping to zero. Refusals never advance it automatically.
+
+**Apply** starts an independent project with one history entry. Undo and redo work across the change. A different browser save with the same ID gets its own numbered copy for the incoming draft. Keep the saved original and use a fresh profile for exact CLI comparisons. Use the normal inspector, Save, Open, Export and F5. Cutaway in the editor deliberately removes near faces for editing. During play the modular walls stay up with the local foreground mask. The roof opens from the actor’s foot cell.
+
+**Save spec** downloads a JSON recipe and remembers the last exported recipe in this browser. **Load spec** reads it back. The spec describes the initial draw. It carries no edits, art, map paths or output names. Save or export the actual project separately. A newer generator or different kit can change output. Keep the build receipt with the original project.
+
+### Agent example
+
+```sh
+node "$L" capabilities
+printf '%s\n' '{"version":1,"recipe":"plan/A","seed":271501}' > "$D/intake.location.json"
+node "$L" preview < "$D/intake.location.json" > "$D/private-preview.json"
+node "$L" build plan/A 271501 "$D/intake"
+node "$L" check "$D/intake/draft/project.json"
+node "$L" build plan/ladder 271501 "$D/levels"
+```
+
+The preview envelope contains the spec, encoded project text, SHA-256 and audit. Compare the digest to a clean Mapper project export, preserving whitespace. Node callers can import `generateLocation(spec)` from `servants/tools/locations.mjs` with the same environment. It is synchronous. Run it outside the render loop. The editor uses the same CLI on loopback, then repeats the audit against the loaded registry in a worker. No build runs in play. Omit the library for terrain and single-district presets. Native catalog recovery remains under Build. Multi-output highway studies and full cities stay CLI-only.
+
+[PLAN01](../../servants/tools/plan01/README.md) presets cover A branching intake, B L wing, C work yard, D open court, home, shop, workshop, street, ladder and stairs. Try the front door and receiving desk in A, both court doors in D and all three entrances in street. For plan/ladder visit the workroom, descend, inspect the lower stores, try the barred hatch, release it, return and climb the main ladder. The older building and cellar presets remain available separately. Do not assume that independently drawn sites can be overlaid on an existing map.
 
 ## Choose a starting point
 
@@ -45,7 +78,8 @@ Pass each example after `node "$L" build`, followed by a **new** output director
 | `settlement/hamlet 271101` | [Single district](../../servants/tools/gen01/settlement/README.md) hamlet, mine, caravan. | Check resident routes, service faces and terrain by eye. Terrain transfer remains experimental. |
 | `city/mine 271101` | [Three connected districts](../../servants/tools/gen01/city/README.md) hamlet, mine, caravan. | Walk from the center to the resource and works areas, then back. Test both ends, the bend and occupied arrivals. |
 | `native/inn` | Run `node "$L" catalog` for 99 reviewed GEN02 keys. One translated assembly per request. No seed. | Inspect the tier. An open shell offers no closed room. A certified shell does not establish access after adding furniture. |
-| `building/compound 271501` | [GEN02 modular](../../servants/tools/gen02/modular/README.md) home, shop, workshop, compound. | P15 supports one entrance and connected timber bays. Track branch layout work separately until merged and tested. |
+| `building/compound 271501` | [GEN02 modular](../../servants/tools/gen02/modular/README.md) home, shop, workshop, compound. | P15 supports one entrance and connected timber bays. Use plan/A for the branching intake. |
+| `plan/A 271501` | Furnished room networks, mixed street and two-floor workshops. | Use the PLAN01 walkthrough above. |
 | `cellar/ladder 271501` | [VERT01](../../servants/tools/vert01/README.md) ladder or stairs. Two editable levels, primary fixture and gated hatch. | Recruit the porter. Check facing and alignment throughout use. Try the barred exit, release it, return by hatch, descend and use the main way back. F6 and Shift+F7 exercise the temporary slot during preview. |
 
 Use decimal seeds from 0 to 4294967295. The table gives tested starting points. Unsupported draws can fail. Record the failure and reason alongside alternatives. A first-pass yield counts every requested draw. Give regenerated and manually edited copies distinct identities.
@@ -77,4 +111,4 @@ Use decimal seeds from 0 to 4294967295. The table gives tested starting points. 
 For each newly accepted tool, update this table with a tested command, limitations and a playable review route. For a new generator add its choices and invocation in the location tool, then exercise a representative draft in a fresh folder. Run `node --test servants/tools/test-locations.mjs` without KIT for discovery and parser checks, and with KIT for generation, replay and refusal checks. Keep historical campaign notes for provenance. New work should be discoverable from this page without a tmux transcript or prior chat.
 
 
-With both private inputs set, run `LOCATION_MATRIX=1 node --test servants/tools/test-locations.mjs` to exercise the example seeds and one native assembly. This creates temporary drafts and removes them on completion. Expect 19 examples, 22 projects and 30 maps at the VERT01 baseline. The hamlet at seed 271101 reports four isolated hexes with doors open. Inspect those before reuse. Warnings remain visible even when generation succeeds.
+With both private inputs set, run `LOCATION_MATRIX=1 node --test servants/tools/test-locations.mjs` to exercise the example seeds and one native assembly. This creates temporary drafts and removes them on completion. Expect 29 examples, 32 projects and 42 maps including PLAN01. The hamlet at seed 271101 reports four isolated hexes with doors open. Inspect those before reuse. Warnings remain visible even when generation succeeds.

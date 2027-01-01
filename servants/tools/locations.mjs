@@ -1,9 +1,11 @@
 // Front door for the existing, detached survey generators. No installation or campaign writes.
 import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {existsSync,mkdirSync,readFileSync,realpathSync,statSync,writeFileSync} from 'node:fs'
+import {mkdtempSync,rmSync,existsSync,mkdirSync,readFileSync,realpathSync,statSync,writeFileSync} from 'node:fs'
 import {basename,dirname,join,resolve,sep} from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {tmpdir} from 'node:os'
+import {capabilities,specification} from '../mapper/location-spec.mjs'
+import {fileURLToPath,pathToFileURL} from 'node:url'
 import {prototypes} from '../mapper/world.mjs'
 import {decode,audit} from '../mapper/project.mjs'
 import {catalog} from './gen02/cli.mjs'
@@ -17,17 +19,19 @@ const recipes=[
   ['highway','stores',270101,'gen01/cli.mjs','Control plus amber, ochre and slate.'],
   ['settlement','hamlet mine caravan',271101,'gen01/settlement/cli.mjs','One district. Terrain transfer is experimental.'],
   ['city','hamlet mine caravan',271101,'gen01/city/cli.mjs','Three linked districts. Test road crossings.'],
+  ['plan','A B C D home shop workshop street ladder stairs',271501,'plan01/cli.mjs','Room networks, mixed street or branching workshop with cellar.'],
   ['building','home shop workshop compound',271501,'gen02/modular/cli.mjs','Detached timber bays with one public entrance.'],
   ['cellar','ladder stairs',271501,'vert01/cli.mjs','Workshop, lower floor and gated hatch.'],
   ['native','KEY',null,'gen02/cli.mjs','One reviewed P10 form. Choose KEY with catalog.']
 ].map(([family,choices,exampleSeed,script,scope])=>({
   family,choices:choices.split(' '),exampleSeed,script,scope,
-  needsLibrary:['building','cellar','native'].includes(family)
+  needsLibrary:['plan','building','cellar','native'].includes(family)
 }))
 const usage=`node servants/tools/locations.mjs list | doctor | catalog | check PROJECT.json
+  capabilities | preview < spec.json
   build FAMILY/CHOICE SEED NEW_DIRECTORY
   build native/KEY NEW_DIRECTORY
-Set KIT to the private survey kit. Building, cellar and native also use P10_MANIFEST.
+Set KIT to the private survey kit. Plan, building, cellar and native also use P10_MANIFEST.
 Example: node servants/tools/locations.mjs build terrain/road 227404 /private/new-road
 See docs/locations/AUTHORING.md for setup and in-game review.`
 function requireThat(ok,message){if(!ok)throw Error(message)}
@@ -83,6 +87,7 @@ function invocation(family,key,seed,kit,library){
     case 'settlement':return [[kit,'drafts',seed,key],['drafts/'+key+'/project.json']]
     case 'city':return [[kit,'drafts',key,seed],['drafts/'+seed+'/'+key+'/project.json']]
     case 'native':return [['place',library,kit,key,'project.json'],['project.json']]
+    case 'plan':
     case 'building':
     case 'cellar':return [[kit,library,key,seed,'draft'],['draft/project.json']]
   }
@@ -123,9 +128,28 @@ function build(args){
     throw Error(out+' — '+error.message)
   }
 }
+// Same dispatch, replay proofs and survey-aware audit as build. The preview
+// caller controls only the small specification. A process owns its scratch
+// directory so cancellation can dispose of all generator intermediates.
+export function generateLocation(input){
+  const spec=specification(input)
+  const temp=mkdtempSync(join(tmpdir(),'mapper-location-'))
+  try{
+    const out=join(temp,'trial')
+    const result=build([spec.recipe,String(spec.seed),out])
+    const [item]=result.projects
+    const capability=capabilities.find(c=>c.recipe===spec.recipe)
+    requireThat(result.projects.length===1&&item.maps===capability.maps,'Unexpected project count')
+    const text=readFileSync(join(out,item.file),'utf8')
+    const [report]=read(join(out,'audit.json'))
+    return {spec,text,sha256:item.sha256,report}
+  }finally{rmSync(temp,{recursive:true,force:true})}
+}
 function main([cmd,...args]){
   if(!cmd||cmd==='--help')return console.log(usage)
   requireThat(Number(process.versions.node.split('.')[0])>=22,'Use Node 22 or newer')
+  if(cmd==='capabilities'&&!args.length)return capabilities
+  if(cmd==='preview'&&!args.length)return generateLocation(JSON.parse(readFileSync(0,'utf8')))
   if(cmd==='list'&&!args.length)return recipes
   if(cmd==='doctor'&&!args.length)return doctor()
   if(cmd==='catalog'&&!args.length)return forms(libraryPath())
@@ -137,7 +161,7 @@ function main([cmd,...args]){
   }
   throw Error(usage)
 }
-try{
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)try{
   process.umask(0o077)
   const result=main(process.argv.slice(2))
   if(result)console.log(JSON.stringify(result,null,2))

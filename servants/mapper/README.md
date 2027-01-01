@@ -2,6 +2,8 @@
 
 [Build a location](../../docs/locations/AUTHORING.md) · Start from an editable landscape, building, cellar or settlement and verify it in F5.
 
+**Build → Location Builder** · [Source setup, presets and CLI](../../docs/locations/AUTHORING.md#location-builder--detached-previews). Use a references profile for a new detached project. Save the recipe and the editable project separately.
+
 **[M01 · Local survey workflow](survey/README.md)** covers the private geography import, source comparison, editable 2274 project and separate save shelves. Use `M01` for the campaign, `Edit-M01` for its maps and `Survey` for isolated inspections.
 
 **[Recover a source layout](BUILDING-PLACES.md#recovering-a-complete-set)** in Build → Recover original assemblies. The local survey kit is required. In a plain map follow the survey yard link to work in a separate draft. Search by town, function, ID, FRM, PID, level, `paired` or `fallback`. In Assets, try `evidence-a` through `evidence-d` or `evidence-x` for native items. A combines records with contextual review, B is qualified, C needs manual review, D is unresolved and X is damaged. Search by ID to see the clipped collector.
@@ -92,3 +94,16 @@ The overview command accepts an exported JSON map and renders both views at nati
 ## Boundaries
 
 The desktop tool connects independently rendered floors via explicit transitions. Objects use the registered orientations and approximate authored footprints. The editor offers 60 steps of undo within one document. Map versions and kit references are checked on import. Unknown JSON fields survive a round trip. Browser storage belongs to the exact origin, including the port. Keep exported files when moving between installations. Mile Nine remains a disposable playtest. Dry Wells has its own residents, travel, quests and journey slots. Neither writes to the Act I campaign.
+
+## Location Builder verification
+
+With the source editor running as described in the [authoring guide](../../docs/locations/AUTHORING.md), run these checks from this directory. Supply local Playwright, CHROME_BIN and a fresh profile for any manual follow-up. The UI proof creates its own disposable context. Preview requests accept only the fields in [location-spec.mjs](location-spec.mjs). Invalid seeds, missing inputs and refused partitions cannot produce an Apply action. A new preview never patches a campaign document.
+
+```sh
+python3 -m unittest test_location_server
+node --test test_module_layers.mjs test_survey_stamps.mjs ../tools/test-locations.mjs
+node qa_location_builder.cjs http://127.0.0.1:8174/mapper/
+BASEART=1 node qa_location_builder.cjs http://127.0.0.1:8174/mapper/
+```
+
+The server reserves two jobs with 90 seconds each. A cancelled request closes its connection, retires its process group and releases its private scratch directory. Changes to the current project, floor or workspace invalidate a pending response. Project changes remain normal browser transactions. A saved spec replays the initial draw only. Use project export to preserve edits.

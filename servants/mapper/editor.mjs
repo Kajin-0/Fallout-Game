@@ -84,6 +84,7 @@ function render() {
   requestAnimationFrame(()=>{
     scheduled=false
     if(!visual)return
+    if(desk?.builder.draw())return
     if(reference.image){
       $('trace').hidden=true
       view.render({...reference.image,selection:[],grid:ui.grid,cut:ui.cut,previewHour:ui.previewHour})
@@ -419,6 +420,7 @@ function install(next,active) {
   survey=D.survey(compiled)
   visual=picture
   kit.retain(ids,'document')
+  desk?.builder.leave()
   const loading=$('loading')
   loading.hidden=ready
   if(!ready){
@@ -512,16 +514,59 @@ function edit(change,select=selection(),active=doc.id) {
     return true
   } catch(e){toast(e.message,true);update();return false}
 }
+// A builder transaction can cross project identities. A saved edited
+// project must never become the destination of a regenerated variant.
+function allowLocation(){
+  return references&&!bound&&!site&&!archived(root)&&!root?.routes&&!root?.charter
+}
+function switchIdentity(){
+  saveWhenOpened=read(savedSlot(root))
+  saved=saveWhenOpened??(samples.has(root.id)?JSON.stringify(samples.get(root.id)):'')
+  view.fit(doc)
+  mouse=null
+  ui.cut=!doc.survey
+  ui.room=''
+  ui.cutWalls=false
+  desk.reset(true)
+}
+function applyLocation(next,origin){
+  try{
+    if(!allowLocation()||root!==origin||dirty()||drag||!$('session').hidden)
+      throw Error('Current draft changed. Save and preview again.')
+    if(locks.size||hidden.size)throw Error('Show and unlock all layers first.')
+    X.validate(next,base)
+    const original=next.id
+    // Some controls intentionally share an ID across seeds.
+    let n=1
+    while(read(savedSlot(next))&&read(savedSlot(next))!==JSON.stringify(next)){
+      const suffix='-copy-'+(++n)
+      next={...next,id:original.slice(0,56-suffix.length)+suffix}
+    }
+    const prev=checkpoint()
+    install(next,next.entry)
+    undo.push({...prev,boundary:true})
+    if(undo.length>60)undo.shift()
+    redo.length=0
+    switchIdentity()
+    backup()
+    selectMode('select')
+    list()
+    if(next.id!==original)toast('Saved draft protected. New copy · '+next.id)
+    return true
+  }catch(e){toast(e.message,true);return false}
+}
 function history(from,to) {
   if(!from.length)return
   const item=from.at(-1),next=X.decode(item.text,base)
   if(locked(root,next))return toast('Show and unlock the affected layers first.',true)
   const prev=checkpoint()
   install(next,item.map)
+  if(item.boundary)prev.boundary=true
   to.push(prev);from.pop()
-  if(prev.map!==doc.id){view.fit(doc);mouse=null;desk.reset()}
+  if(item.boundary)switchIdentity()
+  else if(prev.map!==doc.id){view.fit(doc);mouse=null;desk.reset()}
   backup();selectMode('select',item.selected)
-  if(project())list()
+  if(item.boundary||project())list()
 }
 function activate(id) {
   desk.brush(id)
@@ -977,6 +1022,7 @@ function toggle(k) {
 
 async function play() {
   if (!$('session').hidden || $('play').disabled) return
+  desk.builder.leave()
   try {
     if(!bound||dirty())backup()
     space=false
@@ -1042,6 +1088,7 @@ function back() {
 function keydown(e) {
   const k=e.key.toLowerCase()
   if ($('dialog').open || !scene) return
+  if(desk.builder.key(e))return
   if(k==='f8'&&$('session').hidden&&!$('compare').hidden){
     e.preventDefault()
     if(!e.repeat&&!drag&&visual)reference.press(doc.survey)
@@ -1185,7 +1232,7 @@ async function init() {
   let next=structuredClone(samples.get('mile-nine-b') || source)
   desk=workspace({
     state:()=>({root,base,doc,ui,kit,scene,view,canvas,mouse,hidden,locks,selection:members()}),
-    edit,switchPage,render,toast,update,activate,selectMode,replace,show,list,escape,read,dirty,save,
+    allowLocation,applyLocation,edit,switchPage,render,toast,update,activate,selectMode,replace,show,list,escape,read,dirty,save,
     prior:()=>vault?.get('previous'),original:()=>saved,unlockPage:()=>undo.at(-1),display:()=>visual
   })
   if(site){
