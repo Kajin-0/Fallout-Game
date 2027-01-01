@@ -1,0 +1,39 @@
+# LOC02 · Authoring studies
+
+[Phase register](../../../docs/locations/LOC02.md) · [Ledger](../../../docs/locations/LOC02-LEDGER.md) · [Existing tools](../../../docs/locations/AUTHORING.md)
+
+Keep these studies detached. Use the current approved private kit and a clean, private output directory outside Git. Never copy a supplied district or script into a generator.
+
+## Controls and survey · P01–06
+
+Node 22, Python 3.13, NumPy, SciPy and Pillow. Supply the pinned MASTER.DAT, CE src directory at e97087b and verified [ENV01](../env01/README.md) data directory including families, sites, coverage and zones. SITES points to the original Survey directory of JSON sites. Put results in a new private directory. The scripts fail closed on a digest, mask, CE source or coverage mismatch.
+
+```sh
+cd servants/tools/loc02
+node cases.mjs > "$OUT/qualification.json"
+python -m unittest -v test_survey
+python atlas.py index "$OUT/field.sqlite" --dat "$DAT" --ce "$CE" --env "$DATA" --sites "$SITES"
+python atlas.py check "$OUT/field.sqlite"
+python atlas.py find "$OUT/field.sqlite" plots denbus1.0 --limit 3
+python atlas.py find "$OUT/field.sqlite" services gecksetl
+python atlas.py csv "$OUT/field.sqlite" distribution > "$OUT/distributions.csv"
+python atlas.py plates "$OUT/field.sqlite" "$OUT/plates" --dat "$DAT" --ce "$CE" --env "$DATA" --sites "$SITES"
+```
+
+The frozen cases SHA-256 is `5e4a761b11abf1e918b102c06bcc61997bdac6c403a7da8115e54b2deb61b025` including one LF. Ranking cannot import this table. Each site's first three of 80 development seeds are the primary and alternatives. The final 20 are reserved. Ten named rejection conditions recur ten times.
+
+To reproduce the control matrix, use [locations.mjs](../locations.mjs) from a564558 with KIT and P10_MANIFEST configured. Use `list`, then `build family/choice seed "$OUT/v1/family-choice"` at each advertised example seed. Substitute inn for KEY and omit its seed. Run `check` for every saved project, including both hours of the six LOC01 R01 controls. Run `node inventory.mjs "$KIT" "$OUT/v1" "$R01_PROJECTS"` to classify bindings, connected islands and parsed identity. CLI coverage includes 35 choices producing 38 reopened projects with 48 maps. The Builder v1 subset has 30 choices. The three earlier city exports match byte for byte. The six sites match the day controls after parsing. One hamlet reports four isolated cells without nearby objects or roofing. Keep those warnings visible.
+
+**What to preserve.** Flint Drift 271101 provides three continuous street-to-room visits, grade-level roof reveal and four directed area crossings. It lacks the western block, functioning mine descent, staffing and concealed business. Preserve the road edge, pin and door checks. Improve road contrast, topography, spacing, differentiated buildings and work routes. Exercise the same trip as it grows. The detached control has no bearing on campaign saves.
+
+### Reading the evidence
+
+- **Sources.** 155 unique map files, 221 stored elevations, 219 Survey layers and 187 distinct paired tile planes. ENCFITE contains two unpainted layers. Match names using MAPS.TXT, retain the header separately and expose unresolved names with the lookup view. Twelve focus areas cover 58 files and 91 layers. Redding, Modoc, New Reno, their aliases and shared ENV01 bases stay out of fitting. A median per foundation inside each stratum prevents copied terrain from voting repeatedly. The split yields 99 fit and 33 reserved bases. Measured counts exclude missing values. Low and high bases name actual extremes.
+- **Geometry.** Storage IDs are neither screen points nor square indices. Use native six-neighbor steps for paths, center pitch for Euclidean gap measurements and orthogonal paired cells for roof plates. Keep placed, reachable exterior, two-cell edge-excluded core and per-start permissive access separate. ENV01 masks are regenerated and checked bytewise. Natural density uses pins per 100 core hexes. Nearest gaps use distinct pins. Clear4 counts core beyond four pitches. SameSoil tests supported cardinal neighbors of the touched floor set by material family.
+- **Streets.** Shorter native tile chord across ROAD, plus CURB in route coverage. Dirt roads lack a universal tag. Span is a two-sweep path on the largest connected reachable run, bends count direction changes, junctions use intersecting runs of nine floor cells. Deep exterior survives three hex erosions. Unoccupied omits visible pins and solid contacts. Six straight sight rays count ground up to twelve steps before opaque walls, scenery or closed door pins. These approximations do not replace F5. Fit medians include three tiles of road width (32 bases), 51 steps of span (20), 31.3% deep exterior and nine steps of sight (41).
+- **Parcels.** Four-connected roof patches proxy lots. Measure gaps between their bounding boxes and setbacks to reachable street. No roof means no setback. Count windows, damage and gaps by physical label. Adjacent closed components around a door must be distinct and the threshold must open. Include covered, furnished or door-adjacent components. Streets and disconnected slivers can appear. Exit runs share destination, facing and landing. Reverse distance to the nearest matching return is geometric only. Special codes never imply a world permission.
+- **Service.** 300,462 top-level records plus 5,239 nested records. Use the registered script index by SID per CE, including 34 cases where the saved object differs. 1,042 script indices parsed. Direct opcode references skip immediate constants. Count barter, heal and hour-plus-walk hints only on visible actors. No control-flow or runtime claim. Distinguish visible, switched-on positive light from attachment geometry, radius and occlusion. Never copy a script or infer a schedule.
+- **Routes.** BFS from the closest admissible entry or elevation anchor with doors permissively open and actors absent. For each class select the lower median shortest path to a reachable neighbor of seating, food, medical and table clues (public), staff and controls (work), storage (delivery) or beds (private). A missing route remains null. Ties use deterministic address and neighbor order. Of 1,171 door records, 982 separate two components and 765 of those connect to the start. Of 9,841 fitting candidates, 5,563 have a reached neighbor. An item container may sit over a separate blocker. Test the actual handle later.
+- **Visual error check.** One district per area. Maximize nearby reachable candidates in a fixed projected window, tie by address. Check the nearest fitting by projected Manhattan distance. Twelve of twelve selected doors separate components, eleven are reachable. The Vault 15 threshold is outside the permissive start component. Four nearby fittings retain no ink after static overdraw. The plates omit actors, roofs, egg reveal, scripts and dynamic effects. Keep all of those uncertainties explicit. Use the original visible frame even for containers. These inspection results are separate from human approval.
+
+The SQLite file, palettes, native plates and records remain private. The game never queries the atlas.

@@ -1,0 +1,82 @@
+# LOC02 · Phase ledger
+
+[Register and exit tests](LOC02.md) · [Authoring](AUTHORING.md) · [Qualification cases](../../servants/tools/loc02/cases.mjs)
+
+The User authorized P01–P72 in fallout-location on 2027-01-01 at 19:09:44 UTC. The supplied ceiling is 2027-01-02 at 19:09:44 UTC. Base `16b1eec` includes the `a564558` detached renderer. Branch `feature/loc02`. Evidence keys refer to the private LOC02 archive. Delivery is detached Mapper and CLI work only.
+
+Manual review by the User is pending. A passed row records a demonstrated automated or source check within the limits given. Visual inspection during development does not constitute manual approval. SHA identifies the tested code checkpoint before the ledger update. See the private checkpoint record for integration SHA, commands and download receipts.
+
+| Phase | State | Needs | Change | Test | Evidence and result | Code | Next |
+|---|---|---|---|---|---|---|---|
+| P01 | passed | R01 | Froze R01, six D routes, mine 271101 and adverse cases | `locations.mjs build + check, inventory.mjs` | P06/baseline · 35 builds, 38 exports, 48 maps, 12 separate controls, 4 isolated hamlet cells. Four directed F5 crossings both art paths | 1ff2d47 | Index original evidence |
+| P02 | passed | 01 | Reconciled DAT, CE and script registrations across 12 focus areas | `atlas.py index` | P06/field · 155 files, 221 layers, 219 surveyed, 1,042 script indices. Five unmatched listing names | 1ff2d47 | Measure the street |
+| P03 | passed | 02 | Separated road chord, depth, setbacks, sight, exits and return geometry | `atlas.py csv … distribution` | P06/distributions · 51-step median fit span on 20 bases. 468 geometric reverse distances. Dirt ambiguous | 1ff2d47 | Test reachable pins |
+| P04 | passed | 03 | Projected doors, cover, fitting and vertical contacts. Inspected paired crops | `atlas.py plates` | P06/inspect · 982 of 1,171 two-sided leaves. 11 of 12 sampled doors reached. Four nearest fittings fully overdrawn statically | 1ff2d47 | Verify use separately |
+| P05 | passed | 04 | Measured static role paths, lights and service call hints | `atlas.py find … services gecksetl` | P06/field · 884 role searches, 359 paths. 2,560 enabled lights. 2,324 bound actors. No original schedule execution | 1ff2d47 | Preserve uncertainties |
+| P06 | passed | 05 | Searchable source atlas, strata, fit split and inspection guide | `python -m unittest test_survey + node --test cases.test.mjs` | P06/Field-Guide, Tables, Flint-Drift · 99 fit and 33 reserve foundations. 1,216 stratified summaries. Frozen 1,000 cases | 1ff2d47 | Integrate only fit evidence |
+| P07 | active | 06 | Extend the same Mapper and CLI contract | `cases.mjs` | P06/freeze · 720 development, 180 validation and 100 adversarial | d70008d | Prove stream isolation |
+| P08 | pending | 07 | — | — | — | — | Generate landform, substrate, rock and drainage fields |
+| P09 | pending | 08 | — | — | — | — | Place vegetation, dry channels, exposure and contamination from compatible materials |
+| P10 | pending | 09 | — | — | — | — | Map resources, old foundations, travel costs, protected approaches and buildable land |
+| P11 | pending | 10 | — | — | — | — | Route a public approach and service corridor around constraints |
+| P12 | pending | 11 | — | — | — | — | Qualify at least 30 profiles, stretch 40, across desert, rocky, woodland, farmland, industrial, urban, ruined, contaminated and underground families |
+| P13 | pending | 12 | — | — | — | — | Expose landscape previews in Mapper and CLI |
+| P14 | pending | 13 | — | — | — | — | Build a district graph from jobs, resources and public destinations |
+| P15 | pending | 14 | — | — | — | — | Lay out trunk streets, local lanes, alleys, caravan tracks and footpaths |
+| P16 | pending | 15 | — | — | — | — | Fit curbs, crossings, shoulders, eroded pavement and dirt transitions |
+| P17 | pending | 16 | — | — | — | — | Subdivide frontage into buildable parcels with entrances, yards and delivery faces |
+| P18 | pending | 17 | — | — | — | — | Reuse random encounter boundary construction and verify against native maps |
+| P19 | pending | 18 | — | — | — | — | Fit STRLIT1–4 by arm direction with independently validated emitters |
+| P20 | pending | 19 | — | — | — | — | Compose four connected Blackpit districts with existing shells |
+| P21 | pending | 20 | — | — | — | — | Define typed parcel connections for floors, walls, doors, windows, service faces, roofs and vertical reservations |
+| P22 | pending | 21 | — | — | — | — | Generate shacks, homes, compounds and tenements |
+| P23 | pending | 22 | — | — | — | — | Generate saloons, shops, hotels and trading posts |
+| P24 | pending | 23 | — | — | — | — | Generate workshops, warehouses, garages and mine heads |
+| P25 | pending | 24 | — | — | — | — | Generate clinics, sheriff offices, jails and guard posts |
+| P26 | pending | 25 | — | — | — | — | Fit L, T, courtyard, staggered, attached and asymmetric assemblies |
+| P27 | pending | 26 | — | — | — | — | Audit the existing 99 plans |
+| P28 | pending | 27 | — | — | — | — | Place generated buildings and a cellar inside the town through supported operations |
+| P29 | pending | 28 | — | — | — | — | Register intrinsic editable bounds, operating faces, opacity and approach cells |
+| P30 | pending | 29 | — | — | — | — | Reserve usable furniture and staff positions before decoration |
+| P31 | pending | 30 | — | — | — | — | Place role-specific sets for sleeping, trade, food, repair, medicine and storage |
+| P32 | pending | 31 | — | — | — | — | Fit windows, awnings, signs, lamps and boarded openings to supported walls |
+| P33 | pending | 32 | — | — | — | — | Add loading areas, refuse, fences, pens and service clutter |
+| P34 | pending | 33 | — | — | — | — | Vary wealth, occupancy, maintenance, security, technology and scarcity independently |
+| P35 | pending | 34 | — | — | — | — | Produce sparse, occupied and abandoned variants of the same block |
+| P36 | pending | 28 | — | — | — | — | Record construction eras and durable object identities |
+| P37 | pending | 36 | — | — | — | — | Lay prewar utilities, foundations and road remnants |
+| P38 | pending | 37 | — | — | — | — | Model collapse, inaccessible rooms and salvage |
+| P39 | pending | 38 | — | — | — | — | Reoccupy viable shelters with improvised repairs, water and sleeping arrangements |
+| P40 | pending | 39 | — | — | — | — | Expand along trade and labor routes |
+| P41 | pending | 40 | — | — | — | — | Apply selective abandonment, fortification and repairs |
+| P42 | pending | 41 | — | — | — | — | Compare five historical stages from one camera and walk the final version |
+| P43 | pending | 28 | — | — | — | — | Reserve a shared coordinate frame for shafts, stairs, structures and arrival clearances |
+| P44 | pending | 43 | — | — | — | — | Add upper floors with supported footprints, roof logic and stair runs |
+| P45 | pending | 44 | — | — | — | — | Connect basements and concealed doors beneath real buildings |
+| P46 | pending | 45 | — | — | — | — | Carve caves and branching mines with work faces, dead ends and escape routes |
+| P47 | pending | 46 | — | — | — | — | Build sewers, tunnels, bunkers and vault modules |
+| P48 | pending | 47 | — | — | — | — | Audit runtime lift support |
+| P49 | pending | 48 | — | — | — | — | Walk Blackpit surface, cellar and two mine levels with a companion |
+| P50 | pending | 20, 49 | — | — | — | — | Derive roles from jobs, beds and services |
+| P51 | pending | 50 | — | — | — | — | Assign homes, posts, animals and patrols |
+| P52 | pending | 51 | — | — | — | — | Schedule work, rest, deliveries and closing times |
+| P53 | pending | 52 | — | — | — | — | Bind existing trade, repair, healing and storage interactions |
+| P54 | pending | 53 | — | — | — | — | Assign public and restricted areas, factions and guards |
+| P55 | pending | 54 | — | — | — | — | Handle occupied stations, missed shifts, closed paths and recovery |
+| P56 | pending | 55 | — | — | — | — | Simulate a full day, compare morning, shift change and night in F5 |
+| P57 | pending | 56 | — | — | — | — | Add town, district, parcel and building operations to the existing Mapper |
+| P58 | pending | 57 | — | — | — | — | Offer three ranked previews with hard failures separated from preferences |
+| P59 | pending | 58 | — | — | — | — | Lock geometry, actors, bindings, routes and manual edits |
+| P60 | pending | 59 | — | — | — | — | Regenerate a selection and reconnect boundary roads and services |
+| P61 | pending | 60 | — | — | — | — | Expose furnish, age, restore, populate, connect and add-floor operations |
+| P62 | pending | 61 | — | — | — | — | Explain individual placements and failures |
+| P63 | pending | 62 | — | — | — | — | Complete the continuing test from prose through validated inputs, protected redevelopment and reopened gameplay |
+| P64 | pending | 63 | — | — | — | — | Dusthaven · Small desert settlement |
+| P65 | pending | 63 | — | — | — | — | Blackpit · Complete the continuing test including freight, concealed room and mine |
+| P66 | pending | 63 | — | — | — | — | Red Junction · Follow a caravan through crossing traffic, unloading and a second exit |
+| P67 | pending | 63 | — | — | — | — | Ashford · Trace irrigation, field access, livestock containment and food storage |
+| P68 | pending | 63 | — | — | — | — | The Hollows · Cross a dense block by public and concealed routes without roof or sorting failures |
+| P69 | pending | 63 | — | — | — | — | Ironworks · Follow materials from receiving to production and dispatch across an industrial shift |
+| P70 | pending | 63 | — | — | — | — | Fort Mercer · Test a controlled perimeter, guard relief, refused entry and an authorized route |
+| P71 | pending | 63 | — | — | — | — | Old Providence · Navigate damaged urban blocks using surviving landmarks and alternate paths |
+| P72 | pending | 63–71 | — | — | — | — | Station Twelve · Traverse a secured underground facility, save and return |

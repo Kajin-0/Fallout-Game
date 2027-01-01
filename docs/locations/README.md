@@ -1,6 +1,6 @@
 # Designing a location before building it
 
-[LOC02 · Proposed world construction campaign](LOC02.md) · 72 phases, nine benchmarks, acceptance checks and launch instructions.
+[LOC02 · World construction campaign](LOC02.md) · 72 phases, nine benchmarks, acceptance checks and launch instructions.
 
 
 [Build and validate a draft](AUTHORING.md) · Mapper walkthrough, agent commands, ready-to-run examples and review checks.

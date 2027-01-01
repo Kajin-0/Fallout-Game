@@ -1,6 +1,6 @@
 # LOC02 · Procedural world construction
 
-**Proposed campaign · ready for explicit launch · no phases executed by this plan.** Owner on launch is the User in fallout-location. Baseline reference is LOC01-P20-R01, a564558. Fetch current main and record the actual starting SHA. This document authorizes no work by itself.
+**Authorized by the User in fallout-location.** See the [phase ledger](LOC02-LEDGER.md) for execution and review status. Baseline reference is LOC01-P20-R01, a564558. Fetch current main and record the actual starting SHA. This document authorizes no work by itself.
 
 [Launch prompt](#launch-prompt) · [Acceptance](#acceptance) · [Phase register](#phase-register) · [Operating rules](#operating-rules) · [Authoring today](AUTHORING.md)
 
