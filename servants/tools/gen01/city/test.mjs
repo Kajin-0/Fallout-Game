@@ -42,6 +42,11 @@ for(const place of only?[only]:Object.keys(supply)){
       assert.equal(hash(data),hash(read('project')),'Replay')
       if(n===freeze.seeds[0])assert.equal(hash(generate(ctx,g,f,true).data),hash(read('prior')))
     }
+    assert.throws(()=>generate(ctx,g,structuredClone(f)),/Scaffold drift/)
+    const caps=f.root.hero.caps
+    f.root.hero.caps++
+    assert.throws(()=>generate(ctx,g,f),/Scaffold drift/)
+    f.root.hero.caps=caps
     streets.add(hash(receipt.sites.map(s=>s.track)))
     const edited=structuredClone(root)
     let count=0

@@ -36,6 +36,8 @@ export function graph(place,seed){
   }
   return {schema:freeze.schema,place,seed,history:b.history,title:b.title,wards,links}
 }
+// Only a fresh, unmodified reservation graph can be used as a baseline.
+const reservations=new WeakMap()
 export function scaffold(ctx,g){
   assert.deepEqual(g,graph(g.place,g.seed),'Unrecognized program')
   const frames=g.wards.map(r=>frame(ctx,r))
@@ -52,7 +54,9 @@ export function scaffold(ctx,g){
       out.denied='Freight bond requires $'+l.bond+' on hand.'
     }
   }
-  return {root,frames}
+  const f={root,frames}
+  reservations.set(f,hash([g,f]))
+  return f
 }
 export function passage(root,from,id,caps,occupied=[]){
   const src=X.page(root,from),e=src.exits.find(e=>e.id===id)
@@ -109,6 +113,7 @@ function reopen(ctx,doc){
   return {data,root}
 }
 export function generate(ctx,g,f=scaffold(ctx,g),prior=false){
+  assert.equal(reservations.get(f),hash([g,f]),'Scaffold drift')
   const batches=f.frames.map((frame,i)=>paint(ctx,g.wards[i],frame,prior))
   const {data,root}=reopen(ctx,{...f.root,maps:batches.map(b=>b.map)})
   const verification=test(ctx,f,root)
