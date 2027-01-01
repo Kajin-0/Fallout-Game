@@ -28,15 +28,15 @@ Manual review by the User is pending. A passed row records a demonstrated automa
 | P18 | passed | 17 | Fit whole lateral and folded street areas with off-grid arrivals | `basin.test.mjs + camera and canvas probes` | P20/view · 458 triggers, 72 views, 0 of 773829 interior sample mismatches, permission, occupancy and AP controls | ef059eb | Qualify lamps |
 | P19 | passed | 18 | Support four working street arms and unpowered broken posts | `streets.test.mjs + 3 interleaved pairs` | P20/pole-test · two art modes, 64 rays per working pole. P19 fixture before final soil pass. No full performance qualification yet | ef059eb | Walk settlement |
 | P20 | passed | 19 | Expose four linked districts in Mapper and CLI with role shells | `qa_loc02.cjs + F5` | P20/Blackpit, Trip, Evidence · 3 draws and 12 districts. Primary 8 directions, 1428 day steps per art path. No active services | ef059eb | Integrate purpose-led construction |
-| P21 | active | 20 | Keep v2.2 street exports as the P20 control | `locations.mjs capabilities 2` | P20/manifest · 12 lots, 4 districts per study | ef059eb | Specify architectural contacts |
-| P22 | pending | 21 | — | — | — | — | Generate shacks, homes, compounds and tenements |
-| P23 | pending | 22 | — | — | — | — | Generate saloons, shops, hotels and trading posts |
-| P24 | pending | 23 | — | — | — | — | Generate workshops, warehouses, garages and mine heads |
-| P25 | pending | 24 | — | — | — | — | Generate clinics, sheriff offices, jails and guard posts |
-| P26 | pending | 25 | — | — | — | — | Fit L, T, courtyard, staggered, attached and asymmetric assemblies |
-| P27 | pending | 26 | — | — | — | — | Audit the existing 99 plans |
-| P28 | pending | 27 | — | — | — | — | Place generated buildings and a cellar inside the town through supported operations |
-| P29 | pending | 28 | — | — | — | — | Register intrinsic editable bounds, operating faces, opacity and approach cells |
+| P21 | passed | 20 | Reserve native wall courses, portals, windows and vertical bearings before furnishing | `architecture.test.mjs + wholeFloor` | P28/contacts · 1,105 leaves, 3,690 windows, 8,600 furniture contacts in 320 final parcels. Bad jamb, shaft, locks and roof rejected | 43581e0 | Check homes |
+| P22 | passed | 21 | Give each domestic program a working side and a circulation graph | `proposals + F5` | P28/room · 80 homes, four uses. Primary walk per type plus 3 compound shapes. Privacy by circulation, no key required at home | 43581e0 | Test independent delivery |
+| P23 | passed | 22 | Split the front desk and keyed delivery access on four commercial uses | `qualify + hotel linen` | P28/hotel · 80 shops and lodging studies. First hotels had 5 delivery doors in 20. All 20 now have a keyed linen door, court uses second frontage | 43581e0 | Seat heavy equipment |
+| P24 | passed | 23 | Reserve routes before a heavy bench and test road to stock access independent of the intake | `wholeFloor + checkBuildings` | P28/bench · 3 initial refusals. Retested 60 affected proposals. 80 industrial accepted. 24 road to work face proofs in towns | 43581e0 | Exercise civic locks |
+| P25 | passed | 24 | Separate permission for each business, check denial before authorized entry | `F5 + wholeFloor` | P28/civic · 80 public-service projects. Saw denial then entry in clinic, sheriff, jail and guard post. Local test keys only | 43581e0 | Audit joins on asymmetric parcels |
+| P26 | passed | 25 | Compile 13 form families and verify components again at destination | `census + F5` | P28/joins · 910 closed regions in 320 parcels including open courts. 16 primary walks and three compound alternatives. Development inspection, no human approval | 43581e0 | Normalize and compare |
+| P27 | passed | 26 | Reopen all 99 earlier plans and compare computed roof or wall masks with rooted adjacency and purpose | `architecture/census.mjs` | P28/registry · 297 of 320 immediate, 60 failed internal partitions, 320 valid. 171 masks, 11 networks, 218 combined, 271 by use. Limited palette | 43581e0 | Connect below the street |
+| P28 | passed | 27 | Install four districts and a below-grade card room with an unobscured shared ladder | `qa_loc02.cjs + F5` | P28/Trip · three draws, 36 buildings. Mapper matches CLI. Reopened 271101 counter, stock denial and admission, cellar, table and return. 206 steps each art mode | 43581e0 | Test editing and retest paths |
+| P29 | active | 28 | Keep the P28 fitted floor as an editable control | `architecture/parcel.mjs` | P28/saloon · intrinsic stops and local working faces retained | 43581e0 | Test desk edits and undo |
 | P30 | pending | 29 | — | — | — | — | Reserve usable furniture and staff positions before decoration |
 | P31 | pending | 30 | — | — | — | — | Place role-specific sets for sleeping, trade, food, repair, medicine and storage |
 | P32 | pending | 31 | — | — | — | — | Fit windows, awnings, signs, lamps and boarded openings to supported walls |
