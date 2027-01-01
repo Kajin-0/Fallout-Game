@@ -29,6 +29,34 @@ Within the requested work, contributors may add useful detail, fill gaps, repair
 
 Never force an early encounter to showcase a finished asset. Approval of a portrait, voice or talking head covers the asset only. If its scripted encounter is missing, keep the production package private and test it in isolation. Do not reveal a destination, add a temporary meeting, bypass a quest condition or rewrite the bible to accommodate the asset. When implementing the scripted encounter, verify that it stays unavailable before its prerequisites and becomes available at the intended point.
 
+## Wasteland atmosphere
+
+Keep the loneliness and danger of Fallout 1 alongside Fallout 2’s unruly people, vice and black comedy. Let the dry, exposed roads beyond town feel indifferent to the player. Even a generous player should encounter a world that can be cruel without their help. Revision 16.2 governs who is there, what they know and what can happen. Use these directions within the assigned work.
+
+- **Give cruelty a daily routine.** A trader keeps selling while the blade clears the road. A freed worker loses her bed. Someone can be kind at supper and own five people. Let self-interest, indifference and petty malice survive a good playthrough. People also work, eat, gamble, lie and get bored for reasons of their own.
+- **Leave room for solitude.** Protect empty ground, stretches without conversation, distant threats and incidental discoveries in the dust. A deserted camp, a broken radio or tracks that simply stop can go unexplained. Let random encounters leave room for this kind of discovery. Resist filling every gap with a fight, companion remark, music cue, quest, marker or reward. Preserve useful warnings, existing sound rules and readable routes.
+- **Let danger leave evidence.** Respect injury, scarcity and who actually witnessed a killing. Keep bodies, loot and empty posts consistent with elapsed time, custody and existing cleanup rules. Let violence change the options that remain. Preserve unresolved losses in side stories where they belong. Never manufacture a casualty, timer, ambush or blocked rescue to darken a successful route.
+- **Keep vice in the economy.** Old Skeev sells contraband Jet. A dose traded for access to the black market can cost a fighter his place on the pit board. Honor existing prices, contraband, addiction, withdrawal, treatment and reputation rules. Keep abstention viable. Let the player exploit, help, refuse or pass by wherever the encounter allows it.
+- **Vary the voices.** Let a clerk be officious, a hustler expansive and a frightened person bad at explaining things. Find humor in the collision between cheerful old promises and what people do to survive. Give horror, strangeness and death room to land without a compulsory punchline or moral.
+- **Protect rare tenderness.** Keep Latch’s loneliness at Broken Hills and Buzzer’s undelivered love letter in Vault 26 at their scripted discoveries. Leave room for Nadia, Caleb and Marta. Trust a gesture, a practical favor or a pause. Let the player walk away without an added speech, emotional music cue or prescribed feeling.
+
+**Campaign-wide creative balance** — roughly 30% danger, hardship and survival, 20% solitude, mystery and desolation, 20% ordinary life and exploration, 15% black comedy, absurdity and satire, 10% horror and disturbing discoveries, 5% genuine warmth. These moods overlap. Use the mix to discuss a long playthrough. Never score scenes, allocate encounters, cap kindness or cut approved material to meet a percentage.
+
+| Place | What should come through in play |
+|---|---|
+| Vault City | Sterile prosperity, hypocrisy and oppression in plain sight |
+| Gecko | Radiation, eccentric ingenuity and precarious livelihoods |
+| New Reno | Decadence, chems, corruption and sudden violence |
+| The Den | Filth, desperation and predators with little to fear |
+| Redding | Exhaustion, dangerous work and exploitation |
+| Modoc | Isolation, poverty and suspicion of strangers |
+| Klamath | Rough frontier survival, superstition and unforgiving country |
+| Broken Hills | A mostly abandoned town, lingering radiation and a few stubborn households |
+| Vault 26 | Claustrophobia and the unnatural routines of a place that still charges for air |
+| Open wasteland | Vast distances, silence, indifference and unpredictable danger |
+
+During the usual playtest, take a direct route and compare a different choice where feasible. Record what the player could see, hear, miss or leave behind in the existing evidence. Preserve quiet when the way forward is clear. Use the [Vault City phase checks](docs/locations/vault-city/VC04-VC06-Plan.md#atmosphere-in-play) for VC04–VC06.
+
 ## Where quality belongs
 
 - **Art and motion.** Improve resolution, materials, readability, registration and visible defects while preserving silhouette, palette, proportions, perspective, poses, frame order, holds, cadence and contact events. Keep six discrete facings with immediate direction changes. No animated heading changes, interpolated turns, invented starts or stops, momentum or cinematic blending. Preserve the accepted character work, including the Vault 13 Male body and existing faces. Fit accessories and poses around them. Old originals are reference material, never an automatic rollback.

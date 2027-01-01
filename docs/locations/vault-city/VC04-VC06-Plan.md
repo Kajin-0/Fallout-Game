@@ -60,6 +60,16 @@ The last city handoff recorded VC03-P13 at `6469b3e` for manual review. Its inst
 
 A fixture count describes the base definition. Do not force actors to attend at the wrong hour or bring them back from the dead to match it. A required temporary change must have a cause, an observable result and a tested departure or return state.
 
+## Atmosphere in play
+
+Use the [campaign directions in AGENTS.md](../../../AGENTS.md#wasteland-atmosphere) on the routes already being tested. Preserve VC03 placement, movement, sound, optional meetings and ordinary services. Each card’s atmosphere check belongs to its existing acceptance evidence. Keep the 35 phases, 176 changes, 42 protections and current dependencies. These checks authorize no extra scenes, encounter changes or rewrites.
+
+- **VC04 · A prosperous city sells people** — Compare the direct route with an investigation. The loudspeaker, work in progress and the price of a person should carry the point even if the player ignores every favor. Protect the jokes and the kindness the player can find by stopping.
+- **VC05 · Beyond the walls** — Compare walking free, being hunted and escaping custody. A real threat has a cause and a way to respond. Leave ordinary travel room to breathe. Five Cups and The Last Knock show how an unattended place can tell a story. Keep both on their existing routes, off the direct highway.
+- **VC06 · Back on the same streets** — Return by the same approach after different choices. Check who is working, who is missing, who eats, who can still leave and who profits. Let a successful rescue stand. An empty room can speak for a loss.
+
+Use the same save, approach, zoom and shift when comparing builds. For opposite histories, name the decision that differs. Record the phase, route, observable detail, what the player could skip and the result on return where applicable. Use the existing log or a timestamp in existing footage. Mark required evidence blocked if unavailable. Keep inherited gaps separate from regressions.
+
 ## How to assign a phase
 
 One integrator keeps the assignment list and serializes edits to shared files. Agent roles can be combined by one person. Each active writer needs an isolated checkout, scratch directory, port, accepted base and named paths. If the branch moved, compare its actual changes and rerun affected checks before combining.
@@ -80,7 +90,7 @@ Each row in `VC04-VC06-Register.tsv` supplies the audit ID, phase, anchor, exist
 
 ### Reusable assignment prompt
 
-> Work only on the authorized phase in the VC04–VC06 plan. Read its prerequisite evidence and the matching register rows. Reproduce the old behavior in the correct campaign before changing it. Read AGENTS.md, MASTER_PLAN.md, PROGRESS.md, the active story books, docs/story/r16/PLAN.md, state.md, validation.md, the page and its two neighbors. Generate the owning R brief. Claim only the agreed files. Preserve the existing city, discovery, optional paths and other agents’ work. Show the result in the playable build. Test the negative path first, then success, interruption, reload and return. Record exact observed outcomes and the shortest reproduction for any failure. Supply the phase’s evidence, respect the project’s delivery rules for authorized implementation, then stop. Do not begin the next phase or change the default campaign.
+> Work only on the authorized phase in the VC04–VC06 plan. Read the prerequisite evidence, matching register rows and “Atmosphere in play”. Include the card’s atmosphere check in the assigned replay. Preserve intentional silence and let the player refuse or miss optional material. Reproduce the old behavior in the correct campaign before changing it. Read AGENTS.md, MASTER_PLAN.md, PROGRESS.md, the active story books, docs/story/r16/PLAN.md, state.md, validation.md, the page and its two neighbors. Generate the owning R brief. Claim only the agreed files. Preserve the existing city, discovery, optional paths and other agents’ work. Show the result in the playable build. Test the negative path first, then success, interruption, reload and return. Record exact observed outcomes and the shortest reproduction for any failure. Supply the phase’s evidence, respect the project’s delivery rules for authorized implementation, then stop. Do not begin the next phase or change the default campaign.
 
 For VC04-P01 the assignment is read-only inventory and baseline reproduction. For review phases the reviewer files findings with the owner and does not quietly patch the candidate. Implementation, merge and distribution are distinct permissions. This planning pass authorizes none of them.
 
@@ -173,6 +183,8 @@ Recover the last installed city and compare it with a clean staging of the selec
 
 **Acceptance** — Reproduce one normal walk from creation to the gallery and a save reload. Hash old slots, record donor and staging identities and identify every pre-existing failure. Inspect untracked inputs without touching them. Stop here if prior staging cannot be reproduced.
 
+**Atmosphere check** — On the existing walk, note one ordinary work routine and where control or sound changes. Record the baseline as found, including gaps. Leave the build untouched.
+
 **Return to the lead** — Private baseline manifest, command log, before counts, city and return map views, trace, issue log, phase claims and rollback rehearsal.
 
 ### VC04-P02 · Freeze the comparison cases
@@ -186,6 +198,8 @@ Recover the last installed city and compare it with a clean staging of the selec
 Run four parallel reviews with separate outputs. QA freezes the old behavior and creates separate failing 16.2 checks. Save specifies state and invalid imports. Map records doors, floor aliases and six-direction paths. Speech assigns every source, variant, prop and transcript to its existing speaker.
 
 **Acceptance** — Reproduce 12 death reports and 11 × 60 plus 1 × 55 days in old fixtures. Preserve 42 eligible and 14 blocked charter cases. Locate all 48 F rows, classify the full R04 queue and record out-of-city owners. Show the same west-gallery threshold and P13 routes in the actual build. R01–04 need their full task evidence before each is accepted.
+
+**Atmosphere check** — Identify the owner of each existing warning, idle bark and optional exchange the review touches. Distinguish a deliberate pause from a missing cue. Flag any early placement of Latch or Buzzer.
 
 **Return to the lead** — Four separate review records, cold-start control saves, text ownership and marked map views.
 
@@ -201,6 +215,8 @@ Create the isolated opt-in campaign before the first district snapshot. Preserve
 
 **Acceptance** — Restore five slots and recovery copies in each mode. Reject the wrong project, revision or schema, duplicate person, negative load, corrupt or truncated data and failed storage without replacing the live run. Cross districts twice, reload after an interrupted action and confirm identical inventory, clock, location and old-slot hashes.
 
+**Atmosphere check** — Use the displaced or dead contact in the save cases. On return or slot change, check location, belongings and witnesses. No greeting from an absent speaker.
+
 **Return to the lead** — Two-mode compatibility matrix, invalid inputs, round-trip diff and successful rollback.
 
 ### VC04-P04 · Separate the road from the deadline
@@ -214,6 +230,8 @@ Create the isolated opt-in campaign before the first district snapshot. Preserve
 Implement S07–S09 and finish S10 with the Save owner. Replace filing-based permission at the road, menu, HUD, trip, validation and time callbacks. Retire automatic elections, transfers, launches and winter consequences in 16. Preserve normal local time and real commitments. Supply the neutral arrival interface for the court and scales.
 
 **Acceptance** — Wait past days 30, 45, 50, 55, 60, 72 and 80 in 16. No automatic death, release, seizure, hearing verdict or regional loss. Curfew, count and summons still work. Verify three days of normal walking to Reno and interrupted travel. Reproduce old dates only in 15.
+
+**Atmosphere check** — Wait through a shift and travel normally. Local routines still change. No filing threat, seasonal disaster or invented urgency fills the quiet days.
 
 **Return to the lead** — Clock diff, route permission truth table, no-filing reload and unchanged legacy suite.
 
@@ -229,6 +247,8 @@ Start on the existing street at (121, 155) beside the wash awning. Preserve the 
 
 **Acceptance** — Start at 08:30 on 25 July 2274. Walk past Toma without opening dialogue. Try ages 16 and 45, six origins and silence at IN 3/4, closing the prompt and swapping slots. Test Doctor 29/30, First Aid 34/35, sold shot, midnight and first arrival on day two. First gift 35 XP once, cold recovery 20 XP once, never both. No forced ancestry or survivor speech after death.
 
+**Atmosphere check** — Walk past Toma under the loudspeaker, then approach on another run. The trousers, the beating and the resale value of his last Stimpak can speak for themselves. No automatic conversation.
+
 **Return to the lead** — Fresh saves for rescue, abandonment and silence, exposed and covered suit, key and XP deltas.
 
 ### VC04-P06 · Show the freight blade
@@ -242,6 +262,8 @@ Start on the existing street at (121, 155) beside the wash awning. Preserve the 
 Use a sightline from the existing yard to show an amber warning, wreck and sweep. Share the warning rhythm and collision definition with 06-08. Keep a safe curb and the seller trading. No compulsory camera takeover.
 
 **Acceptance** — Measure the occupied cells from six facings. Cross safely outside the sweep. Trade and leave during the demonstration. Arrive late, reload and enter during combat. The wreck clears only once, scraped paint remains and no player loses control.
+
+**Atmosphere check** — Watch from the safe curb while trading. The amber warning matters, the iguana seller carries on and the scrape outlasts the spectacle. No forced camera or reaction.
 
 **Return to the lead** — One marked path and frame sequence plus the late-arrival and combat cases.
 
@@ -257,6 +279,8 @@ Use the existing locker and North Overflow connection. Distinguish the schedule 
 
 **Acceptance** — Visit the locker without the optional expedition. Try three willing listeners, one absent, one dead, then betrayal and chief status with no filing. No automatic betrayal. Check one-time rewards and preserve both spoon responses for Marta’s return.
 
+**Atmosphere check** — Leave the spoon alone on one visit. On another, inspect the initials. Keep Marta’s response tied to what happened and let the locker lead stand on its own.
+
 **Return to the lead** — Listener table, one quiet P13 trip and a refusal replay.
 
 ### VC04-P08 · Edie and the day-two count
@@ -270,6 +294,8 @@ Use the existing locker and North Overflow connection. Distinguish the schedule 
 Build warnings around the actual count. Integrate Tessa’s shift, the displaced dresser, Ione’s offer, clinic work and the optional supper at their existing stations. Preserve unrelated jobs.
 
 **Acceptance** — Test minute 2639, 2640 and 2641 including a two-hour shift crossing count. Cancel before time is spent. Test identified and unseen theft, refusal, renewal, a threatened Ione and Edie choosing the clinic. Only a real escort home gets supper. No automatic rescue or remote knowledge.
+
+**Atmosphere check** — Compare Edie’s lost bunk with Ione’s offer. Preserve the widow’s practical kindness and her ownership of other people. Let Edie’s own decision stand without telling the player how to judge it.
 
 **Return to the lead** — Clock, bed, payment and witness differences with the relevant speaker gone.
 
@@ -285,6 +311,8 @@ Retain the working laundry and hitch. Attach the fitted-sheet wager to Mira. Let
 
 **Acceptance** — IN 3 painter and IN 4 rigger remain viable. The 60-minute shift must end before 2640. A trusted visitor can still reach the card later. Wager pays half an orange once. P05-L04 has three lines and identical Review text. Try two packs then three, stolen packs, Nadia’s own payment, relief instead, an interrupted reply, theft and total refusal. One payer, one deduction, no free tracker. Silence still leads to the hearing.
 
+**Atmosphere check** — Play the sheet wager, hear Caleb’s three lines and leave on a separate pass. Keep Nadia’s request brief. The three packs buy real alternatives and may be stolen or withheld.
+
 **Return to the lead** — Inventory and knowledge diff, transcript and skip route. Close R07 with 04-05 through 09 together.
 
 ### VC04-P10 · Drawer 09 and the missing witness
@@ -298,6 +326,8 @@ Retain the working laundry and hitch. Attach the fitted-sheet wager to Mira. Let
 Keep all entry methods. Show the fish mark, both holes and the archive reference. Distinguish state original, carried copy and remembered location. Keep the die, the intake bonus and actual ancestry separate. Coordinate the lost-copy reply with Swanson.
 
 **Acceptance** — Receipt alone gives an inquiry. Test scan, Annex card, Science 35, Lockpick 40, separate tray 43, luck and low-IN routes, jam recovery and lost paper. Every successful route grants the reference and 80 XP once. No release before the ruling. Test all 56 combinations again at 04-14.
+
+**Atmosphere check** — Use the holes and the blank witness entry to expose why a clerk collected a bonus for the Vault suit. Leave the player’s actual ancestry open, even after a successful challenge.
 
 **Return to the lead** — Recovery and lost-copy saves, marked-item inspection and all reward callers.
 
@@ -313,6 +343,8 @@ Keep Calloway’s natural death separate from Guthrie’s killing. Preserve auto
 
 **Acceptance** — One clue twice never counts as two. Check each pair and all three, 02:15 duplicate versus 02:38 override, badge first and last, 40-minute warning and independent audit. Test framing, ward protection, 200 caps, no arrest before judgment, dead Marsh and sealed testimony. Enforce 95 XP / 45 minutes on valid deposition and one chip / 75 XP on every crate route. Reading never grants a hack or lift.
 
+**Atmosphere check** — Compare the planted knife with the clinical evidence. Preserve the distinction between a natural death and a killing, including when the player sells their silence. Let the clues do the work.
+
 **Return to the lead** — Clue and award matrix, P12 access replay and an optional Ridge handoff to 05-01.
 
 ### VC04-P12 · Cass at the Spittoon
@@ -326,6 +358,8 @@ Keep Calloway’s natural death separate from Guthrie’s killing. Preserve auto
 Keep the bar and bartender. Apply F045 as family hearsay, attach P42-L01 to a willing Cass at her actual stop, and reconcile cassVisitor with cassidy. Reserve regional freight work for R22.
 
 **Acceptance** — Visit with suit covered and exposed. Test refusal, road absence, injury, death-site loot and reload. Count zero or one living placement across the two roles. Keep the existing outside-born and drink rewards once each. Do not move her to Klamath or make her conversation necessary.
+
+**Atmosphere check** — Check that refusing Cass leaves the bar working. Preserve existing vice and treatment rules where reached. Old Skeev sells contraband Jet for 65 caps. Dr. Lin’s ordinary detox cannot clear Jet addiction. A sober player can still proceed.
 
 **Return to the lead** — Bar and alternate stop comparison, including the empty placement. R22 remains open.
 
@@ -341,6 +375,8 @@ Use the current west podium and staff, examination and regular sitting. Let the 
 
 **Acceptance** — Try early convening and day three at 18:00, minute 3960. Test combat, custody, midnight and one +1 Heat deferral. No offscreen verdict. Prove Mercer separately at IN 9 and on failure. Drawing alone starts combat at +4 Heat. Preserve hatch and relay costs. Chair gag changes display by 50 and restores prices without a payment.
 
+**Atmosphere check** — Ask for the chair, then skip the gag. The bidders’ response puts a price on a limp. Preserve the player’s chance to exploit the chair or ignore it.
+
 **Return to the lead** — Same-zoom VC03-P11D aisle comparison, exam, withdrawal, dead official and delayed summons saves.
 
 ### VC04-P14 · Settle all twelve rulings
@@ -355,6 +391,8 @@ Integrate the twelve outcomes below without adding an exit. The R09 adapter must
 
 **Acceptance** — Run 336 state handoffs, 56 charter cases and live route attempts for all twelve. Refuse Marsh, lose the copy, refuse NCR work and accept it on another run. Confirm 250 XP once for non-indenture. Indenture alone enters the cart. Reject repeated callbacks after a save switch.
 
+**Atmosphere check** — Compare a release with indenture. Show who can walk away and who is taken to the cart. Keep the player free to decide what the result means.
+
 **Return to the lead** — Signed result by route with entry, payment and next location. Complete R09 jointly with 05-02.
 
 ### VC04-P15 · Protect the opening as a whole
@@ -368,6 +406,8 @@ Integrate the twelve outcomes below without adding an exit. The R09 adapter must
 Replay the merged opening without author hints. Compare the existing street, Annex, Stacks, Vault 8 and Council at the same zoom. Test earlier VC03 saves on their own path.
 
 **Acceptance** — All 69 changes and 25 keep checks accounted for. Leave P42 regional confirmation pending until R22 if necessary. Play a direct route ignoring the cards, an investigator and a troublemaker. No compulsory tutorial, moved actor, missing exit, duplicate payment or surprise verdict. Confirm all 12 handoffs. Hold full road sign-off for 05-08.
+
+**Atmosphere check** — Compare direct, investigator and troublemaker runs. Record where the sale’s cruelty is visible without helping anyone, what kindness or humor was optional and whether ordinary life continued when the player walked by.
 
 **Return to the lead** — Opening acceptance sheet, measured builds, before/after deviations and open integration cases. No release.
 
@@ -385,6 +425,8 @@ Keep VC03-P13’s existing two signs, optional waybill and independent choices. 
 
 **Acceptance** — At the monitor hear one two-second return. Interrupt it, restore it and try the local exchange without the disk, with McAllister dead or absent and at low IN. No invented eastern orders. Verify 85 caps once, neutral exit, separate shutdown and intelligence copy. Skip the entire expedition and reach the floor.
 
+**Atmosphere check** — Lower the aerial and listen to the cough come back two seconds later. Let the player draw the conclusion. No new order, distant speaker or compulsory explanation.
+
 **Return to the lead** — Controls from both signs, optional evidence trail and P13 old-save replay. Close R08 with the city case.
 
 ### VC05-P02 · Escape the Corrections cart
@@ -398,6 +440,8 @@ Keep VC03-P13’s existing two signs, optional waybill and independent choices. 
 Keep the existing conditional spur and cast. Add Lash’s loose-wheel warning, ankle release and rear-worker burn consequences. A neck plate is independent of the ankle cuff. Return the actual freed roster.
 
 **Acceptance** — Test keys from a dead escort, shovel, Trix, Sneed’s timing, blind steam, shove and betrayal. Include tool expenditure, help, betrayal, blind steam with and without a warning, the existing 5 HP risk and an injured worker unable to move. Require chain-free for the east link. No credit for a dead or unreached worker.
+
+**Atmosphere check** — Compare the steam release with and without warning. A burn can stop a worker moving. Verify the roster reflects actual injuries, assistance and escape, including a clean rescue.
 
 **Return to the lead** — Seven exit traces plus the captive reload. Close R09 jointly with 04-14 and retain a real scales handoff for R10.
 
@@ -413,6 +457,8 @@ Replace the automatic certificate transaction with a committed arrival and Fitch
 
 **Acceptance** — Eleven direct arrivals and one after the cart. Force a failed load, custody interruption, slot change and retry. One pipe-receipt with the actual pass per success, earned job benefits only. No cylinder grant, early-grave objective or mandatory filing. Inspect, sell or keep the blank. Walk past or kill Fitch and retain an exit.
 
+**Atmosphere check** — Observe Fitch’s offer and the pre-stamped blank, then walk past. Let an apparently routine job look suspicious on inspection. No forced accusation or pursuit for an honest release.
+
 **Return to the lead** — Receipt and reward diff at the scales before and after a cold restart, plus the silent route.
 
 ### VC05-P04 · Catch a false delivery
@@ -426,6 +472,8 @@ Replace the automatic certificate transaction with a committed arrival and Fitch
 Show the apprentice fold the message, leave it on the locked hook and go for her tools. Pair the tally with a specific run, separately track actual boarding, evidence, release and final delivery. Keep another lead to Second Street.
 
 **Acceptance** — Run the 24 card cases and compare all 64 P09 inputs separately. The latter yield four deliveries and one proven false message. Try a marked swap, destruction, private no-show, public cancellation, dead speaker, wrong run of the right truck and no return. Waiting alone releases nothing. Father must actually receive the original.
+
+**Atmosphere check** — Compare the apprentice leaving for her tools with what reaches her father. The hook and matching tally should explain a false delivery. Check what her father can know if the original never reaches him.
 
 **Return to the lead** — Two complete card chains and one broken chain with run IDs, possession, audience and reload. Live cross-region mail proof stays pending until the actual return exists.
 
@@ -441,6 +489,8 @@ Add a reversible post from the scales. Show three travelers before the guns can 
 
 **Acceptance** — Test safe observation, turn back, clean and wanted versions of every verdict, a borrowed uniform, a valid exemption and a live plate. Compare walking, F2 and fast travel. No 200-cap pursuit on a real release alone. Preserve Sneed’s separate 500. A cargo seal never clears a person. Refuse guard work and walk away.
 
+**Atmosphere check** — Watch the three travelers from safety and turn back. Let the guns, fee and empty hook establish the risk before commitment. A valid exemption still works.
+
 **Return to the lead** — Walkable footprint, camera and gun arcs in six directions. Per-route table of identity, reader, warrants, gun and travel outcomes.
 
 ### VC05-P06 · Bypass, negotiate or walk away
@@ -454,6 +504,8 @@ Add a reversible post from the scales. Show three travelers before the guns can 
 Support a stolen detail, local reader tampering, the actual pipe and a shielded cart with a willing crew and space. Keep an optional hunter fraud separate from ordinary access. Demand proof of skimming for Fitch’s buyer names.
 
 **Acceptance** — Check every bypass on success, refusal or detection, then try a second reader. Only a real agreement and false identification settle that hunter’s trail. The 200 and 500 trails remain independent. Do not board a missed truck. Kill Fitch, burn the mail and dismiss the guide. A direct journey still exists. Measure ordinary travel without a forced detour.
+
+**Atmosphere check** — Compare an uneventful legal passage and a detected bypass. Preserve open stretches and the right to turn back. No extra hunter, ambush or compulsory guide to make the road feel dangerous.
 
 **Return to the lead** — Four bypass replays, one failed fraud and the independent departure. Record any unresolved P11 guard-job continuation for R11.
 
@@ -469,6 +521,8 @@ Use one returnCity action to outerCourtyard after a real arrival or qualifying b
 
 **Acceptance** — For each verdict walk back out twice, including a bypass return. No new auction, copied reward or pursuit reset. Test hostile or absent Nadia, dead Rico, no listener, wrong card and an empty shift. Only listeners react. No strike, forced rescue or new captive. VC-135 has one owner here and a repeat test in 06-03.
 
+**Atmosphere check** — Warn a family that can hear the news, then try an empty shift. Compare changed plans with silence. An undelivered warning earns no gratitude and causes no automatic reprisal.
+
 **Return to the lead** — Re-entry state and witness diff, with one coat or luggage change visible. Pass message and recipient IDs to R15.
 
 ### VC05-P08 · Prove departure and return
@@ -482,6 +536,8 @@ Use one returnCity action to outerCourtyard after a real arrival or qualifying b
 Replay the combined opening and approach on fresh characters. Try a free traveler, an unprepared fugitive and an indentured escape. Repeat after load with a missing speaker and by an alternate path.
 
 **Acceptance** — Account for 39 changes and seven keep checks. Confirm the earlier 69 still pass. No compulsory note, date, expedition or contact. Show the actual road boundary and return to the city. Score only observed outcomes. Local mock dispatch cannot certify a real mail delivery, Reno arrival or R17.
+
+**Atmosphere check** — Compare free, hunted and escaped travelers on the same approach. Record where the road was quiet, what made danger credible and whether turning back worked. Distinguish missing guidance from welcome solitude.
 
 **Return to the lead** — Complete R10 only when its real scene checks pass. Give R11, R14 and R15 actual departure saves with named open cross-region checks.
 
@@ -499,6 +555,8 @@ At Nadia’s real location accept a report of rescue, loss or uncertainty. Use R
 
 **Acceptance** — Compare in-person and remote delivery. The P05 letter came back on the previous trip. The P09 apprentice is on a later run. Interrupt each leg. A dead or absent worker never answers. Try a key, drain and paid ride. Check restraint, seats, baggage, weight, cost and consent. Take Nadia first, return for a second pair and confirm both depletion and empty beds.
 
+**Atmosphere check** — Return to the same beds after different departures. Check the empty beds and spent supplies against who actually left. Keep Nadia’s practical concern and allow a visit without a reunion.
+
 **Return to the lead** — Two independent trips and an undelivered message. Report real Caleb outcomes again after R14.
 
 ### VC06-P02 · Expose the shift or keep it quiet
@@ -512,6 +570,8 @@ At Nadia’s real location accept a report of rescue, loss or uncertainty. Use R
 Separate private betrayal, witnessed refusal and silence. Show the clinic’s boiled linen, one garment per Citizen and the aide’s crowd. Allow interception, forgery, force or withdrawal. Pass exactly one cart and roster to the lane. Read Edie’s earlier outcome.
 
 **Acceptance** — Test sleepers seized in bed, no order, no warning, a departed shift, a speaker missing and a cart already rolling. A crowd occupies space and can disperse. Only identified workers are targeted. Empty rooms stay empty after a reload. Check Edie’s coat nail for both earlier results.
+
+**Atmosphere check** — Compare the coat nail and bunks after opposite choices. Preserve an empty room through reload. Nobody appears solely to explain who was taken.
 
 **Return to the lead** — Three different washhouse outcomes recorded from the same approach, named roster and cart destination.
 
@@ -527,6 +587,8 @@ Reuse stones, the bench, rail, grille and alarm. Remove the five-cut or return-d
 
 **Acceptance** — Enter and leave without Vault 26 or calling a meeting. Wait without auto dispatch, district loss or a six-hour action charge. Try a matching, stolen and rejected seal, expected and refused food. One accepted load credits its kitchen once. Block a sightline with linen, retain a flank and restore sight after movement.
 
+**Atmosphere check** — Follow a real load to the kitchen, then compare refusal. Check whose food actually changed. Preserve the working lane and an uneventful visit without calling a meeting.
+
 **Return to the lead** — Before/after lane route, receipt and line-of-sight cases. No regional supply credit from an unaccepted load.
 
 ### VC06-P04 · Reach the pens and open the right truck
@@ -540,6 +602,8 @@ Reuse stones, the bench, rail, grille and alarm. Remove the five-cut or return-d
 Stage walkable pens, cart and two trucks. Track individual people and two drivers. Keep Clara’s choices and a single shared Broker favor. Show the couple’s destinations, an honest swap and a drain route. Preserve the handle, spindle, chain, brake and seat as distinct constraints.
 
 **Acceptance** — Check all eight home routes in validation.md. Try handle with chain still fast, wrench, cut link, two knocks, visible hunter, refused ride, missing driver, paid swap and disclosed displacement. No double booking or free passenger. Try a peaceful visit, hostile extraction and an empty return without triggering a confrontation.
+
+**Atmosphere check** — Listen for the two knocks and watch who holds the brake. A hunter can change someone’s mind. Show who loses a seat in a swap and respect a refusal.
 
 **Return to the lead** — Path and cover checks, vehicle manifests, spent favor and intended versus actual rescues. R15 gate. Revalidate observer eligibility with R19 and handle access with R22.
 
@@ -555,6 +619,8 @@ Deliver the personal decision without requiring a public victory. Report the act
 
 **Acceptance** — Accept, decline and return. Check both, either or neither traveler, absent driver, a retained or used blank and a reply in transit. Do not award office or consume a letter on preview. Require a real safe stop and repeatable result before calling R16 complete.
 
+**Atmosphere check** — Compare leaving with company and leaving alone. Keep the letter optional and the personal exit intact. Neither an absent traveler nor an unsent reply gets an invented farewell.
+
 **Return to the lead** — Personal-exit fixture and actual route evidence. Hold R17 for accepted R14 and R16. Do not begin the later public work on a synthetic victory.
 
 ### VC06-P06 · Decide who hears the call
@@ -568,6 +634,8 @@ Deliver the personal decision without requiring a public victory. Report the act
 Place the lane phone before the key. Separate the private wire, local microphone and gallery relay. Give Haskell a believable source and physical leverage. Respect possession, consent, a cut circuit, refusal and hang-up. Let Caleb contradict the player only when present and willing.
 
 **Acceptance** — Test the 16 wire combinations and separately all 64 P31 cases. Expect 16 no prompts, 36 word-only, 12 first-line and only three public first-line hearings. Test a dead buyer and missing card. The blank cannot stand in. A floor arrest can leave the next sale intact.
+
+**Atmosphere check** — Cut the line and hang up on separate runs. Haskell’s leverage must come from what she knows and controls. A private exchange stays private and a missing Caleb cannot answer.
 
 **Return to the lead** — Transcript per listener, audible range, witness source, refusal and changed leverage after load.
 
@@ -583,6 +651,8 @@ Rebase the return dressing on the live west gallery, reconcile chamber aliases a
 
 **Acceptance** — Run the 27 P33 seat combinations with seven stops. Reject duplicate voters. Test all three pairs and a vacancy, then enforcement separately. Show the cost before Lupe’s testimony. Test missing evidence, only one safe ride, a full cab, a dog and worker refusal. Compare P08 doors, rail, sightlines and body positions. No second Lot Nine.
 
+**Atmosphere check** — Check Lupe can refuse after hearing the cost. Let the dog joke depend on real offers, available seats and a willing worker. Preserve the consequences when the joke cannot happen.
+
 **Return to the lead** — Overlay from the identical approach, counted votes, guards and two changed offers. Close R25.
 
 ### VC06-P08 · Stop the Chief before or after activation
@@ -596,6 +666,8 @@ Rebase the return dressing on the live west gallery, reconcile chamber aliases a
 Reuse the fixed engine and both service routes. Require a disputed lane, power, hostile operator, working drive and a real key turn. Show the same warning as the opening. Require a real start, not a map arrival. Offer early disarm, stand-down, brake, disabling fire, withdrawal and a route past the machinery.
 
 **Acceptance** — Test 16 start conditions and separately 32 P35 cases. Exactly one reference case stays turning after the operator dies. Death before the turn can stop activation. After it, stop the mechanism itself. Test six facings, AP, burst collateral, cover, civilian escape and a cold arrival. BAILIFF-7 only when legitimately present.
+
+**Atmosphere check** — Recognize the yard warning on a live start. Compare a disabled drive and a running blade after the operator falls. Let a successfully disarmed crossing stay quiet.
 
 **Return to the lead** — Grid and AP traces with a stopped start, an active rescue and an unopposed crossing. No mid-combat save required.
 
@@ -611,6 +683,8 @@ Keep the four wet and four electrical rooms. Ground the actual feeder, prime bot
 
 **Acceptance** — Test Repair 47/48 and the warned shock, failed priming and both dump controls. Verify the existing 12 HP cost once with its injuries. A fixed jack buys time only. Compare silent and warned wards, living replacement, withdrawal and committed loss. No volunteer death on preview or reload.
 
+**Atmosphere check** — Compare warning, withdrawal and committed loss. Show the actual injury, ward and volunteer outcomes on return. Previewing a risk or saving everyone never demands a sacrifice.
+
 **Return to the lead** — Dry and wet path traces, patient list, named loss and salvage receipt. Close R26.
 
 ### VC06-P10 · Settle the freight account
@@ -624,6 +698,8 @@ Keep the four wet and four electrical rooms. Ground the actual feeder, prime bot
 Reuse the two approved Haskell takes. Resolve the account through a working return phone without a vault requirement. Check a real co-signer, surviving buyer and copy custody. Distinguish an admission, a passenger exchange and taking control of freight.
 
 **Acceptance** — Disconnect the phone, remove a signer, kill a principal and let a paid load stand. Test an empty pen while recruitment still works. Verify the three local conditions for ending trafficking independently. No date substitute, unearned second key or food credit.
+
+**Atmosphere check** — Compare an empty pen with the ability to recruit again. Trace who got out, who got paid and whether the next person can still be sold, even after an admission.
 
 **Return to the lead** — A call with and without help, actual passenger transfer and proof that future recruitment can or cannot continue.
 
@@ -639,6 +715,8 @@ Evaluate all eligible options and confirm one on the actual object. Recheck auth
 
 **Acceptance** — Prove each of five outcomes and remove each required fact in turn. Run 32 P37 reference cases with one commons transfer. Confirm one of two eligible results. Reject the second. Render twice with identical receipts and no new consumption. Test missing Marta. Project the effects through the separately owned ending slides.
 
+**Atmosphere check** — Check food, authority and continued resale against each eligible result. Keep Marta’s callback conditional. Leave room for profit, refusal or an unresolved loss without a universal victory speech.
+
 **Return to the lead** — Outcome table, confirmation and refusal saves, replay hash. R27 awaits the full ending dependencies and projection evidence.
 
 ### VC06-P12 · Verify the whole city on return
@@ -652,6 +730,8 @@ Evaluate all eligible options and confirm one on the actual object. Recheck auth
 Walk the same approaches with opposite histories. Test ordinary and low-IN speech, hidden routes, absent workers, empty pens, hostile entry and a clear bridge. Repeat from the creation screen and the supported old saves.
 
 **Acceptance** — Account for 68 changes and ten keep checks. Reconcile all 176 changes and 42 protections. Run the four blind builds plus specialist stress cases. Compare the 219 city-related model outcomes with actual code. List every missing external dependency, legacy difference and performance exception.
+
+**Atmosphere check** — Revisit the same beds, kitchen and crossing after opposite histories and reload. Account for people, injuries, food and freedom of movement. Preserve a clean rescue without a compulsory tragedy or reunion.
 
 **Return to the lead** — Report verified and blocked counts independently. No R28 claim before R22 and R27, no R29 before R28, and no switch of defaults or distribution in this plan.
 
@@ -770,6 +850,8 @@ bash qa expeditions "$PORT" ridge
 
 ### Review without a walkthrough
 
+At VC04-P15, VC05-P08 and VC06-P12, ask after play what the tester noticed without prompting, where they felt exposed or alone and what changed because of a choice. Separate a quiet stretch with a clear destination from time spent lost. Record any repeated bark, forced interruption or unexplained state change with its trigger. Report taste separately from reproducible defects. The campaign percentages never determine acceptance.
+
 Use four fresh builds. For each, record minutes to the first independent decision and first pursuit, longest aimless interval, first rescue or sale, HP, rounds, ammunition, caps, abandoned choices, blockers and the player’s explanation of the next trip. Show individual results and median. Repeat with a heavy gunner for collateral damage and a funded Broker for purchase exploits.
 
 - **IN 1 melee** — Follow a sound, skip the laundry, escape at close range and return without mandatory reading.
@@ -787,7 +869,7 @@ Project targets are 60 FPS, median ≤16.67 ms, p99 ≤33.3 ms, typical input <5
 
 ### Phase handoff
 
-Report `phase / audit IDs / assigned writer / accepted dependencies / base / branch / tip / build and kit identities / touched paths / tests passed, failed and blocked / shortest replay / evidence path / rollback result / next eligible work`. Keep the plan and the evidence ledger separate. Record observed behavior, not a copied expectation. No fixture-only or untested row may be marked accepted. Private previews, if later requested, should show one normal route, one contrasting choice and the failure most likely to break the phase. Use short matched views and avoid accumulating redundant recordings.
+Report `phase / audit IDs / assigned writer / accepted dependencies / base / branch / tip / build and kit identities / touched paths / tests passed, failed and blocked / shortest replay / evidence path / rollback result / next eligible work`. Keep the plan and the evidence ledger separate. Include the card’s atmosphere observation alongside the existing route evidence. Record observed behavior, not a copied expectation. No fixture-only or untested row may be marked accepted. Private previews, if later requested, should show one normal route, one contrasting choice and the failure most likely to break the phase. Use short matched views and avoid accumulating redundant recordings.
 
 ## Source guide
 
