@@ -2,6 +2,8 @@
 
 Headless, experimental and detached. Each editable project comprises a street-level receiving court, its source and its works. No actor, quest, travel script, live map, deployment or editor patch. [Scope](SCOPE.md) · [Frozen P22 controls](freeze.json) · [Parent briefs](../settlement/places.json) · [Economies](supply.json) · [Supported forms](forms.json).
 
+[R02 perimeter planning, object bounds and edit transactions](R02.md)
+
 [R01 contracts and additional tests](R01.md) · [Outdoor crossing rule](../../../mapper/EXIT-GRIDS.md)
 
 ## From repository root
