@@ -95,3 +95,14 @@ occluded second surface or provide frictionless sliding. Append
 `rails(points)` to the original vertices and use `corners(uv)` with the
 refined faces. Test correspondence and intersections on both topologies.
 All masks, motion inputs and actor parameters stay outside this library.
+
+### Separate skinned surfaces
+
+Use `shells.check_closed` on each indexed surface before splitting UV
+corners. It verifies paired edges, orientation, vertex fans and connectivity.
+It does not detect geometric intersections. Test those in bind and in motion.
+`split_corners` returns a source index for each draw vertex. Carry this
+mapping through export and verify triangles and UVs again after import.
+`pack_weights` prepares up to four normalized influences per vertex for
+interchange. Keep higher precision weights and pose corrections separately
+and compare evaluated outputs when testing motion.
