@@ -58,7 +58,7 @@ boot(async({p,assert,pass})=>{
      const stopped=c.hero(g,'Vault',dir,0,0,0,227,0)
      if(stopped.page!==idle.page||stopped.pose!=='free/Idle'||stopped.key)throw Error('Stop')
      const punch=c.lookup('VaultFemale','free/Punch',0,dir)
-     if(!/\/issue-(?:vf02-punch|vf03-r02-free-Punch)-[0-9a-f]{16}\.webp$/.test(punch.page.src))throw Error('Wrong punch')
+     if(!/\/issue-(?:vf02-punch|(?:vf03-r02|vf04)-free-Punch)-[0-9a-f]{16}\.webp$/.test(punch.page.src))throw Error('Wrong punch')
      result.push(dir)
     }
    }finally{Object.assign(player,{moving,running,phase})}
