@@ -1331,11 +1331,11 @@ window.initServantsModule = function initServantsModule() {
     }
 
     // 6. Classic Fallout 2 Rope on shafts, hatches, grates, culverts & vertical drops
-    if (itemId === 'rope') {
+    if (itemId === 'rope' && !npcTgt && !meta?.prop?.exit) {
       const propName = String(meta?.prop?.name || rawId || '');
       if ((z === 'stacksTenements' && rawId === 'cellarHatch') ||
           (z === 'maintenanceTunnels' && (rawId === 'geckoManifold' || rawId === 'tunnelCache')) ||
-          /shaft|hatch|well|pit|grate|culvert|manhole|cistern|riser/i.test(propName)) {
+          /\b(?:shaft|hatch|well|pit|grate|culvert|manhole|cistern|riser)\b/i.test(propName)) {
         audio.play('skillOk');
         if (z === 'stacksTenements' && rawId === 'cellarHatch') s.tunnelsDiscovered = true;
         update('You tie off your 45-foot Rope cleanly onto ' + (meta?.prop?.name || rawId) + ' for a safe descent.');
@@ -1344,10 +1344,11 @@ window.initServantsModule = function initServantsModule() {
       }
     }
 
-    // 7. Classic Fallout 2 Shovel on graves & buried earth mounds (grants Grave Digger reputation!)
+    // This authored grave is a look-only prop. Reward its stable address
+    // once. Labels like Wet gravel, Earth strap and Cold hearth are scenery.
     if (itemId === 'shovel') {
-      const propName = String(meta?.prop?.name || rawId || '');
-      if (/grave|mound|burial|tomb|earth|dirt/i.test(propName)) {
+      if (!npcTgt && z === 'mapper-trail-dogs' && rawId === 'part-story-stake-two' &&
+          meta?.prop?.subject === 'story-stake-two') {
         const gKey = z + ':' + rawId;
         s.dugGraves ||= {};
         if (s.dugGraves[gKey]) {
