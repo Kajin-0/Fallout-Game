@@ -1,5 +1,7 @@
 # World Mapper 4.0 · The Northern Frontier
 
+[Build a location](../../docs/locations/AUTHORING.md) · Start from an editable landscape, building, cellar or settlement and verify it in F5.
+
 **[M01 · Local survey workflow](survey/README.md)** covers the private geography import, source comparison, editable 2274 project and separate save shelves. Use `M01` for the campaign, `Edit-M01` for its maps and `Survey` for isolated inspections.
 
 **[Recover a source layout](BUILDING-PLACES.md#recovering-a-complete-set)** in Build → Recover original assemblies. The local survey kit is required. In a plain map follow the survey yard link to work in a separate draft. Search by town, function, ID, FRM, PID, level, `paired` or `fallback`. In Assets, try `evidence-a` through `evidence-d` or `evidence-x` for native items. A combines records with contextual review, B is qualified, C needs manual review, D is unresolved and X is damaged. Search by ID to see the clipped collector.
