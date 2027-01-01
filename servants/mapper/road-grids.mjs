@@ -28,7 +28,12 @@ export function streets(root,map){
     const back=other?.exits?.find(e=>e.id===link.target)
     require(other?.id!==map.id&&other?.roadGrids===1&&back?.to===map.id&&back.target===id&&
       back.side===(side==='N'?'S':'N')&&!link.step&&link.arrival&&back.arrival,'unpaired link '+id)
-    require(JSON.stringify(grid)===JSON.stringify(opening(map,cell,side)),'incomplete opening '+id)
+    if(map.streetBounds){
+      require(link.frontage,'missing frontage')
+      const a=frontage(map,side,link.frontage)
+      require(String(a.cell)===String(cell)&&String(back.arrival)===String(a.landing),'bad approach '+id)
+      require(JSON.stringify(grid)===JSON.stringify(a.grid),'incomplete opening '+id)
+    }else require(!link.frontage&&JSON.stringify(grid)===JSON.stringify(opening(map,cell,side)),'incomplete opening '+id)
     for(const h of grid){
       require(!used.has(String(h)),'duplicate or spawn '+h)
       used.add(String(h))
@@ -50,7 +55,31 @@ export function certifyStreets(root,map,reg){
     const tiles=new Set(e.perimeter.map(free)),seen=new Set([free(e.cell)])
     for(const c of seen)for(const q of c.near)if(tiles.has(q))seen.add(q)
     require(seen.size===tiles.size,'disconnected strip')
+    if(map.streetBounds)for(const c of tiles)
+      require(W.neighbors(map,c).some(p=>!sc.byHex.has([p.col,p.row].join())),'interior strip')
     const arrival=root.maps.find(m=>m.id===e.link.to).exits.find(l=>l.id===e.link.target).arrival
     require(!all.has(free(arrival)),'landing on crossing')
   }
+}
+
+// Native half-steps. A square owns columns -1,0 and courses 0,1.
+// Walk support ends here even when more ground is painted for the camera.
+export function frontage(m,side,design){
+  const [u,v,right,bottom]=m.streetBounds
+  const {span,turn,offset,inset}=design
+  const end=2*(right-u),last=2*(bottom-v)+1,s=side==='S'?1:-1
+  require(['N','S'].includes(side)&&[span,turn,offset,inset].every(Number.isInteger)&&
+    span>=11&&span<=38&&turn>=0&&turn<=span/2&&inset>=3&&inset<=10,'invalid approach')
+  const p=W.project(m,u,v),x=p.x+84,y=p.y-5
+  function at(i,j){
+    const n=Math.floor(i/2)
+    require(i>=-1&&i<=end&&j>=0&&j<=last,'missing support')
+    const c=W.hexAt(m,{x:x+84*i-42*n+42*j,y:y+32*(j-n)})
+    return [c.col,c.row]
+  }
+  const lip=s>0?last:0,mid=turn?end-Math.floor((span-turn)/2):Math.floor(end/2)+offset
+  const first=turn?end+1-(span-turn):mid-Math.floor(span/2)
+  const grid=Array.from({length:span},(_,i)=>i<span-turn?at(first+i,lip):at(end,lip-s*(i-span+turn+1)))
+  return {side,design,grid,cell:at(mid,lip),landing:at(mid,lip-s*inset),
+    seats:[-1,1].map(d=>at(mid+2*d,lip-s*inset))}
 }

@@ -3,6 +3,8 @@
 Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**GEN01 · P35 R02** · the User · from 304420f · [Detached perimeter and object geometry](servants/tools/gen01/city/R02.md). Two frozen draws. No campaign or release changes.
+
 **GEN01 · P35 R01** · the User · from 3eb2b8d · [Detached city revision](servants/tools/gen01/city/R01.md). Native road strips, signed furniture returns, nineteen courses and three requalified city pairs. No world departures, population or live map changes. Manual review required.
 
 **GEN01 · P23–P35** · the User · from 5beb53d · [Linked survey drafts](servants/tools/gen01/city/README.md). Thirteen signed forms, three regional briefs, six experimental city projects and 18 separately generated districts. Manual review only. Keep the P15 terrain limitation. No campaign or deployment change.

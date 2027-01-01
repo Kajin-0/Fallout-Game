@@ -52,6 +52,8 @@ export function lattice(map,entries,existingFloor){
   const floor=existingFloor||new Map()
   if(!existingFloor)for(const key of Object.keys(map.terrain)){
     const [u,v]=key.split(',').map(Number)
+    const b=map.streetBounds
+    if(b&&(u<b[0]||v<b[1]||u>b[2]||v>b[3]))continue
     const r=112-u+2*v
     for(let j=0;j<2;j++){
       const row=r+j

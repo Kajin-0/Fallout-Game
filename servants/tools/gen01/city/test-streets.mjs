@@ -22,7 +22,13 @@ for(const n of freeze.seeds)for(const place of Object.keys(supply)){
     assert(!doc.m01&&!m.indoor)
     for(const e of exits){
       assert(e.link===map.exits.find(l=>l.id===e.id)&&e.kind==='town'&&e.margin)
-      assert.equal(e.tiles.length,20)
+      if(map.streetBounds){
+        assert.equal(e.tiles.length,e.link.frontage.span)
+        assert(e.tiles.length>=11)
+        const outside=c=>W.neighbors(map,c).some(p=>!sc.byHex.has([p.col,p.row].join())&&map.terrain[W.address(map,p)])
+        assert(e.tiles.every(outside),'Not on backed perimeter')
+        for(const [i,c] of e.tiles.entries())if(i)assert(c.near.includes(e.tiles[i-1]))
+      }else assert.equal(e.tiles.length,20)
       assert.deepEqual(e.tiles.map(c=>[c.col,c.row]),e.link.cells)
       const pad=doc.maps.find(q=>q.id===e.link.to).exits.find(l=>l.id===e.link.target).arrival
       const start=sc.byHex.get(String(pad))
@@ -45,7 +51,7 @@ for(const n of freeze.seeds)for(const place of Object.keys(supply)){
   for(const bad of [
     (m,e)=>e.cells.splice(1), (m,e)=>e.cells[0]=e.cell, (m,e)=>e.step=true,
     (m,e)=>m.survey.pins.push(e.cells[0]),(m,e,b)=>b.arrival=e.cell,
-    m=>delete m.roadGrids
+    (m,e)=>e.frontage?e.frontage.span++:e.cells.pop(),m=>delete m.roadGrids
   ]){
     const copy=structuredClone(doc),m=copy.maps[0],e=m.exits[0]
     bad(m,e,copy.maps.find(p=>p.id===e.to).exits[0])

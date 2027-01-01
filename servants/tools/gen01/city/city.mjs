@@ -20,7 +20,16 @@ export function graph(place,seed){
     const grade=b.resource==='stone'?rise-.2*wet:b.resource==='loam'?wet-.4*rise:1-rise-.3*wet
     return {sign,wet,rise,grade}
   }).sort((a,b)=>b.grade-a.grade)
-  const wards=[district(place,seed)]
+  // Negotiate both banks before allocation. A bend belongs to the shared
+  // corridor, not to either district's lot stream.
+  const roads={}
+  for(const {sign,wet,rise} of banks){
+    const paved=b.terrain==='road',turn=!paved&&wet<rise
+    const span=paved?15:19+2*Math.floor(6*rise)
+    roads[sign]={span,turn:turn?Math.floor(span*.42):0,offset:paved||turn?0:2*Math.round(4*(wet-rise)),
+      inset:4+Math.floor(3*wet)}
+  }
+  const wards=[district(place,seed,'center',undefined,roads)]
   const links=[]
   for(const [i,id] of ['source','works'].entries()){
     const bank=banks[i],{sign,rise,wet}=bank
@@ -30,7 +39,7 @@ export function graph(place,seed){
     const rule={...p,bank,flow:i?'finish':'extract',offset:sign*(i?1:2),
       turn:rise>wet?-1:1,setback:i?Number(!older):1+Number(rise>.55),
       stagger:(older?-sign:sign)*(i?2:4)}
-    wards.push(district(place,seed,id,rule))
+    wards.push(district(place,seed,id,rule,{[-sign]:roads[sign]}))
     links.push({to:id,sign,load:i?b.trade:p.exports,return:i?p.exports:industry.need,
       bond:i?0:industry.bond,minutes:1+Math.round(rise*3)})
   }
@@ -48,8 +57,8 @@ export function scaffold(ctx,g){
     const a=frames[0].edges[l.sign],b=frames[i+1].edges[-l.sign]
     const [out,back]=X.link(root,{map:'center',id:'to-'+l.to,cell:a.cell},
       {map:l.to,id:'to-center',cell:b.cell},{minutes:l.minutes})
-    Object.assign(out,{cells:a.grid,side:a.side})
-    Object.assign(back,{cells:b.grid,side:b.side})
+    Object.assign(out,{cells:a.grid,side:a.side,frontage:a.design})
+    Object.assign(back,{cells:b.grid,side:b.side,frontage:b.design})
     out.arrival=b.landing
     back.arrival=a.landing
     if(l.bond){
@@ -78,7 +87,7 @@ export function network(ctx,root,frames){
     const f=frames[i],sc=W.compilePlay(m,ctx.reg)
     assert.deepEqual(m.exits,f.fixed.exits,'Crossing drift')
     const busy=new Set(f.party.map(h=>sc.byHex.get(String(h))))
-    assert.equal(busy.size,4)
+    assert.equal(busy.size,2*m.exits.length)
     const points=[m.spawn,f.service,...m.exits.flatMap(e=>[e.cell,X.landing(root,X.landing(root,e).dest).cell])]
     const lengths=points.map(a=>points.map(b=>leg(sc,a,b,busy).length-1))
     matrix[m.id]={points,lengths}

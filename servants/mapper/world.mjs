@@ -133,6 +133,11 @@ export function validate(map, reg) {
   const start = hex(map, ...map.spawn)
   require(start.x <= map.width-42 && start.y <= map.height-36, 'Spawn outside the movement grid')
   require(Number.isInteger(map.elevation??0)&&Math.abs(map.elevation??0)<=16, 'Invalid elevation')
+  if(map.streetBounds!==undefined){
+    const b=map.streetBounds
+    require(map.survey&&!map.survey.source&&map.roadGrids===1&&Array.isArray(b)&&b.length===4&&
+      b.every(x=>Number.isInteger(x)&&x>=0&&x<100)&&b[0]<b[2]&&b[1]<b[3],'Street grid: bad field')
+  }
   if(map.boundary)polygon(map.boundary,'walk boundary')
   for(const flag of ['indoor','lighting','roofShelter'])require(!(flag in map)||typeof map[flag]==='boolean','Invalid '+flag)
   require(!map.watch||validId(map.watch),'Invalid night watch')
