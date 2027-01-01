@@ -91,3 +91,22 @@ The two predeclared holdout families lack P26 cameras. Center the historical des
 ### Manual review
 
 Open a private loopback Mapper at /mapper/?references=1 with a disposable browser profile. Import each ordinary project, save, reload, explicitly reopen the local file, then F5. Repeat with &original=1. Use the receipt's front, receive, inside, receive, bay and initial spawn, operating the door on each pass. Verify the physical approach and threshold, delay to open, sight of the actor, roof fade and return. Test the same highway segment from spawn to turn on each matched live run. Recording cadence is separate. Confirm the landing with occupied cells in the headless test. Do not infer follower AI performance from empty masks. Manual review remains required for geography, the sparse props and identity of the service frontage.
+
+## P10 decision · structural candidates only
+
+The User can inspect four independent saved drafts. Retain supervision. No production use or automatic promotion. On seed 270101 every branch network differed even after excluding the common through route. The service walk from stock to the exterior receiving face spans 11, 14, 32 and 24 movement hexes respectively. The longest walk crosses traffic. That tradeoff is visible in the divided lots. There is no traffic AI in this exercise.
+
+| Plan | Off-trunk route cells | Stock to plot | ENV groups | Additional move cells consumed | Natural contacts / 3948 outdoor hexes | More than four hexes clear |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Control | 24 | 9 | 12 | 2 | 32 | 77.36% |
+| Amber | 49 | 7 | 11 | 5 | 32 | 76.80% |
+| Ochre | 24 | 6 | 11 | 5 | 32 | 79.20% |
+| Slate | 97 | 11 | 5 | 2 | 31 | 89.21% |
+
+The first eight refusals across four seeds were real. At d46407c the divided plot shared one reserved address with stock and an unconstrained shortest path crossed a future roof on each rear layout. Increase the lateral lot separation and exclude the planned building and stock cells while solving the empty routes. Rerunning the exact cohort gave 16 structurally valid candidates including the unchanged control. The secondary seeds were predeclared. Since their failures informed this correction they are regression evidence, not a blind validation. The 12 primary and secondary variants represent only three structural grammar families.
+
+The four primary projects passed individual edits on 3,807 eligible floor or incidental member records and 280 anchor label changes. Each retained an edited member, an erased contact, an overridden floor and a brush lock in whole and local replay. The geometry test rejects missing supports, unreachable receivers, obstructed returns, locked access, work-side obstruction and a closed-door bypass. A brush crossing a group boundary preserves the full assembly. Creative reworking of locked structure is outside the regeneration contract.
+
+The environment gate remains open. On DESERT3 the paired composer gave 15 contacts against 7 on 1,988 core hexes. Full and editable family TVDs were 0.209 and 0.228. On GECKJUNK it gave 2 against 7 on 693 hexes and TVDs of 0.076 and 0.448. Neither met the density and editable targets. Each one-contact difference already represents 14.3% of a reference count. Only 29 editable edges occur in the second sample. No fictional plan met the joint reference gates either. Repetition, light dirt tracks, sparse context, the exposed edge behind the rear lot and apparent roof overlap on the far approach need human judgment.
+
+Both art modes gave the same routes on the four reopened projects with door operations and return. The unrecorded highway comparisons gave pooled losses of +0.93%, −1.70% and −1.24% respectively for Amber, Ochre and Slate. The 3% check holds on this run. With only two paired runs per comparison and a near-60 Hz ceiling, the differences cannot establish an improvement or predict city performance. No campaign state was loaded. An inherited Charter register test still expects the older heading “The floor you get back”. The stop does not depend on that story assertion.
