@@ -1,0 +1,10 @@
+{
+  "schema":"gen01-boroughs/1",
+  "base":"5beb53d8573358f6f09746bff7cdf0be7830567d",
+  "seeds":[271101,271102],
+  "places":{
+    "hamlet":"dd7b525085ace790a829c04ed3626bbf2894519b1cc6bca7946368fce9477b18",
+    "mine":"dfff763251af6af6b2c80bbdfa721402af12f50b212325be68689521438fb12e",
+    "caravan":"281e1f251a8766fff70ff5a980cb8b7371f5506b8d2170c511e216ecfb9bce87"
+  }
+}

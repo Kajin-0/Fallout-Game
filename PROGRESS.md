@@ -3,6 +3,8 @@
 Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**GEN01 · P23–P35** · the User · from 5beb53d · [Linked survey drafts](servants/tools/gen01/city/README.md). Thirteen signed forms, three regional briefs, six experimental city projects and 18 separately generated districts. Manual review only. Keep the P15 terrain limitation. No campaign or deployment change.
+
 **GEN01 · P11–P22** · the User · from 4173d00 · [Native lot contracts and experimental settlements](servants/tools/gen01/settlement/README.md). Four supported intents, nine detached plans, three primary F5 walks. The editable terrain transfer gate remains open. Manual review only. No deployment or campaign changes.
 
 **MECH02 · [P16–P20 mechanics](docs/mechanics-ce-02.md)** · the User · from 0ae6bad. Party barter, item transfers, dialogue return, witness and payment checks, [road reservations](servants/mapper/C02.md), explored maps and charge use. The installed clients passed six paired routes with area changes and cold loads. All 72 basket comparisons passed. In 600 matched fights, 235 reached the eight-round cutoff on each side. All 29 supported earlier inventories installed and rolled back through PowerShell on Linux. Native Windows is unverified. The separate charter heading failure remains open. No story, placement or asset changes.
