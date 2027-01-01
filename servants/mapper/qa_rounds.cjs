@@ -17,13 +17,22 @@ boot(async ctx=>{
     const start=await d.ev(({story,who,zone,initial})=>{
       hide()
       Object.assign(state,{story:{...initial,...story},treatmentHistory:{},firstAidUses:3,doctorUses:3,clockMin:580,npcCombat:{}})
+      // The tenants now live in the shared Courtyard. Keep their actual
+      // residence and use the same local clock and Skilldex reach rules.
+      if(zone==='stacksTenements'&&window.SERVANTS_TENANTS){
+        state.story.courtBuildings=state.story.workStreet=true
+        zone='outerCourtyard'
+      }
       if(ACTIVE_ZONE_ID!==zone)travelToZone(zone,undefined,true)
       const actor=getNpcCombatant(who)
-      if(!actor||actor.dead||actor.hostile)return false
+      if(!actor||actor.dead||actor.hostile)throw Error('No patient at '+zone+' '+who)
       const close=activeGrid().filter(c=>!window.exitAtPoint2274(c)&&localRange(c,actor)>1.6&&localRange(c,actor)<3.4)
-      const cell=close.find(c=>!traceChannel(c,actor,'interact')&&accessiblePath(player.cell,c).length)
-        ||close.find(c=>accessiblePath(player.cell,c).length)
-      if(!cell)return false
+      // Start a local approach on the patient's side of the bunk door.
+      // A path from another district's arrival pad can cross a closed leaf.
+      const seat=activeNearest(actor.x,actor.y)
+      const cell=close.find(c=>freeGround(c,player)&&!traceChannel(c,actor,'interact')&&
+        closePath(c,seat)?.length>0)||close.find(c=>freeGround(c,player)&&accessiblePath(player.cell,c).length)
+      if(!cell)throw Error('No approach to '+who+' in '+zone+' at '+actor.x+','+actor.y)
       Object.assign(player,{x:cell.x,y:cell.y,cell})
       holdNpcPatrol2274(who,5)
       skill16({id:who,actor,label:actor.name,zoneId:zone})
