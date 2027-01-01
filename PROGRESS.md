@@ -3,6 +3,7 @@
 Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**GEN01 · P11–P22** · the User · from 4173d00 · [Native lot contracts and experimental settlements](servants/tools/gen01/settlement/README.md). Four supported intents, nine detached plans, three primary F5 walks. The editable terrain transfer gate remains open. Manual review only. No deployment or campaign changes.
 
 **MECH02 · P16–P20** · the User · started 2027-01-01 02:29 UTC, through January 2 02:29 UTC. Branch `feature/mech02-p16-p20` from `0ae6bad7ddcd76d473fea8f1cc018d5fe9440205`. The private MECH02-P16-P20 register freezes inventory `9f9725ef`, six routes and matched saves. Checking the basket and transfer rules first, then dialogue, travel, maps and the cumulative release.
 

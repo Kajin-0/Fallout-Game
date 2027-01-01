@@ -11,7 +11,7 @@ import native as n
 import views
 
 
-def export(dat, ce, study, dest):
+def export(dat, ce, study, dest, sites=None):
     assert n.sha(dat) == '1c7507ef59d90f74b3cf39db68b8be9fc82ba589fce801ea157dd7b917096c85'
     assert n.sha(ce / 'cycle.cc') == '318747f2eccacb5a757d4d9fbd4b2df915ac4b1f3952d497963ed7d1cff4ad93'
     dest.mkdir(mode=0o700)
@@ -24,7 +24,7 @@ def export(dat, ce, study, dest):
     (dest/'roles.json').write_text(json.dumps(roles, sort_keys=True))
     census = {r['ref']:r for r in rows('coverage')}
     split = {r['ref']:r for r in rows('panel')}
-    for site in json.loads(Path(__file__).with_name('brief.json').read_text())['evidence']['comparable']:
+    for site in sites or json.loads(Path(__file__).with_name('brief.json').read_text())['evidence']['comparable']:
         ref = site+'.0'
         assert split[ref]['split'] == 'holdout'
         rec = census[ref]
