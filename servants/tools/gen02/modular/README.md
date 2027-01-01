@@ -22,6 +22,7 @@ Use Node 22 or newer in this directory. The private kit needs the same survey re
 ```sh
 node test.mjs
 node test.mjs "$KIT" "$MANIFEST"
+node test-lockers.mjs "$KIT" "$MANIFEST"
 node cli.mjs "$KIT" "$MANIFEST" workshop 271501 "$OUT/bench"
 node qualify.mjs "$KIT" "$MANIFEST" "$OUT/studies"
 ```
@@ -54,3 +55,11 @@ Use the default pad or a larger empty detached pad. The integer origin locates t
 * P15. The eight presets give eight new wall keys and eight new outlines against all 99 P10 rows. The four reserved draws passed the same build gates and replay. All twelve have distinct wall keys and eleven distinct outlines. The withheld home shares its roof shape with the alternate. The withheld sites reprove 20 original plans, with 448 of 709 directed neighbor types seen in the donor data. Only 234 of their 2,902 label occurrences appear in the eight studies. This limits transfer to other construction families. Compare physical coverage and novelty separately. A headless pass alone is insufficient for visual approval.
 
 These are detached construction studies. The compound is a stepped service wing with an open recess. A freestanding courtyard, arbitrary bends, multi-storey stairs, rotated hardware and editing an occupied site are outside the verified domain. Review foreground crossings and signed faces at player zoom before reuse. Do not promote generated studies to P10 approved records.
+
+## LOC01 · Left-facing rusted lockers
+
+New trade and repair rooms use the single solid seat from REDMENT, elevation 0, survey 121040. Its LOCKER6 has no extra movement pins. Other copies can carry adjacent stops, so the selector takes a complete compatible donor. It never trims an existing assembly or rotates the art. The steel LOCKER2 has different art and keeps its existing rule.
+
+The two backing contacts are (+42, −32) and (+84, 0) in native map units. Require consecutive straight JBS1000/1002 or JDS1000/1001 seats, either phase, as observed in DENBUS1 and REDMENT. Prefer those seats before scoring alternatives. Reserve the handle at (−42, +32) and space to its left at (−84, 0). Respect door neighbors, reserved hardware, the through route and the station face. With no legal wall seat, require both rear cells free as well. Read the fitting log for the mount and face. Reject the room if neither option works.
+
+The detached Inspect action checks the object's directional face on approach and on use. It has no inventory effects. A blocked face prevents use from the other side. The location and bounds remain editable. Legacy all-side fittings, manual placements and saved drafts are never refitted on open. Regenerating these presets from an earlier seed can change the locker and subsequent fittings.

@@ -51,8 +51,23 @@ function connected(free){
   for(const c of q)for(const n of c.near)if(free.has(n))q.add(n)
   return free.size===q.size
 }
+// LOCKER6 faces down-left. REDMENT and DENBUS1 show its back touching
+// both consecutive seats on the right wall. Jambs, corners and windows
+// are not substitutes. A second left cell keeps the handle approachable.
+const back=[[42,-32],[84,0]],handle=[-42,32],shoulder=[-84,0]
+const courses=new Set(['JBS1000/JBS1002','JBS1002/JBS1000','JDS1000/JDS1001','JDS1001/JDS1000'])
+const adjacent=(c,[x,y])=>c.near.find(a=>a.x===c.x+x&&a.y===c.y+y)
+function lockerWall(sc){
+  const walls=new Map(sc.groundObjects.filter(e=>e.o.solid&&!e.o.door&&!e.o.fitting)
+    .map(({o,p})=>[[o.x,o.y].join(),p.label]))
+  return c=>courses.has(back.map(([x,y])=>walls.get([c.x+x,c.y+y].join())).join('/'))
+}
+// Use a complete solid, single-seat REDMENT donor. The first library
+// example carries neighbouring movement pins. Never trim a donor in place.
+const single=o=>o.solid&&o.fitting?.orientation===0&&!o.fitting.base.stops.length
 export function furnish(lib,{m,bill},d,origin,keep=new Set()){
   const sc=W.compilePlay(m,lib.ctx.reg),all=rooms(sc,d),log=[]
+  const againstWall=lockerWall(sc)
   for(const [k,b] of d.bays.entries()){
     const {cells,to}=all[k],next=all[k+1],free=new Set(cells)
     const reserved=new Set(all[k].ports?all[k].ports.flatMap(p=>[p.to,...W.route(to,p.to)]):[to,...(next?W.route(to,next.from):[])])
@@ -62,7 +77,8 @@ export function furnish(lib,{m,bill},d,origin,keep=new Set()){
     const eligible=cells.filter(c=>!keep.has(String(pair(c)))&&(all[k].ports||!k||W.unproject(m,c)[0]-origin[0]-b.a>=1.4)&&!reserved.has(c)&&portals.every(o=>W.hexDistance(o,c)>1))
     const front=new Set(),placed=[]
     for(const [n,label] of uses[b.role].entries()){
-      const src=stock(lib,label,bill),id='unit-'+b.role+'-'+n
+      const locker=label==='LOCKER6'
+      const src=stock(lib,label,bill,locker?single:undefined),id='unit-'+b.role+'-'+n
       const target=placed.find(p=>/TABLE|TBL|DESK/.test(p.label))
       const score=c=>{
         const [x,y]=W.unproject(m,c).map((v,i)=>v-origin[i]-(i?b.b||0:0))
@@ -73,22 +89,42 @@ export function furnish(lib,{m,bill},d,origin,keep=new Set()){
           return Math.abs(x-b.a-b.w/2)+Math.abs(y-b.d/2)+jitter
         return margin+Math.abs(y/b.d-(n%2?.7:.15))+jitter*.6
       }
-      const choices=eligible.map(c=>[score(c),c]).sort(([a],[b])=>a-b)
+      const choices=eligible.map(c=>({c,cost:score(c),flush:locker&&againstWall(c)}))
+        .sort((a,b)=>Number(b.flush)-Number(a.flush)||a.cost-b.cost)
       const refusals={},skip=why=>{refusals[why]=(refusals[why]||0)+1}
-      for(const [,c] of choices){
+      for(const {c,flush} of choices){
         const o={...src,id,x:c.x,y:c.y}
         const support=[c,...stops(o).map(h=>sc.byHex.get(String(h)))]
         if(support.some(a=>!free.has(a)||!eligible.includes(a)||front.has(a))){skip('contact');continue}
         const open=new Set([...free].filter(a=>!support.includes(a)))
-        const face=c.near.find(a=>open.has(a)&&!reserved.has(a)&&!front.has(a)&&(n||a.near.filter(p=>open.has(p)).length>=3))
-        if(!face||!connected(open)){skip('access');continue}
+        let face
+        if(locker){
+          face=adjacent(c,handle)
+          const space=[face,adjacent(c,shoulder)]
+          if(!flush)space.push(...back.map(h=>adjacent(c,h)))
+          const clear=a=>open.has(a)&&!keep.has(String(pair(a)))&&portals.every(o=>W.hexDistance(o,a)>1)
+          if(!space.every(clear)){skip('locker clearance');continue}
+          if(front.has(face)||reserved.has(face)||W.blocker(sc.layers.interact,face,o,id)){skip('locker face');continue}
+          if(!connected(open)){skip('access');continue}
+          // Reserve both the approach and any unsupported back edge
+          // before the room receives its remaining fittings.
+          for(const a of space)front.add(a)
+          o.fitting.base.faces=[handle.slice()]
+          o.label='Rusted locker'
+          o.examine='Flakes of rust cling to the handle.'
+          o.action={verb:'Inspect ',apply:{note:'The rusted locker is empty.'}}
+        }else{
+          face=c.near.find(a=>open.has(a)&&!reserved.has(a)&&!front.has(a)&&(n||a.near.filter(p=>open.has(p)).length>=3))
+          if(!face||!connected(open)){skip('access');continue}
+        }
         if(!n)[o.label,o.examine]=names[b.role]
         m.objects.push(o)
         front.add(face)
         if(!n)for(const p of face.near)if(open.has(p))front.add(p)
         support.forEach(a=>free.delete(a))
         placed.push({o,label})
-        log.push({k,id,label,refusals,support:support.length})
+        log.push({k,id,label,refusals,support:support.length,
+          ...(locker?{mount:flush?'right wall':'freestanding',face:pair(face)}:{})})
         break
       }
       assert(placed.length===n+1,'No legal '+label+' in '+b.role)

@@ -73,9 +73,15 @@ const citySurveys=new Set(['vctyctyd','vctydwtn','vctycocl','vctyvlt'])
 // Undo convert.pin at the nearest hex, without moving any art or actors.
 export function roomAddress(map,p,altitude=0){
   if(altitude||!citySurveys.has(map.survey?.source))return address(map,p,altitude)
-  const c=hexAt(map,p)
-  const row=(c.y-3584)/32
-  const u=Math.floor((c.x-411-42*row)/168)
+  return surveyRoofKey(hexAt(map,p))
+}
+
+// Undo the original paired hex columns/rows (survey/convert.py pin).
+// The roof stays on its own square even where the eastern foot projects
+// across the painted diamond. Detached modules use the same native pins.
+export function surveyRoofKey(c,[ox,oy]=[327,3589]){
+  const row=(c.y-oy+5)/32
+  const u=Math.floor((c.x-ox-84-42*row)/168)
   return key(u,Math.floor((row+u)/2))
 }
 

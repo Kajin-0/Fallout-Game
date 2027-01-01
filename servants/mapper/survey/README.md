@@ -167,3 +167,15 @@ A separate restore list selects original frames for incompatible kit coatings.
 Keep the old index for recovery. Refresh the private inventory on the test
 copy. Resuming from the old index disables the additional paint. The source
 comparison, other towns, editing geometry and animated doors stay independent.
+
+## Detached modular interiors in F5
+
+Check the project at a closed door, on both sides, during the crossing and after walking away. Compare at equal camera scale with the original art switch. Editor cutaway remains a deliberate full wall cut. During play the detached GEN02 and PLAN01 unit courses, prefixed street lots and translated native shells with matching group and cap IDs retain the actual walls. A corner can still obscure a person. A whole frontage fading when the cap opens is a defect.
+
+- Use the last committed player cell for the foreground side tests. Move the intensity mask with the interpolated player, including between two hexes. Use the object pin for the side test and the registered FRM pivot for painting. Apply prototype defaults to new walls. Only an actual placement exception can establish a transparency end. A corner label alone does not establish it.
+- For the moving view, invert the native hex projection and pair original columns and rows independently. The eastern foot can project onto an adjacent painted diamond. A four-connected roof should have one distinct generated group. Keep the directional wall test independent of that group's reveal value. The roof gets its own local mask where it overlaps the player.
+- Keep custom groups and imported sites on their existing paths. A recovered or renamed assembly may lack the generated group and cap convention. Check the actual play view after editing. The correction changes no serialized objects, travel rules, interaction contacts or floor geometry.
+
+The reference is fallout2-ce e97087b, object.cc 1442–1483, 2815–2844 and 4949–5062, tile.cc 675–715, 854–889 and 1221–1430, and animation.cc 2568–2638. Mapper uses canvas alpha, a short roof fade and authored groups. CE uses indexed color mixing, tile flags and flood fill. Older kits without the egg data keep their soft fallback. Pixel values and animation timing can differ.
+
+From servants/mapper, run `node --test test_survey_visibility.mjs test_module_layers.mjs test_survey_stamps.mjs`. The controls cover the complete source grid, directional cases including explicit ends, a moving mask, a translated non-unit roof, an intentional editor cut and stable depth.
