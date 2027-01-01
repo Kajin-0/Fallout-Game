@@ -2,6 +2,12 @@
 
 P01 through P15 cover the current Servants of the Gate campaign. Numeric comparisons use CE revision `e97087b9582f37075db347a89898887320753f8b` and the supplied base item archive. No matching official US 1.02d executable or patch overlay was verified. Patch-specific behavior remains unconfirmed. The optional local checks accept a later overlay after the base, with path replacement before PID lookup. Never distribute the game archives or saved games with the tests.
 
+## Restoring a party and using field tools
+
+Older saves can contain a party with no training sheets. The [party checks](../servants/mapper/test_mech02_party.mjs) cover the active slot, other followers, returning reserves and a custom recruit. The engine restores missing skills and AP before a first action. It preserves trained ranks, wounds and ammunition on subsequent loads.
+
+The [device checks](../servants/mapper/test_mech02_devices.mjs) distinguish ordinary mechanical jams from scripted lockouts and verify independent midnight resets. A shovel requires a reachable, inspectable burial site. The object must have both burial tags and a compatible label. A sign reusing a grave marker, a nearby character or a locked fitting stays ineligible. The object's address identifies a previous excavation. The [installed check](../servants/mapper/qa_mech02_shovel.cjs) also exercises the normal inventory command and repeat use.
+
 ## Character development
 
 Of 119 reference rows, 76 have usable level and rank fields. The picker contains the original 46 and 28 additions. Two have no approved consumer. All 104 selectable ranks have a comparison against rank zero. See [installed effect checks](../servants/mapper/qa_mech02_perks.cjs) for 100 ranks, [travel checks](../servants/mapper/test_mech02_exploration.mjs) for four and additional road consumers, and [training and gate checks](../servants/mapper/test_character_progression.mjs) for 4,684 original and 3,594 additional gate comparisons.
