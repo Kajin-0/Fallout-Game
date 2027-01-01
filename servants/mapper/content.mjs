@@ -22,7 +22,7 @@ export const supplies=[...weapons,...suits,'ammo','ammoAP','fmj223','shells12','
   'healingPowder','iguanaOnAStick','mutatedFruit','meatJerky','boxOfNoodles','cheezyPoofs','wrench','shot','super','soda','beer',
   'gammaGulpBeer','roentgenRum','rotGut','whiskey','jet','psycho','buffout','mentats','antidote','radX','radAway','jetAntidote',
   'bookScience','bookGuns','bookFirstAid','bookElectronics','bookOutdoorsman','firstAidKit','fieldMedicKit','doctorsBag',
-  'lockpicks','expandedLockpicks','tool','superToolKit','geigerCounter','shovel','rope','lighter','mirroredShades','rubberBoots',
+  'lockpicks','expandedLockpicks','tool','superToolKit','geigerCounter','motionSensor','shovel','rope','lighter','mirroredShades','rubberBoots',
   'deckOfCards','dice','molotov','fragGrenade','plasmaGrenade','pulseGrenade','flare','mine','dynamite']
 export const stages=['open','done','failed']
 export const integer=(v,a=0,b=99999)=>Number.isInteger(v)&&v>=a&&v<=b
@@ -115,7 +115,8 @@ export function checkContent(root) {
       const s=id+'/'+key
       check(validId(key)&&text(node?.text,960)&&list(node.choices,9),'Invalid line or responses at '+s)
       for(const c of node.choices){
-        only(c,['label','when','test','fail','next','apply','trade','fight','follow'],s)
+        only(c,['label','when','test','fail','next','apply','trade','fight','follow','tone'],s)
+        check(c.tone===undefined||['good','neutral','bad'].includes(c.tone),'Invalid reply tone at '+s)
         check(text(c.label,200),'Invalid response at '+s)
         cond(c.when,s);effect(c.apply,s)
         if(c.test){cond(c.test,s);link(c.fail)}

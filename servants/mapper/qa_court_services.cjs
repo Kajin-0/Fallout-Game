@@ -108,7 +108,13 @@ boot(async({p,assert,pass})=>{
   const advice=async(doctor,firstAid,re)=>{
     await d.ev(([doctor,firstAid])=>{
       state.story.metToma=true
-      Object.assign(state.profile.skills,{doctor,firstAid})
+      // The previous paid drink can still be lowering Perception.
+      // Set the effective threshold intended by this build fixture.
+      for(const [k,goal] of Object.entries({doctor,firstAid})){
+        const row=CharacterStats.open(state).skills.find(r=>r.id===k)
+        state.profile.skills[k]=Math.max(0,goal-row.modifier)
+        if(goal&&skillVal16(k)!==goal)throw Error('Skill threshold '+k+' '+skillVal16(k))
+      }
     },[doctor,firstAid])
     await lin();await choose(/about Toma/)
     assert.match(await text(),re)

@@ -73,7 +73,7 @@ boot(async({p,engine,snap,pass,assert})=>{
         await press('Space');await frames(3);continue
       }
       if(before.mode!=='attack'){
-        await f.locator('#field').click({button:'right',position:{x:260,y:240}})
+        await f.locator('#slot').click()
         await frames()
       }
       await click(id,false)

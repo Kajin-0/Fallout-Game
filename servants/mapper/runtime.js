@@ -272,35 +272,13 @@
     if(!reserve)update(t.name+' is with you. Click your companion for orders or trade.');
     return recruit;
   }
-  function survey(){
+  function survey(request){
     const map=current.scene.map;
     show('Area survey  /  '+clock(),escape(map.title),'',[
       [gridOn?'Hide hex grid.':'Show hex grid.',()=>{hide();toggleGrid()}],['Close.',hide,'gold']
-    ],'<canvas class="auto16" width="836" height="470" aria-label="Local roads, buildings and crossings"></canvas>'+
-      '<p class="sub">Gold · You &nbsp; Green · Passages &nbsp; Chalk · Buildings</p>','system');
-    const g=$('.auto16').getContext('2d'),s=Math.min(826/map.width,460/map.height);
-    g.fillStyle='#0f1916';g.fillRect(0,0,836,470);
-    g.translate((836-s*map.width)/2,(470-s*map.height)/2);
-    g.save();g.scale(s,s);g.filter='grayscale(1) brightness(.42)';if(current.ground?.surveyFloor)current.ground.surveyFloor(g);else g.drawImage($('#plate'),0,0);
-    g.filter='none';g.fillStyle='#b0c1a057';g.strokeStyle='#dbd6b2';g.lineWidth=4;
-    for(const e of current.scene.groundObjects){
-      if(!e.solid)continue;
-      for(const shape of e.shapes){
-        g.beginPath();for(const {x,y} of shape)g.lineTo(x,y);g.closePath();g.fill();
-        if(e.p.layer==='walls')g.stroke();
-      }
-    }
-    g.restore();
-    function pin(p,label,col,yOffset=0){
-      const x=p.x*s,y=p.y*s;
-      g.fillStyle=col;g.beginPath();g.arc(x,y,6,0,7);g.fill();
-      g.font='bold 15px Panel, sans-serif';g.lineWidth=4;g.strokeStyle='#0c120b';
-      const lx=Math.max(2,Math.min(map.width*s-g.measureText(label).width,x-18)),ly=y+(yOffset||-11);
-      g.strokeText(label,lx,ly);g.fillText(label,lx,ly);
-    }
-    for(const e of map.exits||[])pin(mapperSession.zone.zoneProps['way-'+e.id].goal,e.label,'#a7dc8d');
-    for(const o of map.objects)if(o.landmark)pin(o,o.landmark,'#dedabe');
-    pin(player,'You','#f4c05e',19);
+    ],'<canvas class="auto16" width="836" height="470" aria-label="Explored roads, buildings and crossings"></canvas>'+
+      '<p class="sub">Gold · You &nbsp; Green · Passages &nbsp; Chalk · Buildings &nbsp; '+scanControls2274()+'</p>','system');
+    mountAutomap2274($('.auto16'),request);
   }
   function guide(){
     tell('Field notes',mapperSession.root.title,
@@ -318,7 +296,7 @@
     if(s.options.direct)choices.push(['Save and load.',()=>{hide();s.options.menu?.()}]);
     else choices.push(['Return to editor.',exit]);
     choices.push(['Character.',()=>character(projectMenu)],[alwaysRun16?'Always run · On':'Always run · Off',()=>{
-      alwaysRun16=!alwaysRun16;renderStatus16();projectMenu();
+      alwaysRun16=localOption2274('alwaysRun',!alwaysRun16);renderStatus16();projectMenu();
     }],[wantSound?'Mute audio.':'Enable audio.',()=>{toggleSound();projectMenu()}],['Controls.',guide]);
     tell(s.root.title+'  /  '+clock(),'Field menu','',choices,'system');
   }

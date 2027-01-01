@@ -21,6 +21,11 @@ const session={root:r,visit:initialState(r),api:{
 }}
 const {visit:v,api:{state}}=session,messages=[]
 assert.equal(X.decode(X.encode(r,reg),reg).maps[0].actors[0].stats.strength,7)
+for(const tone of ['good','neutral','bad']){
+  const project=structuredClone(r)
+  project.dialogues.shed.nodes.start.choices[0].tone=tone
+  assert.equal(X.decode(X.encode(project,reg),reg).dialogues.shed.nodes.start.choices[0].tone,tone)
+}
 assert(matches(session,{quests:{light:'new'},not:{dead:'mechanic'},skills:{repair:40},flags:{},stats:{strength:4}}))
 assert(!matches(session,{skills:{repair:41}}))
 assert.equal(entry(session,r.dialogues.shed),'start')
@@ -49,6 +54,7 @@ for(const corrupt of [
   x=>x.maps[0].actors[0].shop.bag.ammo=-1,
   x=>x.quests.light.goals[0].done={dead:'missing'},
   x=>x.dialogues.shed.nodes.start.text='<script>',
+  x=>x.dialogues.shed.nodes.start.choices[0].tone='secret roll',
   x=>x.dialogues.shed.nodes.start.choices=[{label:'Gone',next:'missing'}],
   x=>x.dialogues.shed.nodes.start.choices=[{label:'Repeat',apply:{caps:1}}],
   x=>x.dialogues.shed.nodes.start.choices=[{label:'Flag',apply:{code:'invalid'}}],

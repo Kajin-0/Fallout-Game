@@ -95,7 +95,7 @@ boot(async ctx=>{
         state.profile.strength=state.baseStrength=goods.huntingRifle.minST-3
         return hit('huntingRifle').strength
       })
-      check('masterTrader',[25000,18750],()=>{
+      check('masterTrader',[31250,23437],()=>{
         skill('barter',0)
         return merchantBuyPrice21('power',40,'trial')
       })

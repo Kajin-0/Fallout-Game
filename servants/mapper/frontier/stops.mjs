@@ -72,7 +72,7 @@ export function takeTrail(r,s,skill,choice,tick){
 }
 export function tripController(app,crossOver){
   const get=()=>app.active.road
-  function fare(t,r,s){return deal(app.root.encounters,t,r,s,app.live.skill('outdoorsman'),enabled(app.root),app.root)}
+  function fare(t,r,s){return deal(app.root.encounters,t,r,s,app.live.skill('outdoorsman'),enabled(app.root),app.root,app.live.stat?.('luck'))}
   function contact(call){
     ensure(call===currentCall(get())&&call.state==='warned','This stop is no longer due.')
     const xp=spottingXP(call)

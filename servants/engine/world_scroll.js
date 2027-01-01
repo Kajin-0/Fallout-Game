@@ -1214,6 +1214,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   // A roof may cover an already discovered person. It is a visual layer,
   // not a ballistic barrier. Never enumerate unseen interiors for targeting.
   const roomKey=(z,b)=>z.id+'/'+b.id;
+  window.districtRoom2274=(z,p)=>z.buildings?.find(b=>b.interiorPoly&&ptInPoly(p.x,p.y,b.interiorPoly));
   window.knownRoom=(z,b)=>!!state.story?.seenRooms?.[roomKey(z,b)];
   function roomOf(t,z=currentZone()){
     if(!z?.buildings?.length||!t)return;
@@ -1768,6 +1769,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;
     window.clearHexCursor2274?.();
     yardDog.enter();rats.enter();
+    window.rememberMap2274?.();
     rebuildZoneMarkers(z);
     hint('');
     cameraY22 = player.y - armorSize * 0.42;

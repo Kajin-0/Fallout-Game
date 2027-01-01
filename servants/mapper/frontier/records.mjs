@@ -18,7 +18,7 @@ import {residentKey} from './districts/turnout.mjs'
 // trades. The original 21 serializer still owns district NPCs and stock.
 import {ensure as check,safeTree,page} from '../project.mjs'
 import {integer,object,counts} from '../content.mjs'
-import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers,validCopies,validTurn,validSavedHealth} from '../saves.mjs'
+import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers,validCopies,validDevice,validTurn,validSavedHealth,validAutomap} from '../saves.mjs'
 
 export const format='servants.frontier',version=1,limit=2400000
 export const stageNames={city:'Vault City',field:'Frontier',route:'On the road'}
@@ -82,6 +82,7 @@ function validateState(s,rules,root,location){
     party.every(c=>typeof c.id==='string'&&c.id.length&&(!c.waitingZone||c.zoneId===c.waitingZone)&&
       (!c.zoneId||within(place(c.zoneId),c))&&integer(c.hp,0,9999)&&bag(c.bag||{})),'Invalid or duplicate follower')
   checkDossier(s)
+  check(validAutomap(s.automap),'Invalid local survey')
   check(!s.profile.sex||['male','female','M','F'].includes(s.profile.sex),'Invalid intake record')
   check(s.profile.name==null||typeof s.profile.name==='string'&&s.profile.name.length<=64,'Invalid character name')
   check(integer(s.clockMin,0,10000000)&&integer(s.caps,0,1000000)&&bag(s.bag),'Invalid clock, money or inventory')
@@ -110,6 +111,7 @@ function validateState(s,rules,root,location){
   check(integer(s.rounds??0,0,12)&&['ammo','ammoAP'].includes(s.ammoType??'ammo'),'Invalid sidearm')
   const magazines=weapons=>{
     for(const [k,v] of Object.entries(weapons||{})){
+      if(validDevice(k,v))continue
       const w=items[k]?.weapon
       const cap=w?.chargeCapacity||w?.capacity||0
       const legacyEmpty=w?.chargeCapacity&&!v?.rounds&&v?.ammoType==null

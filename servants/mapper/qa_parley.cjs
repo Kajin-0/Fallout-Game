@@ -31,6 +31,9 @@ boot(async ctx=>{
     await d.pick(start)
     if(id==='redGambler')await d.pick(/No deal\. Curtis/)
     if(id!=='haleEnclave')await d.pick(/^Back away/)
+    // With mixed initiative a hostile speaker can own the opening turn.
+    // Let it finish before exercising the player-only disengage action.
+    if(id==='haleEnclave')await d.wait(()=>inBattle()&&state.combat.turn==='player'&&!gate18&&!state.combat.action)
     const ret=await d.ev(id=>{
       const t=getNpcCombatant(id)
       if(id!=='haleEnclave'){

@@ -121,3 +121,35 @@ test('P04 deterministic pooled migration, excess quarantined exactly once',()=>{
   s.hands=['smg10','smg10'];s.handLoad=[1,1]
   assert(!validCopies(s,g.goods))
 })
+
+test('P16 supported goods have matching single and stack weights, intact class and nominal values',()=>{
+  const g=game()
+  for(const [k,weight,value] of [
+    ['dynamite',5,500],['mentats',0,280],['bookScience',5,400],['bookFirstAid',2,175],
+    ['buffout',0,200],['bookGuns',2,425],['jet',0,25],['soda',0,3],['wrench',4,65],['radio',6,350]
+  ]){
+    assert.equal(g.stackWeight(k,1),weight,k)
+    assert.equal(g.stackWeight(k,3),weight*3,k)
+    assert.equal(g.goods[k].value,value,k)
+  }
+  assert.equal(g.goods.dynamite.kind,'Explosive')
+  assert.equal(g.goods.wrench.kind,'Tool')
+  assert.equal(g.goods.radio.kind,'Electronics')
+  assert.equal(g.goods.whiskey.value,25)
+})
+test('P16 existing charge-free saves, first and second device and transfer validation',()=>{
+  const g=game(),s=g.state,id='geigerCounter'
+  s.bag[id]=2
+  assert(validCopies(s,g.goods))
+  assert.equal(g.readLoad2274(s,id).charges,200)
+  g.writeLoads2274(s,id,[{charges:0},{charges:1,nextDrain:6500}])
+  assert(validCopies(s,g.goods))
+  const b={bag:{}}
+  assert(!g.planGoods2274(s,b,{[id]:2}))
+  assert(!b.bag[id])
+  assert.equal(g.readLoad2274(s,id,1).charges,1)
+  for(const data of [{charges:201},{charges:-1},{charges:0,nextDrain:-1},{charges:0.5}]){
+    s.weapons[id]=data
+    assert(!validCopies(s,g.goods))
+  }
+})

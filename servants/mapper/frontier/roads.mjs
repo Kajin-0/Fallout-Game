@@ -1,3 +1,4 @@
+import {encounterBand} from './detection.mjs'
 import {durationRisk} from './range.mjs'
 // Original route sketch. Coordinates are survey-paper units, not map hexes.
 // Day fractions are integral minutes, even with the earned reductions.
@@ -116,7 +117,7 @@ export function quote(routes,r,s,destination,mode='foot',standing){
   ensure(edge&&['foot','freight'].includes(mode),'No direct road')
   const factor=terrain[edge.kind],scheduled=timeFor(edge,passes(s,r)),freight=mode==='freight'
   const minutes=freight?scheduled:Math.ceil(scheduled*(1-pathfinder(s)/4))
-  const night=s.clockMin%DAY>=19*60||s.clockMin%DAY<6*60
+  const night=encounterBand(s.clockMin)==='night'
   const fare=freight?Math.ceil(factor.seat*minutes/DAY):0
   const pursued=status(s,r)==='Wanted'
   const local=r.reports?.[destination]||0

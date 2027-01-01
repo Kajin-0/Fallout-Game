@@ -4,7 +4,7 @@ import {stamp} from './rotations.mjs'
 import {integer,object} from './content.mjs'
 
 const ranks={pocket:1,assault:2,killing:3}
-const living=t=>t&&!t.dead&&t.hp>0&&!t.ko&&!t.stun
+const living=t=>t&&!t.dead&&!t.downed&&t.hp>0&&!t.ko&&!t.stun
 const armed=t=>t.weapon||t.brawler
 const human=t=>t?.isNpc&&!t.isDog&&!t.isRat&&t.faction!=='creature'
 const valid=(v,names)=>names.includes(v)
