@@ -163,3 +163,9 @@ In a detached building study, select a signed desk to see its occupied hexes, de
 ## Follow a building through time
 
 Use **Settlement history** under the Blackpit preset to compare the same road in five eras. At 271101, look across the motor at receiving. During Collapse test the gap, salvage and sealed rear door. In the last stage check the patch in the stockroom approach and the well in company row. Compare the frontage with a roof cut in Mapper, then with normal roof reveal in F5. Each selection is a separate editable snapshot. Keep its specification, manifest and project together. See [order of construction](../../servants/tools/loc02/README.md#p3642--stages-of-a-town).
+
+### Upper floors and the mine
+
+In **Blackpit · four districts → Lodging, cellar and mine** use seed 271101. **Landings** shows the operating hex in amber and the two separate arrival hexes in white and mint. Try **Switch floor** before Apply. Check the public door, key, barrel catch and floor cover in the saloon. Visit the upstairs room in company row. On the mine page descend at the headworks, then return through the other shaft from the lower seam. Recruit the porter to exercise the second landing. Save on the lower level and reload before climbing.
+
+For a second exercise choose **Service lift · five levels**, 271201. Follow the stairs to the control bunker. Open the lift gate and try the secured stop, then register at the terminal and try again. The stairs obey the same seal. The [agent examples and coordinate contract](../../servants/tools/loc02/README.md#p4349--flights-and-underground-routes) cover the same presets.

@@ -1,5 +1,5 @@
 // Display only. Never write overlay marks into the proposed map.
-import {project,diamond} from '../world.mjs'
+import {project,diamond,hex} from '../world.mjs'
 import {path} from '../render.mjs'
 export function frameField(view,canvas,map,[l,t,r,b]){
   const corners=[[l,t],[r+1,t],[l,b+1],[r+1,b+1]].map(p=>project(map,...p))
@@ -57,6 +57,39 @@ export function routes(map,ward){
       g.beginPath();g.arc(x,y,3.5/z,0,Math.PI*2);g.fill();g.stroke()
       g.font='bold '+12/z+'px sans-serif';g.textAlign='center'
       g.lineWidth=4/z;g.strokeText(p.id,x,y-8/z);g.fillText(p.id,x,y-8/z)
+    }
+    g.restore()
+  }
+}
+
+// Show the two pads of the *incoming* link alongside this station's
+// operator. Multiple destinations on a single car share one set of dots.
+export function landings(map,manifest){
+  const legs=manifest.flights.filter(a=>a.map===map.id)
+  const ward=manifest.districts?.find(w=>w.map===map.id)
+  const street=routes(map,ward)
+  const level=manifest.below?.find(l=>l.map===map.id)
+  return (g,z)=>{
+    street(g,z)
+    g.save()
+    const ports=new Set()
+    for(const leg of legs){
+      if(ports.has(String(leg.work)))continue
+      ports.add(String(leg.work))
+      g.beginPath()
+      for(const h of leg.path){const {x,y}=hex(map,...h);g.lineTo(x,y)}
+      g.strokeStyle='#1f2928';g.lineWidth=4/z;g.stroke()
+      g.strokeStyle='#ffd988';g.lineWidth=1.7/z;g.stroke()
+      for(const [h,color]of [[leg.work,'#ffc059'],[leg.arrival,'#fffcdf'],[leg.peer,'#63ffe6']]){
+        const {x,y}=hex(map,...h)
+        g.fillStyle=color;g.strokeStyle='#15232d';g.lineWidth=1.3/z
+        g.beginPath();g.arc(x,y,3/z,0,Math.PI*2);g.fill();g.stroke()
+      }
+    }
+    for(const v of level?.visits||[]){
+      const {x,y}=hex(map,...v.face)
+      g.fillStyle='#ff9aac';g.strokeStyle='#15232d';g.lineWidth=1/z
+      g.fillRect(x-3/z,y-3/z,6/z,6/z);g.strokeRect(x-3/z,y-3/z,6/z,6/z)
     }
     g.restore()
   }

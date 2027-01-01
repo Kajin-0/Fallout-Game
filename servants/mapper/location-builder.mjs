@@ -3,8 +3,8 @@ import {capabilities,specification,version,defaults,siteOptions} from './locatio
 import {eras,atEra,latest} from './loc02/eras.mjs'
 import {conditions,conditionSet} from './loc02/conditions.mjs'
 import {purposes,uses} from './loc02/programs.mjs'
-import {choices,profiles,landscape,building,settlement} from './location-brief.mjs'
-import {frameField,suitability,routes} from './loc02/preview.mjs'
+import {choices,profiles,landscape,building,settlement,facility} from './location-brief.mjs'
+import {frameField,suitability,routes,landings} from './loc02/preview.mjs'
 import * as X from './project.mjs'
 import {compilePlay} from './world.mjs'
 import {artwork} from './render.mjs'
@@ -48,7 +48,8 @@ export function locationBuilder(api){
     return cap.eras?{...cap,maps:atEra(era).maps}:cap
   }
   const isParcel=()=>recipe===building.recipe
-  const shared=()=>isField()||isTown()||isParcel()
+  const isFacility=()=>recipe===facility.recipe
+  const shared=()=>isField()||isTown()||isParcel()||isFacility()
   function load(data){
     const spec=specification(JSON.parse(data))
     recipe=spec.recipe
@@ -66,6 +67,7 @@ export function locationBuilder(api){
   try{load(localStorage.getItem(store))}catch{}
   const current=()=>{
     if(!/^(0|[1-9]\d*)$/.test(seed))throw Error('Use whole decimal digits without leading zeroes.')
+    if(isFacility())return specification({version:2,recipe,seed:Number(seed),time})
     if(isParcel())return specification({version:2,recipe,seed:Number(seed),purpose,time})
     if(shared()){
       if(!/^(0|[1-9]\d*)$/.test(dressing))throw Error('Use decimal digits for dressing.')
@@ -102,9 +104,9 @@ export function locationBuilder(api){
     for(const k of Object.keys(conditions))$('locCond-'+k).value=condition[k]
     $('locPurpose').parentElement.hidden=!isParcel()
     $('locPurpose').value=purpose
-    $('locDress').parentElement.hidden=isParcel()
+    $('locDress').parentElement.hidden=isParcel()||isFacility()
     $('locProfile').parentElement.hidden=!isField()
-    $('locPlan').textContent=isTown()?'Streets':'Suitability'
+    $('locPlan').textContent=proposal?.manifest?.flights?'Landings':isTown()?'Streets':'Suitability'
     $('locProfile').value=profile
     $('locWeather').value=time
     $('locDress').value=dressing
@@ -141,14 +143,15 @@ export function locationBuilder(api){
     if(size!==proposal.size){
       view.fit(map)
       if(shared()&&map.streetBounds)frameField(view,canvas,map,map.streetBounds)
-      else if(isTown()){
+      else if(isTown()||isFacility()){
         const points=Object.keys(map.terrain).map(s=>s.split(',').map(Number))
         const col=i=>points.map(p=>p[i])
         frameField(view,canvas,map,[Math.min(...col(0)),Math.min(...col(1)),Math.max(...col(0)),Math.max(...col(1))])
       }else if(isField()||isParcel())frameField(view,canvas,map,proposal.manifest.bounds)
       proposal.size=size
     }
-    const overlay=!proposal.heat?null:isTown()?routes(map,proposal.manifest.districts.find(d=>d.map===map.id)):
+    const overlay=!proposal.heat?null:proposal.manifest?.flights?landings(map,proposal.manifest):
+      isTown()?routes(map,proposal.manifest.districts.find(d=>d.map===map.id)):
       suitability(map,proposal.fields,proposal.manifest.roads)
     view.render({scene,visual,cut,selection:[],overlay,previewHour:shared()?proposal.root.hero.hour:undefined})
   }
@@ -165,9 +168,11 @@ export function locationBuilder(api){
     reflect([map.title,r.reachable+' reachable · '+map.objects.length+' pieces',
       ...(isParcel()?[proposal.manifest.unit.d.form+' · '+proposal.manifest.check.rooms+
         ' closed regions · '+proposal.manifest.check.doors+' doors']:[]),
+      ...(proposal.manifest?.flights&&proposal.heat?['Amber operator · White return · Mint companion · Pink work face']:[]),
+      ...(isFacility()?[r.exits+' links · '+r.portals.length+' doors · depth '+map.elevation]:[]),
       ...(isField()?[proposal.heat?'Green fit · Red excluded · Ivory public · Amber freight · Mint lot':
         proposal.manifest.stats.groups+' groups · '+proposal.manifest.roads.lot.choices+' viable lots']:[]),
-      ...(isTown()?[proposal.heat?'Gold haul route · Mint lots and alleys · Gold dots at doors':
+      ...(isTown()?[proposal.heat&&!proposal.manifest?.flights?'Gold haul route · Mint lots and alleys · Gold dots at doors':
         r.exits+' links · '+r.portals.length+' doors · '+(proposal.spec.era||proposal.spec.stage)]:[]),
       ...report.warnings].join('\n'))
   }

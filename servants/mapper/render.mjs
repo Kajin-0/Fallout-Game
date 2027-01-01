@@ -866,7 +866,7 @@ export function artwork(scene,art,previous) {
     nextFrame=Infinity
     if(art.inView)art.inView(pending.map(e=>e.p.id))
     for (const e of pending) {
-      if(flags?!visiblePiece(e.o,flags):e.o.effectFlag&&counterparts.has(e.o.effectFlag))continue
+      if(flags?!visiblePiece(e.o,flags):e.o.coveredBy||e.o.effectFlag&&counterparts.has(e.o.effectFlag))continue
       // The observer affects the side test, never a static sort key.
       // Surveys keep their own orientation and sort rules.
       const side=depth(e,actor)
