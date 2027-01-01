@@ -127,3 +127,38 @@ probes. The diagnostic ranges never become gameplay actions.
 Include `test_vault_lift_review` and `test_sleeve_section` in the unarmed
 test run. Use the same source materials and lower stack for both revisions.
 The carrier and its neutral companion must agree outside the isolated chain.
+
+## VF02 blue issue suit
+
+The production standard for the female claimant in the blue suit is
+`vf01-p06-r05`. Preserve the earlier registry for rollback. Keep all private
+materials, procedural coefficients, manifests and rendered pages outside Git.
+
+1. Start from the verified cumulative M01 installation with the approved
+   environment, sound and earlier claimant updates. Check its inventory,
+   aliases and environment overlays. Work in a new sibling and replace changed
+   files atomically. Keep the starting installation available.
+2. Restore the authorized R05 recovery into private scratch. Verify the whole
+   recovery ledger and replay its smoke and reload tests. Load the ledger
+   against an independent pin with `vault_female.source`. For each archived
+   action compare pose, paired surface and projected coverage in six directions.
+   Use `attach` to register decoded, lossless body and shadow crops. Start with
+   Survey, Walk and Punch. Idle takes the first Survey exposure.
+3. For additional performances, match each sheet 133 strip to its own original
+   directions, key count and action mark. Use the private female pose bank,
+   shared approved props and `solve` with the initialized R05 stack. Verify
+   the separate surfaces and contacts before `authored`. Preserve original
+   directional effects for the six destructive deaths as unfinished work.
+   Exclude unbound studies. The crowbar selects the club family on this suit.
+   Retain the simulation clock and the existing reload and shared class routes.
+4. Update only the blue cast in the installed field bank, its selector code,
+   page metadata and checksums. Set `issueStandard` only for the complete
+   verified registration. Keep the private installer and its base digests
+   together. Verify each supported install and the unchanged original.
+5. Run `python -m unittest test_vault_female` here and
+   `node ../aftermath/test_issue_standard.cjs`. Run the adjacent
+   `qa_issue.cjs` with VF02=1 against a cold direct M01 launch. Check the
+   actual equipped and unarmed pages, release frames, event traces, transitions,
+   map guards and reload. A gallery lookup alone cannot establish gameplay use.
+   Repeat after integrating main. Roll back by launching the preserved starting
+   installation on the same port with the same profile.

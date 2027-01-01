@@ -67,3 +67,20 @@ class Standard(unittest.TestCase):
         self.assertEqual(seen,[('isolate',('pose','skin-pose','skin-neutral')),
                                ('contact',('pose','jacket','skin-neutral')),
                                ('shell',('pose','collar'))])
+
+    def test_original_and_exposures(self):
+        from types import SimpleNamespace
+        old = dict(source=[133,32],unfinished=True,frames=[None])
+        header = dict(event=0,count=1,fps=8)
+        ref = dict(block=32,keys=['stick/Idle'],dat=1,sheet=1,headers=[header]*6)
+        pose = SimpleNamespace(tobytes=lambda:b'pose')
+        row = dict(pose=vf.digest(b'pose'),surface='s',body='b',hair='h',floor=0)
+        for bad,reason in [({'pose':'other'}, 'Pose mismatch'),
+                           ({'body':'h'}, 'Missing separate surfaces'),
+                           ({'prop_floor':-.05}, 'Floor contact')]:
+            record = dict(key='stick/Idle',proof=[dict(row,**bad)])
+            with self.assertRaisesRegex(ValueError,reason):
+                vf.authored(old,record,None,ref,[pose])
+        header['event'] = 1
+        with self.assertRaises(ValueError):
+            vf.authored(old,dict(key='stick/Idle'),None,ref,[pose])
