@@ -223,3 +223,33 @@ Walk, Throw, Run and Kick only. This is a review candidate.
    replay from the same save with the current map guards. Keep the previous
    installation intact for rollback. Private page banks, actor data, captures
    and the cumulative installer stay outside Git.
+
+### VF03-R02 private weight revision
+
+For sheet 133, start from the installed R01 ledger and the approved R05 solver.
+Keep both immutable. The private revision has a separate digest and a reversible
+sparse weight table. Do not change the R05 tag or bind export.
+
+1. Verify the old atlas bytes, direction rectangles and decoded layers. Replay
+   the original poses on the pinned solver and compare body, hair, pose, prop
+   when present, and combined surface digests against each original record.
+2. Pass the fixed medial mask, pelvis and thigh channels, source digest and
+   sorted sparse table to `female_weights.patch`. Check the reverse pass against
+   all original bytes. Use `skin_copy` at the native dual quaternion stage and
+   retain the later hip, sleeve, neck, garment and independent hair passes.
+3. Compare fixed poses first. For the separate free Throw revision retain the
+   release hand transform, foot placements, root and action clock. Compare
+   parent-relative and world rotations and the original displayed keys. Include
+   loop seams and mark diagnostic subframes separately.
+4. Bake each modeled take and replay independently. Use `register` with the
+   private proof and derivative digest for each take. Rebind the shared rest
+   to the first Survey frame. Preserve effect fallbacks, timing and routing.
+   Check the installed pages on a fresh load and compare actual dispatch,
+   action contacts and final holds against the previous build.
+5. A private recovery includes the delta, motion banks, solver pins, page
+   records, replay evidence, inventory, cumulative installer and rollback
+   tests. Restore into a fresh directory and compare the entire inventory.
+   Keep all of these materials outside the repository.
+
+Run `python -m unittest test_female_weights test_vault_female test_female_audit`
+from this directory with the animation tool dependencies available.
