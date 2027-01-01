@@ -1,0 +1,193 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import * as W from '../../../mapper/world.mjs'
+import * as X from '../../../mapper/project.mjs'
+import {plan,pair,name} from '../../../mapper/environment/plan.mjs'
+import {contact} from '../../../mapper/environment/layouts.mjs'
+import {palette,noise,smooth,print} from '../../../mapper/environment/soil.mjs'
+import {compose,checkGraph} from '../../../mapper/environment/compose.mjs'
+import {audit} from '../../env01/qualification/audit.mjs'
+import {hash} from '../stop.mjs'
+import {briefs,draw} from '../settlement/place.mjs'
+import {leg} from '../settlement/native.mjs'
+import {lot,build,inspect,forms} from './shell.mjs'
+
+export const cores={
+  hamlet:{title:'Produce court',forms:['house','inn','lodge'],yards:2},
+  mine:{title:'Weigh station',forms:['assay','salvage','exchange'],yards:0},
+  caravan:{title:'Toll market',forms:['ledger','bunks','chill'],yards:0}
+}
+export const freeze=JSON.parse(readFileSync(new URL('freeze.json',import.meta.url)))
+const at=(m,p)=>pair(contact(m,...p))
+export function district(place,seed,id='center',program=cores[place]){
+  const b=briefs[place],x=45,y=49
+  const get=k=>draw(place,seed,freeze.schema+'/'+id+'/'+k)
+  const streams=Object.fromEntries(['relief','water','street','lots','use','soil','weather'].map(k=>[k,get(k)]))
+  const {water,relief,street,lots,use}=streams
+  const sites=[-4,-2,0,2,4].map(station=>{
+    const wet=smooth(water,x-6,y+station,6,3),rock=smooth(relief,x-6,y+station,6,9)
+    const value=b.resource==='loam'?wet-rock:b.resource==='stone'?rock+.3*wet:1-rock+.3*noise(street,x,y+station)
+    return {station,wet,rock,value}
+  })
+  const site=sites.sort((a,b)=>b.value-a.value)[0]
+  const mid=y+site.station,road=b.terrain==='road',gap=(road?4:2)+lots%2
+  const [publicType,serviceType,annexType]=program.forms
+  const width=t=>forms[t].bounds[2]-forms[t].bounds[0]+2
+  const depth=t=>forms[t].bounds[3]-forms[t].bounds[1]+1
+  const court=mid-1-(street%3),side=mid+((lots>>>3)%7-3)
+  const main=lot('public',publicType,[x-gap-width(publicType),court-depth(publicType)+1])
+  const service=lot('service',serviceType,[x+gap,side-forms[serviceType].offset[1]])
+  assert(main.side==='front'&&service.side==='left')
+  const parcels=[main,service]
+  // A back alley off the loading court, a forward spur or a westward wing.
+  const block=(use+Math.floor(site.wet*5))%3
+  const back=service.origin[1]-3-(lots>>>8)%3
+  if(annexType){
+    const w=width(annexType),d=depth(annexType)
+    const origins=[
+      [x+gap+street%4,back-d],
+      [x+gap+2+(street>>>4)%4,service.origin[1]+depth(serviceType)+4],
+      [main.origin[0]-w-2,court-d+3+street%3]]
+    parcels.push(lot('annex',annexType,origins[block]))
+  }
+  const head=[x-gap-2-(use>>>7)%2,court+6+Math.floor(site.wet*3)]
+  const yards=[head[0]-2,head[1]+1]
+  const bend=road?0:(street%3)-1
+  const spine=[[x,y-11],[x,mid-5],[x+bend,mid],[x,mid+5],[x,y+11]]
+  return {place,seed,id,title:b.title+' / '+program.title,program,x,y,streams,site,block,parcels,head,yards,spine}
+}
+function landmark(ctx,m,r){
+  const [site,n,total]=briefs[r.place].resourcePart,src=ctx.sites[site]
+  const o=src.objects.find(a=>a.id==='survey-'+n)
+  assert(o?.solid&&!o.action&&!o.container&&!o.script&&!o.contents)
+  const a=W.hexAt(src,o),b=contact(m,...r.head)
+  const shift=p=>({x:p.x+b.x-a.x,y:p.y+b.y-a.y})
+  const pins=src.survey.pins.filter(h=>W.hexDistance(o,W.hex(src,...h))<=1)
+    .map(h=>pair(W.hexAt(m,shift(W.hex(src,...h)))))
+  assert.equal(pins.length,total)
+  m.objects.push({...o,...shift(o),id:'resource'})
+  m.survey.pins.push(...pins)
+  return [pair(b),...pins]
+}
+export function frame(ctx,r){
+  const {reg}=ctx,{place,x,y,streams,site,parcels,spine,head,program}=r
+  const b=briefs[place],pick=palette(reg)
+  const base={...structuredClone(ctx.base.maps[0]),id:r.id,title:r.title,terrain:{},landscapeInput:{lock:[]}}
+  const volume=new Set(parcels.flatMap(l=>l.cells)),beds=[],zones={},lock=new Set()
+  const rough=(u,v)=>smooth(streams.relief,u,v,4,9)+.26*noise(streams.weather,u,v)>.67
+  const edges={}
+  for(let u=x-27;u<=x+27;u++)for(let v=y-27;v<=y+27;v++){
+    const k=String([u,v]),edge=27-Math.max(Math.abs(u-x),Math.abs(v-y))
+    const relief=smooth(streams.relief,u,v,6,9),n=noise(streams.weather,u,v)
+    const du=head[0]-u,dv=v-head[1]
+    if(b.terrain==='road'&&Math.abs(u-x)<=2){
+      base.terrain[k]=ctx.donor.terrain[[42+u-x,36+(v+28)%28]]
+      lock.add(k)
+    }else if(program.yards&&du>=3&&du<3+program.yards*4&&(du-3)%4!==3&&dv>=0&&dv<4+Math.floor(3*site.wet)){
+      base.terrain[k]=pick('gar200'+Math.floor(n*5))
+      beds.push(k)
+      // The bed material stays fixed. ENV01 may place rows on it.
+    }else{
+      const mask=+rough(u,v)+2*rough(u+1,v)+4*rough(u+1,v+1)+8*rough(u,v+1)
+      base.terrain[k]=print(base,pick,u,v,mask,streams.weather)
+      if(volume.has(k))continue
+      if(edge<=3)zones[k]='keep'
+      else if(edge<=7||relief<.38||Math.abs(u-x)<3)zones[k]='sparse'
+      else if(b.resource==='stone'&&relief>.69)zones[k]='grove'
+      else if(du>0&&dv>0&&dv<6)zones[k]='wear'
+    }
+  }
+  base.spawn=at(base,[x,y+3])
+  for(const h of landmark(ctx,base,r)){
+    const k=W.address(base,W.hex(base,...h))
+    assert(/^edg/.test(name(reg,base.terrain[k]))&&!volume.has(k),'Resource conflict')
+    lock.add(k)
+  }
+  base.landscapeInput.lock=[...lock]
+  const {m,units,checks}=build(ctx,base,parcels)
+  const sc=W.compilePlay(m,reg),keep=[],party=[]
+  for(const s of [-1,1]){
+    const cell=at(m,[x,y+s*11]),landing=at(m,[x,y+s*9])
+    const seats=[-1,1].map(i=>at(m,[x+i,y+s*9]))
+    edges[s]={cell,landing,seats}
+    keep.push(cell,landing,...seats)
+    party.push(...seats)
+  }
+  const garden=new Set(beds)
+  const used=new Set([...party.map(h=>sc.byHex.get(String(h))),...sc.cells.filter(c=>garden.has(W.address(m,c)))])
+  const o=sc.ids.get('resource').o
+  const face=sc.cells.filter(c=>W.hexDistance(c,o)<=1&&c.y>=o.y&&!W.blocker(sc.layers.interact,c,o,o.id))
+    .sort((a,b)=>b.y-a.y)[0]
+  assert(face,'Resource face')
+  const service=pair(face),yard=at(m,r.yards)
+  const routes=[],line=(...way)=>{
+    const path=[way[0]]
+    for(const pt of way.slice(1)){
+      const out=leg(sc,path.at(-1),pt,used)
+      leg(sc,pt,path.at(-1),used)
+      path.push(...out.slice(1))
+    }
+    routes.push(path)
+  }
+  const [north,upper,junction,lower,south]=spine.map(p=>at(m,p))
+  line(north,edges[-1].landing,upper,junction,lower,edges[1].landing,south)
+  line(m.spawn,junction,checks[0].exterior)
+  line(junction,checks[1].exterior)
+  line(lower,service,yard)
+  line(yard,checks[0].exterior)
+  if(checks[2]){
+    const annex=checks[2].exterior
+    line([upper,lower,checks[0].exterior][r.block],annex)
+    if(r.block!==2)line(annex,checks[1].exterior)
+  }
+  const track=new Set(routes.flat().map(h=>W.address(m,W.hex(m,...h))))
+  const border=new Set()
+  for(const k of track){
+    const [u,v]=k.split(',').map(Number)
+    for(const h of [[u-1,v],[u+1,v],[u,v-1],[u,v+1]])border.add(String(h))
+    if(!lock.has(k)&&!volume.has(k)){
+      m.terrain[k]=pick('edg500'+Math.floor(noise(streams.weather,u,v,4)*8))
+      zones[k]='clear'
+    }
+    lock.add(k)
+  }
+  for(const k of border)if(!lock.has(k)&&!garden.has(k)&&!volume.has(k)){
+    const [u,v]=k.split(',').map(Number)
+    zones[k]='wear'
+    if(noise(streams.weather,u,v,72)>.24){
+      m.terrain[k]=pick('edg400'+Math.floor(noise(streams.weather,u,v,42)*9))
+      lock.add(k)
+    }
+  }
+  for(const k of volume){zones[k]='keep';lock.add(k)}
+  m.landscapeInput={routes,work:[service,yard,...checks.map(d=>d.exterior)],keep,zones,
+    sight:[[junction,upper],[lower,service]],lock:[...lock],
+    paint:Object.keys(m.terrain).filter(k=>!garden.has(k)&&!lock.has(k)&&zones[k]!=='keep')}
+  const p=plan(m,reg,m.landscapeInput)
+  checkGraph(p,p.sc,m.landscapeInput)
+  return {fixed:m,edges,units,service,party,beds,track:[...track]}
+}
+
+export function qualify(ctx,f,m){
+  const {reg}=ctx,{fixed,units,party,service}=f,input=fixed.landscapeInput
+  const {brushLocks=[],...current}=m.landscapeInput
+  assert.deepEqual({...current,lock:input.lock},input,'Reservation drift')
+  assert(brushLocks.every(k=>Object.hasOwn(fixed.terrain,k)),'Unknown brush lock')
+  for(const k of input.lock)assert(m.terrain[k]===fixed.terrain[k]&&m.landscapeInput.lock.includes(k),'Lock drift '+k)
+  assert.deepEqual(m.objects.slice(0,fixed.objects.length),fixed.objects,'Assembly drift')
+  const p=plan(fixed,reg,input)
+  const paint=new Set([...p.tiles].filter(([,t])=>t.paint).map(([k])=>k))
+  const {checks}=audit({m:fixed,path:p.paths[0]},{maps:[m]},p,true,paint,reg,false)
+  for(const k of ['forbidden','unsupported','collision','missing','graph'])assert.deepEqual(checks[k],[],k)
+  const doors=inspect(ctx,m,units,party)
+  const sc=W.compilePlay(m,reg),c=sc.byHex.get(String(service)),o=sc.ids.get('resource').o
+  assert(W.hexDistance(o,c)<=1&&!W.blocker(sc.layers.interact,c,o,o.id),'Lost resource face')
+  return {doors,service,checks,public:sc.cells.length,paths:p.paths.map(path=>path.length),
+    groups:m.landscape.groups.map(g=>g.design),lock:input.lock.length}
+}
+
+export function paint(ctx,r,f,prior=false){
+  const recipe={profile:briefs[r.place].terrain,seed:r.streams.soil,...prior?{}:{context:'exposure-v1'}}
+  const {map,stats}=compose(f.fixed,ctx.reg,ctx.make,recipe)
+  return {map,stats,recipe}
+}
