@@ -54,3 +54,36 @@ def skin_copy(native, derivative):
     clone.w = csr_matrix(derivative[native.body])
     clone.total = np.ravel(clone.w.sum(axis=1)).astype('d')
     return clone
+
+
+def register(previous, original, record, pages, replay, delta):
+    """Replace an existing modeled take after independent two-surface replay."""
+    from vault_female import STANDARD, decode, require
+
+    key = record['key']
+    require(previous['standard'] == STANDARD and not previous.get('unfinished')
+            and previous['source'][0] == 133 and original['key'] == key
+            and key != 'free/Idle' and previous['frames'] == original['frames']
+            and previous['sha256'] == original['atlas']['sha256'], 'Wrong source')
+    count = len(previous['frames'])
+    require(count > 0 and count == len(record['frames']) == len(replay)
+            and count == len(original['proof']) == len(record['proof']), 'Wrong clock')
+    require(len(delta) == 64 and all(c in '0123456789abcdef' for c in delta), 'Weight ledger')
+    for old, row, check in zip(original['proof'], record['proof'], replay, strict=True):
+        require(row['delta'] == delta == check['delta'], 'Wrong derivative')
+        for field in ('pose', 'surface', 'body', 'hair'):
+            require(len(row[field]) == 64 and row[field] == check[field], 'Failed replay')
+        require(len({row['body'],row['hair'],row['surface']}) == 3, 'Separate surfaces')
+        require(old.get('prop') == row.get('prop') == check.get('prop'), 'Moved prop')
+        if key != 'free/Throw':
+            require(old['pose'] == row['pose'] and old['hair'] == row['hair'], 'Changed motion')
+    if key == 'free/Survey':
+        require(record['frames'][0] == record['frames'][-1] and previous['ms'] == [115]*18,
+                'Rest and gesture')
+    page = decode(pages, record)
+    atlas = record['atlas']
+    path = 'art/takes/VaultFemale/issue-vf03-r02-' + key.replace('/', '-') + '-'
+    take = dict(previous, frames=record['frames'], sha256=atlas['sha256'],
+                size=atlas['size'], src=path+atlas['sha256'][:16]+'.webp',
+                weightRevision='vf03-r02', weightDigest=delta)
+    return take, page

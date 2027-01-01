@@ -28,7 +28,7 @@ boot(async({p,assert,pass})=>{
  await d.still()
  const info=await d.ev(()=>issueProbe)
  const rest=info.preview[0][0]
- if(process.env.VF02)assert.match(rest,/^issue-vf02-survey-[0-9a-f]{16}\.webp$/)
+ if(process.env.VF02)assert.match(rest,/^issue-(?:vf02-survey|vf03-r02-free-Survey)-[0-9a-f]{16}\.webp$/)
  else assert.equal(rest,'issue-waist.webp')
  assert.deepEqual(info.field,[[rest,'free/Idle',0]])
  pass('First creation and live frames',info.field)
@@ -52,13 +52,13 @@ boot(async({p,assert,pass})=>{
       const step=c.hero(g,'Vault',dir,1,0,0,227,1)
       if(step.key!==k||step.pose!=='free/Walk'||step.d!==dir||
          step.page!==c.lookup('VaultFemale','free/Walk',k,dir).page||
-         !/\/issue-(?:vf02|vf03-r01)-walk-[0-9a-f]{16}\.webp$/.test(step.page.src))throw Error('Stride')
+         !/\/issue-(?:(?:vf02|vf03-r01)-walk|vf03-r02-free-Walk)-[0-9a-f]{16}\.webp$/.test(step.page.src))throw Error('Stride')
      }
      player.moving=false
      const stopped=c.hero(g,'Vault',dir,0,0,0,227,0)
      if(stopped.page!==idle.page||stopped.pose!=='free/Idle'||stopped.key)throw Error('Stop')
      const punch=c.lookup('VaultFemale','free/Punch',0,dir)
-     if(!punch.page.src.includes('/issue-vf02-punch-'))throw Error('Wrong punch')
+     if(!/\/issue-(?:vf02-punch|vf03-r02-free-Punch)-[0-9a-f]{16}\.webp$/.test(punch.page.src))throw Error('Wrong punch')
      result.push(dir)
     }
    }finally{Object.assign(player,{moving,running,phase})}
@@ -94,7 +94,7 @@ boot(async({p,assert,pass})=>{
     }
     motion20=before
     const fall=cast.fallen(g,'NoSuchClip',0,5,d,236,381,227)
-    if(!fall||(!fall.unfinished&&!fall.page.src.includes('/issue-vf02-'))||fall.source?.[0]!==133||!fall.pose.startsWith('body/'))
+    if(!fall||(!fall.unfinished&&!/\/issue-(?:vf02|vf03-r02)-body-/.test(fall.page.src))||fall.source?.[0]!==133||!fall.pose.startsWith('body/'))
      throw Error('Missing terminal did not retain female sheet')
    }
   }finally{motion20=before}

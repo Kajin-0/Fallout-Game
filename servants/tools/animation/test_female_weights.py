@@ -42,3 +42,33 @@ class Derivative(unittest.TestCase):
             bad[0] = row
             with self.assertRaises(ValueError):
                 patch(self.original, **dict(self.params, after=bad))
+
+
+class Register(unittest.TestCase):
+    def test_independent_evidence(self):
+        from unittest.mock import patch as fake
+        from female_weights import register
+        key = 'pistol/Walk'
+        frames = [[]]
+        old = dict(key=key, frames=frames, atlas=dict(sha256='9'*64))
+        previous = dict(standard='vf01-p06-r05', source=[133,55], frames=frames,
+                        sha256='9'*64, order=[0], ending=True)
+        proof = dict(pose='1'*64, surface='2'*64, body='3'*64, hair='4'*64, prop='5'*64)
+        old['proof'] = [proof]
+        row = dict(proof, body='6'*64, surface='7'*64, delta='8'*64)
+        new = dict(old, proof=[row], atlas=dict(sha256='e'*64, size=[3,3]))
+        def add(take=previous, check=row):
+            return register(take, old, new, None, [check], row['delta'])
+        with fake('vault_female.decode', return_value='test'):
+            take, _ = add()
+            self.assertEqual(take['order'], [0])
+            self.assertTrue(take['ending'])
+            for bad in [dict(previous, unfinished=True),dict(previous, source=[132,55])]:
+                with self.assertRaises(ValueError):
+                    add(bad)
+            for field in ('pose','delta','body','hair','prop'):
+                with self.assertRaises(ValueError):
+                    add(check=dict(row, **{field:'0'*64}))
+            row['pose'] = 'b'*64
+            with self.assertRaisesRegex(ValueError, 'Changed motion'):
+                add()
