@@ -7,7 +7,7 @@ import {groups,prepare} from './library.mjs'
 import {accepts,context,connected} from './edit.mjs'
 import {plan,detached,key,pair} from './plan.mjs'
 import {soil,noise} from './soil.mjs'
-import {habitat,tufts,rows,fold,glades} from './habitat.mjs'
+import {habitat,exposure,tufts,rows,fold,glades} from './habitat.mjs'
 import {random} from './shapes.mjs'
 
 // Contact intensities per 100 relevant hexes. Separate constructed work
@@ -98,7 +98,7 @@ function adapt(stamp,type,roll){
     if(!stamp.objects.some(t=>t.x===x&&t.y===y)){o.x=x;o.y=y}
   }
 }
-export function populate(map,reg,p,make,profile,seed,stats,brush){
+export function populate(map,reg,p,make,profile,seed,stats,brush,adaptive=false){
   const guards=[...p.cells.values()].filter(c=>c.route===0||c.works===0||c.rays===0||c.reserved===0)
   const used=new Set(),origins=[],stamps=[],footprints=new Set()
   const refuse=k=>stats.veto[k]=(stats.veto[k]||0)+1
@@ -106,6 +106,8 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
   stats.area=area
   const land=brush?null:habitat(p)
   if(land)stats.supports=land
+  const climate=land&&adaptive?exposure(land):null
+  if(climate)stats.exposure=climate
   if(land&&profile===profiles.wood){
     for(const k of glades(p,land,seed))used.add(k)
     stats.glade=used.size
@@ -164,7 +166,7 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
     // Utility and shoreline assemblies already contain accent plants.
     const accents=type==='open'?stamps.filter(a=>['house','shore','shoulder'].includes(a.type))
       .flatMap(a=>a.stamp.objects).filter(o=>/^weed(0[1-4]|2[456])$/.test(reg.get(o.proto)?.tags?.[2])).length:0
-    const budget=brush?.budget??(type==='open'?Math.max(0,tufts(land)-accents):Math.round(scope*rate/100))
+    const budget=brush?.budget??(type==='open'?Math.max(0,(climate?.count??tufts(land))-accents):Math.round(scope*rate/100))
     const row={type,budget,candidates:candidates.length,planned:0}
     stats.passes.push(row)
     const order=candidates.slice()
@@ -176,7 +178,7 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
       const nearest=origins.reduce((a,b)=>Math.min(a,steps(center,b)),Infinity)
       const remaining=budget-row.planned
       const groveGap=brush?2.2:2.65+1.2*(1-t.mass)
-      const gap=type==='belt'?11:type==='shore'?10:type==='open'?5:type==='grove'?groveGap:type==='toe'&&stats.glade?2.3:3.2
+      const gap=type==='belt'?11:type==='shore'?10:type==='open'?(climate?.broken>.25?3:5):type==='grove'?groveGap:type==='toe'&&stats.glade?2.3:3.2
       // A short tail belongs just beyond the broken dry line. Leave
       // the wider expanse clear instead of starting a distant singleton.
       const tail=type==='open'&&!brush&&remaining===1&&seen.has('wind-row')
@@ -190,7 +192,8 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
       }
       if(type==='toe'&&nearest>7&&origins.length&&roll(6)){refuse('remote');continue}
       const wild=!brush&&type==='open'
-      const narrow=wild&&land.verge>land.earth/2
+      const remnant=wild&&climate?.broken>.25
+      const narrow=wild&&(remnant||land.verge>land.earth/2)
       const sweep=wild&&remaining>=6&&land.deep>land.earth/3&&
         land.front+land.verge+land.beach+land.bed<land.earth/4
       const gid=type==='open'&&(remaining<=2||narrow)?'seed-pair':sweep?'wind-row':keys[roll(keys.length)]
@@ -208,6 +211,7 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
         stamp.objects=[...stamp.objects.slice(0,remaining-1),last]
       }
       if(type==='open')stamp.objects=stamp.objects.slice(0,remaining)
+      if(remnant&&t.zone!=='grove')stamp.objects=stamp.objects.slice(0,1)
       if(sweep)fold(stamp.objects,stamp.environment.axes,roll)
       adapt(stamp,type,roll)
       if(stamp.objects.length>remaining+2&&(row.planned||type==='house'||type==='shoulder'))continue
@@ -336,15 +340,17 @@ export function compose(input,reg,make,recipe){
   const saved=release(map,opts)
   const p=plan(map,reg,opts),before={...map.terrain}
   const stats={passes:[],veto:{}}
-  stats.masks=soil(map,reg,p,profiles[profile],seed)
-  const items=populate(map,reg,p,make,profiles[profile],seed,stats)
+  ensure(recipe.context==null||recipe.context==='exposure-v1','Unknown soil context')
+  const adaptive=recipe.context==='exposure-v1'
+  stats.masks=soil(map,reg,p,profiles[profile],seed,adaptive)
+  const items=populate(map,reg,p,make,profiles[profile],seed,stats,null,adaptive)
   const placed=bake(map,reg,p,items,opts,stats)
   const under=Object.fromEntries(Object.entries(before).filter(([k,a])=>map.terrain[k]!==a))
   stats.tiles=Object.keys(under).length
   stats.groups=placed.length
   stats.parts=placed.reduce((n,g)=>n+g.objects.length,0)
   map.landscapeInput=opts
-  map.landscape={version:1,soilEdges:1,profile,seed,lock:opts.lock||[],prints:{...map.terrain},under:{...saved?.under,...under},groups:[...saved?.kept||[],...structuredClone(placed)]}
+  map.landscape={version:1,soilEdges:1,...adaptive?{context:recipe.context}:{},profile,seed,lock:opts.lock||[],prints:{...map.terrain},under:{...saved?.under,...under},groups:[...saved?.kept||[],...structuredClone(placed)]}
   W.validate(map,reg)
   return {map,plan:p,stats}
 }

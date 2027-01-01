@@ -178,9 +178,9 @@ export function before(set,base){
   return {map,stats:{card:card.id,prior:digest(card),count:card.objects.length,kept,veto}}
 }
 
-export function after(set,base,seed=227404){
+export function after(set,base,seed=227404,context){
   const {reg,make}=set,{m,profile,cells}=base
-  let {map,stats}=compose(m,reg,make,{profile,seed})
+  let {map,stats}=compose(m,reg,make,{profile,seed,context})
   const plot=[...cells].filter(k=>name(reg,m.terrain[k]).startsWith('gar2')).sort()
   if(plot.length){
     const point=plot[Math.floor(plot.length/2)].split(',').map(Number)

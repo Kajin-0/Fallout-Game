@@ -29,9 +29,10 @@ export function habitat(p){
 // unit is an independent tuft, not one whole assembly per marked cell.
 // A dry tuft pair per 16 x 16 exposed hexes. Verges capture extra seed,
 // saline margins suppress it. Allow a few escapes from productive plots.
-export function tufts(land){
+export const tufts=land=>Math.round(opportunities(land))
+function opportunities(land){
   const {earth,verge,beach,plants,bed}=land
-  return Math.round((earth+.6*verge-.95*beach)/128+Math.min(earth,Math.sqrt(plants*bed))/48)
+  return (earth+.6*verge-.95*beach)/128+Math.min(earth,Math.sqrt(plants*bed))/48
 }
 
 // Walk planted beds along the native V axis. Each address contributes up
@@ -131,4 +132,21 @@ export function glades(p,land,seed){
     if(++placed===count)break
   }
   return free
+}
+
+// Exposure model for incomplete survey drafts. Estimate the wind fetch on
+// bare earth and the amount of sheltered, fragmented verge in developed
+// ground. Never use target counts, map identity or removed scenery.
+export function exposure(land){
+  const {earth,front,play,verge,beach,bed,deep}=land
+  const free=Math.max(1,earth)
+  const margin=front/free
+  const fetch=Math.min(1,2*deep/free)*Math.max(0,1-(front+verge+beach+bed)/free)
+  const broken=margin*Math.max(0,1-earth/Math.max(1,play))
+  // A stand needs twice the exposed area in a wind-scoured interior.
+  // Buildings concentrate volunteers onto unsealed remnants. Count those
+  // opportunities against the whole frontage but cap by free supports.
+  const reserve=Math.min(earth/24,broken*play/64)
+  const count=Math.round(opportunities(land)-earth*fetch/256+reserve)
+  return {margin,fetch,broken,count:Math.max(0,count)}
 }

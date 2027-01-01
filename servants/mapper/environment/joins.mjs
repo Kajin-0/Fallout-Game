@@ -63,7 +63,7 @@ export function joins(tiles){
   return {id,names,freq,edges,families,totals,borders,chipped:weathered/fixed.length}
 }
 
-export function finish(tiles,map,pick,random,cut,canopy=0){
+export function finish(tiles,map,pick,random,cut,canopy=0,adaptive=false){
   const model=joins(tiles)
   if(!model)return
   const {id,names,freq,edges,families,totals}=model,n=names.length
@@ -109,6 +109,18 @@ export function finish(tiles,map,pick,random,cut,canopy=0){
   const shift=5*(cut-.55)+clearing*.75
   const shelter=Math.min(1,canopy*8)
   const wash=Math.max(0,shift)
+  // On open substrates, packed islands survive better than loose chips.
+  // On short runs the outer margin over-represents remote ground. Give
+  // the signed distribution touching this patch a stronger local vote.
+  const local=new Float64Array(9),global=new Float64Array(9)
+  for(const t of boundary)local[families[id.get(state(t.a))]]++
+  for(let i=0;i<n;i++)global[families[i]]+=freq[i]
+  const perimeter=boundary.size/(active.length+boundary.size)
+  const fetch=adaptive?Math.max(0,1-2*perimeter)*(1-shelter)*(1-clearing):0
+  const tilt=local.map((k,i)=>{
+    const base=global[i]/freq.reduce((a,b)=>a+b)
+    return adaptive&&base?perimeter*Math.log((k+16*base)/(base*(boundary.size+16))):0
+  })
   const weight=(a,b)=>{
     if(a===5&&b===5)return 2*shift-.32*shelter
     if(a===4&&b===4)return amount*.5+exposure*14+Math.min(0,shift)
@@ -119,7 +131,8 @@ export function finish(tiles,map,pick,random,cut,canopy=0){
   for(let d=0;d<2;d++){
     let sum=0
     for(let k=0;k<81;k++)
-      sum+=target[d*81+k]=totals[d][k]*Math.exp(weight(Math.floor(k/9),k%9))
+      sum+=target[d*81+k]=totals[d][k]*Math.exp(weight(Math.floor(k/9),k%9)
+        +tilt[Math.floor(k/9)]+tilt[k%9]+fetch*(k===50?1:k===40?-1:0))
     for(let k=0;k<81;k++)target[d*81+k]*=number[d]/(sum||1)
   }
   for(const node of active){
