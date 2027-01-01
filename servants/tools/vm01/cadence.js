@@ -70,9 +70,8 @@ function vaultCadence(strips) {
       const off=offsets[j%offsets.length]; x+=off[0];y+=off[1];
     }
     const [dx,dy]=vectors[d];
-    const next=offsets[(Math.floor(u+1e-8)+1)%offsets.length];
-    const sub=u-Math.floor(u+1e-8);
-    x+=next[0]*sub-dx*s.frac;y+=next[1]*sub-dy*s.frac;
+    const [ax,ay]=strips[s.mode][d].plant[key];
+    x+=ax-dx*s.frac;y+=ay-dy*s.frac;
     return [fast?'free/Run:'+key:key+1,x*84/32,y*32/12];
   }
   return {advance,support,reset,get active(){return !!run}};

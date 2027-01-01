@@ -31,7 +31,7 @@ def stage(code,bank,strides):
     base['files']+=bank['files']
     dump=lambda v:json.dumps(v,allow_nan=False,separators=(',',':'))
     code=code[:start]+dump(base)+code[end:]
-    if any(len(strides[c])!=6 or any(len(d['offsets'])!=n or d['tick']!=ms
+    if any(len(strides[c])!=6 or any(len(d['offsets'])!=n or len(d['plant'])!=2*n or d['tick']!=ms
            for d in strides[c]) for c,n,ms in [('AB',8,100),('AT',10,50)]):
         raise ValueError('clock')
     helper=Path(__file__).with_name('cadence.js').read_text()
