@@ -67,6 +67,20 @@ function landmark(ctx,m,r){
   m.survey.pins.push(...pins)
   return [pair(b),...pins]
 }
+// A canopy spanning the center hex and both flanks can conceal a walker
+// even though its work cell is clear. Approach such sources from the
+// foreground side of the trunk and keep the direct service path open.
+const covered=({rect})=>rect.w>=3*84&&rect.h>=3*64
+export function arrival(m,entry,x,y){
+  if(!covered(entry))return null
+  const {o}=entry
+  for(let station=y+3;station<=y+9;station++){
+    const c=contact(m,x,station)
+    if(c.y>=o.y+32)return pair(c)
+  }
+  throw Error('No exposed approach to covered resource')
+}
+
 export function frame(ctx,r){
   const {reg}=ctx,{place,x,y,streams,site,parcels,spine,head,program}=r
   const b=briefs[place],pick=palette(reg)
@@ -103,6 +117,8 @@ export function frame(ctx,r){
   }
   base.landscapeInput.lock=[...lock]
   const {m,units,checks}=build(ctx,base,parcels)
+  const apron=arrival(m,W.compilePlay(m,reg).ids.get('resource'),x,y)
+  if(apron)m.spawn=apron
   const sc=W.compilePlay(m,reg),keep=[],party=[]
   for(const s of [-1,1]){
     const cell=at(m,[x,y+s*11]),landing=at(m,[x,y+s*9])
@@ -141,6 +157,7 @@ export function frame(ctx,r){
     line([upper,lower,checks[0].exterior][r.block],annex)
     if(r.block!==2)line(annex,checks[1].exterior)
   }
+  if(apron)line(m.spawn,service)
   const track=new Set(routes.flat().map(h=>W.address(m,W.hex(m,...h))))
   const border=new Set()
   for(const k of track){
@@ -183,6 +200,10 @@ export function qualify(ctx,f,m){
   const doors=inspect(ctx,m,units,party)
   const sc=W.compilePlay(m,reg),c=sc.byHex.get(String(service)),o=sc.ids.get('resource').o
   assert(W.hexDistance(o,c)<=1&&!W.blocker(sc.layers.interact,c,o,o.id),'Lost resource face')
+  if(covered(sc.ids.get('resource'))){
+    for(const path of [leg(sc,m.spawn,service),leg(sc,service,m.spawn)])
+      for(const h of path)assert(sc.byHex.get(String(h)).y>o.y,'Covered resource hides approach')
+  }
   return {doors,service,checks,public:sc.cells.length,paths:p.paths.map(path=>path.length),
     groups:m.landscape.groups.map(g=>g.design),lock:input.lock.length}
 }

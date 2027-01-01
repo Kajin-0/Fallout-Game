@@ -7,7 +7,8 @@ import * as X from '../../../mapper/project.mjs'
 import {palette} from '../../../mapper/environment/soil.mjs'
 import {hash,transaction} from '../stop.mjs'
 import {forms,library,lot,inspect} from './shell.mjs'
-import {freeze,cores} from './ward.mjs'
+import {contact} from '../../../mapper/environment/layouts.mjs'
+import {freeze,cores,arrival} from './ward.mjs'
 import {graph,scaffold,generate,supply,test,revise,passage} from './city.mjs'
 
 assert.throws(()=>graph('campaign',1))
@@ -32,6 +33,13 @@ assert.deepEqual(used,new Set(Object.keys(forms)))
 console.log('Stable planning, two relative layouts per brief, all forms used')
 if(!process.argv[2])process.exit(0)
 const ctx=library(process.argv[2]),{reg}=ctx,pick=palette(reg)
+// The frontage rule depends on projected cover, independent of identity.
+const empty=ctx.base.maps[0],p=contact(empty,40,37)
+const canopy={o:p,rect:{w:300,h:210}}
+const pad=arrival(empty,canopy,40,31)
+assert(W.hex(empty,...pad).y>p.y)
+assert.equal(arrival(empty,{...canopy,rect:{w:100,h:80}},40,31),null)
+assert.throws(()=>arrival(empty,{...canopy,o:contact(empty,40,44)},40,31),/No exposed/)
 const [dir,only]=process.argv.slice(3)
 for(const place of only?[only]:Object.keys(supply)){
   const streets=new Set()
