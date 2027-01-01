@@ -97,3 +97,30 @@ Use the same input with `generateLocation` or import it in Location Builder. The
 2. Translate the complete assembly to its reserved lot. Check the points in the receiving map, including furniture stops, movable leaves and both sides of every door. `wholeFloor` computes components with all doors shut, tests every station with a companion pad occupied, then opens public and authorized doors independently. Delivery routes avoid the customer door. A ring hotel loads through the linen wing on the same street. Do not assume every delivery is at the rear.
 3. Reserve a stack per surface and cellar before furnishing. Test the projected shaft against foreground fittings as well as solids. Street crossings remain contiguous perimeter areas. Only reciprocal, individually proven vertical fixtures may coexist on the surface. No walking trigger on the trunk. Enter from the street, check the restricted door and register at the counter, descend at the ladder, use the table and walk back.
 4. For the offline audit import `earlier(ctx)`, `proposals()` and `qualify(ctx, spec)` from `architecture/census.mjs`. Preserve every row including refused partitions. The shape key normalizes the occupied roof squares, or doubled inverse-projected wall pins for roofless studies, over eight orientations. Layout adds a rooted graph of closed components joined by doors, collapsing repeated edges. Program adds purpose. A moved door, reflection, palette or fitting never suffices for novelty. Count layout and program separately. A successful reopen is an automated result. Development inspection and manual acceptance are distinct.
+
+## P29–35 · Working interiors
+
+Use the **Interiors and yards** stage in the existing Builder. Set one field under **Block conditions**, keep a copy of the specification, preview, inspect each floor, reject or apply. Export and play from the reopened copy. For a paired trial change only that same field. The agent entry point accepts the same brief.
+
+```sh
+L=servants/tools/locations.mjs
+printf '%s\n' '{"version":2,"recipe":"town/mine","seed":271101,"stage":"interiors","conditions":{"occupancy":"sparse"}}' | node "$L" author "$D/sparse"
+node "$L" check "$D/sparse/project.json"
+node --test servants/tools/loc02/interiors/*.test.mjs
+```
+
+The first option is the default for each axis. The block controls cover surface units and yards. Street power and the separate card room keep their own policy.
+
+| Field | Choices | Effect in this stage |
+|---|---|---|
+| occupancy | occupied, sparse, abandoned | Optional furnishings, room lights, consignments or waste. The working stations and keys remain for access checks. No residents are spawned here. |
+| maintenance | patched, kept, derelict | Window finish, door eaves and waste collection |
+| wealth | working, poor, prosperous | Material within room partitions. Verify the repeating phases beneath actual original roofs. |
+| technology | grid, salvaged, unpowered | Grid or salvaged lamp supports, number of rooms lit and source-powered sign |
+| security | watched, open, fortified | Freight gate duty key or free access, protected stores. Interior stock permissions remain independent. |
+| scarcity | rationed, plentiful, empty | Supply fittings, trough condition and yard loads |
+
+- The manifest ties each surface unit to its roles, active fittings, withdrawals with reasons, lighting, sign contact if available and finish. Its district proof separates a second worker face from a waiting position at a shared desk. Test paths with the other pads occupied. Thresholds and staff pads remain reserved for subsequent operations.
+- `bearing(scene,id)` in Mapper's `loc02/working.mjs` returns native hex contacts, depth, working sides, usable approaches and physical channels. `refit(map,reg,{id,op:'move',cell:[col,row]})` validates a detached copy. Pick an actual approach with `use`, add a local stop with `extend`, or omit cell and call `reset` for the original bounds. Commit a successful command once in ordinary history. Revalidate any dependent routes and bindings after editing. In the 281500 jail study move `unit-watch-0` to 112,148 and choose 112,149. A move onto spawn must fail. Undo and compare the door path. Keep the locker's back on its supported right wall and walk up to the handle on its left.
+- Keep paired wall hardware registered. A sign has a required wall ID and offset. A missing span leaves a refusal in the unit report. A drafting cut omits both the wall and sign. Audit live roof changes on continuously rendered frames. The renderer advances its fade when drawing.
+- Test the clinic key against the freight gate before checking in at receiving. Enter the yard via the authorized second door. Gate proofs compile the open and shut meshes, then test six directed single-hex legs with occupied peer positions. These are path tests for a dog, companion and handler. They do not model a multi-hex vehicle.
