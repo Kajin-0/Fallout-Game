@@ -37,6 +37,7 @@ def summarize(lib, edge, out):
     write(out, 'library', (
         dict(**pick(d, 'key ref role accepted review tier width height area plan shape walls wall pitch doors'),
              rooms=d['proof']['rooms'], entrances=sum(bool(l['exterior']) for l in d['proof']['links']),
+             eaveWarnings=sum(bool(l.get('overhead')) for l in d['proof']['links']),
              pins=d['proof']['pins'], fittings=len(d['proof']['faces']),
              sharedStops=len(d['proof']['shared']), walkIn=len(d['proof']['into']) - 1)
         for d in doc['manifest']))

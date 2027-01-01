@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import * as W from '../../mapper/world.mjs'
 import * as X from '../../mapper/project.mjs'
-import {roofAt} from '../../mapper/render.mjs'
+import {overhead,roofAt} from '../../mapper/render.mjs'
 import {contact} from '../../mapper/environment/layouts.mjs'
 import {pair,name,detached} from '../../mapper/environment/plan.mjs'
 import {palette} from '../../mapper/environment/soil.mjs'
@@ -25,8 +25,8 @@ export function pad(ctx,d){
   return m
 }
 export function donor(ctx,d){
-  const path=file(ctx.kit,d.site)
   assert(/^[a-z0-9-]+$/.test(d.site)&&Number.isInteger(d.level))
+  const path=file(ctx.kit,d.site)
   if(ctx.last!==path){
     ctx.last=path
     ctx.source=read(path).maps
@@ -133,6 +133,7 @@ export function inspect(m,reg,id='unit'){
     leg(sc,m.spawn,l.exterior)
     leg(sc,l.exterior,m.spawn)
     assert(!at(cell(sc,l.exterior)),'Premature reveal')
+    l.overhead=overhead(sc,cell(sc,l.exterior)).has(id)
   }
   for(const {id,h,a,b} of links){
     const e=sc.ids.get(id)

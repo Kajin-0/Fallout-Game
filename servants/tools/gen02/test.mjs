@@ -43,8 +43,9 @@ assert.equal(forms.length,Object.values(reviews).filter(v=>v.review==='approved'
 assert.equal(forms.filter(f=>f.old).length,19)
 let edits=0
 for(const d of forms){
-  const {root,text}=place(ctx,d)
+  const {root,text,proof}=place(ctx,d)
   assert.equal(hash(text),d.sha)
+  assert.deepEqual(proof,d.proof,'Saved proof drift')
   const m=root.maps[0],items=m.objects.filter(o=>o.fitting)
   if(items.length){
     const copy=structuredClone(root)
