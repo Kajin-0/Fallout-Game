@@ -5,12 +5,11 @@ const maleMotion = (() => {
  const sheets=[],runPages=[], rifles=new Set(['huntingRifle','combatShotgun','laserRifle']);
  const sidearms=new Set(['pistol','pistol223','plasmaPistol','pulsePistol']);
  const spears=new Set(['spear','sharpenedSpear','throwingSpear']);
- const pistol=id=>sidearms.has(id);
- const authored=id=>pistol(id)||rifles.has(id)||id==='smg10'||spears.has(id);
+ // Resolve the held class separately from combat clocks and sound.
+ const family=id=>window.servantsHeldFamily?.(id)??(rifles.has(id)?'huntingRifle':sidearms.has(id)?'pistol':spears.has(id)?'spear':id);
+ const pistol=id=>family(id)==='pistol';
+ const authored=id=>['pistol','huntingRifle','smg10','spear'].includes(family(id));
  const held=()=>{const id=armed18()?handAction(state):null;return id&&(!goods[id]?.weapon?.throwOnly||!!goods[id]?.weapon?.spearFlight)?id:null;};
- // Only the carried silhouette is shared. Combat continues to use the item ID.
- // All pistols (10mm, .223, Plasma Pistol) share the standard pistol 3D sprite bank, just like Fallout 2.
- const family=id=>rifles.has(id)?'huntingRifle':pistol(id)?'pistol':spears.has(id)?'spear':id;
  const frame=(id,k,i)=>family(id)+'/'+k+':'+i;
  let landing=null,carryKey=null;
  // Forward stops belong to arrival only. A fresh route or interrupted
@@ -313,7 +312,7 @@ const maleMotion = (() => {
   return humanFrames[skin][k][i][row];
  }
  async function load(){
-  const floors=window.fieldMotion?.prepare();
+  const floors=Promise.all([window.fieldMotion?.prepare(),loadFallbacks()]);
   if(window.installMapperBanks){
    sheets.length=humanSheets.length;
    runPages.length=runSheets.length;
@@ -376,6 +375,11 @@ const maleMotion = (() => {
   combatPages.blit(g,sheets.at(-2),u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  function draw(g,skin,row,pose,x,y,h){
+  if(pose.startsWith('original/')){
+   const [k,i]=pose.slice(9).split(':');
+   const [u,v,w,b,ox,oy]=fallbacks[skin][k].frames[i][row],z=h*170/310/63;
+   return g.drawImage(original,u,v,w,b,x-ox*z,y-oy*z,w*z,b*z);
+  }
   if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
   if(pose[0]==='@')return window.actorTakes.draw(g,skin,row,pose,x,y,h);
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
@@ -404,9 +408,12 @@ const maleMotion = (() => {
  // A group can cover several timed projectiles. Damage is resolved only by makeImpact.
  function timing(mode,high){
   const id=mode.weapon;
-  if(!authored(id)||pistol(id))return null;
+  // Keep established timing on the numeric aliases. New long guns use the
+  // same clocks as the original generic hunting rifle.
+  if(!authored(id)||pistol(id)||['pistol14mm','greaseGun','hkG11','hkP90c',
+     'tommyGun','pancorJackhammer','sniperRifle','gaussRifle'].includes(id))return null;
   if(family(id)==='spear')return mode.throwing?{wind:.68,span:1.055,release:.45}:{wind:.3,span:.9};
-  const sm=id==='smg10',raise=sm?4:5,step=high?.085:.076;
+  const sm=family(id)==='smg10',raise=sm?4:5,step=high?.085:.076;
   const gap=sm?.055:.13,shots=mode.shots,groups=Math.min(3,shots);
   const wind=raise*step+(sm?.068:0);
   const pulses=Array.from({length:groups},(_,j)=>Math.floor(j*shots/groups)*gap);
@@ -746,7 +753,76 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- return {settle,alreadyDown,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,shotLayers,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,wounded,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ // Only the private edition can supply the hero's matching original frames
+ // when a class has no modeled take. Never look up another outfit's frames.
+ let original, fallbacks={};
+ async function loadFallbacks(){
+  const bank=/* supported original hands */null;
+  if(!bank)return;
+  original=await loadImage('Original held classes',bank.src,60000);
+  if(original.naturalWidth!==bank.width||original.naturalHeight!==bank.height)
+   throw Error('Invalid held-class page');
+  fallbacks=bank.actors;
+ }
+ function classPortrait(skin,id){
+  const f=family(id);
+  if(!f||state.appearance)return;
+  if(f==='free')return 0;
+  if(window.vmReviewPortrait){
+   const pose=window.vmReviewPortrait(skin,id);
+   if(pose!=null)return pose;
+  }
+  if(['hammer','stick','knife'].includes(f)&&fallbacks[skin]?.[f+'/Idle'])
+   return 'original/'+f+'/Idle:0';
+ }
+ function classPose(p,c,plain,g,m){
+  if(c.death||c.turn==='down'||c.action?.kind==='down'||state.appearance)return null;
+  const a=c.action,skin=playerSkin(),bank=fallbacks[skin];
+  const out=g?.gear&&g.elapsed<g.out;
+  const id=g?.gear?(out?g.was:g.next):m?m.weapon:a?.mode?.weapon||held();
+  const f=family(id);
+  if(!id)return null;
+  if(f==='free')return m?m.pose:plain;
+  // The existing paid order owns the contact time. Only map its two phases
+  // to the matching source strip. The ground item is placed by landThrow.
+  if(['hammer','stick','knife'].includes(f)){
+   const pick=(clip,u,contact=false)=>{
+    const key=f+'/'+clip,take=bank?.[key];
+    if(!take)return 0;
+    const n=take.frames.length;
+    if(contact){
+     const k=take.hit;
+     u=(a.t<a.wind?k*a.t/a.wind:k+(n-k)*(a.t-a.wind)/(a.span-a.wind))/n;
+    }
+    return 'original/'+key+':'+Math.max(0,Math.min(n-1,Math.floor(n*u+1e-7)));
+   };
+   if(g?.gear)return out?pick('Unequip',g.elapsed/g.out):pick('Equip',(g.elapsed-g.out)/(g.duration-g.out));
+   if(m){
+    const t=m.clock-m.step,tail=t-m.lead-m.frames/11;
+    if(t<0)return pick('Walk',p.phase%1);
+    if(m.lead&&t<m.lead)return pick('Unequip',t/m.lead);
+    return m.lead&&tail>=0?pick('Equip',tail/m.lead):m.pose;
+   }
+   if(a?.kind==='punch'&&a.mode?.weapon)
+    return pick(a.mode.throwing?'Throw':a.mode.swing?'Slash':'Thrust',0,true);
+   if(a?.reaction==='dodge')return pick('Dodge',(a.t-a.wind+.125)/.5);
+   if(p.moving)return pick('Walk',p.phase%1);
+   return plain||pick('Idle',0);
+  }
+  if(g?.gear||m)return null;
+  // Legacy alias attacks retain their paid duration, including single-shot
+  // SMGs. Never fall through to numeric pistol keys for a different bank.
+  if(a?.kind==='pistol'&&!a.motion&&(f==='smg10'||f==='huntingRifle')){
+   const high=a.high?'High':'',up='Raise'+high,fire='Fire'+high;
+   const key=(k,u)=>frame(id,k,Math.max(0,Math.min(humanFrames[skin][f+'/'+k].length-1,Math.floor(u*humanFrames[skin][f+'/'+k].length))));
+   if(a.t<a.wind)return key(up,a.t/a.wind);
+   const t=(a.t-a.wind)/(a.span-a.wind);
+   return t<.65?key(fire,t/.65):key(up,(1-t)/.35);
+  }
+  if(['minigun','heavy'].includes(f))return plain||0;
+  return null;
+ }
+ return {classPose,classPortrait,settle,alreadyDown,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,shotLayers,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,wounded,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page

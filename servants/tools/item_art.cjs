@@ -11,13 +11,18 @@ const hash = b => createHash('sha256').update(b).digest('hex');
 const load = name => JSON.parse(fs.readFileSync(path.join(root, name), 'utf8'));
 const registry = () => load('data/item-art.json');
 const begin = '// BEGIN ITEM VIEWS\n', end = '// END ITEM VIEWS';
-const privateArt = 'art/items/Crowbar20-items.webp';
+const families = ['free','knife','stick','hammer','spear','pistol','smg10','huntingRifle','heavy','minigun','rocketLauncher'];
+const groundFile = (world,name) => path.resolve(path.dirname(world),path.basename(name));
 function entries(db) {
   assert.equal(db.schema, 1);
   const items = new Map();
   for (const [pid, row] of Object.entries(db.byPid)) {
     assert(/^[1-9]\d*$/.test(pid) && row.fo2.length === 3, 'Invalid PID ' + pid);
-    if (row.held != null) assert.equal(row.held, row.fo2[2], 'Animation drift ' + pid);
+    if (row.held != null) {
+      assert.equal(row.held, row.fo2[2], 'Animation drift ' + pid);
+      const expected = ({241:'pistol',118:'huntingRifle'})[pid] ?? families[row.held];
+      assert(expected && expected === row.vaultFamily && !row.fieldAlias, 'Held family drift ' + pid);
+    }
     if (row.id === null) {
       assert(row.catalog && !row.inventory && row.selection === 'pending', 'Invalid pending entry ' + pid);
       continue;
@@ -33,7 +38,7 @@ function entries(db) {
     assert(/^\w+$/.test(id) && v.inventory && v.world && v.sha256, 'Missing presentation ' + id);
     assert(['catalogActive','retained','approved','reviewProxy','shared'].includes(v.selection), id);
     assert((v.hud === null || v.hud === 'inventory') &&
-      (v.world === 'inventoryProxy' || v.world === privateArt && v.worldWidth === 44), id);
+      (v.world === 'inventoryProxy' || (/^art\/items\/[\w-]+\.webp$/.test(v.world) && Number.isInteger(v.worldWidth) && v.worldWidth > 0 && /^[0-9a-f]{64}$/.test(v.worldSha256))), id);
     if (v.aliasOf) {
       const target = items.get(v.aliasOf);
       assert(target && !target.aliasOf && target.inventory === v.inventory &&
@@ -49,7 +54,7 @@ function compile(source, db) {
   const rows = [];
   for (const [id, v] of entries(db)) {
     const {inventory, css, cell, held, hud, world, worldWidth} = v;
-    const row = {hud, world, worldWidth, held};
+    const row = {hud, world, worldWidth, held, family:v.vaultFamily};
     if (css) Object.assign(row, {css, cell});
     else row.inventory = inventory;
     rows.push('  ' + id + ': Object.freeze(' + JSON.stringify(row) + ')');
@@ -128,7 +133,7 @@ function check({base=root, db=registry(), write=false, stage=false, world, insta
     verified(file, v.sha256);
     paths.add(v.inventory);
     if (v.world !== 'inventoryProxy') {
-      if (installed || world) verified(installed ? path.join(base,v.world) : world, v.worldSha256);
+      if (installed || world) verified(installed ? path.join(base,v.world) : groundFile(world,v.world), v.worldSha256);
       paths.add(v.world);
     }
   }
@@ -153,15 +158,15 @@ function check({base=root, db=registry(), write=false, stage=false, world, insta
 function inline(source, toDataUrl, world) {
   assert(world, 'Set GATE_CLUB_WORLD to the verified private CLUB.FRM conversion');
   const db = registry();
-  const allowed = new Map();
+  const allowed = new Map(), ground = new Set();
   for (const v of entries(db).values()) {
     if (!v.css) allowed.set(v.inventory,v.sha256);
-    if (v.world !== 'inventoryProxy') allowed.set(v.world,v.worldSha256);
+    if (v.world !== 'inventoryProxy') { allowed.set(v.world,v.worldSha256); ground.add(v.world); }
   }
   const used = new Set();
   const result = source.replace(/"(art\/[^"]+)"/g, (_, asset) => {
     assert(allowed.has(asset), 'Unregistered package path ' + asset);
-    const file = asset === privateArt ? world : path.join(root,asset);
+    const file = !ground.has(asset) ? path.join(root,asset) : groundFile(world,asset);
     const url = toDataUrl(file);
     assert(hash(Buffer.from(url.split(',')[1], 'base64')) === allowed.get(asset), 'Package mismatch ' + asset);
     used.add(asset);
@@ -204,9 +209,9 @@ function verifyHeld(probes, db=registry()) {
     assert(weapons.has(id) && id === hand && skin === 'Vault', 'Unexpected held sample ' + id);
     const row = weapons.get(id);
     assert.equal(code, row.held, 'Held animation code ' + id);
-    const family = pose === 0 ? 'free' : String(pose).replace(/^(vm\/|@)/,'').split('/')[0];
+    const family = pose === 0 ? 'free' : String(pose).replace(/^(original\/|vm\/|@)/,'').split('/')[0];
     assert.equal(family,row.vaultFamily,'Active generic model ' + id);
-    assert.equal(field,row.fieldAlias || row.vaultFamily,'Secondary selector ' + id);
+    assert.equal(field,row.vaultFamily,'Secondary selector ' + id);
     weapons.delete(id);
   }
   assert.equal(weapons.size,0,'Missing held probes ' + [...weapons.keys()].join(', '));
@@ -232,7 +237,7 @@ if (require.main === module) {
         file:path.join(root, row.inventory), sha256:row.sha256
       });
       if (row.world !== 'inventoryProxy') files.set(row.world, {
-        file:path.resolve(options.world), sha256:row.worldSha256
+        file:groundFile(options.world,row.world), sha256:row.worldSha256
       });
     }
     console.log(JSON.stringify(Object.fromEntries(files)));

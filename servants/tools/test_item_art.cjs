@@ -13,11 +13,15 @@ vm.runInNewContext(source,fixture);
 const {SERVANTS_ITEMS:items,servantsWorldIcon:drop,servantsLegacyIcon:legacy} = fixture.window;
 
 test('Every real item and custom ID is registered once, including cash', () => {
-  assert.equal(check({stage:true}).items,144);
-  assert.equal(entries(db).size,144);
-  assert.equal(Object.values(db.byPid).filter(v=>v.id===null).length,20);
+  assert.equal(check({stage:true}).items,164);
+  assert.equal(entries(db).size,164);
+  assert.equal(Object.values(db.byPid).filter(v=>v.id===null).length,0);
   assert.equal(db.custom.throwingSpear.aliasOf,'spear');
-  assert.equal(db.byPid[85].selection,'reviewProxy');
+  assert.equal(db.byPid[85].selection,'approved');
+  assert.equal(items.plasticExplosives.art,'art/items/approved/Plastic_Explosives.png');
+  assert.notEqual(items.plasticExplosives.art,db.custom.mine.inventory);
+  assert.equal(db.byPid[85].sha256,'65cf9a2457c3dc3dd08df476950f090e6a0bd23aacab7468aa2340a9e1540bda');
+  assert.match(drop('plasticExplosives',assert.fail),/PLSTIC.webp/);
   assert.equal(db.byPid[59].aliasOf,'geigerCounter');
 });
 test('PID 20 remaster, HUD, world and weapon class are independent of PID 75', () => {
@@ -45,7 +49,10 @@ for(const [name,mutate,why] of [
   ['Stale HUD alias',d=>d.byPid[20].hud=null,/Unreviewed/],
   ['Invalid alias target',d=>d.custom.throwingSpear.aliasOf='tool',/Broken alias/],
   ['Reused ID',d=>d.byPid[20].id='tool',/Duplicate/],
-  ['Unapproved pending selection',d=>d.byPid[21].inventory='art/items/Tool.webp',/pending/],
+  ['Wrong ground',d=>d.byPid[85].world=db.byPid[20].world,/Unreviewed/],
+  ['Stale route alias',d=>d.byPid[22].fieldAlias='pistol',/family drift/],
+  ['Wrong family',d=>d.byPid[283].vaultFamily='smg10',/family drift/],
+  ['Unapproved selection',d=>d.byPid[21].inventory='art/items/Tool.webp',/Unreviewed/],
 ]) test(name+' fails validation',()=>{
   const altered=structuredClone(db);
   mutate(altered);
@@ -57,7 +64,7 @@ test('Generated references, source hashes and private packaging',()=>{
   assert.notEqual(stale,compile(stale,db));
   assert.throws(()=>inline(stale,()=>'',null),/GATE_CLUB_WORLD/);
   assert.throws(()=>inline(source,()=> 'data:image/webp;base64,AA==',file),/Package mismatch/);
-  assert.throws(()=>check({world:file}),/Unexpected art bytes/);
+  assert.throws(()=>check({world:file}),/Unexpected art bytes|ENOENT/);
   if(process.env.GATE_CLUB_WORLD){
     const packed=inline(source,f=>'data:image/webp;base64,'+fs.readFileSync(f,'base64'),process.env.GATE_CLUB_WORLD);
     assert(!packed.includes('art/items/'));
@@ -74,14 +81,33 @@ test('Effective Vault family, secondary alias, and complete weapon coverage',()=
   const {verifyHeld} = require('./item_art.cjs');
   const probes = [...entries(db).values()].filter(v=>v.held!=null).map(row=>({
     id:row.id, hand:row.id, skin:'Vault', code:row.held, pose:row.held ? row.vaultFamily+'/Idle:0' : 0,
-    field:row.fieldAlias||row.vaultFamily
+    field:row.vaultFamily
   }));
-  assert.equal(probes.length,39);
+  assert.equal(probes.length,56);
   verifyHeld(probes);
   assert.throws(()=>verifyHeld(probes.slice(1)), /Missing held/);
   const club=probes.find(row=>row.id==='crowbar');
   club.pose='vm/stick/Idle:0';
   verifyHeld(probes);
+  club.field='crowbar';
+  assert.throws(()=>verifyHeld(probes), /Secondary selector crowbar/);
+  club.field='stick';
   club.pose='vm/hook/Idle:0';
   assert.throws(()=>verifyHeld(probes), /Active generic model crowbar/);
+});
+
+test('CE classes, documented aliases and new weapons resolve in both selectors',()=>{
+  const families=['free','knife','stick','hammer','spear','pistol','smg10','huntingRifle','heavy','minigun','rocketLauncher'];
+  const moduleFile=fs.readFileSync(path.resolve(__dirname,'../engine/male.js'),'utf8');
+  const field=fs.readFileSync(path.resolve(__dirname,'aftermath/cast.js'),'utf8');
+  const ctx={window:fixture.window,goods:{...items,pistol:{weapon:{}}},unarmed:()=>false};
+  const segment=(s,start,end)=>s.slice(s.indexOf(start),s.indexOf(end,s.indexOf(start)));
+  vm.runInNewContext(segment(moduleFile,' const sheets=[]',' const frame=')+
+    'this.native=family;this.cast=(()=>{'+segment(field,' const family=id',' const clamp=')+'return family})()',ctx);
+  for(const [pid,v] of Object.entries(db.byPid)){
+    if(v.held==null)continue;
+    const f=({118:'huntingRifle',241:'pistol'})[pid]??families[v.fo2[2]];
+    assert.equal(ctx.native(v.id),f,pid);
+    assert.equal(ctx.cast(v.id),f,pid);
+  }
 });
