@@ -1,4 +1,4 @@
-import {campaign} from './current.mjs'
+import {campaign,incompatible} from './current.mjs'
 import {bind} from './charter/story.mjs'
 import {toll} from './charter/yard.mjs'
 import {savedFrontier} from '../regional-store.mjs'
@@ -32,7 +32,7 @@ const dev=!!window.__mapperFixture&&params.has('dev')
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)}
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const host=$('host')
-let timing,alertTimer,root,kit,repo,frame,live,field,active,baseCity,busy=false,queued=false,conflict=false
+let timing,alertTimer,root,kit,repo,frame,live,field,active,busy=false,queued=false,conflict=false
 const app={get repo(){return repo},get autoPaused(){return conflict},get busy(){return busy},get field(){return field},
   get live(){return live},get active(){return active},get root(){return root},
   get kit(){return kit},current,title,focus,flash,record,free,canSave,write,convert,resume,road,enter,home,checkpoint,auto}
@@ -343,20 +343,19 @@ async function resume(save,continueRuling=true){
   $('message').textContent='Opening the district…'
   const begin=performance.now()
   approach=null
-  const old={frame,live,field,active,baseCity}
+  const old={frame,live,field,active}
   let replacement,autoload=false,problem
   try{
     const [next,bridge]=await engine()
     timing?.mark('load engine',begin)
     replacement=next
     frame=next;live=bridge;field=null
-    baseCity=live.serialize()
-    let errors=[]
+    let errors=[],unsupported=false
     if(!repo){
       const scope=pilot?(dev?'trial-apron':'apron'):params.has('local')?'local':dev?'development':'release'
       repo=Records.slotsFor(root,kit.reg,live.rules,storage,survey?'m01-'+scope:charter?'f06-'+scope:root.edition===5?'f05-'+scope:scope)
       try{
-        ;({record:save,errors}=repo.latest())
+        ;({record:save,errors}=repo.latest(reason=>{if(reason===incompatible)unsupported=true}))
         autoload=!!save
       }
       catch{conflict=true;errors=['storage']}
@@ -376,7 +375,8 @@ async function resume(save,continueRuling=true){
     timing?.attach(frame,live)
     old.frame?.remove()
     timing?.mark(old.field&&!field?'return to city':save?'resume':'new game',begin,field?.map.id||live.location)
-    if(errors.length)flash(errors.map(id=>repo.read(id).error).find(e=>e?.includes('unsupported campaign'))||'An unreadable record was kept. Use F7 to inspect prior saves.')
+    if(errors.length)flash(conflict?'Browser storage is unavailable. Use F7 to export a file.':
+      unsupported?incompatible:'An unreadable record was kept. Use F7 to inspect prior saves.')
     else if(!active){
       // The travel tip sits across the character editor's age and sex
       // controls at laptop sizes. Dismiss just this tip on first input.
@@ -389,7 +389,7 @@ async function resume(save,continueRuling=true){
     queued=false
   }catch(e){
     replacement?.remove()
-    ;({frame,live,field,active,baseCity}=old)
+    ;({frame,live,field,active}=old)
     if(!autoload)throw e
     problem=e.message||'Restore interrupted'
   }finally{

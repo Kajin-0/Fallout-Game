@@ -481,11 +481,11 @@ export function slotStore(store,prefix,unpack,protect){
     check(raw(id)===null,'Could not verify deletion. Reopen the save list.')
     seen.set(id,null)
   }
-  return {read,write,remove,unpack,prefix,latest(){
+  return {read,write,remove,unpack,prefix,latest(report){
     const valid=[],errors=[]
     for(const id of slots){
       let slot=read(id)
-      if(slot.error){errors.push(id);slot=read('prior.'+id)}
+      if(slot.error){report?.(slot.error);errors.push(id);slot=read('prior.'+id)}
       if(slot.record)valid.push(slot.record)
     }
     valid.sort((a,b)=>b.updated-a.updated)

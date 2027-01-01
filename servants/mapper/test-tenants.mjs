@@ -94,6 +94,11 @@ for(const slot of ['quick','prior.quick']){
   mem.set(store.prefix+'quick',JSON.stringify(now))
   mem.set(store.prefix+slot,JSON.stringify(input))
   const original=new Map(mem)
+  if(slot==='quick'){
+    const why=[]
+    assert.equal(store.latest(reason=>why.push(reason)).record,undefined)
+    assert.match(why[0],rejected)
+  }
   assert.throws(()=>store.write('quick',{...now,updated:now.updated+1}),rejected)
   assert.deepEqual(mem,original)
 }
