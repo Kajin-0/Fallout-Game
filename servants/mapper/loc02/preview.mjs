@@ -86,6 +86,13 @@ export function landings(map,manifest){
         g.beginPath();g.arc(x,y,3/z,0,Math.PI*2);g.fill();g.stroke()
       }
     }
+    for(const job of manifest.labor?.wards.find(w=>w.id===map.id)?.jobs||[]){
+      for(const [h,color]of [[job.bed.cell,'#99ceff'],[job.position,'#ff98b3']]){
+        const {x,y}=hex(map,...h)
+        g.fillStyle=color;g.strokeStyle='#15232d';g.lineWidth=1/z
+        g.fillRect(x-3/z,y-3/z,6/z,6/z);g.strokeRect(x-3/z,y-3/z,6/z,6/z)
+      }
+    }
     for(const v of level?.visits||[]){
       const {x,y}=hex(map,...v.face)
       g.fillStyle='#ff9aac';g.strokeStyle='#15232d';g.lineWidth=1/z

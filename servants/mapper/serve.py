@@ -64,7 +64,7 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
         if ROOT != SOURCE and base == ROOT:
             relative = file.relative_to(ROOT)
             if relative.parts[:1] == ("mapper",) or relative.as_posix() in {
-                    "engine/core.js", "engine/modules.js", "engine/world_scroll.js",
+                    "engine/core.js", "engine/modules.js", "engine/world_scroll.js", "engine/city.js",
                     "data/dialogs.js", "data/items.js"}:
                 local = (SOURCE / relative).resolve()
                 if local.is_relative_to(SOURCE) and local.is_file():

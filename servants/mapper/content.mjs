@@ -132,8 +132,24 @@ export function checkContent(root) {
     const relations=(keys,except)=>list(keys,20)&&new Set(keys).size===keys.length&&keys.every(id=>id!==except&&locals.has(id))
     check(!map.watchIds||relations(map.watchIds),'Invalid watch on '+map.id)
     const objects=new Map(map.objects.map(o=>[o.id,o]))
+    if(map.dutyDoors){
+      check(list(map.dutyDoors,64)&&new Set(map.dutyDoors.map(d=>d.id)).size===map.dutyDoors.length,
+        'Invalid duty door list on '+map.id)
+      for(const d of map.dutyDoors){
+        only(d,['id','a','b'],map.id)
+        const o=objects.get(d.id)
+        check(o?.door&&!o.lock&&!o.door.locked&&!o.action&&!o.trap&&point(d.a)&&point(d.b)&&String(d.a)!==String(d.b),
+          'Only a public leaf can serve a shift on '+d.id)
+      }
+    }
     for(const a of map.actors||[]){
       const id=a.id
+      if(a.workPlan){
+        only(a.workPlan,['post','bed','service'],id)
+        const {post,bed,service}=a.workPlan
+        check(validId(post)&&!!objects.get(bed)?.fitting&&a.shifts?.length&&map.dutyDoors&&
+          (service==null||['trade','care','food','gate','permit','repair'].includes(service)),'Invalid staffing on '+id)
+      }
       check((!a.skin||skins.includes(a.skin))&&(!a.ai||bodies.includes(a.ai))&&
         (!a.appearance||['A','B','C','D'].includes(a.appearance))&&(!a.faction||validId(a.faction))&&
         (!a.role||text(a.role,48))&&(!a.weapon||weapons.includes(a.weapon))&&(!a.examine||text(a.examine))&&

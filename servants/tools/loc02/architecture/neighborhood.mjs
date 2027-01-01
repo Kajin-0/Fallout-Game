@@ -124,6 +124,7 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
     return formOf(id,b.unit)
   }
   const layout=streetPlan(g,spec,w,resolve)
+  brief.reserveHousing?.({layout,library,built,formOf})
   const era=spec.era&&timeline(spec,brief.historyPolicy)
   const plan=era&&layout.plots.map(era.plan)
   const breaches=[]
@@ -217,8 +218,9 @@ export function developed(ctx,spec,brief=briefs[spec.recipe.split('/')[1]]){
   const manifest={generation,spec,inputs,graph,districts,below:lower.map(b=>b.proof),
     roadHash:sha(districts.map(d=>d.lines)),seeds:Object.assign({},graph.seeds,...districts.map(d=>d.seeds))}
   for(const d of districts)d.proof=checkBuildings(X.page(root,d.map),ctx.reg,d)
-  if(brief.floors){
-    brief.floors.finish(ctx,root,manifest,batch)
+  if(brief.floors||brief.staff){
+    brief.floors?.finish(ctx,root,manifest,batch)
+    brief.staff?.(ctx,root,manifest,batch)
     Object.assign(inputs,batch.inputs())
   }
   return finish(ctx,root,manifest)

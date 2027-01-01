@@ -55,7 +55,8 @@ export const settlement=Object.freeze({version:2,recipe:'town/mine',seed:271101,
     Object.freeze({id:'architecture',label:'Buildings and cellar',maps:5,library:true}),
     Object.freeze({id:'interiors',label:'Interiors and yards',maps:5,library:true,conditions}),
     Object.freeze({id:'history',label:'Settlement history',maps:5,library:true,eras}),
-    Object.freeze({id:'levels',label:'Lodging, cellar and mine',maps:8,library:true,era:'decline'})
+    Object.freeze({id:'levels',label:'Lodging, cellar and mine',maps:8,library:true,era:'decline'}),
+    Object.freeze({id:'residents',label:'Residents · 38 people',maps:8,library:true,era:'decline',population:38})
   ])})
 export const building=Object.freeze({version:2,recipe:'parcel/build',seed:271101,
   group:'Location studies',label:'Building · by use',library:true,maps:1})
@@ -89,10 +90,11 @@ export function brief(input){
     const {stage='streets',profile=settlement.profile}=input
     const cap=settlement.stages.find(s=>s.id===stage)
     insist(cap&&profile===settlement.profile,'Unsupported district stage or profile.')
-    closed(input,['version','recipe','seed','profile','stage','time','dressing',...(cap.conditions?['conditions']:[]),...(cap.eras||cap.era?['era']:[])])
+    closed(input,['version','recipe','seed','profile','stage','time','dressing',...(cap.conditions?['conditions']:[]),...(cap.eras||cap.era?['era']:[]),...(cap.population?['population']:[])])
+    if(cap.population)insist(input.population===undefined||input.population===cap.population,'This staffing plan requires '+cap.population+' residents.')
     if(cap.era)insist(input.era===undefined||input.era===cap.era,'This stage needs the late settlement.')
     return {version,recipe,seed,profile,stage,time,dressing,...(cap.conditions&&{conditions:conditionSet(input.conditions)}),
-      ...(cap.era&&{era:cap.era}),...(cap.eras&&{era:atEra(input.era===undefined?latest:input.era).id})}
+      ...(cap.population&&{population:cap.population}),...(cap.era&&{era:cap.era}),...(cap.eras&&{era:atEra(input.era===undefined?latest:input.era).id})}
   }
   insist(recipe===landscape.recipe,'Unsupported version 2 recipe.')
   closed(input,['version','recipe','seed','profile','time','dressing','exclude'])

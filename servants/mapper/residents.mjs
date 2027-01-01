@@ -1,6 +1,6 @@
 // Ambient movement uses the same free edges as combat. The step book
 // holds live grid references only. Never serialize those into the visit.
-import {currentShift,catchUp,reservation,ways,offDuty} from './rotations.mjs'
+import {dutyStep,currentShift,catchUp,reservation,ways,offDuty} from './rotations.mjs'
 import {matches} from './ledger.mjs'
 import * as W from './world.mjs'
 
@@ -101,7 +101,7 @@ export function residents(session){
       return ways(s,cell,target,taken,!home)?.[0]
     }else if(shift?.cell){
       target=s.at(W.hex(session.map,...shift.cell))
-      return ways(s,cell,target,taken)?.[0]
+      return a.workPlan?dutyStep(session,t,cell,target,taken):ways(s,cell,target,taken)?.[0]
     }else if(a.patrol?.length){
       const get=()=>s.at(W.hex(session.map,...a.patrol[d.index]))
       target=get()
@@ -112,6 +112,7 @@ export function residents(session){
       return choices[d.seed%choices.length]
     }else target=s.at(a)
     if(target&&target!==cell){
+      if(a.workPlan)return dutyStep(session,t,cell,target,taken)
       const route=W.route(cell,target,{occupied:taken})
       return route?.[0]
     }

@@ -55,12 +55,17 @@ export function formFor(program,seed){
 export function design(program,form,seed,attempt=0){
   formFor(program,seed)
   const [title,forms,roles,delivery]=uses[program]
-  assert(forms.includes(form)&&Number.isInteger(attempt)&&attempt>=0&&attempt<16,'Incompatible envelope')
+  // Boarding rooms are an internal contract. The berth count belongs to
+  // the signed form so a post-build bed or door change fails replay.
+  const berths=program==='shack'&&typeof form==='string'&&/^crew-[1-7]$/.test(form)?Number(form.slice(-1)):0
+  assert((forms.includes(form)||berths>0)&&Number.isInteger(attempt)&&attempt>=0&&attempt<16,'Incompatible envelope')
   const pick=(field,n)=>parseInt(sha(['parcel-1',seed,program,form,attempt,field]).slice(0,8),16)%n
   const w=(a,n)=>a+pick('width',n),h=(a,n)=>a+pick('depth',n)
   const [p,a,b]=roles,ref=title+' · '+seed
   let links=[[outside,p],...roles.slice(1).map(r=>[p,r])],rows
-  if(designs[form]){
+  if(berths){
+    rows=matrix(w(berths>5?6:5,2),5,()=>p)
+  }else if(designs[form]){
     const source=draw(designs[form],seed,attempt)
     const role=r=>inside(r)?roles[source.bays.findIndex(e=>e.role===r)]:r
     rows=source.rows.map(row=>row.map(role))
@@ -92,7 +97,10 @@ export function design(program,form,seed,attempt=0){
     const cells=rows.flatMap((row,y)=>row.flatMap((r,x)=>r===role?[[x,y]]:[]))
     const X=cells.map(c=>c[0]),Y=cells.map(c=>c[1]),u=Math.min(...X),v=Math.min(...Y)
     assert(cells.length>=12,'Unusable room '+role)
-    return {role,a:u,b:v,w:Math.max(...X)-u+1,d:Math.max(...Y)-v+1,area:cells.length,station:style(role)}
+    return {role,a:u,b:v,w:Math.max(...X)-u+1,d:Math.max(...Y)-v+1,area:cells.length,station:berths?{
+      label:'Crew bed',examine:'A numbered frame and a thin blanket.',
+      parts:[...range(berths).map(j=>(j+seed)%2?'BED5':'BED6'),'DRESR1']
+    }:style(role)}
   })
   const d={version,brief:program,program,form,ref,seed,attempt,width:rows[0].length,height:rows.length,
     area:bays.reduce((n,r)=>n+r.area,0),bays,rows,links,court:form==='court'}

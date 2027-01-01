@@ -122,6 +122,7 @@ async function townTest(api,request,mark=async()=>{}){
     assert.equal(await page.inputValue('#locStage'),request.stage)
     assert.equal(await page.locator('#locEra').isVisible(),request.stage==='history')
   }
+  if(request.stage==='residents')assert.equal(spec.population,38)
   if(request.era&&request.stage!=='history')assert.equal(spec.era,request.era)
   if(request.era&&request.stage==='history'){
     assert.equal(await page.inputValue('#locEra'),request.era)
@@ -150,7 +151,12 @@ async function townTest(api,request,mark=async()=>{}){
   await mark('proposal')
   await click('#locPlan')
   for(const m of a.root.maps){
-    assert((await page.textContent('#locStatus')).includes(m.title))
+    const label=await page.textContent('#locStatus')
+    assert(label.includes(m.title))
+    if(request.stage==='residents'&&m.actors.some(a=>a.workPlan)){
+      assert(label.includes(m.actors.filter(a=>a.workPlan).length+' people'))
+      assert(label.includes('Blue bed'))
+    }
     await mark(m.id)
     await click('#locFloor')
   }
