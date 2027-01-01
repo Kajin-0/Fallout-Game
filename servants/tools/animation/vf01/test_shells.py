@@ -52,3 +52,11 @@ class ShellTest(unittest.TestCase):
         for w in ([-1, 1], [0, 0], [np.inf, 1]):
             with self.assertRaises(ValueError):
                 pack_weights([w])
+
+    def test_mixed_valence(self):
+        p = np.vstack((self.p, [0, 0, -1]))
+        sides = self.f[1:]
+        lower = np.where(sides == 3, 4, sides)[:, ::-1]
+        solid = check_closed(p, np.vstack([sides, lower]))
+        self.assertEqual(solid["edges"], 9)
+        self.assertAlmostEqual(solid["volume"], 1 / 3)

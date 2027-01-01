@@ -46,7 +46,7 @@ def check_closed(points, faces):
     nxt = np.empty(len(u), np.int64)
     nxt[order[::2]] = order[1::2]
     nxt[order[1::2]] = order[::2]
-    nxt = nxt // 3 * 3 + (nxt % 3 + 1) % 3
+    nxt = nxt // 3 * 3 + (nxt % 3 + 2) % 3
     valence = np.bincount(u, minlength=n)
     first = np.empty(n, np.int64)
     first[u] = np.arange(len(u))
