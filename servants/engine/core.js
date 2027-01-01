@@ -2890,19 +2890,19 @@ function updateCursorVisual16(e, hit) {
         out.textContent = ok ? 'RLD' : 'X';
       } else {
         const approach = typeof weaponApproachPath2274 === 'function' ? weaponApproachPath2274(m, tgt) : (m.range <= m.maxRange ? [] : null);
-        const stepCost = moveStepCost2274();
-        const moveAP = approach ? Math.max(0, approach.length * stepCost - (c.freeMoveAP || 0)) : 99;
+        const moveAP = approach ? attackMoveAP2274(approach.length) : 99;
         const total = moveAP + m.ap;
         const pct = aimChance(bodyPart, tgt);
-        const ok = approach !== null && (!inBattle() || total <= c.ap) && weaponState().rounds >= m.shots && !(window.traceChannel?.(player, tgt, m.thrust ? 'interact' : 'shot'));
+        const loaded = !magazineCapacity18(goods[m.weapon].weapon) || m.shots > 0 && weaponState().rounds >= m.shots;
+        const ok = approach !== null && (!inBattle() || total <= c.ap) && loaded && !armLocked(m.weapon) &&
+          !window.traceChannel?.(player, tgt, m.thrust ? 'interact' : 'shot');
         if (inBattle()) previewAP16(approach !== null ? total : 99);
         out.dataset.blocked = ok ? '0' : '1';
         out.textContent = ok ? (m.aimed ? 'AIM ' : '') + pct + '%' : 'X';
       }
     } else {
       const path = meleePathToTarget(tgt);
-      const stepCost = moveStepCost2274();
-      const total = (path ? Math.max(0, path.length * stepCost - (c.freeMoveAP || 0)) : 99) + m.ap;
+      const total = (path ? attackMoveAP2274(path.length) : 99) + m.ap;
       const ok = !!path && (!inBattle() || total <= c.ap);
       if (inBattle()) previewAP16(path ? total : 99);
       out.dataset.blocked = ok ? '0' : '1';

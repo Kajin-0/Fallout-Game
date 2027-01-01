@@ -1424,7 +1424,7 @@ function mode18(id=handAction(state),target=activeTarget()){
  return {id:w.capacity?'pistol':'spear',weapon:id,name,ap,aimed,reload,throwing,thrust,burst,
   aoe:w.aoe||0,energy:w.energy||null,
   skill:throwing?'throwing':w.skill,ammoType:mag.ammoType,penetrating:w.perk==='Penetrate',
-  shots:burst?Math.min(mag.rounds,w.burst):magazineCapacity18(w)?1:0,
+  shots:burst?Math.min(mag.rounds,w.burst):magazineCapacity18(w)&&mag.rounds>0?1:0,
   minDamage:w.min+modMin,maxDamage:w.max+bonus+modMax,critical:modCrit,range:range18(target),maxRange};
 }
 // CE combat.cc _combat_check_bad_shot uses the weapon prototype's 0x0200 flag.
@@ -4709,6 +4709,7 @@ function targetStatus(target=null){
     const m=mode18(id,f);
     if(armLocked(id))return nm+' · Crippled arm · Two hands required';
     if(m.reload)return nm+awareTag+' · Reload · '+m.ap+' AP';
+    if(magazineCapacity18(goods[id].weapon)&&!m.shots)return nm+awareTag+' · Out of ammo';
     const approach=weaponApproachPath2274(m,f);
     if(approach===null)return nm+awareTag+' · Out of range';
     if(!approach.length){
@@ -4716,12 +4717,13 @@ function targetStatus(target=null){
       if(wall)return nm+awareTag+' · 0% · '+wall.name+' · '+m.ap+' AP';
     }
     const part=f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild&&f.skin!=='Radscorpion'?'torso':'body';
-    if(approach.length)return nm+awareTag+' · '+m.name+' '+aimChance(part,f)+'% · '+approach.length+' move + '+m.ap+' AP';
+    if(approach.length)return nm+awareTag+' · '+m.name+' '+aimChance(part,f)+'% · '+attackMoveAP2274(approach.length)+' move + '+m.ap+' AP';
     return nm+awareTag+' · '+m.name+' '+aimChance(part,f)+'% · '+m.ap+' AP'+(window.mapperSession?.tactics?.warning(m,f)||'');
   }
   if(!unarmed(id))return 'Swap items or free a hand in INV.';
   const path=meleePathToTarget(f),m=currentMode(id,f);
-  return nm+awareTag+' · '+(m.aimed?'Aim '+m.name:m.name+' '+aimChance(f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild&&f.skin!=='Radscorpion'?'torso':'body',f)+'%')+' · '+(path?.length??0)+' move + '+m.ap+' AP';
+  if(!path)return nm+awareTag+' · No path to target';
+  return nm+awareTag+' · '+(m.aimed?'Aim '+m.name:m.name+' '+aimChance(f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild&&f.skin!=='Radscorpion'?'torso':'body',f)+'%')+' · '+attackMoveAP2274(path.length)+' move + '+m.ap+' AP';
 }
 function aimAttack(){
   if(!canManage()||modal.open)return;
