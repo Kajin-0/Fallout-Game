@@ -38,3 +38,32 @@ class Standard(unittest.TestCase):
             path.write_bytes(b'stale')
             with self.assertRaises(ValueError):
                 vf.attach(bank,row,root,controls)
+
+    def test_missing_recovery(self):
+        with TemporaryDirectory() as temp:
+            path = Path(temp)/'RECOVERY.sha256'
+            path.write_text('not the authorized ledger')
+            with self.assertRaisesRegex(ValueError,'Unexpected recovery'):
+                vf.source(path.parent,'0'*64)
+
+    def test_wrong_family(self):
+        with self.assertRaisesRegex(ValueError,'Wrong original'):
+            vf.authored(dict(source=[133,32],unfinished=True),dict(key='stick/Idle'),
+                        None,dict(block=39,keys=['hammer/Idle']),[])
+
+    def test_pose_stack(self):
+        from types import SimpleNamespace as Node
+        seen=[]
+        def stage(name,result):
+            def run(*args):
+                seen.append((name,args))
+                return result
+            return run
+        layer = Node(body=lambda x:'skin-'+x,control=lambda x:'neutral',
+                     intensity=lambda x:1,model=Node(apply=stage('isolate','jacket')))
+        previous = Node(stage3=layer,model4=Node(solve=stage('contact','collar')))
+        model = Node(n=1,solve=stage('shell',['body','hair']))
+        self.assertEqual(vf.solve(Node(job=previous,model=model),'pose'),['body','hair'])
+        self.assertEqual(seen,[('isolate',('pose','skin-pose','skin-neutral')),
+                               ('contact',('pose','jacket','skin-neutral')),
+                               ('shell',('pose','collar'))])

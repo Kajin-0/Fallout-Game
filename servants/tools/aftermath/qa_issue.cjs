@@ -92,7 +92,7 @@ boot(async({p,assert,pass})=>{
     }
     motion20=before
     const fall=cast.fallen(g,'NoSuchClip',0,5,d,236,381,227)
-    if(!fall?.unfinished||fall.source?.[0]!==133||!fall.pose.startsWith('body/'))
+    if(!fall||(!fall.unfinished&&!fall.page.src.includes('/issue-vf02-'))||fall.source?.[0]!==133||!fall.pose.startsWith('body/'))
      throw Error('Missing terminal did not retain female sheet')
    }
   }finally{motion20=before}

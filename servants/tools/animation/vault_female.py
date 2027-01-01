@@ -88,3 +88,46 @@ def attach(bank, record, root, control):
                                  standard=STANDARD,sha256=atlas['sha256'])
     bank[key] = take
     return dst,path
+
+
+def solve(rig, matrices):
+    """Evaluate a new production pose using the private, initialized R05 stack."""
+    previous = rig.job
+    isolation = previous.stage3
+    original = isolation.body(matrices)
+    neutral = original
+    if isolation.intensity(matrices) or previous.power(matrices):
+        neutral = isolation.body(isolation.control(matrices))
+    jacket = isolation.model.apply(matrices, original, neutral)
+    carrier = previous.model4.solve(matrices, jacket, neutral)
+    full = rig.model.solve(matrices, carrier)
+    require(0 < rig.model.n < len(full), 'Expected independent body and hair')
+    return full
+
+
+def authored(old, record, root, references, poses):
+    """Check exposure count, provenance, registration and every decoded layer."""
+    key = record['key']
+    sheet, block = old['source']
+    require(sheet == 133 and old.get('unfinished') and not key.startswith('free/'), key)
+    require(references['block'] == block and references['keys'] == [key], 'Wrong original')
+    count = len(old['frames'])
+    require(count == references['dat'] == references['sheet'] == len(poses)
+            and len(references['headers']) == 6, key)
+    for header in references['headers']:
+        require(header['count'] == count and 0 <= header['event'] < count, key)
+    for pose,row in zip(poses, record['proof'], strict=True):
+        require(row['pose'] == digest(pose.tobytes()), 'Pose mismatch')
+        require(len({row['surface'],row['body'],row['hair']}) == 3, 'Missing separate surfaces')
+        require(row.get('prop_floor',0) >= -.001 and abs(row['floor']) <= .001 or
+                key in ('body/Back','body/Forward') and row['floor'] >= -.001, 'Floor contact')
+    path = decode(root,record)
+    atlas = record['atlas']
+    src = 'art/takes/VaultFemale/issue-vf02-'+key.replace('/','-')+'-'+atlas['sha256'][:16]+'.webp'
+    page = dict(old,src=src,size=atlas['size'],frames=record['frames'],views=6,
+                standard=STANDARD,sha256=atlas['sha256'],unfinished=False)
+    if key.endswith('/Idle'):
+        rates = {h['fps'] for h in references['headers']}
+        require(len(rates)==1 and min(rates)>0, 'Missing gesture clock')
+        page['gesture'] = dict(name=key,ms=[1000/min(rates)]*count)
+    return page,path

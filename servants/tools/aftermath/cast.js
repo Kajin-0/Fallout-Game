@@ -16,12 +16,27 @@ function registeredCast(data){
   bozar:'heavy',lightSupportWeapon:'heavy',m60:'heavy',flamer:'heavy',
   vindicatorMinigun:'minigun',gatlingLaser:'minigun',ripper:'knife',megaPowerFist:'free'
  };
- const family=id=>id&&goods[id]?.weapon&&!unarmed(id)&&
+ // The crowbar uses the original club class on the blue issue suit.
+ const family=id=>id==='crowbar'&&data.issueStandard&&current()===issue&&bank(issue)===bodies[issue]
+  ?'stick':id&&goods[id]?.weapon&&!unarmed(id)&&
   (!goods[id].weapon.throwOnly||goods[id].weapon.spearFlight)?grips[id]||maleMotion.family(id):'free';
  const clamp=(i,n)=>Math.max(0,Math.min(n-1,Math.floor(i+1e-7)));
  const baseline=f=>f==='knife'?'knife/Thrust':f+'/Idle';
  const own=actor=>Object.hasOwn(bodies,actor);
  const issue='VaultFemale',pages=new Map();
+ // VF02 is an atomic upgrade of the blue issue suit. Old banks and other
+ // outfits retain their own selectors. Reject mixed or stale registration.
+ if(data.issueStandard){
+  if(data.issueStandard!=='vf01-p06-r05')throw Error('Unknown issue rig');
+  for(const [name,take] of Object.entries(bodies[issue])){
+   if(take.source?.[0]!==133||take.frames.some(row=>row.length!==6))
+    throw Error('Invalid issue source '+name);
+   if(take.unfinished&&name.startsWith('body/')&&take.views===6)continue;
+   if(take.standard!==data.issueStandard||!/^[a-f0-9]{64}$/.test(take.sha256)||
+      !take.src.endsWith('-'+take.sha256.slice(0,16)+'.webp'))
+    throw Error('Unverified issue page '+name);
+  }
+ }
  function owner(take){
   if(!take||(!take.source&&!take.unfinished))return take;
   if(!pages.has(take.src))pages.set(take.src,take);
@@ -80,7 +95,9 @@ function registeredCast(data){
  function warm(actor,id,core=false){
   const b=bank(actor);if(!b)return;
   const f=family(id);
+  const floor=actor===issue&&data.issueStandard&&b===bodies[issue];
   const want=Object.entries(b).filter(([key])=>key.startsWith(f+'/')||core&&
+   floor&&key.startsWith('body/')||core&&
    (/^free\//.test(key)||/^body\/(Back|Forward)$/.test(key)));
   if(core){
    pinned.clear();
@@ -313,6 +330,11 @@ function registeredCast(data){
  // The occasional gesture uses the issue suit's own exposure table.
  // Sharing its atlas with the resting key keeps both available at launch.
  const surveyClock=()=>current()===issue?bank(issue)['free/Survey']?.ms:null;
+ function heldGesture(){
+  if(current()!==issue||!data.issueStandard||bank(issue)!==bodies[issue])return;
+  const f=family(maleMotion.held());
+  return f==='free'?null:bodies[issue][f+'/Idle']?.gesture;
+ }
  const claimantReady=()=>images.has(issueIdle);
  const intake=()=>Promise.all([load(issueIdle),load(bodies[issue]?.['body/Back'])]);
  function current(){
@@ -456,6 +478,10 @@ function registeredCast(data){
     return sample(stem+'Lower',(age-hold)/Math.max(.001,a.span-a.wind-hold));
    }
   }
+  if(a?.mode?.thrust&&f==='stick'&&b['stick/Slash']){
+   const swing=goods[id]?.weapon?.verb==='SWING';
+   return marked(issue,swing?'stick/Slash':'stick/Thrust',a.t,a.wind,a.span,swing?7:4,d);
+  }
   if(a?.mode?.thrust&&b[f+'/Thrust'])
    return marked(issue,f+'/Thrust',a.t,a.wind,a.span,f==='knife'?4:3,d);
   if(a&&plain>=9&&plain<19){
@@ -468,6 +494,8 @@ function registeredCast(data){
    if(player.running)return sample('free/Run',player.phase%1)||cellAt('free/Idle');
    return sample(f+'/Walk',(player.phase*(armorSize===96?2:1))%1);
   }
+  if(typeof raw==='string'&&raw.startsWith('@'+f+'/Idle:')&&heldGesture()&&!c.active&&!a)
+   return cellAt(f+'/Idle',Number(raw.split(':')[1]));
   if(typeof raw==='string'&&raw.startsWith('@free/Survey:'))
    return cellAt('free/Survey',Number(raw.split(':')[1]));
   return rest();
@@ -650,7 +678,8 @@ function registeredCast(data){
   const s=current();if(!s||!a?.mode?.weapon)return;
   const f=family(a.mode.weapon);
   if(s===issue){
-   const take=bank(s)[f+'/'+shotName(f,a)],tip=take?.point?.[0]?.[d];
+   const release=a.mode.throwing&&bank(s)[f+'/Throw']?.release;
+   const take=bank(s)[f+'/'+shotName(f,a)],tip=release?.[d]||take?.point?.[0]?.[d];
    if(!tip)return xy;
    const scale=ppm(s,armorSize*.94);
    return [xy[0]+tip[0]*scale,xy[1]+tip[1]*scale];
@@ -711,6 +740,6 @@ function registeredCast(data){
   const wanted=names||(['smg10','combatShotgun','huntingRifle'].includes(id)?['Ripped','Explode','Chunk']:['Chunk']);
   return Promise.all(wanted.map(name=>load(bank(s)['body/'+name])));
  }
- return {select,current,surveyClock,layers,outfit,family,advance,endStride,intake,claimantReady,beginClaimant,resumeClaimant,preview,record,hand,hero,point,fallen,anticipate,inventory,shelter,travel,fleeing,flight,dress,city,resident,intervention,released,
+ return {select,current,surveyClock,heldGesture,layers,outfit,family,advance,endStride,intake,claimantReady,beginClaimant,resumeClaimant,preview,record,hand,hero,point,fallen,anticipate,inventory,shelter,travel,fleeing,flight,dress,city,resident,intervention,released,
   lookup:cell,prepare:warm,keys:s=>Object.keys(bank(s)||{}),usage:()=>({pages:images.size,pixels,failed:bad.size})};
 }
