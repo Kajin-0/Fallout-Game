@@ -16,6 +16,12 @@ export function lay(d,{lib,m,bill,origin,stock,native,pin,part,lot}){
   for(const key of ['JDS1000/CNI2018/0/0','CNI2010/CNI2020/0/0','CNI2007/JAS1000/1/-1',
     'CNI2006/JCS1001/1/-1'])assert(lib.joins.has(key),'Missing native pairing '+key)
   const gates=[...d.gates],glazing=new Map()
+  // A yard belongs to the same building. JBS starts at its anchor and
+  // projects right. The JDD door frame projects left, like the JDS course
+  // at the inn. Keep that register all the way to the two returns.
+  const courtWall=(x,y)=>role(d,x,y)==='court'&&inside(role(d,x-1,y))
+  if(d.court)for(const key of ['JDS1000/JDD1002/0/1','JDD1003/JDS1000/0/1'])
+    assert(lib.joins.has(key),'Missing courtyard door join '+key)
   // Native three-piece rear lights, clear of returns and service jambs.
   for(const bay of d.bays){
     const clear=x=>nodes.get([x,0].join())==='EW'&&role(d,x,0)===bay.role&&
@@ -51,12 +57,12 @@ export function lay(d,{lib,m,bill,origin,stock,native,pin,part,lot}){
       pin(i,j+1)
     }else if(['ES','ESW'].includes(nodes.get(a))){
       pin(i,j)
-    }else part(!inside(roles[1])?'JBS1000':'JDS1001',i,j,cut)
+    }else part(courtWall(x,y)?'JDS1000':!inside(roles[1])?'JBS1000':'JDS1001',i,j,cut)
   }
   for(const [k,s] of nodes){
     const [x,y]=k.split(',').map(Number)
     const labels=jamb.has(k)?[jamb.get(k)]:s==='EW'?[lights.get([2*x,2*y].join())||!y&&glazing.get(x*2)||(inside(role(d,x,y-1))?'JCS1000':'JAS1001')]:
-      s==='NS'?[inside(role(d,x,y))?'JDS1000':'JBS1002']:corners[s]
+      s==='NS'?[courtWall(x,y)?'JDS1001':inside(role(d,x,y))?'JDS1000':'JBS1002']:corners[s]
     assert(labels,'Unsupported junction '+s)
     for(const label of labels)part(label,2*x,2*y,!jamb.has(k)&&front.has(k))
   }

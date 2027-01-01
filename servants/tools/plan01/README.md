@@ -79,6 +79,14 @@ supports, contact overlaps and bidirectional access. The service proof uses
 a separate authorized copy. Locking a rear entrance does not bar staff
 from the building through reception.
 
+For the intake wall along the enclosed court, use left-projecting JDS
+panels adjacent to the JDD door assembly. The P10 inn demonstrates both
+joins. A right-projecting JBS panel occupies the same contact but leaves
+an opening in the artwork. Verify the panel interval on reopened drafts.
+Inspect D 271501 with the roof layer hidden and drafting cutaway off, then
+walk the two routes to the mess. Regenerate older drafts to see the fix.
+Preserve hand edits separately.
+
 Keep routes between all operating faces clear. Reserve the vertical hardware,
 landing, party pad and use cells before fittings. Protect each fitting's
 signed contacts and work side during placement. Verify a separate companion
