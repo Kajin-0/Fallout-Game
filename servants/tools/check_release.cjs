@@ -63,6 +63,7 @@ function checkInputs(root) {
 }
 
 function checkAssets(root) {
+  require('./item_art.cjs').check({base:root, stage:true, world:process.env.GATE_CLUB_WORLD});
   const read = name => fs.readFileSync(path.join(root, name));
   const zones = read('data/zones.js').toString();
   const frames = read('engine/frames.js').toString();

@@ -235,8 +235,8 @@ function withSheetIcons(name) {
 }
 const modulesJs = withSheetIcons('modules.js');
 const scrollJs = fs.readFileSync(path.join(engineDir, 'world_scroll.js'), 'utf8');
-const itemsJs = fs.readFileSync(path.join(dataDir, 'items.js'), 'utf8')
-  .replace(/'art\/([^']+)'/g, (_, name) => JSON.stringify(toDataUrl(path.join(artDir, name))));
+const itemsJs = require('./item_art.cjs').inline(
+  fs.readFileSync(path.join(dataDir,'items.js'), 'utf8'), toDataUrl, process.env.GATE_CLUB_WORLD);
 const npcsJs = fs.readFileSync(path.join(dataDir, 'npcs.js'), 'utf8');
 const dialogsJs = ['life.js', 'awning.js', 'baths.js', 'signals.js', 'works.js', 'custody.js', 'probate.js', 'beacon.js', 'tally.js', 'laundry.js', 'squares.js', 'handling.js', 'counterweight.js', 'fieldwork.js', 'tab.js', 'sounding.js', 'service.js', 'fence.js', 'claims.js', 'neighbors.js', 'crossroads.js', 'parley.js', 'habits.js', 'travellers.js', 'details.js', 'sights.js', 'leads.js', 'visits.js', 'asides.js', 'vacancy.js', 'kinship.js', 'accounts.js', 'marks.js', 'handovers.js', 'lessons.js', 'rounds.js', 'hearsay.js', 'salvage.js', 'clothing.js', 'afterwork.js', 'dialogs.js']
   .map(name=>fs.readFileSync(path.join(dataDir,name),'utf8')).join('\n');

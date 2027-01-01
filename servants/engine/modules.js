@@ -9613,21 +9613,8 @@ async function boot(){
 
 // === Build 37 Module 11 ===
 function icon(id){
- if(id==='caps')return '<span class="lootArt money24" aria-hidden="true"></span>';
- if(id==='metal')return '<span class="inv-metal lootArt" aria-hidden="true"></span>';
- if(id==='pistol')return '<span class="lootArt pistol18" aria-hidden="true"></span>';
- if(id==='ammo')return '<span class="lootArt cartridge24 jhp24" aria-hidden="true"></span>';
- if(id==='ammoAP')return '<span class="lootArt cartridge24 ap24" aria-hidden="true"></span>';
- if(id==='power')return '<span class="inv-helmet lootArt" aria-hidden="true"></span>';
- if(id==='leather')return '<span class="inv-leather lootArt" aria-hidden="true"></span>';
- if(id==='jacket')return '<span class="inv-jacket lootArt" aria-hidden="true"></span>';
- if(id==='combat')return '<span class="inv-combat lootArt" aria-hidden="true"></span>';
- if(id==='tail')return '<span class="lootArt tail" aria-hidden="true"></span>';
  if(unarmed(id))return '';
- const i=goods[id].cell;
- if(id==='tag')return '<span class="lootArt service" aria-hidden="true"></span>';
- if(i===undefined)return '';
- return '<span class="lootArt row'+Math.floor(i/3)+'" aria-hidden="true" style="background-position:'+((i%3)*50)+'% center"></span>';
+ return window.servantsLegacyIcon(id);
 }
 function renderVitals(){renderVitalsCE16()}
 function renderSlot(){
@@ -9636,6 +9623,7 @@ function renderSlot(){
  if(info?.weapon){window.actorTakes?.prepare(playerSkin(),id);window.castMotion?.hand(id)}
  const mode=attack&&currentMode(id),aimed=mode?.aimed;
  syncAttackMode();
+ if(!attack && window.SERVANTS_ITEM_VIEWS[id]?.hud!=='inventory')throw Error('Unregistered hand icon '+id);
  $('#slotart').innerHTML=attack?'':icon(id);
  $('#slotart').hidden=attack;
  $('#slot').classList.toggle('unarmed',attack);

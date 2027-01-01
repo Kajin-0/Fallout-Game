@@ -5585,7 +5585,7 @@ function renderDrops21() {
   if (!host) return;
   if (!(state?.drops?.length)) { host.replaceChildren(); return; }
   host.innerHTML = state.drops.map((dr, i) => !localDrop21(dr) ? '' :
-    `<div class="drop21" data-drop="${i}" style="left:${dr.x}px;top:${dr.y}px">${icon(dr.id)}${dr.qty > 1 ? '<em>×' + dr.qty + '</em>' : ''}</div>`
+    `<div class="drop21" data-drop="${i}" style="left:${dr.x}px;top:${dr.y}px">${window.servantsWorldIcon(dr.id, icon)}${dr.qty > 1 ? '<em>×' + dr.qty + '</em>' : ''}</div>`
   ).join('');
 }
 

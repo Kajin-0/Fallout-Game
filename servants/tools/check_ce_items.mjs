@@ -36,9 +36,21 @@ const weapons={
   pulsePistol:396,pulseRifle:397,laserRifleExt:401,megaPowerFist:407,greaseGun:332
 }
 const {records,origins,changes,collisions}=effectiveItems([archive,...overlays])
+// Compare numeric identities independently of filenames and imported labels.
+// Read reference FIDs from the base edition even if late patches alter stats.
+const artDB=JSON.parse(readFileSync(new URL('../data/item-art.json', import.meta.url)))
+const baseItems=overlays.length ? effectiveItems([archive]).records : records
+for(const [pid, view] of Object.entries(artDB.byPid)) {
+  const p=baseItems.get(Number(pid))
+  assert(p,'Missing base PID '+pid)
+  assert.deepEqual([p.readInt32BE(52),p.readInt32BE(8),p.readInt32BE(32)===3?p.readInt32BE(57):null],
+    view.fo2,'Prototype presentation '+pid)
+}
+console.log('Matched '+Object.keys(artDB.byPid).length+' base PID / FID / class records')
 for(const event of changes)console.log(JSON.stringify(event))
 if(collisions.size)process.exitCode=1
 const bulk={...ammo,...weapons,caps:41,...{"shot":40,"super":144,"soda":106,"jet":259,"jetAntidote":260,"mentats":53,"psycho":110,"buffout":87,"radX":109,"radAway":48,"antidote":49,"healingPowder":273,"dynamite":51,"plasticExplosives":85,"whiskey":125,"beer":124,"gammaGulpBeer":310,"roentgenRum":311,"rotGut":469,"leather":1,"metal":2,"power":3,"combat":17,"jacket":74,"wrench":384,"radio":100,"rope":127,"shovel":289,"firstAidKit":47,"fieldMedicKit":408,"doctorsBag":91,"lockpicks":84,"expandedLockpicks":410,"electronicLockpick":77,"electronicLockpickMk2":411,"tool":75,"superToolKit":308,"motionSensor":59,"geigerCounter":52,"bookFirstAid":80,"bookScience":73,"bookGuns":102,"bookOutdoorsman":86,"bookElectronics":76,"mutatedFruit":71,"meatJerky":284,"iguanaOnAStick":81,"boxOfNoodles":226,"cheezyPoofs":295,"rubberBoots":262,"redPassKey":96,"bluePassKey":97,"yellowPassKey":223,"deckOfCards":436,"dice":325,"redCondom":316,"mirroredShades":433,"lighter":101}}
+for(const [id,pid] of Object.entries(bulk))assert.equal(artDB.byPid[pid]?.id,id,'Art PID drift '+id)
 for(const [id,pid] of Object.entries(bulk))assert.equal(ctx.window.SERVANTS_SIZES[id],records.get(pid)?.readInt32BE(40),id+' size')
 console.log('Matched '+Object.keys(bulk).length+' pocket sizes')
 // Selected numeric drug fields, read after path/overlay resolution.

@@ -1,0 +1,2309 @@
+{
+  "schema": 1,
+  "byPid": {
+    "1": {
+      "id": "leather",
+      "selection": "retained",
+      "inventory": "art/ui_bundled-image-4.webp",
+      "sha256": "324c5a28c8aa8310a5edae5f3dae8e0d0af83b3a305377adc465773a2730aae0",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "inv-leather",
+      "variable": "bundled-image-4",
+      "fo2": [
+        117440515,
+        29,
+        null
+      ]
+    },
+    "2": {
+      "id": "metal",
+      "selection": "retained",
+      "inventory": "art/ui_metal19.webp",
+      "sha256": "e54bcbd290043f8bd8d9d0fa2a838c98674fc68c42d9250110c6d8b038e6e9a5",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "inv-metal",
+      "variable": "metal19",
+      "fo2": [
+        117440513,
+        33,
+        null
+      ]
+    },
+    "3": {
+      "id": "power",
+      "selection": "retained",
+      "inventory": "art/ui_power16.webp",
+      "sha256": "80fc78b1bf648e12c88434ff24147c75d4d983662441931680ef8157b479978c",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "inv-helmet",
+      "variable": "power16",
+      "fo2": [
+        117440527,
+        35,
+        null
+      ]
+    },
+    "4": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Knife.webp",
+      "catalogSha256": "6e2c1e9917126c4d34f4af6906aa402ac96083f5e6ff548d85e65138d7977e7f",
+      "fo2": [
+        117440608,
+        28,
+        1
+      ]
+    },
+    "6": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Sledgehammer.webp",
+      "catalogSha256": "0cbfc4b325a37c4b3433f41a0ba789daba89a8fa2ce9527aa326986b3aca4a8a",
+      "fo2": [
+        117440517,
+        40,
+        3
+      ]
+    },
+    "7": {
+      "id": "spear",
+      "selection": "retained",
+      "inventory": "art/items/Spear.webp",
+      "sha256": "cd0388e756925af151c2db24bce02801e3ceb41ca18cf21ff9ef4ee3a9f67945",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 4,
+      "vaultFamily": "spear",
+      "fo2": [
+        117440525,
+        42,
+        4
+      ]
+    },
+    "8": {
+      "id": "pistol",
+      "selection": "retained",
+      "inventory": "art/ui_pistol18.webp",
+      "sha256": "4325771f5ea972e8ed3a9414ecb989b3a3b5bc93185e39925be4a1fce76d9f99",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 5,
+      "css": "pistol18",
+      "variable": "pistol18",
+      "vaultFamily": "pistol",
+      "fo2": [
+        117440516,
+        34,
+        5
+      ]
+    },
+    "9": {
+      "id": "smg10",
+      "selection": "retained",
+      "inventory": "art/items/10mm_SMG.webp",
+      "sha256": "30b8016fe858d31cd8bc070e6a894d052289458265874d9277a16548e5afff77",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 6,
+      "vaultFamily": "smg10",
+      "fo2": [
+        117440514,
+        44,
+        6
+      ]
+    },
+    "10": {
+      "id": "huntingRifle",
+      "selection": "retained",
+      "inventory": "art/items/Hunting_Rifle.webp",
+      "sha256": "4e4fd71ab5e650e597c9b4e5cd56f05ec05291d3832d8210637cd4229acde54a",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 7,
+      "vaultFamily": "huntingRifle",
+      "fo2": [
+        117440535,
+        36,
+        7
+      ]
+    },
+    "11": {
+      "id": "flamer",
+      "selection": "retained",
+      "inventory": "art/items/Flamer.webp",
+      "sha256": "e94ca007d3aadb89a59984a7290ea03ff05eda424c6f23d817d8510ee528746c",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 8,
+      "inputSha256": "53861fab18b70cfe3ebb7b14350698b23a2c896f2573bb54693e51d1357c6955",
+      "vaultFamily": "heavy",
+      "fo2": [
+        117440522,
+        24,
+        8
+      ]
+    },
+    "12": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Minigun.webp",
+      "catalogSha256": "617443a495bf9e2e009859537480778166d029e64321451a9376f9834b63af86",
+      "fo2": [
+        117440518,
+        31,
+        9
+      ]
+    },
+    "13": {
+      "id": "rocketLauncher",
+      "selection": "retained",
+      "inventory": "art/items/Rocket_Launcher.webp",
+      "sha256": "e441f278ec8fceed50f218e69920f55e1f263b8460323f2fd27dd73a63655328",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 10,
+      "inputSha256": "20c4413459f11a2d428916963e492ec1816dab49d7414b1ac6487e48adfaa2d6",
+      "vaultFamily": "rocketLauncher",
+      "fo2": [
+        117440519,
+        37,
+        10
+      ]
+    },
+    "14": {
+      "id": "rocketExplosive",
+      "selection": "retained",
+      "inventory": "art/items/Explosive_Rocket.webp",
+      "sha256": "16a69529d369c0bab582cc5da4359de6cf682b2cb4acf54a564f124008f400a7",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "1d035736adea580be897d5523657fbbbf7d074a6b663848283fc5989ea0eb0f3",
+      "fo2": [
+        117440540,
+        38,
+        null
+      ]
+    },
+    "15": {
+      "id": "plasmaRifle",
+      "selection": "retained",
+      "inventory": "art/items/Plasma_Rifle.webp",
+      "sha256": "afa6bae0b4ee463d4c53072f90ed908a9c184037bb0caee42b108a75e997240d",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 8,
+      "inputSha256": "1c6f6f1815a5eb5b045ce8b52bdd0bc84492044321d238518fb5297750aa1663",
+      "vaultFamily": "huntingRifle",
+      "fo2": [
+        117440526,
+        24,
+        8
+      ]
+    },
+    "16": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Laser_Pistol.webp",
+      "catalogSha256": "2e457b16d538d3add35566a4268f87634113f9f589c49c0cbc7c412d8ed78474",
+      "fo2": [
+        117440533,
+        34,
+        5
+      ]
+    },
+    "17": {
+      "id": "combat",
+      "selection": "retained",
+      "inventory": "art/ui_combat-icon.webp",
+      "sha256": "66ac69f548e8942145354e9571fcd3a35a7ec38f7484753f6be721da2fa9cd0a",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "inv-combat",
+      "variable": "combat-icon",
+      "fo2": [
+        117440528,
+        17,
+        null
+      ]
+    },
+    "18": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Desert_Eagle_44.webp",
+      "catalogSha256": "0fe0b0f115be6cf36191b22e269da7ff65b560152720496ac214c76b0c46566c",
+      "fo2": [
+        117440530,
+        34,
+        5
+      ]
+    },
+    "20": {
+      "id": "crowbar",
+      "selection": "approved",
+      "inventory": "art/items/approved/Crowbar.webp",
+      "sha256": "306f023cd48b4ec5492fc056ba6849ccce1a648991216d3e1d7d6483c3b94141",
+      "hud": "inventory",
+      "world": "art/items/Crowbar20-items.webp",
+      "held": 2,
+      "worldSha256": "143dffadd4c58f74fbac9b2e923c90748e138ff136468388957292d86d8ccfbf",
+      "worldWidth": 44,
+      "vaultFamily": "stick",
+      "catalog": "references/items/pending/Crowbar.webp",
+      "catalogSha256": "306f023cd48b4ec5492fc056ba6849ccce1a648991216d3e1d7d6483c3b94141",
+      "fo2": [
+        117440531,
+        16,
+        2
+      ]
+    },
+    "21": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Brass_Knuckles.webp",
+      "catalogSha256": "9f88a8f857f8934a05d1b3f26e136fa253d24cd0607f555ef958ca8b9eb154f9",
+      "fo2": [
+        117440652,
+        47,
+        0
+      ]
+    },
+    "22": {
+      "id": "pistol14mm",
+      "selection": "retained",
+      "inventory": "art/items/14mm_Pistol.webp",
+      "sha256": "55f3d958b1ef7287665087ddbfb8d5ccb02dc68b9ab5edf476053391879fb506",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 6,
+      "inputSha256": "a252a6ca116d42574612ad65286cb276e7e8c37aecc5708d75cb27f9c755c157",
+      "vaultFamily": "pistol",
+      "fo2": [
+        117440534,
+        44,
+        6
+      ]
+    },
+    "24": {
+      "id": "plasmaPistol",
+      "selection": "retained",
+      "inventory": "art/items/Plasma_Pistol.webp",
+      "sha256": "46c0b788e2bbc5ef7d9cc66cd32908177bc513da945f68c256c10ce50bf64523",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 5,
+      "vaultFamily": "pistol",
+      "fo2": [
+        117440536,
+        34,
+        5
+      ]
+    },
+    "25": {
+      "id": "fragGrenade",
+      "selection": "catalogActive",
+      "inventory": "art/items/fragGrenade.webp",
+      "sha256": "c166fca3be48954b101fbd6d4e03fc1f6f39f4cc2f880a022679729726498b1b",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 0,
+      "vaultFamily": "free",
+      "catalog": "references/items/pending/Frag_Grenade.webp",
+      "catalogSha256": "c166fca3be48954b101fbd6d4e03fc1f6f39f4cc2f880a022679729726498b1b",
+      "fo2": [
+        117440537,
+        122,
+        0
+      ]
+    },
+    "26": {
+      "id": "plasmaGrenade",
+      "selection": "retained",
+      "inventory": "art/items/Plasma_Grenade.webp",
+      "sha256": "d418ef4fb0b6a3b7638d438d42a992d2af1efc653e60b0f4e6844ae047d81f20",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 0,
+      "inputSha256": "e37b1fa7bc7e7f9486fb46e1466bb9e52c1a5508c9d44464b83de13352948469",
+      "vaultFamily": "free",
+      "fo2": [
+        117440538,
+        122,
+        0
+      ]
+    },
+    "27": {
+      "id": "pulseGrenade",
+      "selection": "retained",
+      "inventory": "art/items/Pulse_Grenade.webp",
+      "sha256": "5317054dae5771f913e48fba4e8f9aa04cb8dce6cad66be16dcf96d0a9e42560",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 0,
+      "inputSha256": "c72023b151ce92737daea70e46ed28766173fc5c64f3e486c79e5babdfab118e",
+      "vaultFamily": "free",
+      "fo2": [
+        117440539,
+        122,
+        0
+      ]
+    },
+    "28": {
+      "id": "gatlingLaser",
+      "selection": "retained",
+      "inventory": "art/items/Gatling_Laser.webp",
+      "sha256": "683a1a1a3a2ff74214788ad8454a0abfa7ba2e2c2179b9c057b26752b8f5e637",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 9,
+      "inputSha256": "64adf6a6f9cc254b2fa2ecbd449b3ebeb04467aa2efd3661efcbca33ba89b3f6",
+      "vaultFamily": "minigun",
+      "fo2": [
+        117440553,
+        31,
+        9
+      ]
+    },
+    "29": {
+      "id": "ammo",
+      "selection": "retained",
+      "inventory": "engine/hud.css#10mm_JHP",
+      "sha256": "b95870a73ada3e1f0e93007e1112c67ba8097915982250e3e0b7ccdf57039b19",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "cartridge24 jhp24",
+      "variable": "item-10mm_JHP",
+      "fo2": [
+        117440543,
+        1,
+        null
+      ]
+    },
+    "30": {
+      "id": "ammoAP",
+      "selection": "retained",
+      "inventory": "engine/hud.css#10mm_AP",
+      "sha256": "4b8016a5711dbacafd003f20260ab08fe5c1fd3e2bc8829d6156d6ca7d1a5894",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "cartridge24 ap24",
+      "variable": "item-10mm_AP",
+      "fo2": [
+        117440542,
+        1,
+        null
+      ]
+    },
+    "31": {
+      "id": "ammo44JHP",
+      "selection": "retained",
+      "inventory": "art/items/44_Magnum_JHP.webp",
+      "sha256": "9235c49e786f62c83a7a329f2583ceb302db1bfa3aa9b6a54fdb78ba385b9f12",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "46775d068b18160d8f5e7ab1377db159c062e6e0459069689dc9d748088754b0",
+      "fo2": [
+        117440546,
+        1,
+        null
+      ]
+    },
+    "32": {
+      "id": "flamerFuel",
+      "selection": "retained",
+      "inventory": "art/items/Flamethrower_Fuel.webp",
+      "sha256": "c907ebb58393a6aa81ad92d649cdf0ffd46275b3f397519da412ec90e76b33db",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "f8d3bd2e2aac47dc622c05eeab83b61e6d94d1def2b03613ea4e42453a8a90bf",
+      "fo2": [
+        117440586,
+        43,
+        null
+      ]
+    },
+    "33": {
+      "id": "ammo14mmAP",
+      "selection": "retained",
+      "inventory": "art/items/14mm_AP.webp",
+      "sha256": "d4ff539ea52b000103fcc08d5a1f938f35bc27692d1b5e6cca007517542fc436",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "0270d3f5f4213bcc015967e244da71d0b3775be78279aa8bb322a40250a13fb2",
+      "fo2": [
+        117440544,
+        1,
+        null
+      ]
+    },
+    "34": {
+      "id": "fmj223",
+      "selection": "retained",
+      "inventory": "art/items/223_FMJ.webp",
+      "sha256": "5410cac1a6879d6f756c16496ae8d1f4ffa23371da17fb3a7bee6cea56b0de83",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "fo2": [
+        117440547,
+        1,
+        null
+      ]
+    },
+    "35": {
+      "id": "ammo5mmJHP",
+      "selection": "retained",
+      "inventory": "art/items/5mm_JHP.webp",
+      "sha256": "5b648470f4ef89d46b3b82d1a67bcddfc26e389b16df64fd1a4d06368059e273",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "9783259385986ab57cf1ed6d9a0004ad7e39798cb93a77fda9b2dda504b82391",
+      "fo2": [
+        117440551,
+        1,
+        null
+      ]
+    },
+    "36": {
+      "id": "ammo5mmAP",
+      "selection": "retained",
+      "inventory": "art/items/5mm_AP.webp",
+      "sha256": "206f5111d6c86f15e8ba80d575f29b5063a5cc0a05e91ca03026344aa28f951f",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "7c301e267eda252fd12b1823b04506151abe4bdf9d1880e44890c2662bbfaefc",
+      "fo2": [
+        117440550,
+        1,
+        null
+      ]
+    },
+    "37": {
+      "id": "rocketAP",
+      "selection": "retained",
+      "inventory": "art/items/Explosive_Rocket_AP.webp",
+      "sha256": "7e5b8e8f493c1bb2bf04b540417ba213da9bd3282ab3cd3f28aa2ded2658d58e",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "18e16f0366784821e8c08602f31db1ce4cd366bb7cdae70d3740a7dd41f9b123",
+      "fo2": [
+        117440520,
+        38,
+        null
+      ]
+    },
+    "38": {
+      "id": "smallCell",
+      "selection": "retained",
+      "inventory": "art/items/Small_Energy_Cell.webp",
+      "sha256": "20b58a44490e40a8ebfc0d4f99059d304461274ba83548d17502de04856bc41c",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "fo2": [
+        117440548,
+        4,
+        null
+      ]
+    },
+    "39": {
+      "id": "fusionCell",
+      "selection": "retained",
+      "inventory": "art/items/Micro_Fusion_Cell.webp",
+      "sha256": "42f73829f37586baae840da022dd1b34996593889cc2dc87c3703bf0ffcc9910",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "fo2": [
+        117440549,
+        4,
+        null
+      ]
+    },
+    "40": {
+      "id": "shot",
+      "selection": "retained",
+      "inventory": "art/ui_bundled-image-1.png",
+      "sha256": "80a76385bec0b74bd2fe2ffee1cd08d3b61efe2604473f142f5a843a1d4ac069",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "row0",
+      "cell": 0,
+      "variable": "bundled-image-1",
+      "reference": "references/items/Chem_stimpak.webp",
+      "fo2": [
+        117440627,
+        15,
+        null
+      ]
+    },
+    "41": {
+      "id": "caps",
+      "selection": "retained",
+      "inventory": "engine/hud.css#NCR_Currency",
+      "sha256": "6facc431cdfb3b70e4810fe868db9e6831dc64833ec2ce6e5b0ad588c9772d3f",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "money24",
+      "variable": "item-NCR_Currency",
+      "fo2": [
+        117440552,
+        3,
+        null
+      ]
+    },
+    "45": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Throwing_Knife.webp",
+      "catalogSha256": "c852eb335f38fdc0e1e92e82daf1028a941a7fbf47010c9f472ca030a1ce9d3b",
+      "fo2": [
+        117440590,
+        28,
+        1
+      ]
+    },
+    "47": {
+      "id": "firstAidKit",
+      "selection": "retained",
+      "inventory": "art/items/First_Aid_Kit.webp",
+      "sha256": "a1b42a519f0728da29c4477211502a9656ad972d10c696ea87f7625a92ffed32",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "adb2d45ee8cfef7db5cfd5db9d662abf97b81b79cd56ef092c7c3d09b27c1532",
+      "fo2": [
+        117440554,
+        15,
+        null
+      ]
+    },
+    "48": {
+      "id": "radAway",
+      "selection": "retained",
+      "inventory": "art/items/Rad_Away.webp",
+      "sha256": "e741f8e36c15626706429a7992142dbe6a2cd3141bff7b67d8f61704e00317f5",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "c42cdad7cc9354bba5b0c0e548dcf682be5dfad391c901400b68a80e56a8232d",
+      "fo2": [
+        117440560,
+        15,
+        null
+      ]
+    },
+    "49": {
+      "id": "antidote",
+      "selection": "retained",
+      "inventory": "art/items/antidote.webp",
+      "sha256": "0b055819e745b4b89094bafc3dc301721ff832db62a23c61bd297a744cec47fb",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "fo2": [
+        117440556,
+        15,
+        null
+      ]
+    },
+    "51": {
+      "id": "dynamite",
+      "selection": "catalogActive",
+      "inventory": "art/items/dynamite.webp",
+      "sha256": "06834bf3fc42166c125dc0ec2b6652a14a94aa289e481096fbddff3cd4dee237",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "catalog": "references/items/pending/Dynamite.webp",
+      "catalogSha256": "06834bf3fc42166c125dc0ec2b6652a14a94aa289e481096fbddff3cd4dee237",
+      "fo2": [
+        117440558,
+        23,
+        null
+      ]
+    },
+    "52": {
+      "id": "geigerCounter",
+      "selection": "retained",
+      "inventory": "art/items/Geiger_Counter.webp",
+      "sha256": "2157c0a1e3fcb7bf84d1760d9f1169846c8cf5be710570d273695e02729edbe2",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "1020c234312378d90ca22b3ebe1aff6604ce175ac36ee7448120090897bc520f",
+      "fo2": [
+        117440559,
+        121,
+        null
+      ]
+    },
+    "53": {
+      "id": "mentats",
+      "selection": "retained",
+      "inventory": "art/items/mentats.webp",
+      "sha256": "f4a2273911d65e5fa08dec5950781b81f213e5ce63183e0308e42f485a2e6b0d",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "58c76da86db2ff5ee4716c2ace1b202fb90945231b67d6dcce942d48abea3df1",
+      "fo2": [
+        117440584,
+        15,
+        null
+      ]
+    },
+    "55": {
+      "id": "waterChipRelic",
+      "selection": "retained",
+      "inventory": "art/items/waterChipRelic.webp",
+      "sha256": "98232814e29b4c47f121b1c06b9bed40ab185af15a30e6c8641b183d8214c122",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "92d83501cbac67ec2607007183dc9f229df6af61424e07fbc99de09ab15ef79b",
+      "localRole": "Custom quest treatment of PID 55",
+      "fo2": [
+        117440596,
+        48,
+        null
+      ]
+    },
+    "59": {
+      "id": "motionSensor",
+      "selection": "reviewProxy",
+      "inventory": "art/items/Geiger_Counter.webp",
+      "sha256": "2157c0a1e3fcb7bf84d1760d9f1169846c8cf5be710570d273695e02729edbe2",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "aliasOf": "geigerCounter",
+      "fo2": [
+        117440579,
+        123,
+        null
+      ]
+    },
+    "71": {
+      "id": "mutatedFruit",
+      "selection": "retained",
+      "inventory": "art/items/Mutated_Fruit.webp",
+      "sha256": "0f049c59bbadfa27dd14fa73742657d210bff8397fcb500d88c39a477daef68c",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "2213e3c1c6811b3ff9baa2513848a324d3400e87a2de3c97f25000225f19a1a4",
+      "fo2": [
+        117440573,
+        14,
+        null
+      ]
+    },
+    "73": {
+      "id": "bookScience",
+      "selection": "retained",
+      "inventory": "art/items/bookScience.webp",
+      "sha256": "957fc3d9bdf5f76e00ed76ebad957c077d2df178baabd1e458f742001cb782c3",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "941870e7a8dea47419cf482c0d31fa03c05ab0ec98a513042828ee984d536449",
+      "fo2": [
+        117440600,
+        13,
+        null
+      ]
+    },
+    "74": {
+      "id": "jacket",
+      "selection": "retained",
+      "inventory": "art/ui_jacket-icon.webp",
+      "sha256": "7978243d1b2fbff9eddb8acd2da0258434d35fb4db248651e73a41497f27804b",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "inv-jacket",
+      "variable": "jacket-icon",
+      "fo2": [
+        117440589,
+        30,
+        null
+      ]
+    },
+    "75": {
+      "id": "tool",
+      "selection": "retained",
+      "inventory": "art/items/Tool.webp",
+      "sha256": "af369e6d7cf52a09fe1f83d4de12d0a5d8ca848f0cde99d17e01ed0909c09979",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "e0444f2dc313d67ca562f0223be879766037c031d16ea61c15cdbf68781b968b",
+      "fo2": [
+        117440566,
+        41,
+        null
+      ]
+    },
+    "76": {
+      "id": "bookElectronics",
+      "selection": "retained",
+      "inventory": "art/items/Deans_Electronics.webp",
+      "sha256": "7c6cc97df05cd2ee3012529ae2d9b4da49ff7bf5bffc66b6e1cb69c5335d8dc0",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "7030637cbef431e807127ed4cb63b8f97823c89e5f449f1997fed6f9dee5da11",
+      "fo2": [
+        117440567,
+        13,
+        null
+      ]
+    },
+    "77": {
+      "id": "electronicLockpick",
+      "selection": "reviewProxy",
+      "inventory": "art/items/Expanded_Lockpick_Set.webp",
+      "sha256": "ba6a4b194ed77a39f624f1980d9118236e03a195ff8ae088546dc020772fd4db",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "aliasOf": "expandedLockpicks",
+      "fo2": [
+        117440569,
+        118,
+        null
+      ]
+    },
+    "79": {
+      "id": "flare",
+      "selection": "retained",
+      "inventory": "art/items/Flare.webp",
+      "sha256": "232319881c67ebaf8516eefe86889053cedf4d3eb8c8c99f2b430cb7c0f27053",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 0,
+      "inputSha256": "e54ecde72c1ba7b97383fea8e7b15972d07f83fac25066248e032a5e1cc87918",
+      "vaultFamily": "free",
+      "fo2": [
+        117440571,
+        46,
+        0
+      ]
+    },
+    "80": {
+      "id": "bookFirstAid",
+      "selection": "retained",
+      "inventory": "art/items/bookFirstAid.webp",
+      "sha256": "d4b6ce6c70470c19ec4595a7b4fc40cfda5c2c0a7478ebd9024dedb77d789712",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "080dfb6f55ce1f0099078f2a1277af6922bfaef3fdda7a85893a125209310bf3",
+      "fo2": [
+        117440572,
+        13,
+        null
+      ]
+    },
+    "81": {
+      "id": "iguanaOnAStick",
+      "selection": "retained",
+      "inventory": "art/items/Iguana_On_A_Stick.webp",
+      "sha256": "c2ca249e541be434bb99d4670274c530026d1cfc5ce0c4d123941455e36d4432",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "24710800bed4214b84ffce6650def10236d14cf9a19b179d9fdd05d2f49e60f1",
+      "fo2": [
+        117440574,
+        41,
+        null
+      ]
+    },
+    "84": {
+      "id": "lockpicks",
+      "selection": "retained",
+      "inventory": "art/items/Lockpicks.webp",
+      "sha256": "9692b3154970a506a076fd70ee9aa4b00a6b49bd6f5b977619453cc685656491",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "ebeaf9716dc5e8f5dda4bec820bfd3d1153d043fd0407c27f176b6b0c3a12a42",
+      "fo2": [
+        117440578,
+        41,
+        null
+      ]
+    },
+    "85": {
+      "id": "plasticExplosives",
+      "selection": "reviewProxy",
+      "inventory": "art/items/mine.webp",
+      "sha256": "1669b413136a9c6568ff3dd3f8ff17eb45e2af193bae952a388e1a377effbe84",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "aliasOf": "mine",
+      "catalog": "references/items/pending/Plastic_Explosives.png",
+      "catalogSha256": "65cf9a2457c3dc3dd08df476950f090e6a0bd23aacab7468aa2340a9e1540bda",
+      "fo2": [
+        117440582,
+        125,
+        null
+      ]
+    },
+    "86": {
+      "id": "bookOutdoorsman",
+      "selection": "retained",
+      "inventory": "art/items/Scout_Handbook.webp",
+      "sha256": "66ebea33706bafe563c73402da8fc0f73071360b6b6db9744695de6513cd2b2b",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "696c199f99ecf31470daa41c293b105b2850ae946d539fe297206ab6f7528db4",
+      "fo2": [
+        117440583,
+        13,
+        null
+      ]
+    },
+    "87": {
+      "id": "buffout",
+      "selection": "retained",
+      "inventory": "art/items/buffout.webp",
+      "sha256": "acaadd9dbed0a4e29b0efde235455f50f13ac104cf5ce4bdbae7427118f9086d",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "fo2": [
+        117440557,
+        15,
+        null
+      ]
+    },
+    "91": {
+      "id": "doctorsBag",
+      "selection": "retained",
+      "inventory": "art/items/Doctors_Bag.webp",
+      "sha256": "b20c855497a283cccaa6d9af6ae41ea806d02820f577dd7aa1bb8b746c3d1db8",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "248e613c16e4aa967a45f77ef2c3736a0088a7d4a83724bfb77b4dfdb673962c",
+      "fo2": [
+        117440568,
+        117,
+        null
+      ]
+    },
+    "92": {
+      "id": "tail",
+      "selection": "retained",
+      "inventory": "art/ui_bundled-image-5.png",
+      "sha256": "6027e9a5457ea18bd65b2c529a8ce3f6e54f4b0909b2ad6ede6e49a03d8c13a0",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "tail",
+      "variable": "bundled-image-5",
+      "reference": "references/items/Tail.webp",
+      "fo2": [
+        117440602,
+        39,
+        null
+      ]
+    },
+    "94": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Shotgun.webp",
+      "catalogSha256": "d666f73a69c1817f934376e8cbb2721b4963637f8f767e7883dfd970c7a5ea12",
+      "fo2": [
+        117440607,
+        36,
+        7
+      ]
+    },
+    "95": {
+      "id": "shells12",
+      "selection": "retained",
+      "inventory": "art/items/12_Gauge.webp",
+      "sha256": "9d716d15ced87c75be23af6d875b2a4e200badce80121268459c26d13878cd4b",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "fo2": [
+        117440603,
+        1,
+        null
+      ]
+    },
+    "96": {
+      "id": "redPassKey",
+      "selection": "retained",
+      "inventory": "art/items/Red_Pass_Key.webp",
+      "sha256": "76e3d4c05e6a1cb087b3bc11e7b2398d659786b980887e77e4fc5eb784bd488e",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "86d01394e7690cd1ab41199da320163a09a375edea19682a2cec12fda587a40d",
+      "fo2": [
+        117440591,
+        41,
+        null
+      ]
+    },
+    "97": {
+      "id": "bluePassKey",
+      "selection": "retained",
+      "inventory": "art/items/Blue_Pass_Key.webp",
+      "sha256": "f8263e0e7ee27e2e612f4046b128b4ddb3e138da68917a1cb7bffdd952a03eb6",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "034bcb93bbb9ceac8dfffd2f7e23f3f6a1b538df7b0e5dbe7c4fd75dc156b8f3",
+      "fo2": [
+        117440592,
+        41,
+        null
+      ]
+    },
+    "100": {
+      "id": "radio",
+      "selection": "retained",
+      "inventory": "art/ui_bundled-image-2.png",
+      "sha256": "0f2bc6149ee247ba073272a650c9d06e12460de12f3f14986d96b060035f56a2",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "row1",
+      "cell": 5,
+      "variable": "bundled-image-2",
+      "reference": "references/items/RADIO3.webp",
+      "fo2": [
+        117440595,
+        6,
+        null
+      ]
+    },
+    "101": {
+      "id": "lighter",
+      "selection": "retained",
+      "inventory": "art/items/Lighter.webp",
+      "sha256": "53c09061b6df39bce5a440e0b036ce229d928d9b30d86346f645215b26c97813",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "1a7094ef3d5e39053a2429ae5781f34c9f10811226534c4cd33b3c5ec5a8f502",
+      "fo2": [
+        117440597,
+        41,
+        null
+      ]
+    },
+    "102": {
+      "id": "bookGuns",
+      "selection": "retained",
+      "inventory": "art/items/bookGuns.webp",
+      "sha256": "1f9ada56735e0c4c4bec2ab69040248e2e1b57e630e6930111900971aa663af5",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "492ef4cc51f94474987acef1581f656b80b384b17a6a59c589fc975a1db1064c",
+      "fo2": [
+        117440598,
+        13,
+        null
+      ]
+    },
+    "106": {
+      "id": "soda",
+      "selection": "retained",
+      "inventory": "art/ui_bundled-image-1.png",
+      "sha256": "80a76385bec0b74bd2fe2ffee1cd08d3b61efe2604473f142f5a843a1d4ac069",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "row0",
+      "cell": 1,
+      "variable": "bundled-image-1",
+      "reference": "references/items/Chem_Nuka-Cola.webp",
+      "fo2": [
+        117440605,
+        116,
+        null
+      ]
+    },
+    "109": {
+      "id": "radX",
+      "selection": "retained",
+      "inventory": "art/items/Rad_X.webp",
+      "sha256": "34d82e64a862f8230788a4ffc80f064986c03ad387bac6d1752bddd1b67f1f3f",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "7be339311c57be61b455ea984b98a4182abca82022bce3d80dfc00327b19cdf5",
+      "fo2": [
+        117440555,
+        15,
+        null
+      ]
+    },
+    "110": {
+      "id": "psycho",
+      "selection": "retained",
+      "inventory": "art/items/Psycho.webp",
+      "sha256": "ba2e67687a33ad6d0068c4bc69259982f7cf401cd9e49236717135658277c6ba",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "98c6a94a2a89008225e54565e9a322b9add69e71a8015d38be40d54031fae5a8",
+      "fo2": [
+        117440604,
+        15,
+        null
+      ]
+    },
+    "111": {
+      "id": "ammo44FMJ",
+      "selection": "retained",
+      "inventory": "art/items/44_Magnum_FMJ.webp",
+      "sha256": "f283b2153df7b4529f04c92f54150fbe2c502738559e67351f769b4396be3a3d",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "d139206fcf9ae4c1260c02827fa85b2cd01734a7603354a303744e8f17f755db",
+      "fo2": [
+        117440545,
+        1,
+        null
+      ]
+    },
+    "113": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Robes.png",
+      "catalogSha256": "4284b97a3c4eae1257a2ebc71c830ccb618344e5b68e56e17892e684b57a2177",
+      "fo2": [
+        117440610,
+        52,
+        null
+      ]
+    },
+    "115": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Super_Sledgehammer.webp",
+      "catalogSha256": "3fe4b5d5aceded6c13c28eb52448a2e201e3f6d517784fcd9659578fb3ebf47a",
+      "fo2": [
+        117440612,
+        40,
+        3
+      ]
+    },
+    "116": {
+      "id": "ripper",
+      "selection": "retained",
+      "inventory": "art/items/Ripper.webp",
+      "sha256": "0accf1437a031e3675ce5bf6034a12358cb2623087215d13ed178703fd08cfe2",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 1,
+      "inputSha256": "1367531af5c9ca3a8400a965d573c35809b0f8aceecb9b24c355bf0a87313527",
+      "vaultFamily": "knife",
+      "fo2": [
+        117440614,
+        28,
+        1
+      ]
+    },
+    "118": {
+      "id": "laserRifle",
+      "selection": "retained",
+      "inventory": "art/items/Laser_Rifle.webp",
+      "sha256": "d8740802b1a3f195e11dd862bc1f3a79eb4afe641319f17c8c9d9c687330cb42",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 8,
+      "vaultFamily": "huntingRifle",
+      "fo2": [
+        117440615,
+        24,
+        8
+      ]
+    },
+    "121": {
+      "id": "ammo9mmBall",
+      "selection": "retained",
+      "inventory": "art/items/9mm_Ball.webp",
+      "sha256": "c4193db324d29767b2edf70834b17797db1bf0c634c1e29a1041aa4170dc2ed7",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "c600f3f9b9841effa407bb372d9350e83a66c9a08a7a7ff74541f122b37e0a8f",
+      "fo2": [
+        117440618,
+        1,
+        null
+      ]
+    },
+    "124": {
+      "id": "beer",
+      "selection": "retained",
+      "inventory": "art/items/beer.webp",
+      "sha256": "b723bea252ec9bd899fee472901e8ca2862c218a60a94d4e65b98e54e907a99b",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "b06d79613e4a4e6dcc95a21033a2f8bf3b6743e0bcd33f08906c9766dd02e64f",
+      "fo2": [
+        117440629,
+        116,
+        null
+      ]
+    },
+    "125": {
+      "id": "whiskey",
+      "selection": "retained",
+      "inventory": "art/items/whiskey.webp",
+      "sha256": "f0b55b8c182c4fc83e3cbf348d4422f4844e92a1bffac19547b7154c61768301",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "fo2": [
+        117440633,
+        116,
+        null
+      ]
+    },
+    "127": {
+      "id": "rope",
+      "selection": "retained",
+      "inventory": "art/items/Rope.webp",
+      "sha256": "5bd281e9efc436393eb848a08a904b7db0b885cb430a19e23de4a9a84b998ca6",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "d646a6fde1981b9039fc8d541874628019ddb2893af7df798903e62fa0c2bdab",
+      "fo2": [
+        117440622,
+        126,
+        null
+      ]
+    },
+    "143": {
+      "id": "sniperRifle",
+      "selection": "retained",
+      "inventory": "art/items/Sniper_Rifle.webp",
+      "sha256": "702866e1a4ce11f01e3f56e91131e642e95b9b1195d417c4cb3ac715aeac22c1",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 7,
+      "inputSha256": "8950b0072ff47240618cf8bf160acbd759566e9c146c0cb5d75606ddb2634af1",
+      "vaultFamily": "huntingRifle",
+      "fo2": [
+        117440626,
+        36,
+        7
+      ]
+    },
+    "144": {
+      "id": "super",
+      "selection": "retained",
+      "inventory": "art/ui_bundled-image-2.png",
+      "sha256": "0f2bc6149ee247ba073272a650c9d06e12460de12f3f14986d96b060035f56a2",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "row1",
+      "cell": 4,
+      "variable": "bundled-image-2",
+      "reference": "references/items/Chem_SuperStim.webp",
+      "fo2": [
+        117440541,
+        15,
+        null
+      ]
+    },
+    "159": {
+      "id": "molotov",
+      "selection": "retained",
+      "inventory": "art/items/molotov.webp",
+      "sha256": "b5242a2497b5f9de6c671709dbbcd63af2217a1445a1e68bbe7c1032380e35bb",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 0,
+      "inputSha256": "8754e5a122ceb943b6f6cc03c2013a047695dea62ba70783cc8c30977c2690b7",
+      "vaultFamily": "free",
+      "fo2": [
+        117440630,
+        116,
+        0
+      ]
+    },
+    "160": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Cattle_Prod.webp",
+      "catalogSha256": "00cd40ae9bed95babff1d35dd8436bf1ba5a8091f6d7d2fe0511f9e280565bab",
+      "fo2": [
+        117440641,
+        16,
+        2
+      ]
+    },
+    "223": {
+      "id": "yellowPassKey",
+      "selection": "retained",
+      "inventory": "art/items/Yellow_Pass_Key.webp",
+      "sha256": "b5924336815df6d728de2a962a9d302c8a8eaeb884a5a8b652f369e25614dc93",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "f1e63d0961280a4188f9c6190593ef33e8564f94b3a7b781ec909c748383f842",
+      "fo2": [
+        117440644,
+        41,
+        null
+      ]
+    },
+    "226": {
+      "id": "boxOfNoodles",
+      "selection": "retained",
+      "inventory": "art/items/Box_Of_Noodles.webp",
+      "sha256": "e675a02814ce2fcc8c500c11422a001eb1004fbafa80f57985d527cf114aa5fb",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "1ae1bcda88ed7149877542d81a06073bc1bfd183140f8518db71106cef58acba",
+      "fo2": [
+        117440647,
+        41,
+        null
+      ]
+    },
+    "234": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Spiked_Knuckles.webp",
+      "catalogSha256": "cb2170eb3c7f6b80a7de498388af48c85cd86d30b7e3b0e8c88617cdd9cff5a4",
+      "fo2": [
+        117440532,
+        47,
+        0
+      ]
+    },
+    "235": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Power_Fist.webp",
+      "catalogSha256": "32a628e43ceaf5cdca501a84a0b23b3ab51326c26d691cae130b03b67d0ddb3f",
+      "fo2": [
+        117440653,
+        47,
+        0
+      ]
+    },
+    "236": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Combat_Knife.webp",
+      "catalogSha256": "5a1fef7f03defd791af79482525af6e51e4588f8b44218553ed90a896f95c8d3",
+      "fo2": [
+        117440654,
+        28,
+        1
+      ]
+    },
+    "241": {
+      "id": "pistol223",
+      "selection": "retained",
+      "inventory": "art/items/223_Pistol.webp",
+      "sha256": "bc31cad6ca7b5d2184c2378910a5b86fb111eec0b290bea557be947322dc8d48",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 6,
+      "vaultFamily": "pistol",
+      "fo2": [
+        117440658,
+        44,
+        6
+      ]
+    },
+    "242": {
+      "id": "combatShotgun",
+      "selection": "retained",
+      "inventory": "art/items/Combat_Shotgun.webp",
+      "sha256": "f305b6e094b839af1bdb108d174d79fb7167db451c086cca5cf27ff3a057cb71",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 7,
+      "vaultFamily": "huntingRifle",
+      "fo2": [
+        117440659,
+        36,
+        7
+      ]
+    },
+    "259": {
+      "id": "jet",
+      "selection": "retained",
+      "inventory": "art/items/jet.webp",
+      "sha256": "b6cde0d1374f7f0eda43858bd05abf76719006733aa645b010cc70a5f7ebf044",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "f2f720db0972bc43a004858c2ced5dab2cab439712ef1f665d8e5d21b9057552",
+      "fo2": [
+        117440668,
+        15,
+        null
+      ]
+    },
+    "260": {
+      "id": "jetAntidote",
+      "selection": "retained",
+      "inventory": "art/items/Jet_Antidote.webp",
+      "sha256": "f79335374ac9a6669caf49b4eab0f7f5dd026854d910edfacb46745958786619",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "ce48e7cffdf9fcc175dafaba19b52280727ed0132e7c7e5daa45a6187156bd9d",
+      "fo2": [
+        117440669,
+        15,
+        null
+      ]
+    },
+    "262": {
+      "id": "rubberBoots",
+      "selection": "retained",
+      "inventory": "art/items/Rubber_Boots.webp",
+      "sha256": "f0a3ebd38c9709af258b2f56ee6cd39d227b9b9da1352a2d131360c925e8694a",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "2c11571d9978aac32135c84570097e276123bd59cac73ad794e0eec8e8220f1f",
+      "fo2": [
+        117440671,
+        6,
+        null
+      ]
+    },
+    "268": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/HK_CAWS.webp",
+      "catalogSha256": "bd630950af42965db36317ed8f4932245b102b3b2aeaae05e7de6e632d0c8d23",
+      "fo2": [
+        117440677,
+        36,
+        7
+      ]
+    },
+    "273": {
+      "id": "healingPowder",
+      "selection": "retained",
+      "inventory": "art/items/Healing_Powder.webp",
+      "sha256": "58be15d33afc0a83952277777e0798895a43b72d8df9b29aaa4c360b31e4aa2c",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "c295207db47dfd5a0c8fbf69ded82bd5d355a3e6b969625d6d289d65841ade74",
+      "fo2": [
+        117440682,
+        15,
+        null
+      ]
+    },
+    "280": {
+      "id": "sharpenedSpear",
+      "selection": "retained",
+      "inventory": "art/items/Sharpened_Spear.webp",
+      "sha256": "c4b2a8ad1e6df1eecc123fc73b0420ac321366b04f7ab6c42ace133e9213310c",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 4,
+      "inputSha256": "0a5cbfae3c3f9853f865a1e3286223ee018c3a17f9eae82dc30e70109fd48dcb",
+      "vaultFamily": "spear",
+      "fo2": [
+        117440688,
+        42,
+        4
+      ]
+    },
+    "283": {
+      "id": "tommyGun",
+      "selection": "retained",
+      "inventory": "art/items/Tommy_Gun.webp",
+      "sha256": "028573b26c412e3562c33516e31c4101eb161417d0371480c593d238e714f1c9",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 7,
+      "inputSha256": "8b3fedb2854b6eeb9dfaf5dedbf720bf6334648e06c1758e411ab80d5ee1e2fc",
+      "vaultFamily": "smg10",
+      "fo2": [
+        117440691,
+        36,
+        7
+      ]
+    },
+    "284": {
+      "id": "meatJerky",
+      "selection": "retained",
+      "inventory": "art/items/Meat_Jerky.webp",
+      "sha256": "e9762a7ce1f932c1957b039dcd823dd9364f7855d1759b098fb0975052b4a9ff",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "fc15f0c88441a1fb9d25a7ed1e00249d30120e349c561311d2288c4bd9d74646",
+      "fo2": [
+        117440692,
+        41,
+        null
+      ]
+    },
+    "287": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Scoped_Hunting_Rifle.webp",
+      "catalogSha256": "4b6af3200b2a283e41006d159aaa98cb4e5c5a0fc711b20f63359ee6daf49ae4",
+      "fo2": [
+        117440695,
+        36,
+        7
+      ]
+    },
+    "289": {
+      "id": "shovel",
+      "selection": "retained",
+      "inventory": "art/items/Shovel.webp",
+      "sha256": "0bcbaba762fed48bd3688a6647f14a7dc21e2198a32fe4c6fc44d65b3cc547a0",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "a836a3b6921566f6cf268b456e402233c152f01bb698da396d175cdf18a8c70f",
+      "fo2": [
+        117440697,
+        143,
+        null
+      ]
+    },
+    "295": {
+      "id": "cheezyPoofs",
+      "selection": "retained",
+      "inventory": "art/items/Cheezy_Poofs.webp",
+      "sha256": "c2f4d51f897f037d5cb019d8581c6998b3cb35f7da7799027586dfdcf6a56a06",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "ea80b02ba604abee20099c0ae0f0f47972b6b22c8c34f66e5bda8478cc133a99",
+      "fo2": [
+        117440701,
+        41,
+        null
+      ]
+    },
+    "296": {
+      "id": "hkP90c",
+      "selection": "retained",
+      "inventory": "art/items/HK_P90c.webp",
+      "sha256": "ceb26e8ec7273165bb9f5fc68f87f01cfa90b02c7c92e4b7184fd6217dc46433",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 6,
+      "inputSha256": "7e9acfe85b0880898781c453b12562816a95ebd2f9b9eba96adfd841181e4f27",
+      "vaultFamily": "smg10",
+      "fo2": [
+        117440702,
+        44,
+        6
+      ]
+    },
+    "299": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Pipe_Rifle.webp",
+      "catalogSha256": "a1faf1d539a86df2e0a3976830b69bc2f38e1eedf55fd8f03d748832e1ecbcff",
+      "fo2": [
+        117440705,
+        36,
+        7
+      ]
+    },
+    "308": {
+      "id": "superToolKit",
+      "selection": "retained",
+      "inventory": "art/items/Super_Tool_Kit.webp",
+      "sha256": "4786b6766b6aa8a2a5b696184bc7a2f0896a6049686e1be60b6ade8ffaa454ce",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "93716b4777838b05f695fd07aee45924a11fc6cf7052657f99947207e5c14bf7",
+      "fo2": [
+        117440709,
+        146,
+        null
+      ]
+    },
+    "310": {
+      "id": "gammaGulpBeer",
+      "selection": "retained",
+      "inventory": "art/items/Gamma_Gulp_Beer.webp",
+      "sha256": "6cf405a134ff581d9d49909c04fe6aa594d29519fa80a047c45002f44b1be0f1",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "a535aaa08fd2bda5804fab218364d8f7d1080e4cd5a2c61124909bf4c2790930",
+      "fo2": [
+        117440711,
+        116,
+        null
+      ]
+    },
+    "311": {
+      "id": "roentgenRum",
+      "selection": "retained",
+      "inventory": "art/items/Roentgen_Rum.webp",
+      "sha256": "9c5de7776a4289469679806475c09dbf5f75eb357cbc2894ca09cd2ecce5fb07",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "af35d8dc905debc27d927c4ea86e34beb725058dd56a1b88d4c7d97693aeeb5b",
+      "fo2": [
+        117440712,
+        116,
+        null
+      ]
+    },
+    "316": {
+      "id": "redCondom",
+      "selection": "retained",
+      "inventory": "art/items/Red_Condom.webp",
+      "sha256": "88a60ef40f7383d996ca1b858d0c6abb626b9fd3a5b34c22bba03df9ef962ba6",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "e977fcb51ced083db29001780c6a0d90087a8c85ca2fff88f842c706533cf3f7",
+      "fo2": [
+        117440717,
+        41,
+        null
+      ]
+    },
+    "325": {
+      "id": "dice",
+      "selection": "retained",
+      "inventory": "art/items/Dice.webp",
+      "sha256": "a35595ccc9577feb64e4e8771bbb01eb9f63a60c6f3aa7744364114a964e68a2",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "284fb2798592501f9b0c71b6ab3d8b9d94e7c85028725b8282db6676ce8e63bc",
+      "fo2": [
+        117440726,
+        41,
+        null
+      ]
+    },
+    "332": {
+      "id": "greaseGun",
+      "selection": "retained",
+      "inventory": "art/items/Grease_Gun.webp",
+      "sha256": "4eccca40a9eae81757d5392badd6f2fc078b84c505456db5e5a4de08c9f1c66b",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 6,
+      "inputSha256": "80f5445b0411cf37c34f3826c7899c198c75ae34b068fe8339099ec06b4691d8",
+      "vaultFamily": "smg10",
+      "fo2": [
+        117440732,
+        44,
+        6
+      ]
+    },
+    "350": {
+      "id": "bozar",
+      "selection": "retained",
+      "inventory": "art/items/Bozar.webp",
+      "sha256": "e50674ad6ce0336cf5b1459889ee6cee11ce9a5ffede8c5c04416536b80fe5d1",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 8,
+      "inputSha256": "a2f8af1fc08171ba47b565057f7a13455ba3880697586084f4d64bd608f76e2f",
+      "vaultFamily": "heavy",
+      "fo2": [
+        117440740,
+        24,
+        8
+      ]
+    },
+    "351": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/FN_FAL.webp",
+      "catalogSha256": "cb7d8c18d3a3b0c06e0589f168b3bdf475380edf4e5e7ade132cbcb9928025cb",
+      "fo2": [
+        117440741,
+        36,
+        7
+      ]
+    },
+    "352": {
+      "id": "hkG11",
+      "selection": "retained",
+      "inventory": "art/items/HK_G11.webp",
+      "sha256": "57908717536fef2b327b6be900386d505629e5b17068f9eee70c577051471613",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 6,
+      "inputSha256": "4a64d743d9e2277c7dbb56d17b2a6cb19d78c7486688574fed3deb7231c3d620",
+      "vaultFamily": "huntingRifle",
+      "fo2": [
+        117440742,
+        44,
+        6
+      ]
+    },
+    "354": {
+      "id": "pancorJackhammer",
+      "selection": "retained",
+      "inventory": "art/items/Pancor_Jackhammer.webp",
+      "sha256": "9f66bcc593b50a00fbe5e15cfc611b8d994b31356febe31498e0019a22f3bb5b",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 7,
+      "inputSha256": "f15a7277a567c5be88998bf92ca5ced119483cd8399ad3fb405b50b8b6aeda8b",
+      "vaultFamily": "huntingRifle",
+      "fo2": [
+        117440744,
+        36,
+        7
+      ]
+    },
+    "355": {
+      "id": "lightSupportWeapon",
+      "selection": "retained",
+      "inventory": "art/items/Light_Support_Weapon.webp",
+      "sha256": "0608fd9e0e5ac8de3ee1874812a86649bcb74bb9746a5581d1fcff292c17545a",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 8,
+      "inputSha256": "e4075985883a3138464ea12678a8226bb1e6e48f187747a7020bb432bd94adbd",
+      "vaultFamily": "heavy",
+      "fo2": [
+        117440745,
+        24,
+        8
+      ]
+    },
+    "357": {
+      "id": "ammo45",
+      "selection": "retained",
+      "inventory": "art/items/45_Caliber.webp",
+      "sha256": "d0c920b5cabe101ae66f099e6304fbc8eb0f02e97fab581ab0131f376d9bb980",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "3e0ffcbe12bd0689d4cbf148faae081740c3a96e24cf2ed14e06c3a459a0fb54",
+      "fo2": [
+        117440748,
+        1,
+        null
+      ]
+    },
+    "358": {
+      "id": "ammo2mmEC",
+      "selection": "retained",
+      "inventory": "art/items/2mm_EC.webp",
+      "sha256": "7222ac674e17478df252a626c105e6a374dace51ed44950477fb41d046bdf372",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "53936e7630d3f3f246c5bd02a41a5432394eba0ff9f6bfcbe4b424592f28fc62",
+      "fo2": [
+        117440747,
+        1,
+        null
+      ]
+    },
+    "359": {
+      "id": "ammo47mm",
+      "selection": "retained",
+      "inventory": "art/items/47mm_Caseless.webp",
+      "sha256": "481a94d6991d10219a209e78383f7377660431c01dc28f6b19950b6e5f160358",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "43bfc10ac507e921f062a0da73ac24541efd41e0dcb91c44d39e205418b35011",
+      "fo2": [
+        117440749,
+        1,
+        null
+      ]
+    },
+    "360": {
+      "id": "ammo9mm",
+      "selection": "retained",
+      "inventory": "art/items/9mm.webp",
+      "sha256": "a6bf6e5b491e3db012a484b6f990a3d4272ad37053b586fb1777d16786a2736b",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "a4ed9f314d25976c0642792ffb2a3356d5f512febc6235c18a2f9ab47341b418",
+      "fo2": [
+        117440750,
+        1,
+        null
+      ]
+    },
+    "361": {
+      "id": "needlerCartridge",
+      "selection": "retained",
+      "inventory": "art/items/HN_Needler_Cartridge.webp",
+      "sha256": "d1fade15c2cd58127eed7870fcd92fd664b2b3b7d0f0e5d41901947b54a620ba",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "8d5a3e9aabfce0c243ba53e12bacf9930fa9b57f6de7b3a949ab9720dfadbc97",
+      "fo2": [
+        117440752,
+        1,
+        null
+      ]
+    },
+    "363": {
+      "id": "ammo762",
+      "selection": "retained",
+      "inventory": "art/items/762mm.webp",
+      "sha256": "cad161032009841317f8072b4556df02e1eed9364484870b2df485720f884081",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "de3db5d740a24f21387dadeb0882a946ba2c3006ea6570301e2ef669d812a156",
+      "fo2": [
+        117440753,
+        1,
+        null
+      ]
+    },
+    "379": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Leather_Armor_MK_II.png",
+      "catalogSha256": "f3dbea6fbb853b6c203ee21ceb4a233b9a80355142ce37f70c50038b75721387",
+      "fo2": [
+        117440762,
+        29,
+        null
+      ]
+    },
+    "380": {
+      "id": null,
+      "selection": "pending",
+      "catalog": "references/items/pending/Metal_Armor_MK_II.webp",
+      "catalogSha256": "44c2372f7bfef03217161a5f5efbbdcf0cf10e00852900ec339d0c55cc45b836",
+      "fo2": [
+        117440760,
+        33,
+        null
+      ]
+    },
+    "384": {
+      "id": "wrench",
+      "selection": "retained",
+      "inventory": "art/ui_bundled-image-1.png",
+      "sha256": "80a76385bec0b74bd2fe2ffee1cd08d3b61efe2604473f142f5a843a1d4ac069",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "row0",
+      "cell": 2,
+      "variable": "bundled-image-1",
+      "reference": "references/items/Wrench.webp",
+      "fo2": [
+        117440792,
+        16,
+        2
+      ]
+    },
+    "387": {
+      "id": "m60",
+      "selection": "retained",
+      "inventory": "art/items/M60.webp",
+      "sha256": "18bdfd85e949b27ce6ba4771ff813c02c550e66696d2dd44d004c868868d2fbf",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 8,
+      "inputSha256": "4b7f4e54f220619550bd0e6908721c2aaaa3bed7c63494f311ee9886eb01492a",
+      "vaultFamily": "heavy",
+      "fo2": [
+        117440778,
+        24,
+        8
+      ]
+    },
+    "388": {
+      "id": "needlerPistol",
+      "selection": "retained",
+      "inventory": "art/items/Needler_Pistol.webp",
+      "sha256": "b42bfcf197c7bdec3e71e65449555375ed692de66495686ddc919e39e24c05e9",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 5,
+      "inputSha256": "0652200676de642bb2fb7b5a7a558582922865ed0d279d2019781f716d338c57",
+      "vaultFamily": "pistol",
+      "fo2": [
+        117440782,
+        34,
+        5
+      ]
+    },
+    "392": {
+      "id": "gaussRifle",
+      "selection": "retained",
+      "inventory": "art/items/Gauss_Rifle.webp",
+      "sha256": "de1a1115e9342a20ae0b94d985b3969fd4aef811f53a243dba21e78eccee75a0",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 7,
+      "inputSha256": "0f4607c698247fac8ea3ee444acac2ab29b779b4e69b00b63ea53aad05fa2403",
+      "vaultFamily": "huntingRifle",
+      "fo2": [
+        117440779,
+        36,
+        7
+      ]
+    },
+    "394": {
+      "id": "gaussPistol",
+      "selection": "retained",
+      "inventory": "art/items/PPK12_Gauss_Pistol.webp",
+      "sha256": "b405594b1d762c14a3f643a0e05bc934e3a0e84cc2cbfda24ae35882a46702dd",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 5,
+      "inputSha256": "ab9ba28c049136ba58d49a81cb271af4b42d32342b306fb76e3c0b589e25654f",
+      "vaultFamily": "pistol",
+      "fo2": [
+        117440774,
+        34,
+        5
+      ]
+    },
+    "395": {
+      "id": "vindicatorMinigun",
+      "selection": "retained",
+      "inventory": "art/items/Vindicator_Minigun.webp",
+      "sha256": "fbefe73af8ad3f0aa9b423b8035b71de393cbdd22327fc6769e9de6aee1640ba",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 9,
+      "inputSha256": "b5ec712fdd739c1ac50efda8ffbeaa86f2229c65348c46d82ebb09b147f0f7e4",
+      "vaultFamily": "minigun",
+      "fo2": [
+        117440791,
+        31,
+        9
+      ]
+    },
+    "396": {
+      "id": "pulsePistol",
+      "selection": "retained",
+      "inventory": "art/items/YK32_Pulse_Pistol.webp",
+      "sha256": "0d66ce88c172cfbffaa1cba97cdebf488f5fbdba13566c233d22321fb9517ee6",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 5,
+      "inputSha256": "a51f7683f17caa5be0c4e7c69bd81f12bfe41efbdcbd6eb4ce5825ce7895146e",
+      "vaultFamily": "pistol",
+      "fo2": [
+        117440785,
+        34,
+        5
+      ]
+    },
+    "397": {
+      "id": "pulseRifle",
+      "selection": "retained",
+      "inventory": "art/items/YK42B_Pulse_Rifle.webp",
+      "sha256": "943533bb385346602726662c5a2cb77e95e0cb8430367b4c37aaf93b71198bf4",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 8,
+      "inputSha256": "f4c2848178e1f9575b4958017971897481e47d712367f8a428453c8dbce8e9cf",
+      "vaultFamily": "huntingRifle",
+      "fo2": [
+        117440786,
+        24,
+        8
+      ]
+    },
+    "401": {
+      "id": "laserRifleExt",
+      "selection": "retained",
+      "inventory": "art/items/Laser_Rifle_Ext_Cap.webp",
+      "sha256": "37d643f1f9324083374b16b2a09c084e04187004b925be87893065a85850614e",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 8,
+      "inputSha256": "952fc517d1096a8623e528056bf5afd9a6f80b01c2e2775a8d65fc54b20810b2",
+      "vaultFamily": "huntingRifle",
+      "fo2": [
+        117440777,
+        24,
+        8
+      ]
+    },
+    "407": {
+      "id": "megaPowerFist",
+      "selection": "retained",
+      "inventory": "art/items/Mega_Power_Fist.webp",
+      "sha256": "7618aa74993a2f0b42587b47aea138a8f3575f0c245bea17c7c7201c9733016a",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 0,
+      "inputSha256": "598d4d87674a55569d055ef966c47eb30fcec77451fc77988031cca0b0144edc",
+      "vaultFamily": "free",
+      "fo2": [
+        117440781,
+        47,
+        0
+      ]
+    },
+    "408": {
+      "id": "fieldMedicKit",
+      "selection": "retained",
+      "inventory": "art/items/Field_Medic_First_Aid_Kit.webp",
+      "sha256": "fd6e706b4ed78247aef1ecb96f661ab1b75de26e019e502b9dbabe69891529a7",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "e2ad8c9424f38c37fded1e2030b6327b1e7f33ddfc17b78b260ed2c98c07f8a5",
+      "fo2": [
+        117440763,
+        15,
+        null
+      ]
+    },
+    "410": {
+      "id": "expandedLockpicks",
+      "selection": "retained",
+      "inventory": "art/items/Expanded_Lockpick_Set.webp",
+      "sha256": "ba6a4b194ed77a39f624f1980d9118236e03a195ff8ae088546dc020772fd4db",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "ef527d3f4bf2eecfc68dc87e0f273648c6b3ca783740a3f953559f676cb8937d",
+      "fo2": [
+        117440771,
+        41,
+        null
+      ]
+    },
+    "411": {
+      "id": "electronicLockpickMk2",
+      "selection": "reviewProxy",
+      "inventory": "art/items/Expanded_Lockpick_Set.webp",
+      "sha256": "ba6a4b194ed77a39f624f1980d9118236e03a195ff8ae088546dc020772fd4db",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "aliasOf": "expandedLockpicks",
+      "fo2": [
+        117440770,
+        118,
+        null
+      ]
+    },
+    "433": {
+      "id": "mirroredShades",
+      "selection": "retained",
+      "inventory": "art/items/Mirrored_Shades.webp",
+      "sha256": "f1199d96d215aea7f852eaa9f703e99ca0583ef53a6bbc6061faa23d21d30bb9",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "b7486c5fcaa596ccb7c47b1be797c9fd6c1e0f74c604845349546c92456d9e2f",
+      "fo2": [
+        117440812,
+        41,
+        null
+      ]
+    },
+    "436": {
+      "id": "deckOfCards",
+      "selection": "retained",
+      "inventory": "art/items/Deck_Of_Cards.webp",
+      "sha256": "682e39fd09ee82f87e44311df80693cc0a82d2b60a25c6c041e8919322f6ca2c",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "daa0d93c90f552c155b595848a4c99c6e53615ec1ea52264c9c0dd4d28682c63",
+      "fo2": [
+        117440813,
+        41,
+        null
+      ]
+    },
+    "469": {
+      "id": "rotGut",
+      "selection": "retained",
+      "inventory": "art/items/Rot_Gut.webp",
+      "sha256": "4ce7fde2943c62a79c61b354257f7ad0c5a2918ff804ad6887a2ee8625602f77",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null,
+      "inputSha256": "0a3ccb049de73e654c4e7a5df1f202e235a263b856a64cfb93ff1a5aabba49aa",
+      "fo2": [
+        117440833,
+        116,
+        null
+      ]
+    }
+  },
+  "custom": {
+    "key": {
+      "id": "key",
+      "selection": "retained",
+      "inventory": "art/ui_bundled-image-2.png",
+      "sha256": "0f2bc6149ee247ba073272a650c9d06e12460de12f3f14986d96b060035f56a2",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "row1",
+      "cell": 3,
+      "variable": "bundled-image-2",
+      "reference": "references/items/Key.webp"
+    },
+    "tag": {
+      "id": "tag",
+      "selection": "retained",
+      "inventory": "art/items/tag.webp",
+      "sha256": "dc6e57cadbe03ce69f74474f2863bb9ed5797c022d7a3ae31305bf3f318c49cb",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null,
+      "css": "service",
+      "variable": "service-tag"
+    },
+    "bondReceipt": {
+      "id": "bondReceipt",
+      "selection": "retained",
+      "inventory": "art/items/bondReceipt.webp",
+      "sha256": "0e75ca3d98fd7117a4a1194efe39345c89c1e1f92bd75f11e653a336c0329cc5",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "connarKey": {
+      "id": "connarKey",
+      "selection": "retained",
+      "inventory": "art/items/connarKey.webp",
+      "sha256": "8e225404ae986c724ce282e9fb705404168486d6b1ba9918f5f23733666a8e73",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "connarLedger": {
+      "id": "connarLedger",
+      "selection": "retained",
+      "inventory": "art/items/connarLedger.webp",
+      "sha256": "b1162e8637d7069424f1c24e739374d9631a93330b8e42d1636ff3e40f1abe1b",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "raidLedger": {
+      "id": "raidLedger",
+      "selection": "retained",
+      "inventory": "art/items/raidLedger.webp",
+      "sha256": "0466d8767eb626d2d2705bde50cc557e334067d7cf8028d6495baa647fae715c",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "annexCard": {
+      "id": "annexCard",
+      "selection": "retained",
+      "inventory": "art/items/annexCard.webp",
+      "sha256": "01406559e0553239b3d8cbdd6d22baa42a9e60435740e0e1dd7b021f3a1f0d60",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "throwingSpear": {
+      "id": "throwingSpear",
+      "selection": "shared",
+      "inventory": "art/items/Spear.webp",
+      "sha256": "cd0388e756925af151c2db24bce02801e3ceb41ca18cf21ff9ef4ee3a9f67945",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": 4,
+      "aliasOf": "spear",
+      "vaultFamily": "spear"
+    },
+    "notarySeal": {
+      "id": "notarySeal",
+      "selection": "retained",
+      "inventory": "art/items/notarySeal.webp",
+      "sha256": "efb877568e42ff3e3e2b7083b3da0d93a393642d376e737635a8572bb1cfd904",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "tunnelMap": {
+      "id": "tunnelMap",
+      "selection": "retained",
+      "inventory": "art/items/tunnelMap.webp",
+      "sha256": "c1e7c3c4524e684db4b459ca433389696cbd9d9863c19b31c7013a1d81ceb5fe",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "downtownPass": {
+      "id": "downtownPass",
+      "selection": "retained",
+      "inventory": "art/items/downtownPass.webp",
+      "sha256": "fdcc451d2ecf1e3e959ad5fa7e196d2afa10a7391e65d60a799498e45bf4c016",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "patronCharter": {
+      "id": "patronCharter",
+      "selection": "retained",
+      "inventory": "art/items/patronCharter.webp",
+      "sha256": "edeea632aa317be97ca8fb2061a36bccd4beb49cac23f9b55d6e7f095c49ff67",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "autoDocMeds": {
+      "id": "autoDocMeds",
+      "selection": "retained",
+      "inventory": "art/items/autoDocMeds.webp",
+      "sha256": "1bf23fdb1bb6a769b67dbddb70f1eaf390bd79eccecebf80f1b16bf8e3380603",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "cellKey": {
+      "id": "cellKey",
+      "selection": "retained",
+      "inventory": "art/items/cellKey.webp",
+      "sha256": "b655ef33b67a8d8b05c596b4b6f9dc855017feabdbb8c7beaec6c9af9b4b3082",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "enclaveFragment": {
+      "id": "enclaveFragment",
+      "selection": "retained",
+      "inventory": "art/items/enclaveFragment.webp",
+      "sha256": "2e498de24327827a14a89d4d53c4f6d4ba8df5bfba161e3c72c4333bdbb49136",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "vault8Pass": {
+      "id": "vault8Pass",
+      "selection": "retained",
+      "inventory": "art/items/vault8Pass.webp",
+      "sha256": "b141558e0c80f7258be86c26abd110a34114b000a5ccda43d18e85093815229d",
+      "hud": "inventory",
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "skeevBadPass": {
+      "id": "skeevBadPass",
+      "selection": "retained",
+      "inventory": "art/items/skeevBadPass.webp",
+      "sha256": "ffa2d48ca6ce93b327724a70a5c49e31ad723437dd9043085739f94e1d99fda0",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "opticKit": {
+      "id": "opticKit",
+      "selection": "retained",
+      "inventory": "art/items/opticKit.webp",
+      "sha256": "58e7aa515445238de7ffcbe9ac46ba8572518f35b3adcf79f5bade2f2a27fa8f",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "connarHolotape": {
+      "id": "connarHolotape",
+      "selection": "retained",
+      "inventory": "art/items/connarHolotape.webp",
+      "sha256": "d1455b80634ec70b161a01528102dea48fa7c6529457a0bbbab5354d55691ae4",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "enclaveHolodisk": {
+      "id": "enclaveHolodisk",
+      "selection": "retained",
+      "inventory": "art/items/enclaveHolodisk.webp",
+      "sha256": "ed88ffa5bdd11e758f16c0dff31467b7b360d41de3a832103f87140fbda71da1",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "probateBadge": {
+      "id": "probateBadge",
+      "selection": "retained",
+      "inventory": "art/items/probateBadge.webp",
+      "sha256": "81ad6fdd29c58b31896ef5e441d55267b72d2b36467256c7fd71a841c192ebd9",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "mine": {
+      "id": "mine",
+      "selection": "retained",
+      "inventory": "art/items/mine.webp",
+      "sha256": "1669b413136a9c6568ff3dd3f8ff17eb45e2af193bae952a388e1a377effbe84",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "reddingWaybill": {
+      "id": "reddingWaybill",
+      "selection": "retained",
+      "inventory": "art/items/reddingWaybill.webp",
+      "sha256": "d2d59f53c5ff2ac2326529b2e9ff8acdaf39c4e252b94d078744828f2942d46e",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    },
+    "citizenshipHash": {
+      "id": "citizenshipHash",
+      "selection": "retained",
+      "inventory": "art/items/citizenshipHash.webp",
+      "sha256": "b3ddd0134eab7376e0a3c4ee374f329b8b94e21b384bb6e99c2d2eca41f87d77",
+      "hud": null,
+      "world": "inventoryProxy",
+      "held": null
+    }
+  }
+}
