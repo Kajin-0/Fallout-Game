@@ -15,17 +15,24 @@ const median=a=>a.length?a.sort((x,y)=>x-y)[a.length>>1]:null
 const delta=(a,b)=>Math.hypot((a.x-b.x)/84,(a.y-b.y)/32)
 const best=(a,score)=>a.reduce((p,c)=>score(c)>score(p)?c:p)
 export const views=[[800,450,1],[1120,534.72,1],[1600,650,1],[2100,580,1],[1120,534.72,.72]]
-const names=['west','east','north','south']
+const names=['west','east','north','south','nw','ne','sw','se']
+export function pin(m,h){
+  const x=199-h%200,y=Math.floor(h/200),u=x>>1
+  return W.hex(m,4+Math.floor((3*u+y)/2)+(x&1),112+y-u)
+}
 function envelope(m,ground){
   const a=[...ground]
-  return [p=>-p.x,p=>p.x,p=>-p.y,p=>p.y].map(fn=>best(a,fn))
+  return [p=>-p.x,p=>p.x,p=>-p.y,p=>p.y,p=>-p.x-2*p.y,p=>p.x-2*p.y,p=>2*p.y-p.x,p=>2*p.y+p.x].map(fn=>best(a,fn))
 }
 // Compare screen corners as well as centres. Missing samples include deliberate cutouts.
 export function probe(m,reg,root){
   const sc=W.compilePlay(m,reg),ground=sc.cells
   const original=!!m.survey.source&&!m.perimeter
   const exits=original?[]:sections(sc,fieldEdges(root,m))
-  const ports=original?m.survey.ports.filter(p=>p.kind==='edge'&&p.cell).map(p=>W.hex(m,...p.cell)):exits.flatMap(e=>e.tiles)
+  const records=m.survey.ports?.filter(p=>p.kind==='edge')||[]
+  // Negative world destinations have no resolved local cell. Always use the original address.
+  const raw=records.map(p=>({...pin(m,p.at),world:p.data[0]<0}))
+  const ports=original?[...new Map(raw.map(c=>[key(c),c])).values()]:exits.flatMap(e=>e.tiles)
   const fence=cameraFence(m,sc.allCells)
   assert(fence&&ground.length)
   fence.setCrossings(exits)
@@ -52,9 +59,9 @@ export function probe(m,reg,root){
   const gap=p=>Math.min(...ports.map(q=>W.hexDistance(q,p)))
   const arrival=m.exits.flatMap(e=>root.maps.find(o=>o.id===e.to)?.exits.filter(l=>l.id===e.target&&l.arrival).map(l=>l.arrival)||[])
   const hits=exits.flatMap(e=>e.tiles.map(t=>!!e.margin?.hit?.(t)))
-  return {rows,ports:ports.map(xy),corners:corners.map(xy),arrival,summary:{
+  return {rows,ports:ports.map(c=>({...xy(c),world:c.world??!!m.perimeter})),corners:corners.map(xy),arrival,summary:{
     floor:Object.keys(m.terrain).length,walk:ground.length,all:sc.allCells.length,
-    stops:m.survey.scroll?.length||0,trigger:ports.length,marginHits:hits.filter(Boolean).length,
+    stops:m.survey.scroll?.length||0,records:original?raw.length:ports.length,trigger:ports.length,walkTrigger:ports.filter(c=>sc.byHex.has(key(c))).length,world:original?raw.filter(c=>c.world).length:exits.filter(e=>e.kind==='world').reduce((a,e)=>a+e.tiles.length,0),marginHits:hits.filter(Boolean).length,
     arrivalGap:median(arrival.map(a=>gap(W.hex(m,...a)))),
     centerGap:median(ports.map(c=>delta(c,fence(c.x,c.y))))}}
 }
