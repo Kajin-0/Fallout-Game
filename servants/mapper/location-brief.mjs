@@ -1,3 +1,4 @@
+import {atEra,eras,latest} from './loc02/eras.mjs'
 import {conditionSet,conditions} from './loc02/conditions.mjs'
 import {purposes} from './loc02/programs.mjs'
 // LOC02 closed requests for both Mapper and the headless author. All distances
@@ -52,7 +53,8 @@ export const settlement=Object.freeze({version:2,recipe:'town/mine',seed:271101,
   stages:Object.freeze([
     Object.freeze({id:'streets',label:'Streets and shells',maps:4,library:false}),
     Object.freeze({id:'architecture',label:'Buildings and cellar',maps:5,library:true}),
-    Object.freeze({id:'interiors',label:'Interiors and yards',maps:5,library:true,conditions})
+    Object.freeze({id:'interiors',label:'Interiors and yards',maps:5,library:true,conditions}),
+    Object.freeze({id:'history',label:'Settlement history',maps:5,library:true,eras})
   ])})
 export const building=Object.freeze({version:2,recipe:'parcel/build',seed:271101,
   group:'Location studies',label:'Building · by use',library:true,maps:1})
@@ -80,8 +82,9 @@ export function brief(input){
     const {stage='streets',profile=settlement.profile}=input
     const cap=settlement.stages.find(s=>s.id===stage)
     insist(cap&&profile===settlement.profile,'Unsupported district stage or profile.')
-    closed(input,['version','recipe','seed','profile','stage','time','dressing',...(cap.conditions?['conditions']:[])])
-    return {version,recipe,seed,profile,stage,time,dressing,...(cap.conditions&&{conditions:conditionSet(input.conditions)})}
+    closed(input,['version','recipe','seed','profile','stage','time','dressing',...(cap.conditions?['conditions']:[]),...(cap.eras?['era']:[])])
+    return {version,recipe,seed,profile,stage,time,dressing,...(cap.conditions&&{conditions:conditionSet(input.conditions)}),
+      ...(cap.eras&&{era:atEra(input.era===undefined?latest:input.era).id})}
   }
   insist(recipe===landscape.recipe,'Unsupported version 2 recipe.')
   closed(input,['version','recipe','seed','profile','time','dressing','exclude'])

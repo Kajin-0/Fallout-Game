@@ -159,3 +159,7 @@ With both private inputs set, run `LOCATION_MATRIX=1 node --test servants/tools/
 At **Blackpit · four districts → Interiors and yards**, start with seed 271101. Select **Block conditions** and compare sparse, occupied and abandoned versions at the same clinic or receiving door. Keep the same lighting time. Keyed stores, the stock gate and the street lights have separate controls. Try the supply door, check in at the front desk, then visit the rear delivery lane. Inspect the stock fence from both sides.
 
 In a detached building study, select a signed desk to see its occupied hexes, depth, light channel and usable faces. Move it or add a stop, test the working side and undo. See [editable fittings and paired examples](../../servants/tools/loc02/README.md#p2935--working-interiors) for the shared API, limitations and a concrete move.
+
+## Follow a building through time
+
+Use **Settlement history** under the Blackpit preset to compare the same road in five eras. At 271101, look across the motor at receiving. During Collapse test the gap, salvage and sealed rear door. In the last stage check the patch in the stockroom approach and the well in company row. Compare the frontage with a roof cut in Mapper, then with normal roof reveal in F5. Each selection is a separate editable snapshot. Keep its specification, manifest and project together. See [order of construction](../../servants/tools/loc02/README.md#p3642--stages-of-a-town).
