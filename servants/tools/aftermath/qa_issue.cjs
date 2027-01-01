@@ -50,7 +50,9 @@ boot(async({p,assert,pass})=>{
      for(let k=0;k<8;k++){
       player.phase=(k+.01)/8
       const step=c.hero(g,'Vault',dir,1,0,0,227,1)
-      if(step.key!==k||step.pose!=='free/Walk'||step.d!==dir||!step.page.src.includes('/issue-vf02-walk-'))throw Error('Stride')
+      if(step.key!==k||step.pose!=='free/Walk'||step.d!==dir||
+         step.page!==c.lookup('VaultFemale','free/Walk',k,dir).page||
+         !/\/issue-(?:vf02|vf03-r01)-walk-[0-9a-f]{16}\.webp$/.test(step.page.src))throw Error('Stride')
      }
      player.moving=false
      const stopped=c.hero(g,'Vault',dir,0,0,0,227,0)
@@ -62,7 +64,7 @@ boot(async({p,assert,pass})=>{
    }finally{Object.assign(player,{moving,running,phase})}
    return result
   })
-  pass('VF02 inventory, eight walk keys, stop and punch page',clips)
+  pass('VaultFemale inventory, eight walk keys, stop and punch page',clips)
  }
  const checks=await d.ev(async()=>{
   const cast=castMotion

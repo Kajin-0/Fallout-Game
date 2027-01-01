@@ -196,3 +196,30 @@ additional registration, item rule, diagnostic clip or alternate rig is needed.
   footage separate from controlled timing tests. Preserve the signed-off
   environment overlays and test the complete cumulative archive on each
   supported starting inventory before delivery.
+
+### VF03-R01 motion review
+
+Start from the deployed VF03 registry and its verified page ledger. Walk still
+uses the same eight poses, two layers, signed pins and support schedule as VF02
+at this baseline. The other controls come from VF03. Keep the approved
+vf01-p06-r05 recovery immutable. The private revision changes poses for
+Walk, Throw, Run and Kick only. This is a review candidate.
+
+1. Verify the ledger and the original six directional headers. Decode the
+   previous page with its own evidence. Check both moving and stopped selectors.
+2. Replay the approved procedural surface stack on the revised matrices.
+   Check both body and hair separately and the combined surface. Use
+   `revise_motion` with the deployed registration, candidate evidence,
+   private page directory, baseline evidence, independent replay and reference
+   headers. Keep support curves, contact key, order and ending intact.
+3. Use `female_audit.orientation_step` on proper world rotations. Compare
+   plant positions, trajectory and signed silhouettes as well as centered
+   silhouettes. Inspect both inseams. For collision tests distinguish same
+   region folds, neighboring joint surfaces and distant contacts. Count edge
+   crossings separately from affected poses. Inspect the projected positions.
+   Retain stepped gameplay keys and label any subframe probes separately.
+4. Stage the four pages, index and registry into a new installation. Compare
+   the remaining entries exactly, verify the inventory, cold-load the game and
+   replay from the same save with the current map guards. Keep the previous
+   installation intact for rollback. Private page banks, actor data, captures
+   and the cumulative installer stay outside Git.
