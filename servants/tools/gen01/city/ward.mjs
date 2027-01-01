@@ -16,6 +16,25 @@ export const cores={
   mine:{title:'Weigh station',forms:['assay','salvage','exchange'],yards:0},
   caravan:{title:'Toll market',forms:['ledger','bunks','chill'],yards:0}
 }
+// Two complementary charters. The public counter and its approach stay
+// addressable as secondary trades and the form of lodging change.
+const rosters={
+  hamlet:{
+    center:[['inn','lodge'],['shop','barracks']],
+    source:[['implement','stall'],['store','implement']],
+    works:[['kitchen','mess'],['kitchen','saloon']]
+  },
+  mine:{
+    center:[['salvage','exchange'],['dispatch','stall']],
+    source:[['shop','barracks'],['store','bunks']],
+    works:[['dispatch','ledger'],['kitchen','house']]
+  },
+  caravan:{
+    center:[['bunks','chill'],['dispatch','saloon']],
+    source:[['salvage','stall'],['shop','barracks']],
+    works:[['inn','house'],['kitchen','lodge']]
+  }
+}
 export const freeze=JSON.parse(readFileSync(new URL('freeze.json',import.meta.url)))
 const at=(m,p)=>pair(contact(m,...p))
 export function district(place,seed,id='center',program=cores[place]){
@@ -30,6 +49,8 @@ export function district(place,seed,id='center',program=cores[place]){
   })
   const site=sites.sort((a,b)=>b.value-a.value)[0]
   const mid=y+site.station+(program.offset||0),road=b.terrain==='road',gap=(road?4:2)+lots%2+(program.setback||0)
+  const tenancies=rosters[place][id][(seed+1)%2]
+  program={...program,forms:[program.forms[0],...tenancies]}
   const [publicType,serviceType,annexType]=program.forms
   const width=t=>forms[t].bounds[2]-forms[t].bounds[0]+2
   const depth=t=>forms[t].bounds[3]-forms[t].bounds[1]+1
@@ -104,9 +125,10 @@ export function frame(ctx,r){
       const mask=+rough(u,v)+2*rough(u+1,v)+4*rough(u+1,v+1)+8*rough(u,v+1)
       base.terrain[k]=print(base,pick,u,v,mask,streams.weather)
       if(volume.has(k))continue
-      if(edge<=3)zones[k]='keep'
-      else if(edge<=7||relief<.38||Math.abs(u-x)<3)zones[k]='sparse'
-      else if(b.resource==='stone'&&relief>.69)zones[k]='grove'
+      const wash=smooth(streams.water,u,v,8,16)
+      if(edge<=1+Math.floor(wash*4))zones[k]='keep'
+      else if(edge<5+Math.floor(4*wash)||relief<.38||Math.abs(u-x)<3)zones[k]='sparse'
+      else if(relief+wash*.24>(b.resource==='stone'?.75:.87))zones[k]='grove'
       else if(du>0&&dv>0&&dv<6)zones[k]='wear'
     }
   }
@@ -161,23 +183,24 @@ export function frame(ctx,r){
   }
   if(apron)line(m.spawn,service)
   const track=new Set(routes.flat().map(h=>W.address(m,W.hex(m,...h))))
-  const border=new Set()
-  for(const k of track){
+  // Construct a worn carriageway from shared vertices, including the
+  // last two rows at each mouth. Reuse the intact pavement on highways.
+  const bed=new Set(track)
+  for(const e of Object.values(edges))for(const h of e.grid)bed.add(W.address(m,W.hex(m,...h)))
+  const worn=new Set(),edgeBand=new Set()
+  for(const k of bed){
     const [u,v]=k.split(',').map(Number)
-    for(const h of [[u-1,v],[u+1,v],[u,v-1],[u,v+1]])border.add(String(h))
-    if(!lock.has(k)&&!volume.has(k)){
-      m.terrain[k]=pick('edg500'+Math.floor(noise(streams.weather,u,v,4)*8))
-      zones[k]='clear'
-    }
-    lock.add(k)
+    if(!volume.has(k)&&!garden.has(k)&&!lock.has(k))
+      for(const d of [[0,0],[1,0],[0,1],[1,1]])worn.add(String([u+d[0],v+d[1]]))
+    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)edgeBand.add(String([u+i,v+j]))
   }
-  for(const k of border)if(!lock.has(k)&&!garden.has(k)&&!volume.has(k)){
+  for(const k of edgeBand){
+    if(volume.has(k)||garden.has(k)||lock.has(k)||!m.terrain[k])continue
     const [u,v]=k.split(',').map(Number)
-    zones[k]='wear'
-    if(noise(streams.weather,u,v,72)>.24){
-      m.terrain[k]=pick('edg400'+Math.floor(noise(streams.weather,u,v,42)*9))
-      lock.add(k)
-    }
+    const mask=[[0,0],[1,0],[1,1],[0,1]].reduce((a,[i,j],n)=>a+(worn.has(String([u+i,v+j]))?1<<n:0),0)
+    m.terrain[k]=print(m,pick,u,v,mask,streams.weather)
+    zones[k]=bed.has(k)?'clear':mask?'wear':'sparse'
+    lock.add(k)
   }
   for(const k of volume){zones[k]='keep';lock.add(k)}
   m.landscapeInput={routes,work:[service,yard,...checks.map(d=>d.exterior)],keep,zones,
