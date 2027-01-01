@@ -2,7 +2,8 @@
 // intact. These are hex addresses on the surveyed ground floor.
 import {hex,occupancy,paths} from '../../world.mjs'
 
-export const start=[121,155],door='survey-152032'
+export {opening as start} from '../current.mjs'
+export const door='survey-152032'
 const fittings=[
   ['wash-screen','oilcloth',125,150,.82],
   ['wash-shade','lean-to',124,150,1],

@@ -56,7 +56,7 @@ window.initServantsModule = function initServantsModule() {
     npc.skin = N.keeper.skin;
 
     window.rebuildZoneGrid(outZ.id);
-    window.rebuildZoneGrid(inZ.id);
+    if(!window.campaignDistrict)window.rebuildZoneGrid(inZ.id);
 
     for (const [id, spec] of Object.entries(outZ.targets)) {
       if (targets[id]) {
@@ -65,7 +65,7 @@ window.initServantsModule = function initServantsModule() {
         if (yardProps[id]) Object.assign(yardProps[id], spec, {cell: targets[id].cell});
       }
     }
-    for (const [id, spec] of Object.entries(inZ.fittings)) {
+    for (const [id, spec] of Object.entries(window.campaignDistrict?{}:inZ.fittings)) {
       if (fittings[id]) {
         Object.assign(fittings[id], spec);
         fittings[id].cell = indoors(...spec.anchor);
@@ -342,7 +342,7 @@ window.initServantsModule = function initServantsModule() {
     window.resetZoneMarkers();
     window.ACTIVE_ZONE_ID = 'processingGate';
     const z = Z.processingGate;
-    if (z.five) { z.activate(); Z.processingAnnex.activate(); }
+    if (z.five) { z.activate(); Z.processingAnnex.activate?.(); }
     if (typeof window.setWorldSize === 'function') window.setWorldSize(z.width, z.height);
     rebuildZoneCells();
     const portrait = field.clientWidth < field.clientHeight;
@@ -921,7 +921,7 @@ window.initServantsModule = function initServantsModule() {
   function talkToma() {
     const s = st();
     const tomaSpot = street()?Z.outerCourtyard.zoneProps.dose:targets.dose;
-    const help = () => life.buttons('dose',{title:'The Stacks   /   Under the awning',name:'Toma',skin:s.courtBuildings?'Jacket':'LongHairJacket',opts:{actor:tomaSpot}});
+    const help = () => life.buttons('dose',{title:'The Stacks   /   Under the awning',name:'Toma',skin:'Jacket',opts:{actor:tomaSpot}});
     if (s.metToma) {
       if (!s.tomaSaved && s.day > 1) s.tomaDead = true;
       if (s.tomaSaved) {
@@ -933,7 +933,7 @@ window.initServantsModule = function initServantsModule() {
       }
       const retOpts = help();
       retOpts.push(['Step back.', hide]);
-      return speakAs('Stacks Alcove', s.tomaDead ? 'Toma (Deceased)' : 'Toma', s.courtBuildings?'Jacket':'LongHairJacket',
+      return speakAs('Stacks Alcove', s.tomaDead ? 'Toma (Deceased)' : 'Toma', 'Jacket',
         s.tomaDead
           ? 'Toma’s body lies cold beneath the canvas awning. You already pried the brass key and Stimpak from his stiff hand.'
           : 'Toma’s breathing is dangerously shallow beneath the canvas awning. You already took Connar’s brass key and his Stimpak — if you treat him before sundown, you might still pull him through.',
@@ -948,7 +948,7 @@ window.initServantsModule = function initServantsModule() {
       syncDose20();
       audio.play('pickup');
       awardXP21(20, 'recovering Toma’s brass key');
-      return speakAs('Stacks Alcove', 'Toma (Deceased)', s.courtBuildings?'Jacket':'LongHairJacket',
+      return speakAs('Stacks Alcove', 'Toma (Deceased)', 'Jacket',
         'You waited too long. Toma died beneath the canvas awning before sunrise, whatever warning he carried gone with him. Curled inside his cold fist are a scarred brass padlock key and one unused Stimpak.',
         [['Take the brass key and Stimpak.', () => { hide(); update('Toma died during the night. You recover a scarred brass key and a Stimpak from his hand.'); }]],
         { narration: true, dead: true, actor: tomaSpot });
@@ -965,13 +965,13 @@ window.initServantsModule = function initServantsModule() {
         ['“I won’t waste it.”', () => { hide(); update('Received Connar’s Locker Key and a Stimpak. Unlock Connar’s Locker beside the fence.'); }, 'good']
       ];
       tChoices.push(...help());
-      speakAs('The Stacks   /   Dying Servant', 'Toma', s.courtBuildings?'Jacket':'LongHairJacket',
+      speakAs('The Stacks   /   Dying Servant', 'Toma', 'Jacket',
         (extraLine ? extraLine + ' ' : '') + 'Connar’s locker’s along the fence. Take the key — his ledger names all three cells. Take my last stim, too. Won’t save me now.',
         tChoices, { actor: tomaSpot }
       );
     };
     if (s.origin === 'unverified') {
-      askOriginDialog('Toma', s.courtBuildings?'Jacket':'LongHairJacket',
+      askOriginDialog('Toma', 'Jacket',
         'Keep low. Patrol got me at the fence. How did someone wearing Vault 13 blue end up collared here?',
         (_, reply) => finishToma(reply), { actor: tomaSpot });
     } else {
@@ -3581,7 +3581,7 @@ window.initServantsModule = function initServantsModule() {
       }
       if (id === 'spittoonDoor') {
         hide();
-        return window.travelToZone('vcSpittoon');
+        return update('Enter the Spittoon through the bar door.');
       }
       if (id === 'caravanScout') {
         s.caravanMet = true;
@@ -3834,13 +3834,13 @@ window.initServantsModule = function initServantsModule() {
           awardXP21(35, 'checking on Toma safely in The Stacks');
         }
         const tOpts = [
-          ['“What happened to you out by the east fence?”', () => speakAs('The Stacks   /   Toma', 'Toma', s.courtBuildings?'Jacket':'LongHairJacket',
+          ['“What happened to you out by the east fence?”', () => speakAs('The Stacks   /   Toma', 'Toma', 'Jacket',
             'I was checking Connar’s chalk marks on the yard grate for Marta and Sneed before dawn. Two perimeter guards caught me near the razor wire and worked me over to send a message before the NCR census arrived. If you hadn’t stopped under that awning, I’d have bled out before noon.',
             [['“Glad you made it back.”', hide]])],
-          ['“Tell me more about Connar and what went wrong in ’68.”', () => speakAs('The Stacks   /   Toma', 'Toma', s.courtBuildings?'Jacket':'LongHairJacket',
+          ['“Tell me more about Connar and what went wrong in ’68.”', () => speakAs('The Stacks   /   Toma', 'Toma', 'Jacket',
             'Connar was the only one keeping Marta’s scribes, Sneed’s runners, and Roxy’s firebrands pulling the same rope. When the curfew bell rang early and Security welded the Overflow Cistern behind him, the yard tore itself apart looking for a rat. I still remember that Courtyard courier flashing a freshly punched pass at the gate that night — I’d swear on my ribs he’s the one who sold us out.',
             [['“Good to know.”', hide]])],
-          ['“Why does Old Sneed owe you a coat?”', () => speakAs('The Stacks   /   Toma', 'Toma', s.courtBuildings?'Jacket':'LongHairJacket',
+          ['“Why does Old Sneed owe you a coat?”', () => speakAs('The Stacks   /   Toma', 'Toma', 'Jacket',
             'Hauled two winters’ worth of iron pipe fittings out of the Gecko bypass shaft for him without dropping a single wrench. Tell Sneed I sent you — he keeps his word, and weathered leather over a Vault suit keeps patrol eyes off your back.',
             [['“I’ll talk to Sneed.”', hide]])],
           ['“Stay safe by the fire, Toma.”', hide, 'good']
@@ -3850,7 +3850,7 @@ window.initServantsModule = function initServantsModule() {
           : (window.DistrictLife.rescueMemory(life.current()) + ' ').trimStart() +
             (first?'Sneed owes me a coat. Tell him it’s yours. He keeps tools by the cellar barrel. And that courier in ’68? Everybody swore he sold Connar’s timetable — I saw him flashing a freshly punched Courtyard pass at the gate that night. Point is, it wasn’t one of us.'
               : s.coatClaim==='welt'||s.coatClaim==='relief'?'You left him the coat. He’ll turn it twice before he sells it.':s.coatClaim?'Looks better on you. Stay out of sight.':'Tell Sneed I sent you. He’ll remember the coat.');
-        return localTalk('tomaStacks', 'The Stacks   /   Toma', 'Toma', s.courtBuildings?'Jacket':'LongHairJacket',
+        return localTalk('tomaStacks', 'The Stacks   /   Toma', 'Toma', 'Jacket',
           tomaLine, tOpts);
       }
       if (id === 'noticeBoard') {
@@ -4124,8 +4124,7 @@ window.initServantsModule = function initServantsModule() {
             [['Step back.', hide]]);
         }
         hide();
-        if(s.courtBuildings)return window.travelToZone('outerCourtyard',Z.outerCourtyard.workShaft,false,shaft);
-        return window.travelToZone('processingAnnex', [925, 455], false, shaft);
+        return window.travelToZone('outerCourtyard',Z.outerCourtyard.workShaft,false,shaft);
       }
       if (id === 'cisternDoor') {
         return show('Vault 8 Maintenance Tunnels', 'North Overflow Cistern Bulkhead',

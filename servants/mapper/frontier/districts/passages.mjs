@@ -29,14 +29,14 @@ export const extensions=[
   ['vcDowntown','vcAmenities',[1704,1367],[842,223]],
   ['vcDowntown','vcAllocation',[123,485],[2489,525]],
   ['vcVault8','vcLaboratory',[1325,700],[202,1105]]]
-export function checkTown(drafts){
+export function checkTown(drafts,required=streets){
   const pages=new Map(drafts.map(m=>[m.district,m]))
-  if(pages.size!==Object.keys(streets).length||pages.size!==drafts.length)
-    throw Error('Restore all the city districts in the F05 project.')
-  for(const [zone,id] of Object.entries(streets)){
+  if(pages.size!==Object.keys(required).length||pages.size!==drafts.length)
+    throw Error('Restore the districts for this edition.')
+  for(const [zone,id] of Object.entries(required)){
     const map=pages.get(zone)
     if(map?.id!==id)throw Error('Missing district '+id)
-    const pairs=[...lanes,...desks,...extensions].filter(([a,b])=>a===zone||b===zone)
+    const pairs=[...lanes,...desks,...extensions].filter(([a,b])=>required[a]&&required[b]&&(a===zone||b===zone))
     if(map.exits.length!==pairs.length)throw Error('Check district links on '+id)
     for(const [a,b] of pairs){
       const other=pages.get(zone===a?b:a)

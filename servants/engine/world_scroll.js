@@ -1674,6 +1674,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   };
 
   window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false, via, crossing) {
+    // Restore and scripted moves can skip permission checks, never geography.
+    if (window.campaignDistrict && !window.campaignDistrict(zoneId)) return false;
     window.stopTalkingHead2274?.();
     if (typeof modal !== 'undefined' && modal?.open && modal.classList.contains('talkhead2274')) hide();
     clearFieldSkill();

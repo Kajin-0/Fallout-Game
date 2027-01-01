@@ -441,7 +441,7 @@ export function repository(root,reg,store,group='local'){
   const prefix='servants.field.'+group+'.'+root.id+'.r'+root.revision+'.'
   return slotStore(store,prefix,raw=>decodeSave(raw,root,reg))
 }
-export function slotStore(store,prefix,unpack){
+export function slotStore(store,prefix,unpack,protect){
   const key=id=>prefix+id
   const raw=k=>store.getItem(key(k))
   const seen=new Map()
@@ -459,8 +459,12 @@ export function slotStore(store,prefix,unpack){
     const previous=raw(id)
     check(!seen.has(id)||seen.get(id)===previous,'This slot changed in another window. Reopen the save list.')
     if(previous!==null&&previous!==value){
+      // A legacy campaign may share this prefix. Leave both its active
+      // entry and its last recovery copy intact, even during autosave.
+      protect?.(previous)
       let bak='prior.'+id
       try{unpack(previous)}catch{bak='damaged.'+id+'.'+Date.now()}
+      if(protect&&raw(bak)!==null)protect(raw(bak))
       store.setItem(key(bak),previous)
     }
     store.setItem(key(id),value)

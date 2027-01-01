@@ -1,14 +1,9 @@
-import {formerDistrict,relocateTenants} from './districts/tenants.mjs'
-import {beforeStreets,beforeRepairs} from '../survey/neighbourhoods.mjs'
-import {relocateField} from '../survey/addresses.mjs'
+import {requireCurrent} from './current.mjs'
 import {broker,company} from './charter/march.mjs'
-import {earlier} from '../survey/edition.mjs'
-import {transpose,oldRules} from '../survey/transpose.mjs'
 import {printedHistory} from './charter/signatures.mjs'
 import {verifyCourse} from './charter/proof.mjs'
 import {reconcileHandoff} from './continuity.mjs'
 import {checkSurvey,adoptSurvey} from './explore.mjs'
-import {upgradeStops} from './shoulders.mjs'
 import {inspectStops} from './stops.mjs'
 import {inspect} from './roads.mjs'
 import {validCourtyard} from './districts/courtyard.mjs'
@@ -18,7 +13,7 @@ import {residentKey} from './districts/turnout.mjs'
 // trades. The original 21 serializer still owns district NPCs and stock.
 import {ensure as check,safeTree,page} from '../project.mjs'
 import {integer,object,counts} from '../content.mjs'
-import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers,validCopies,validDevice,validTurn,validSavedHealth,validAutomap} from '../saves.mjs'
+import {validateSave,snapshot,slotStore,validTreatmentTimers,validCopies,validDevice,validTurn,validSavedHealth,validAutomap} from '../saves.mjs'
 
 export const format='servants.frontier',version=1,limit=2400000
 export const stageNames={city:'Vault City',field:'Frontier',route:'On the road'}
@@ -191,52 +186,10 @@ export function validate(record,root,reg,rules){
 export function slotsFor(root,reg,rules,store,scope='release'){
   function unpack(raw){
     const record=readCampaign(raw)
-    check(record.m01===undefined||record.m01===1&&root.m01===1,'Use the surveyed campaign to open this record.')
-    const stock=root.m01===1&&!record.m01?earlier(root):null
-    const original=stock||root
-    const checkRules=formerDistrict(stock?oldRules(stock,rules):rules)
-    adoptSurvey(record.road,original)
-    // Early road returns could relabel the square where a hire waited
-    // with the player's district. The order still carries the correct map.
-    const c=record?.state?.companion
-    if(c?.waitingZone&&record.location==='city'&&record.field&&c.zoneId===record.city?.zoneId&&
-       c.waitingZone.startsWith?.('mapper-'))c.zoneId=c.waitingZone
-    if(record?.road&&record.road.verges===undefined){
-      // First prove all addresses against the earlier authored layout.
-      // An invalid coordinate must never be repaired into a fresh save.
-      if(record.field&&original.maps.some(m=>m.trail&&record.field.visit?.regions?.[m.id])){
-        const maps=original.maps.map(m=>m.trail?{...m,objects:m.objects.filter(o=>!o.verge)}:m)
-        validate(record,{...original,maps},reg,checkRules)
-        upgradeStops(record.field,maps,original.maps,reg)
-      }
-      record.road.verges=1
-    }
-    if(stock){
-      validate(record,stock,reg,checkRules)
-      transpose(record,stock,root,reg)
-      adoptSurvey(record.road,root)
-    }
-    let r
-    try{
-      r=validate(record,root,reg,formerDistrict(rules))
-    }catch(error){
-      if(!root.m01||!record.field||!reg)throw error
-      // Only repair a blocked address after a full validation against
-      // the matching previous plan, never an arbitrary imported point.
-      const prior=record.streetPlan===1?beforeRepairs:record.streetPlan===undefined?
-        m=>beforeStreets(beforeRepairs(m)):null
-      if(!prior)throw error
-      const changed=root.maps.filter(m=>prior(m)!==m&&record.field.visit?.regions?.[m.id])
-      if(!changed.length)throw error
-      validate(record,{...root,maps:root.maps.map(prior)},reg,formerDistrict(rules))
-      for(const m of changed)relocateField(record.field,m,reg,prior(m))
-      r=validate(record,root,reg,formerDistrict(rules))
-    }
-    if(root.m01){
-      relocateTenants(r,page(root,"outer-court"))
-      validate(r,root,reg,rules)
-      r.streetPlan=2
-    }
+    if(root.m01===1)requireCurrent(record)
+    else check(record.m01===undefined,'Use the M01 campaign for this save.')
+    adoptSurvey(record.road,root)
+    const r=validate(record,root,reg,rules)
     if(root.charter===1){
       r.charter=1
       if(r.state.history)r.state.history=r.state.history.map(printedHistory)
@@ -257,7 +210,8 @@ export function slotsFor(root,reg,rules,store,scope='release'){
     if(root.routes?.sites?.redding?.map&&r.road.visits.modoc)r.road.known.redding=true
     return r
   }
-  return slotStore(store,'servants.frontier.'+scope+'.'+root.id+'.r'+root.revision+'.',unpack)
+  const protect=root.m01===1?raw=>requireCurrent(readCampaign(raw)):undefined
+  return slotStore(store,'servants.frontier.'+scope+'.'+root.id+'.r'+root.revision+'.',unpack,protect)
 }
 export function capture(live,prior,field,now=Date.now()){
   const region=field?snapshot(field,now):prior.field&&structuredClone(prior.field)
@@ -274,23 +228,6 @@ export function capture(live,prior,field,now=Date.now()){
   state.npcCombat=retain(state.npcCombat,(k,t)=>!t.zoneId?.startsWith('mapper-'))
   if(state.merchants)state.merchants=retain(state.merchants,k=>!k.startsWith('stall-'))
   return {...prior,...(prior.m01?{streetPlan:2}:{}),updated:now,city:field?prior.city:spatial(v),state,field:region}
-}
-export function importField(text,dry,root,reg,seed,district){
-  const saved=decodeSave(text,dry,reg)
-  check(!saved.hero.fight,'Finish the fight before importing a local journey.')
-  const r=fromDistrict(district,root,seed)
-  // A Dry Wells save never claims a district victory, adds a second
-  // starter bag, or modifies the original four-site record.
-  Object.assign(r.state,saved.hero,{clockMin:saved.visit.minute})
-  r.state.profile.sex??=r.state.sex??'male'
-  delete saved.hero
-  for(const obj of [saved,saved.visit])Object.assign(obj,{project:root.id,revision:root.revision})
-  r.field=saved
-  r.location='field'
-  r.road.at='wells'
-  r.road.known.wells=true
-  r.road.events.legacyWells=true
-  return r
 }
 
 // A mapper hire dismissed while visiting a district returns to one post,

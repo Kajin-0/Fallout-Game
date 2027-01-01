@@ -4,8 +4,8 @@ import {aprons,districts,posts,clearance} from './apron.mjs'
 import {prepare} from '../session.mjs'
 import {manifest} from '../project.mjs'
 
-export async function install({kit,drafts,edition}){
-  if(edition===5)return (await import('./districts/municipal.mjs')).installTown({kit,drafts})
+export async function install({kit,drafts,edition,current}){
+  if(edition===5)return (await import('./districts/municipal.mjs')).installTown({kit,drafts,current})
   const maps=drafts||aprons(kit.reg)
   const pieces=[...new Set(maps.flatMap(m=>manifest(m,kit.reg).pieces))]
   await kit.prepare(pieces)

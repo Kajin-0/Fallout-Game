@@ -225,7 +225,7 @@ export function bindCourt(z,m,toggle){
   }
   for(const [id,[subject,title,note]] of Object.entries(posts)){
     const {o,rect:r}=ids.get(subject),site=zones.get(id)
-    const old=household(site).zoneProps[id]
+    const old=title?null:household(site).zoneProps[id]
     const name=title||old.name
     z.zoneProps[id]={name,label:title?'Use '+name:old.label,examine:note||old.examine,
       x:r.x+r.w/2,y:r.y+r.h*.52,hit:[Math.min(105,r.w*.83),Math.min(124,r.h*.78)],

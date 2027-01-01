@@ -66,12 +66,15 @@ export async function connect(hooks,tell){
   }
   function startStreet(){
     const z=SERVANTS_ZONES.outerCourtyard
-    if(!z.workStart||hooks.preview)return
+    if(hooks.preview)return
+    if(!z.workStart){
+      if(window.campaignDistrict)throw Error('Missing M01 opening')
+      return
+    }
     state.story.workStreet=true
     state.story.courtBuildings=true
     state.story.courtyardSeed??=Math.max(1,Math.floor(Math.random()*0x7fffffff))
-    // Only a new claimant gets the new opening. A load always uses the
-    // saved district, version and side of the threshold.
+    // Transfer the single guard record created during character creation.
     const old=state.npcCombat?.['processingGate:keeper']
     if(old){
       delete state.npcCombat[old.key]
@@ -80,7 +83,9 @@ export async function connect(hooks,tell){
       Object.assign(old,{x:post.x,y:post.y,cell:null})
       state.npcCombat[old.key]=old
     }
-    window.travelToZone(z.id,z.workStart,true)
+    if(!window.travelToZone(z.id,z.workStart,true)||window.ACTIVE_ZONE_ID!==z.id||
+        window.campaignDistrict&&(!z.mapper?.workStreet||!z.mapper.buildings))
+      throw Error('Cannot enter the M01 work street')
     player.dir=-1;player.row=1
     renderScene16()
   }
