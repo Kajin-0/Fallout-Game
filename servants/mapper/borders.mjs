@@ -1,5 +1,6 @@
 // Runtime plans for M01. Keep editor links, original anchor cells, save
 // addresses and survey ports intact. No implicit edge ever creates a link.
+import {streets} from './road-grids.mjs'
 import * as W from './world.mjs'
 import {apron,street,floorClip} from './survey/apron.mjs'
 
@@ -72,6 +73,7 @@ function bearing(map,e,other,back){
 }
 
 export function fieldEdges(root,map){
+  if(map.roadGrids!==undefined)return streets(root,map)
   if(!root.m01||map.district||map.elevation<0)return []
   if(map.highland){
     const grids=map.exits.map(link=>({id:link.id,kind:'town',link,cell:link.cell,label:link.label,perimeter:link.grid}))
@@ -304,6 +306,8 @@ export function sections(s,specs){
         if(best>=width*depth)break search
       }
     }
+    if(spec.street&&(tiles.length!==spec.perimeter.length||tiles.some(c=>!s.cells.includes(c))))
+      throw Error('Obstructed street grid '+spec.id)
     if(!tiles.length)continue
     const central={col:0,row:0}
     for(const c of tiles){central.col+=c.col/tiles.length;central.row+=c.row/tiles.length;reserve(c,1)}

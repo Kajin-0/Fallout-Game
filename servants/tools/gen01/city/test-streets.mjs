@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+import * as W from '../../../mapper/world.mjs'
+import * as X from '../../../mapper/project.mjs'
+import {fieldEdges,sections} from '../../../mapper/borders.mjs'
+import {regionMap,initialState} from '../../../mapper/session.mjs'
+import {library} from './shell.mjs'
+import {freeze} from './ward.mjs'
+import {passage,supply} from './city.mjs'
+
+const [kit,dir]=process.argv.slice(2),{reg}=library(kit)
+for(const n of freeze.seeds)for(const place of Object.keys(supply)){
+  const data=readFileSync(join(dir,String(n),place,'project.json'),'utf8')
+  const doc=X.decode(data,reg)
+  assert.equal(X.encode(doc,reg),data)
+  for(const m of doc.maps){
+    const map=regionMap(doc,initialState(doc),m.id),sc=W.compilePlay(map,reg)
+    assert.equal(map.borders.length,map.exits.length)
+    const exits=sections(sc,map.borders)
+    assert.equal(exits.length,map.exits.length)
+    assert(!doc.m01&&!m.indoor)
+    for(const e of exits){
+      assert(e.link===map.exits.find(l=>l.id===e.id)&&e.kind==='town'&&e.margin)
+      assert.equal(e.tiles.length,20)
+      assert.deepEqual(e.tiles.map(c=>[c.col,c.row]),e.link.cells)
+      const pad=doc.maps.find(q=>q.id===e.link.to).exits.find(l=>l.id===e.link.target).arrival
+      const start=sc.byHex.get(String(pad))
+      assert(!exits.some(x=>x.tiles.includes(start)))
+      for(const c of e.tiles){
+        const path=W.route(start,c),first=path.findIndex(p=>e.tiles.includes(p))
+        assert(first>=0&&path.at(-1)===c)
+        assert(c.near.some(a=>e.tiles.includes(a)))
+        assert(W.route(c,start))
+      }
+      for(const paid of [0,doc.hero.caps]){
+        const trip=passage(doc,map.id,e.id,paid)
+        assert.equal(trip.ok,!!paid||!e.link.when)
+        if(trip.ok)assert.equal(passage(doc,map.id,e.id,paid,[trip.at]).reason,'occupied')
+      }
+      console.log(n,place,map.id,e.id,e.tiles.length)
+    }
+    assert.throws(()=>fieldEdges({...doc,m01:true},map),/detached/)
+  }
+  for(const bad of [
+    (m,e)=>e.cells.splice(1), (m,e)=>e.cells[0]=e.cell, (m,e)=>e.step=true,
+    (m,e)=>m.survey.pins.push(e.cells[0]),(m,e,b)=>b.arrival=e.cell,
+    m=>delete m.roadGrids
+  ]){
+    const copy=structuredClone(doc),m=copy.maps[0],e=m.exits[0]
+    bad(m,e,copy.maps.find(p=>p.id===e.to).exits[0])
+    assert.throws(()=>X.validate(copy,reg),/Street grid/)
+  }
+}

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {opening} from '../../../mapper/road-grids.mjs'
 import * as W from '../../../mapper/world.mjs'
 import {plan,pair,name} from '../../../mapper/environment/plan.mjs'
 import {contact} from '../../../mapper/environment/layouts.mjs'
@@ -123,8 +124,9 @@ export function frame(ctx,r){
   for(const s of [-1,1]){
     const cell=at(m,[x,y+s*11]),landing=at(m,[x,y+s*9])
     const seats=[-1,1].map(i=>at(m,[x+i,y+s*9]))
-    edges[s]={cell,landing,seats}
-    keep.push(cell,landing,...seats)
+    const side=s===1?'S':'N',grid=opening(m,cell,side)
+    edges[s]={cell,landing,seats,side,grid}
+    keep.push(...grid,landing,...seats)
     party.push(...seats)
   }
   const garden=new Set(beds)
