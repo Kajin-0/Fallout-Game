@@ -57,7 +57,7 @@ boot(async ctx=>{
       const quotes=Object.entries(d.bag).map(([k,n])=>{
         const a=goods[k]
         return {k,n,label:a?.name,category:a?.kind,weapon:!!a?.weapon,
-          pay:merchantBuyPrice21(k,d.barter,d.id),receive:playerSellPrice21(k)}
+          pay:merchantBuyPrice21(k,d.barter,d.id),receive:playerSellPrice21(k,d.barter,d.id)}
       })
       return {...d,quotes}
     })

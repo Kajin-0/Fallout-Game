@@ -4568,32 +4568,54 @@ function merchantReactionAdj2274(merchantId) {
     mod += (pSex !== nSex ? 15 : -15);
   }
   if (!mod) return 0;
-  return Math.max(-0.10, Math.min(0.10, -mod * 0.002));
+  // reaction.cc reactionTranslateValue and inventory.cc 5091.
+  return mod > 10 ? -15 : mod <= -10 ? 25 : 0;
 }
 
 const USED_PRICES21 = {pistol:39,jacket:28,wrench:9,spear:20,sharpenedSpear:30,throwingSpear:18,leather:95,smg10:145,combat:365,plasmaPistol:440,laserRifle:620};
-function merchantBuyPrice21(itemId, merchantBarter = 40, merchantId = 'keeper') {
-  const base = (merchantId==='bram' ? USED_PRICES21[itemId] : null) ?? goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10;
-  const pBarter = skillVal16('barter');
-  const rep = merchantRepScore2274(merchantId);
-  const repAdj = rep >= 0 ? -Math.min(0.20, rep * 0.04) : Math.min(0.25, Math.abs(rep) * 0.05);
-  const rxAdj = merchantReactionAdj2274(merchantId);
-  // Fallout 2 barter ratio: higher player Barter, Faction Reputation, NPC Reaction, and Master Trader perk lower merchant asking price.
-  const traderMod = (typeof hasPerk2274 === 'function' && hasPerk2274('masterTrader')) ? 0.75 : 1;
-  const mult = Math.max(0.75, Math.min(2.35, ((160 + merchantBarter - pBarter) / 100) * (1 + repAdj + rxAdj) * traderMod));
-  return Math.max(1, Math.round(base * mult));
+// inventory.cc 4673, party_member.cc 1182. A waiter or an incapacitated
+// companion cannot help negotiate. Keep each follower's own skill sheet.
+function partySkill2274(id, own = skillVal16(id)) {
+  let value = Math.max(0, own);
+  for (const cp of companionsPresentHere2274()) {
+    if (cp.waitingZone || cp.hostile || cp.downed || cp.ko || cp.stun || cp.prone ||
+        cp.hidden || !(cp.hp > 0)) continue;
+    if (Number.isFinite(cp.skills?.[id])) value = Math.max(value, cp.skills[id]);
+  }
+  return value;
 }
-
-function playerSellPrice21(itemId, merchantBarter = 40, merchantId = 'keeper') {
-  // Classic Fallout 2 Barter-scaled sell offer (30%–68% of used value, strictly below merchant ask so zero buy-back exploit).
-  const value = USED_PRICES21[itemId] ?? goods[itemId]?.value ?? ITEM_VALUES21[itemId] ?? 10;
-  const pBarter = skillVal16('barter');
+// The used counter keeps its existing local appraisal. A clip is one
+// price per full box, plus the integer value of the remaining rounds.
+function tradeCost2274(id, count, merchantId) {
+  const item = goods[id];
+  const value = (merchantId === 'bram' ? USED_PRICES21[id] : null) ?? item?.value ?? ITEM_VALUES21[id] ?? 10;
+  // Keep the existing one-cap appraisal for zero-value shop sundries.
+  return item?.box ? Math.floor(count * Math.round(value * item.box) / item.box) : Math.max(1, value) * count;
+}
+function tradeStack2274(owner, id, count, merchantId) {
+  let cost = tradeCost2274(id, count, merchantId);
+  if (count && magazineCapacity18(goods[id]?.weapon)) {
+    for (const index of freeLoads2274(owner, id).slice(0, count)) {
+      const mag = readLoad2274(owner, id, index);
+      if (mag.rounds) cost += tradeCost2274(mag.ammoType, mag.rounds, merchantId);
+    }
+  }
+  return cost;
+}
+function barterAsk2274(value, caps, merchantBarter = 40, merchantId = 'keeper', skill = partySkill2274('barter')) {
   const rep = merchantRepScore2274(merchantId);
-  const repBonus = rep >= 0 ? Math.min(0.08, rep * 0.015) : -Math.min(0.10, Math.abs(rep) * 0.02);
-  const rxBonus = -merchantReactionAdj2274(merchantId) * 0.5;
-  const ratio = Math.max(0.28, Math.min(0.68, 0.35 + (pBarter - merchantBarter) * 0.0022 + repBonus + rxBonus));
-  const ask = merchantBuyPrice21(itemId, merchantBarter, merchantId);
-  return Math.max(1, Math.min(Math.max(1, Math.floor(ask * 0.88)), Math.floor(value * ratio)));
+  // Local standing is the campaign's scripted barter modifier.
+  const standing = rep >= 0 ? -Math.min(20, rep * 4) : Math.min(25, -rep * 5);
+  const perk = hasPerk2274('masterTrader') ? 25 : 0;
+  const mod = (100 + standing + merchantReactionAdj2274(merchantId) - perk) * .01;
+  const balanced = (160 + merchantBarter) / (160 + skill) * (value * 2);
+  return Math.trunc((mod < 0 ? .0099999998 : mod) * balanced + caps);
+}
+function merchantBuyPrice21(itemId, merchantBarter = 40, merchantId = 'keeper') {
+  return barterAsk2274(tradeCost2274(itemId, 1, merchantId), 0, merchantBarter, merchantId);
+}
+function playerSellPrice21(itemId, merchantBarter = 40, merchantId = 'keeper') {
+  return tradeCost2274(itemId, 1, merchantId);
 }
 
 // Periodic Fallout 2 merchant restocking (every 3 in-game days = 4320 min; replenishes baseline consumables, ammo & caps only)
@@ -4698,22 +4720,26 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
   let qtyPrompt = null; // { mode:'add'|'rem', side:0|1, key:string, max:number, value:number }
   const QTY_PROMPT_THRESHOLD = 4;
 
-  function unitPrice(k, side) {
-    if (isAlly) return goods[k]?.value ?? ITEM_VALUES21[k] ?? 0;
-    return side === 0 ? playerSellPrice21(k, merch.barter, merchantId) : merchantBuyPrice21(k, merch.barter, merchantId);
-  }
   const partner = merch.companion || merch;
-  function offerValue(id, side, n, offset = 0) {
-    const source = side ? partner : state;
-    if (!magazineCapacity18(goods[id]?.weapon)) return n * unitPrice(id, side);
-    return freeLoads2274(source, id).slice(offset, offset + n)
-      .reduce((sum, i) => sum + loadValue2274(id, readLoad2274(source, id, i), k => unitPrice(k, side)), 0);
+  function stack(side, k, n) {
+    return tradeStack2274(side ? partner : state, k, n, isAlly ? null : merchantId);
+  }
+  function table(side, key, delta = 0) {
+    const offer = side ? mOffer : pOffer;
+    let value = 0;
+    for (const [k, n] of Object.entries(offer)) value += stack(side, k, n + (k === key ? delta : 0));
+    if (key && !offer[key]) value += stack(side, key, delta);
+    if (!side) return value + pCaps;
+    return isAlly ? value + mCaps : barterAsk2274(value, mCaps, merch.barter, merchantId);
+  }
+  // A quantity preview is the change in the entire table, including
+  // partial boxes, different magazines and the last fractional cap.
+  function offerValue(key, side, n) {
+    if (key === 'caps') return Math.abs(n);
+    return Math.abs(table(side, key, n) - table(side));
   }
   function calcTotals() {
-    let pVal = pCaps, mVal = mCaps;
-    for (const [k, n] of Object.entries(pOffer)) pVal += offerValue(k, 0, n);
-    for (const [k, n] of Object.entries(mOffer)) mVal += offerValue(k, 1, n);
-    return { pVal, mVal };
+    return { pVal:table(0), mVal:table(1) };
   }
   function hasAnyOffer() {
     return pCaps > 0 || mCaps > 0 || Object.keys(pOffer).length > 0 || Object.keys(mOffer).length > 0;
@@ -4749,10 +4775,11 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     const avail = side === 0 ? (loose16(state, k) - (pOffer[k] || 0)) : ((merch.bag[k] || 0) - (mOffer[k] || 0));
     if (avail <= 0) { audio.play('denied'); return; }
     const step = Math.min(avail, qty);
+    const value = offerValue(k, side, step);
     if (side === 0) pOffer[k] = (pOffer[k] || 0) + step;
     else mOffer[k] = (mOffer[k] || 0) + step;
     audio.play('tick');
-    hoverLog = (goods[k]?.name || k) + ' ×' + step + (isAlly ? ' staged for ally transfer.' : ' (' + fmtDollar(unitPrice(k, side) * step) + ').');
+    hoverLog = (goods[k]?.name || k) + ' ×' + step + (isAlly ? ' staged for ally transfer.' : ' (' + fmtDollar(value) + ').');
     render();
   }
   function remOffer(side, k, qty = 1) {
@@ -4790,6 +4817,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     render();
   }
   function stageItemAction(side, key, avail, { shiftKey = false, forcePicker = false } = {}) {
+    if (key !== 'caps' && (!Object.hasOwn(goods, key) || (!isAlly && boundItem(key)))) return;
     if (npcDead || avail <= 0) { audio.play('denied'); return; }
     if (shiftKey || avail === 1) return addOffer(side, key, avail);
     const shouldPick = forcePicker || key === 'caps' || avail >= QTY_PROMPT_THRESHOLD;
@@ -4824,7 +4852,8 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
   function executeTrade() {
     if (npcDead) { audio.play('denied'); return; }
     const t = calcTotals();
-    if (!hasAnyOffer()) { audio.play('denied'); return; }
+    if (qtyPrompt || !hasAnyOffer() || !isAlly && (!pCaps && !Object.keys(pOffer).length ||
+        [...Object.keys(pOffer), ...Object.keys(mOffer)].some(boundItem))) { audio.play('denied'); return; }
     if (!isAlly && t.pVal < t.mVal) {
       audio.play('denied');
       hoverLog = 'Insufficient offer — add ' + fmtDollar(t.mVal - t.pVal) + ' more in goods or money.';
@@ -4880,7 +4909,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     if (prevM) scrollState.m = prevM.scrollTop;
 
     const { pVal, mVal } = calcTotals();
-    const pBar = skillVal16('barter');
+    const pBar = isAlly ? skillVal16('barter') : partySkill2274('barter');
     const fair = !npcDead && hasAnyOffer() && (isAlly || pVal >= mVal);
     const pAvail = id => loose16(state, id) - (pOffer[id] || 0);
     const mAvail = id => (merch.bag[id] || 0) - (mOffer[id] || 0);
@@ -4905,7 +4934,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       const qty = pAvail(id);
       if (qty <= 0 || !goods[id]) return '';
       const personal = !isAlly && boundItem(id);
-      const price = offerValue(id, 0, 1, pOffer[id] || 0);
+      const price = offerValue(id, 0, 1);
       if (personal) {
         return `<button type="button" class="b21-slot b21-personal" data-pinv="${id}" title="${goods[id].name} · Personal papers/access (not for sale)">
           ${icon(id)}
@@ -4924,7 +4953,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
 
     const mTiles = mCashTile + mItemKeys.map(id => {
       const qty = mAvail(id);
-      const price = offerValue(id, 1, 1, mOffer[id] || 0);
+      const price = offerValue(id, 1, 1);
       const isEqWep = isAlly && merch.companion?.weapon === id;
       const isEqArm = isAlly && merch.companion?.armor === id;
       const eqTag = (isEqWep || isEqArm) ? '<i class="b21-eq">EQ</i>' : '';
@@ -4969,15 +4998,15 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
 
     const traderTitle = merch.name.split(' — ')[0];
     const traderSub = merch.name.includes(' — ') ? merch.name.split(' — ').slice(1).join(' — ') : (isAlly ? 'Party Companion' : window.mapperSession ? 'Local trader' : 'Vault City Trader');
-    const heroName = (state.heroName || state.name || 'SERVANT').toUpperCase();
+    const heroName = pBar > skillVal16('barter') ? 'PARTY' : (state.heroName || state.name || 'SERVANT').toUpperCase();
 
     const qtyModalHtml = qtyPrompt ? (() => {
       const q = qtyPrompt;
       const isCash = q.key === 'caps';
       const itemName = isCash ? 'Money' : (goods[q.key]?.name || q.key);
       const artHtml = isCash ? '<span class="lootArt money24" aria-hidden="true"></span>' : icon(q.key);
-      const uPrice = isCash ? 1 : unitPrice(q.key, q.side);
-      const totalStr = isAlly ? 'FREE TRANSFER' : fmtDollar(uPrice * q.value);
+      const total = offerValue(q.key, q.side, q.mode === 'add' ? q.value : -q.value);
+      const totalStr = isAlly ? 'FREE TRANSFER' : fmtDollar(total);
       const heading = q.mode === 'add'
         ? (q.side === 0 ? 'OFFER QUANTITY' : (isAlly ? 'TAKE QUANTITY' : 'REQUEST QUANTITY'))
         : 'REMOVE QUANTITY';
@@ -4992,7 +5021,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
               <div class="b21-qty-art">${artHtml}</div>
               <div class="b21-qty-info">
                 <strong>${itemName}</strong>
-                <span class="b21-qty-sub">${isAlly ? 'Companion Gear Exchange' : (isCash ? 'Currency · $1 each' : fmtDollar(uPrice) + ' each')}</span>
+                <span class="b21-qty-sub">${isAlly ? 'Companion Gear Exchange' : (isCash ? 'Currency · $1 each' : 'Basket value')}</span>
                 <span class="b21-qty-total">TOTAL: <b id="b21-qty-sum">${totalStr}</b></span>
               </div>
             </div>
@@ -5238,12 +5267,11 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       const q = qtyPrompt;
       const inp = $('#b21-qty-input');
       const sumEl = $('#b21-qty-sum');
-      const uPrice = q.key === 'caps' ? 1 : unitPrice(q.key, q.side);
       const setQtyVal = v => {
         const clamped = Math.max(1, Math.min(q.max, Math.floor(Number(v) || 1)));
         q.value = clamped;
         if (inp && Number(inp.value) !== clamped) inp.value = String(clamped);
-        if (sumEl && !isAlly) sumEl.textContent = fmtDollar(uPrice * clamped);
+        if (sumEl && !isAlly) sumEl.textContent = fmtDollar(offerValue(q.key, q.side, q.mode === 'add' ? clamped : -clamped));
       };
       const confirmQty = () => {
         const chosen = Math.max(1, Math.min(q.max, Math.floor(Number(inp?.value ?? q.value) || 1)));
@@ -5260,7 +5288,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
           const raw = Math.floor(Number(inp.value) || 0);
           if (raw >= 1) {
             q.value = Math.min(q.max, raw);
-            if (sumEl && !isAlly) sumEl.textContent = fmtDollar(uPrice * q.value);
+            if (sumEl && !isAlly) sumEl.textContent = fmtDollar(offerValue(q.key, q.side, q.mode === 'add' ? q.value : -q.value));
           }
         };
         inp.onkeydown = e => {
@@ -5352,7 +5380,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
         hoverLog = panelMode === 'inspect' ? 'Inspecting companion combat stats & equipped loadout.' : 'Returned to ally trade table.';
         render();
       } else {
-        setLog('Barter active · Your Barter ' + pBar + '% vs ' + merch.name + ' (' + merch.barter + '%).');
+        setLog('Barter active · Party Barter ' + pBar + '% vs ' + merch.name + ' (' + merch.barter + '%).');
       }
     };
     $('#b21-done').onclick = () => { audio.play('ui'); hide(); };
