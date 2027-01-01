@@ -17,9 +17,7 @@ boot(async({engine,p,snap,assert,pass,file})=>{
   let d=await district(p)
   await d.pick(/^Take /);await d.still()
   const current=()=>p.evaluate(()=>frontierTrial.repo.unpack(JSON.stringify(frontierTrial.record())))
-  const gallery=process.env.GATE_GALLERY==='1'
-  const room=gallery?'vcCouncil':'vcCouncilChamber'
-  const podium=gallery?'auctionPodium':'auctionLectern'
+  const room='vcCouncil',podium='auctionPodium'
   const base=await current(),coverage=[]
   const list=process.argv.slice(3)
   for(const id of list.length?list:Object.keys(rules)){
@@ -35,10 +33,10 @@ boot(async({engine,p,snap,assert,pass,file})=>{
       if(id==='outlaw')Object.assign(getNpcCombatant('auctionClerk','vcCouncilChamber'),{hp:0,dead:true})
       if(id==='bell')state.profile.intelligence=2
       if(id==='indentured')state.bag.shovel=1
-      window.travelToZone(room,room==='vcCouncil'?SERVANTS_ZONES.vcCouncil.galleryArrival:[940,530])
+      window.travelToZone(room,SERVANTS_ZONES.vcCouncil.galleryArrival)
     },{id,flags,room,origin:choose?'unverified':origins[i]})
     await d.wait(room=>window.ACTIVE_ZONE_ID===room&&!player.moving,room)
-    if(gallery){
+    {
       assert(await d.ev(()=>!state.story.plazaCalled&&!modal.open))
       await d.visit(podium)
       await d.pick('Call the clerk')
@@ -162,4 +160,4 @@ boot(async({engine,p,snap,assert,pass,file})=>{
     pass('Ruling · '+id,coverage.at(-1))
   }
   require('node:fs').writeFileSync(file('outcomes.json'),JSON.stringify(coverage,null,2))
-},'frontier.html?dev=1'+(process.env.GATE_M01_TEST==='1'?'&m01=1':process.env.GATE_F06_TEST==='1'?'&f06=1':''))
+},'frontier.html?dev=1&m01=1')

@@ -28,6 +28,15 @@ const boot=async (test,entry='',disk=false)=>{
       p=await browser.newPage(config)
     }
     const page=p
+    // Synthetic engine assertions and named Mapper studies have no standing
+    // as campaign footage. No query parameter enables this harness.
+    const mode=new URL(entry,url)
+    if(mode.pathname==='/index.html'||mode.pathname.endsWith('/game.html')||
+       mode.pathname.endsWith('/frontier.html')&&(mode.searchParams.has('dev')||
+       mode.searchParams.get('m01')!=='1'&&mode.searchParams.has('pilot'))){
+      console.log('ISOLATED FIXTURE · not player campaign proof',mode.pathname)
+      await page.addInitScript(()=>{window.__mapperFixture=true})
+    }
     await page.route('**/*',route=>{
       const u=new URL(route.request().url())
       if(/^https?:$/.test(u.protocol)&&u.origin!==url.origin){
@@ -64,8 +73,12 @@ const boot=async (test,entry='',disk=false)=>{
   try{
     const page=await open()
     const destination=new URL(entry,url)
-    if(process.env.GATE_F05_TEST==='1'&&destination.pathname.endsWith('/frontier.html'))
-      destination.searchParams.set('f05','1')
+    if(destination.pathname.endsWith('/frontier.html')&&!destination.searchParams.has('local')&&
+       !destination.searchParams.has('pilot')){
+      destination.searchParams.delete('f05')
+      destination.searchParams.delete('f06')
+      destination.searchParams.set('m01','1')
+    }
     await page.goto(destination.href)
     await test({p:page,url,launchURL:destination.href,open,snap,engine,pass,file,assert,errors})
     assert.deepEqual(errors,[])

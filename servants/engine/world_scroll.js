@@ -1675,7 +1675,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
 
   window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false, via, crossing) {
     // Restore and scripted moves can skip permission checks, never geography.
-    if (window.campaignDistrict && !window.campaignDistrict(zoneId)) return false;
+    if (window.campaignDistrict && !window.campaignDistrict(zoneId)) {
+      // Field sessions install their destination before arrive() updates
+      // visit.here. Require the registered field page, never a prefix alone.
+      const page = window.SERVANTS_ZONES?.[zoneId]?.mapper?.scene?.map;
+      if (!restoring || !page || zoneId !== 'mapper-' + page.id ||
+          !window.mapperSession?.root.maps.some(m => !m.district && m.id === page.id)) return false;
+    }
     window.stopTalkingHead2274?.();
     if (typeof modal !== 'undefined' && modal?.open && modal.classList.contains('talkhead2274')) hide();
     clearFieldSkill();

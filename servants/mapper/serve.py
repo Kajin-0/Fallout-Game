@@ -122,18 +122,21 @@ if __name__ == "__main__":
     parser.add_argument("--m01", action="store_true", help="Play the surveyed campaign in separate slots")
     parser.add_argument("--edit-m01", action="store_true", help="Open the surveyed project")
     parser.add_argument("--survey", action="store_true", help="Open the developer location index")
-    parser.add_argument("--game", action="store_true", help="Open Dry Wells directly")
-    parser.add_argument("--f06", action="store_true", help="Play From Servitude to Sovereignty")
+    parser.add_argument("--game", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--f06", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--edit-f06", action="store_true", help="Open the Charter project")
-    parser.add_argument("--f05", action="store_true", help="Start the four-town draft with separate saves")
+    parser.add_argument("--f05", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--edit-f05", action="store_true", help="Open the four-town project")
-    parser.add_argument("--frontier", action="store_true", help="Open the regional campaign directly")
+    parser.add_argument("--frontier", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--verbose", action="store_true")
+    parser.add_argument("--editor", action="store_true", help="Open World Mapper")
     args = parser.parse_args()
     if not (args.kit / "catalog.json").is_file():
         parser.error("Point --kit at the output of import_kit.py build")
-    if (args.m01 or args.edit_m01 or args.survey) and not (args.kit / "survey/index.json").is_file():
-        parser.error("This installation needs the local M01 survey.")
+    player = not (args.editor or args.edit_f05 or args.edit_f06 or args.edit_m01 or args.survey)
+    if (player or args.edit_m01 or args.survey) and not all(
+            (args.kit / "survey" / name).is_file() for name in ("index.json", "bound.json")):
+        parser.error("Missing M01 survey. Install the complete campaign or use --editor.")
     with Server(("127.0.0.1", args.port), MapperHandler) as httpd:
         httpd.kit = args.kit.resolve()
         index = ROOT.parent / "ART-ALIASES.json"
@@ -147,22 +150,15 @@ if __name__ == "__main__":
                     parser.error("Invalid installation inventory")
                 httpd.tags[name] = '"' + value + '"'
         httpd.verbose = args.verbose
-        httpd.entry = "/mapper/game.html" if args.game else "/mapper/"
-        title = "Dry Wells" if args.game else "World Mapper"
-        if args.frontier:
-            title, httpd.entry = "The Northern Frontier", "/mapper/frontier.html"
-        if args.m01:
+        title, httpd.entry = "World Mapper", "/mapper/"
+        if player:
             title, httpd.entry = "Servants of the Gate · M01", "/mapper/frontier.html?m01=1"
         elif args.edit_m01:
             title, httpd.entry = "World Mapper · M01", "/mapper/?edit=m01"
         elif args.survey:
             title, httpd.entry = "World Mapper · Developer access", "/mapper/survey.html"
-        elif args.f06:
-            title, httpd.entry = "From Servitude to Sovereignty", "/mapper/frontier.html?f06=1"
         elif args.edit_f06:
             title, httpd.entry = "World Mapper · F06", "/mapper/?edit=f06"
-        elif args.f05:
-            title, httpd.entry = "F05 · The Northern Frontier", "/mapper/frontier.html?f05=1"
         elif args.edit_f05:
             title, httpd.entry = "World Mapper · F05", "/mapper/?edit=f05"
         print(f"{title}   http://127.0.0.1:{httpd.server_port}{httpd.entry}", flush=True)

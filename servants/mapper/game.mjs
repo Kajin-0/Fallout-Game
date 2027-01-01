@@ -6,7 +6,7 @@ import {snapshot,repository,slots,limit} from './saves.mjs'
 import {$,esc} from './forms.mjs'
 
 const params=new URL(location.href).searchParams
-const trial=Math.min(8,Math.max(0,parseInt(params.get('benchmark'),10)||0))
+const trial=window.__mapperFixture?Math.min(8,Math.max(0,parseInt(params.get('benchmark'),10)||0)):0
 const panel=$('saves'),host=$('host'),label=$('result')
 const slotNames={auto:'Automatic',quick:'Quick save',one:'Journal I',two:'Journal II',three:'Journal III'}
 let root,kit,session,repo,starting=false,elapsed=0,queued=false,timer,conflict=false
@@ -139,7 +139,7 @@ window.addEventListener('pagehide',()=>{
   if(!starting&&session?.api.free()&&!session.busy&&!panel.open)writeAuto()
 })
 async function start(){
-  const local=!trial&&params.get('local')
+  const local=params.get('local')
   if(local)X.ensure(W.validId(local),'Invalid project ID')
   const site=params.get('survey')
   const [base,source]=await Promise.all([loadKit({survey:!!site||local?.startsWith('survey-'),lazy:true,stream:true,limit:256,budget:144*1048576}),local?

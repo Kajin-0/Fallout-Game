@@ -6,13 +6,13 @@
 
 Shift-click a card for the source scene, part selector, original art and named collections. Hover or focus to mark a favorite. Click a card and then the map to place the whole group. Ctrl+D duplicates, Ctrl-drag edits one part, Ctrl+Shift+G separates it and Ctrl+G groups a selection. Use **Capture** in a local project to save an independent variant. Ctrl+S saves in the browser. Reopen and press F5. Only captured project patterns use the 256 slots. Combine larger structures from adjacent units, checking shared walls and keeping each definition within 500 objects. Facing follows the supplied view. The original-art toggle is for comparison.
 
-**[F05 · Four towns](frontier/FOUR-TOWNS.md)** opens the revised settlement project. Choose **Open → F05 · Four towns** or use `/mapper/?edit=f05`. Play the campaign at `/mapper/frontier.html?f05=1`. Both use separate storage from the earlier layout.
+**[F05 · Four towns](frontier/FOUR-TOWNS.md)** opens the revised settlement project. Choose **Open → F05 · Four towns** or use `/mapper/?edit=f05`.
 
-Open the editor at `/mapper/` on the local server. **Open → The Northern Frontier** loads the connected regional documents. **F4** opens the [regional desk](AUTHORING.md#regional-desk). **Open → Latchwater** composes a three-map agricultural example. To play the regional game from intake go to `/mapper/frontier.html`. The map editor and disposable F5 session keep their own work separate from that journey.
+Open the editor at `/mapper/` on the local server. **Open → The Northern Frontier** loads the connected regional documents. **F4** opens the [regional desk](AUTHORING.md#regional-desk). **Open → Latchwater** composes a three-map agricultural example. To play the regional game from intake use **[M01](LEGACY01.md)** at `/mapper/frontier.html?m01=1`. The map editor and disposable F5 session keep their own work separate from that journey.
 
-[Dry Wells](DRY_WELLS.md) is a connected settlement with its own game entry and persistent saves. See [field timing](PERFORMANCE.md) for a local, exportable benchmark. Mile Nine is a set of three independent workshop maps. Both use individual registered tiles and sprites. World Mapper edits the same documents the game opens. No private kit, source archive or audio is distributed here.
+[Dry Wells](DRY_WELLS.md) is a connected Mapper study. See [field timing](PERFORMANCE.md) for a local, exportable benchmark. Mile Nine is a set of three independent workshop maps. Both use individual registered tiles and sprites. World Mapper edits the same documents the game opens. No private kit, source archive or audio is distributed here.
 
-**Start a journey** at [Dry Wells](http://127.0.0.1:8174/mapper/game.html) on the source server. Talk to the mechanic at the roadside bay. **F1** lists controls, **L** opens the journal, **F6** saves at rest and **F7** manages journeys. Keep the same browser profile, host and port to resume automatically.
+**Start a journey** from the M01 launcher. **F6** saves at rest and **F7** manages journeys. Keep the same browser profile, host and port to resume automatically. Keep your original files. Old development campaigns require a new game.
 
 **Edit the town** in [World Mapper](http://127.0.0.1:8174/mapper/). Choose **Open → Dry Wells**, select a site under **World**, make a change and save. **F5** plays a temporary copy of the active site. Press **F5** again to return. Use **World → Play saved project** for a persistent playthrough of your local version. See [connected projects, architecture and CLI](AUTHORING.md) for construction, people, interactions, save compatibility and tests.
 
@@ -25,7 +25,7 @@ python3 servants/mapper/import_kit.py inventory "$MAPZIP" "$REVIEW/source"
 python3 servants/mapper/import_kit.py build "$MAPZIP" "$REVIEW/kit"
 python3 servants/mapper/extend_kit.py "$REVIEW/kit" "$MAPZIP"
 python3 servants/mapper/check_kit.py "$REVIEW/kit"
-python3 servants/mapper/serve.py --kit "$REVIEW/kit" --port 8174
+python3 servants/mapper/serve.py --kit "$REVIEW/kit" --editor --port 8174
 ```
 
 The inventory is optional for launch. The base importer supports F01 through F03. For the regional game use the extension as well. It verifies the source archive and the local pack animal, preserves the original palettes, and appends only missing entries. An unused copy of the F03 kit is a valid starting point. Keep the old installation intact when experimenting. Import once. On subsequent runs only the last command is needed. Open [World Mapper](http://127.0.0.1:8174/mapper/) locally. The server binds to loopback. It needs no internet connection. For a remote desktop use an SSH tunnel to that port. Stop the server with Ctrl C.
@@ -38,7 +38,7 @@ For a portable launch, place the imported `kit/` and the tracked `servants/` tre
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -buildid=" -o "$REVIEW/WorldMapper.exe" servants/mapper/portable/main.go
 ```
 
-Copy the binary as **DryWells.exe** for a direct game launcher. On Windows, extract the whole directory and run **WorldMapper.exe** to edit or **DryWells.exe** to play. Use one server at a time. On Linux, build with `GOOS=linux` and run the resulting binary as `./WorldMapper` or `./DryWells`. The private package also includes a standard-library fallback, `python3 Launch.py --game` for direct play or `python3 Launch.py` to edit. Open [the portable editor](http://127.0.0.1:8175/mapper/) if it does not open automatically. This launcher uses port 8175 to keep original browser drafts separate. Export a JSON file to transfer a save between ports. Neither Python nor Go is needed to run the binary.
+On Windows run **WorldMapper.exe** or **M01.cmd**. On Linux run **./WorldMapper** or **./M01**. The Python fallback is `python3 Launch.py`. All three default to the surveyed M01 campaign and require the corresponding private survey. Use `--editor` for the Mapper or `--edit-m01` for the editable edition. Port 8175 has separate browser storage from the source example above.
 
 ## Edit, play, return · Mile Nine
 

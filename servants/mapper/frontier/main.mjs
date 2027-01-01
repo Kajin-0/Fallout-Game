@@ -28,7 +28,7 @@ const params=new URL(location.href).searchParams
 const survey=params.get('m01')==='1'
 const charter=survey||params.get('f06')==='1'
 const rebuild=survey?'m01':charter?'f06':params.get('f05')==='1'
-const dev=params.has('dev')
+const dev=!!window.__mapperFixture&&params.has('dev')
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)}
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const host=$('host')

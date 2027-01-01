@@ -194,14 +194,14 @@ func integrity(root *os.Root, links, tags map[string]string) error {
 }
 
 func run() error {
-	baseName := strings.TrimSuffix(filepath.Base(os.Args[0]), filepath.Ext(os.Args[0]))
-	game := flag.Bool("game", strings.EqualFold(baseName, "DryWells"), "Play the settlement directly")
-	frontier := flag.Bool("frontier", strings.EqualFold(baseName, "NorthernFrontier"), "Play the regional campaign")
-	rebuild := flag.Bool("f05", false, "Play the four-town draft in separate slots")
-	surveyed := flag.Bool("m01", false, "Start the surveyed campaign in its own save slots")
+	// Superseded shortcuts are still present on upgraded installations.
+	// They all select the same player entry. Only explicit tools open Mapper.
+	for _, name := range []string{"m01", "game", "frontier", "f05", "f06"} {
+		flag.Bool(name, false, "Play the M01 campaign")
+	}
+	editor := flag.Bool("editor", false, "Open World Mapper")
 	editSurvey := flag.Bool("edit-m01", false, "Edit the surveyed campaign")
 	archive := flag.Bool("survey", false, "Open the developer location index")
-	charter := flag.Bool("f06", false, "Play From Servitude to Sovereignty")
 	editCharter := flag.Bool("edit-f06", false, "Open the Charter project")
 	editTowns := flag.Bool("edit-f05", false, "Open the four-town Mapper workspace")
 	verify := flag.Bool("verify", false, "Check all files against the included inventory and exit")
@@ -237,6 +237,13 @@ func run() error {
 			return errors.New("Extract the entire ZIP before starting World Mapper.")
 		}
 	}
+	if !*editor && !*editTowns && !*editCharter || *editSurvey || *archive {
+		for _, name := range []string{"kit/survey/index.json", "kit/survey/bound.json"} {
+			if _, err := root.Stat(name); err != nil {
+				return errors.New("Missing M01 survey. Install the complete campaign or use --editor.")
+			}
+		}
+	}
 	source, err := os.ReadFile(filepath.Join(base, "servants", "index.html"))
 	if err != nil {
 		return err
@@ -266,52 +273,23 @@ func run() error {
 		return fmt.Errorf("cannot open %s. Close the old launcher or choose another --port", host)
 	}
 	defer listener.Close()
-	entry := "/mapper/"
-	title := "World Mapper"
-	if *game {
-		entry = "/mapper/game.html"
-		title = "Dry Wells"
-	}
-	if *frontier || *rebuild || *charter || *surveyed {
-		entry = "/mapper/frontier.html"
-		title = "The Northern Frontier"
-		if _, err := root.Stat(filepath.FromSlash("servants/mapper/frontier.html")); err != nil {
-			return errors.New("Extract the complete campaign package.")
-		}
-	}
-	if *surveyed || *editSurvey || *archive {
-		if _, err := root.Stat("kit/survey/index.json"); err != nil {
-			return errors.New("This installation has no local survey. Extract the complete M01 package.")
-		}
-	}
-	if *surveyed {
-		entry += "?m01=1"
-		title = "Servants of the Gate · M01"
-	} else if *editSurvey {
-		entry = "/mapper/?edit=m01"
-		title = "World Mapper · M01"
+	entry := "/mapper/frontier.html?m01=1"
+	title := "Servants of the Gate · M01"
+	if *editSurvey {
+		entry, title = "/mapper/?edit=m01", "World Mapper · M01"
 	} else if *archive {
-		entry = "/mapper/survey.html"
-		title = "World Mapper · Developer access"
-	} else if *charter {
-		entry += "?f06=1"
-		title = "From Servitude to Sovereignty"
+		entry, title = "/mapper/survey.html", "World Mapper · Developer access"
 	} else if *editCharter {
-		entry = "/mapper/?edit=f06"
-		title = "World Mapper · F06"
-	} else if *rebuild {
-		entry += "?f05=1"
-		title = "F05 · The Northern Frontier"
+		entry, title = "/mapper/?edit=f06", "World Mapper · F06"
 	} else if *editTowns {
-		entry = "/mapper/?edit=f05"
-		title = "World Mapper · F05"
+		entry, title = "/mapper/?edit=f05", "World Mapper · F05"
+	} else if *editor {
+		entry, title = "/mapper/", "World Mapper"
 	}
 	url := "http://" + host + entry
 	fmt.Println(title, "  ", url)
-	if *frontier || *rebuild || *charter || *surveyed {
+	if entry == "/mapper/frontier.html?m01=1" {
 		fmt.Println("F2 roads. F6 quick save. F7 load, export or start again.")
-	} else if *game {
-		fmt.Println("F1 controls. F6 quick save. F7 load, export or start again.")
 	} else {
 		fmt.Println("Open a project, then press F5 to play or return.")
 	}

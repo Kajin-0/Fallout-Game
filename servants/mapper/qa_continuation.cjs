@@ -1,5 +1,5 @@
 'use strict'
-// Installed M01 fixture. Prepare a day-one legacy chamber and interrupt a
+// Installed M01 fixture. Prepare a day-one public gallery and interrupt a
 // real field launch once, after the arrival hooks have run. All inventory,
 // XP, docket and clock assertions use the campaign's own slot decoder.
 const {boot}=require('./checks.cjs')
@@ -15,14 +15,18 @@ boot(async({p,assert,pass})=>{
     Object.assign(state.story,{day:1,downtownCleared:true,rookBriefed:true,origin:'raided',joraFreed:true})
     state.bag.raidLedger=1
     recruitCompanion2274('bex')
-    travelToZone('vcCouncilChamber',[940,530],true)
+    travelToZone('vcCouncil',SERVANTS_ZONES.vcCouncil.galleryArrival,true)
   })
   await d.still()
   const start=await p.evaluate(()=>frontierTrial.write('one'))
   assert.equal(start.state.companion.id,'bex')
   await restore('one')
   d=await district(p)
-  await d.visit('auctionLectern')
+  await d.visit('auctionPodium')
+  await d.pick('Call the clerk')
+  await d.still()
+  assert(await d.ev(()=>state.story.plazaCalled&&ACTIVE_ZONE_ID==='vcCouncil'&&!state.story.act1Outcome))
+  await d.visit('auctionPodium')
   await d.pick('Step forward')
   const at=await d.ev(()=>state.clockMin)
   await p.evaluate(()=>{
@@ -63,12 +67,13 @@ boot(async({p,assert,pass})=>{
   await restore('two')
   await arrived()
   check(await current())
-  pass('Early legacy hearing, failed launch, retry, witness, party and post-verdict save',at)
-  // Imported v21 district with an old ruling but no road or origin.
+  pass('Early gallery hearing, failed launch, retry, witness, party and post-verdict save',at)
+  // Reject the unversioned district without replacing the active journey.
+  await assert.rejects(p.evaluate(r=>frontierTrial.convert(JSON.stringify({v:21,...r.city,state:r.state})),kept),/unsupported campaign/)
+  check(await current())
   await p.evaluate(async r=>{
-    const raw={v:21,...r.city,state:r.state}
-    raw.state.story.origin='unverified'
-    await frontierTrial.resume(frontierTrial.convert(JSON.stringify(raw)))
+    r.state.story.origin='unverified'
+    await frontierTrial.resume(frontierTrial.convert(JSON.stringify(r)))
   },kept)
   d=await district(p)
   await d.pick('Let her keep working')
@@ -79,5 +84,5 @@ boot(async({p,assert,pass})=>{
   assert.equal(quiet.state.xpEarned,kept.state.xpEarned)
   assert.equal(quiet.road.filed,at)
   assert.equal(quiet.state.caps,start.state.caps+18)
-  pass('Unfiled district import, silence without an invented origin')
+  pass('Unfiled current campaign import, silence without an invented origin')
 },'frontier.html?dev=1&m01=1')

@@ -4,7 +4,7 @@
 const {district}=require('./district_driver.cjs')
 const {controls}=require('./field_driver.cjs')
 const assert=require('node:assert/strict')
-const entry='frontier.html'+(process.env.GATE_M01_TEST==='1'?'?m01=1':process.env.GATE_F06_TEST==='1'?'?f06=1':process.env.GATE_F05_TEST==='1'?'?f05=1':process.argv.includes('--pilot')?'?pilot=1':'')
+const entry='frontier.html?m01=1'
 function north(ctx,page=ctx.p,track=console.log){
   const {engine,snap,pass,open,url,file}=ctx
   let p=page

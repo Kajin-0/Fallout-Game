@@ -16,7 +16,7 @@ ENTRY = Path(__file__).resolve().parent
 SOURCE = ENTRY.parents[2]
 MEDIA = {'.png', '.jpg', '.webp'}
 SUPPORT = ['WorldMapper', 'WorldMapper.exe', 'Launch.py', 'GO-LICENSE.txt', 'START-HERE.txt']
-SCRIPTS = ('NorthernFrontier', 'DryWells', 'F05', 'Edit-F05')
+SCRIPTS = ('M01', 'Edit-M01', 'Survey', 'Edit-F05', 'Edit-F06')
 EXECUTABLES = {'WorldMapper', 'WorldMapper.exe', *SCRIPTS}
 
 
@@ -87,6 +87,18 @@ def copy_delta(base, changes, dest):
     check(dest)
 
 
+def start_here(data):
+    # Revisioned support folders may predate M01-only launch. Keep the
+    # platform and media instructions, retire only obsolete player advice.
+    text = data.decode('utf-8').replace('\r\n', '\n')
+    text = re.sub(r'(?m)^Prior layout, separate records[^\n]*\n', '', text)
+    text = re.sub(r'(?m)^  chmod \+x WorldMapper .*$', '  chmod +x WorldMapper ' + ' '.join(SCRIPTS), text)
+    text = re.sub(r'F06 \.frontier\.json exports.*?Avoid multiple tabs',
+                  'Development saves are unsupported. Start a new campaign in M01. '
+                  'Keep original files and browser slots. Avoid multiple tabs', text, flags=re.S)
+    return text.encode()
+
+
 def inputs(kit, support):
     yield 'servants/index.html', (SOURCE / 'servants/index.html').read_bytes()
     for directory in ['art', 'data', 'engine', 'mapper']:
@@ -95,8 +107,10 @@ def inputs(kit, support):
             if not file.is_file() or '__pycache__' in file.parts:
                 continue
             name = file.relative_to(SOURCE).as_posix()
+            if name in {'servants/mapper/survey/Annex.cmd', 'servants/mapper/survey/guide_scan.cpp'}:
+                continue  # Superseded patch launcher and offline source scanner.
             require(not file.is_symlink() and file.suffix.lower() in
-                    MEDIA | {'.svg', '.js', '.mjs', '.cjs', '.py', '.go', '.md', '.css', '.html', '.json', '.woff2', '.ttf'},
+                    MEDIA | {'.svg', '.js', '.mjs', '.cjs', '.py', '.go', '.md', '.css', '.html', '.json', '.woff2', '.ttf', '.tsv'},
                     'Unsupported source file '+name)
             yield name, file.read_bytes()
     catalog = json.loads((kit / 'catalog.json').read_bytes())
@@ -106,10 +120,23 @@ def inputs(kit, support):
     for name in sorted(files):
         require(path(name).suffix in MEDIA, 'Unknown kit format')
         yield 'kit/'+name, (kit / name).read_bytes()
+    # Optional private survey inputs are already calibrated. Never label
+    # a stock-only editor foundation as a playable campaign.
+    surveyed = (kit / 'survey/bound.json').is_file()
+    if surveyed:
+        stock = 'charter-' + catalog['charterHash'] + '.json'
+        yield 'kit/'+stock, (kit / stock).read_bytes()
+        for asset in sorted((kit / 'survey').rglob('*')):
+            if asset.is_file():
+                require(not asset.is_symlink() and asset.suffix.lower() in MEDIA | {'.json'}, 'Unexpected survey input')
+                yield 'kit/'+asset.relative_to(kit).as_posix(), asset.read_bytes()
     for name in SUPPORT:
         source = support / ('bin' if name.startswith('WorldMapper') else '') / name
-        yield name, source.read_bytes()
-    for name, mode in zip(SCRIPTS, ['--frontier', '--game', '--f05', '--edit-f05']):
+        data = source.read_bytes()
+        yield name, start_here(data) if name == 'START-HERE.txt' and surveyed else data
+    for name, mode in zip(SCRIPTS, ['--m01', '--edit-m01', '--survey', '--edit-f05', '--edit-f06']):
+        if not surveyed and name in ('M01','Edit-M01','Survey'):
+            continue
         yield name, ('#!/bin/sh\nexec "$(dirname "$0")/WorldMapper" '+mode+' "$@"\n').encode()
         yield name+'.cmd', ('@echo off\r\n"%~dp0WorldMapper.exe" '+mode+' %*\r\n').encode()
 
@@ -121,7 +148,7 @@ def build(opt):
         require(not folder.resolve().is_relative_to(SOURCE), 'Working and private files belong outside the checkout')
     regions = json.loads(subprocess.check_output(
         ['node', str(ENTRY / 'regions.mjs'), str(opt.kit / 'catalog.json')] +
-        (['--f05'] if opt.f05 else [])))
+        (['--m01'] if (opt.kit / 'survey/bound.json').is_file() else ['--f05'] if opt.f05 else [])))
     old = check(opt.base) if opt.base else {}
     table, links, seen, index = {}, {}, {}, {}
     reused = created = duplicate = unchanged = written = 0
