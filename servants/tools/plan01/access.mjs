@@ -76,6 +76,22 @@ function fabric(m,reg,d,origin){
     }
   }
   const parts=m.objects.filter(o=>!o.fitting&&reg.get(o.proto).layer!=='roof')
+  // Contact occupancy alone cannot distinguish a reversed wall sprite.
+  // Check the actual projected interval of every straight panel on the
+  // intake side of the court, including the pieces next to each jamb.
+  if(d.court){
+    const wall=new Map(parts.map(o=>[pos(o),reg.get(o.proto)]))
+    for(const [y,row] of d.rows.entries()){
+      const x=row.indexOf('court')
+      if(x<0)continue
+      for(const j of [2*y,2*y+1]){
+        const p=wall.get(at(2*x,j))
+        if(!p||p.layer!=='walls'||!/^J[BD]S/.test(p.label))continue
+        const here=seat(m,origin,2*x,j),prev=seat(m,origin,2*x,j-1)
+        assert(p.pivot[0]===1&&p.width===here.x-prev.x,'Misaligned courtyard wall')
+      }
+    }
+  }
   assert.deepEqual(new Set(parts.map(pos)),required,'Course drift')
   assert.deepEqual(new Map(parts.filter(o=>o.door).map(o=>[pos(o),o.id])),mouths,'Door drift')
   assert.deepEqual(new Set(m.survey.pins.map(h=>pos(W.hex(m,...h)))),stops,'Missing support')

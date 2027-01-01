@@ -52,6 +52,15 @@ for(const kind of ['A','B','C','D','home','shop','workshop']){
       fn(bad)
       assert.throws(()=>verify(bad,reg,d))
     }
+    if(kind==='D'&&n===0){
+      // Reproduce the original gap while retaining every wall contact.
+      const panel=m.objects.find(o=>o.id==='unit-jds1000-8-16')
+      assert(panel)
+      const wrong=lib.parts.get('JBS1000')[0].o.proto
+      const copy=structuredClone(m)
+      copy.objects.find(o=>o.id===panel.id).proto=wrong
+      assert.throws(()=>verify(copy,reg,d),/Misaligned courtyard wall/)
+    }
     change(m=>m.survey.pins.pop())
     change(m=>m.objects.splice(m.objects.findIndex(o=>o.door),1))
     change(m=>m.objects.find(o=>o.id==='unit-cap-0-0').x+=84)
