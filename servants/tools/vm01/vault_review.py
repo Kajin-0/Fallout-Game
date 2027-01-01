@@ -37,46 +37,16 @@ def matched_lengths(p,a,ref):
             p[k:end+off]+=unit(delta)*np.linalg.norm(ref[k]-ref[j])-delta
 
 
-def bent_bar():
-    """One rigid swept octagonal iron and a forked, flattened nail claw."""
-    from props import Geometry
-    g=Geometry()
-    rust=(126,58,43,47)
-    iron=(73,66,60,61)
-    steel=(156,156,145,80)
-    dark=(52,39,34,40)
-    ring=np.arange(8)*np.pi/4+.392699
-    # centre, width and depth, then local tangent direction
-    stations=[(-.071,0,.017,.005,0),(-.051,0,.017,.014,0),
-              (.37,0,.016,.016,0),(.435,0,.016,.016,0)]
-    for angle in np.arange(12,145,12):
-        t=np.deg2rad(angle)
-        stations.append((.435+.062*np.sin(t),-.062*(1-np.cos(t)),
-                         .016+.006*(angle/144)**2,.016-.003*angle/144,t))
-    last=None
-    for i,(y,z,w,h,t) in enumerate(stations):
-        tangent=np.array([0,np.cos(t),-np.sin(t)])
-        normal=np.array([0,np.sin(t),np.cos(t)])
-        center=np.array([0,y,z])
-        row=center+w*np.cos(ring)[:,None]*[1,0,0]+h*np.sin(ring)[:,None]*normal
-        if last is None:
-            g.face(row,steel)
-        else:
-            for j in range(8):
-                color=(steel if i==1 else rust if i<7 else iron if i<12 else steel)
-                g.face([last[j-1],row[j-1],row[j],last[j]],color)
-        last=row
-    g.face(last[::-1],iron)
-    for sign in [-1,1]:
-        last=None
-        for dist,gap,h in [(-.005,0,.011),(.038,.002,.008),(.078,.007,.002)]:
-            c=center+tangent*dist
-            row=[c+[sign*x,0,0]+normal*k for x,k in
-                 [(gap,h),(.023,h),(.023,-h),(gap,-h)]]
-            if last is not None:
-                for j in range(4):
-                    face=[last[j-1],row[j-1],row[j],last[j]]
-                    g.face(face if sign>0 else face[::-1],dark if j==0 else steel)
-            last=row
-        g.face(last,iron)
-    return g.mesh()
+def held_implement(clip, socket):
+    """Place the shared animation-class mesh on an existing grip socket.
+
+    E uses the generic stick, including for PID 20. Inventory and ground
+    FIDs have their own artwork. A hidden prop stays hidden on transitions.
+    """
+    if socket is None:
+        return None
+    from melee_props import implement
+    family, _, _ = clip.partition('/')
+    vertices, triangles, materials = implement(family)
+    pose = np.asarray(socket)
+    return vertices @ pose[3:].reshape(3, 3).T + pose[:3], triangles, materials
