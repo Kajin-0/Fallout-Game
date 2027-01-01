@@ -12,6 +12,8 @@ class UnarmedTest(unittest.TestCase):
         self.axes = np.repeat(np.eye(3)[None], 76, 0)
         self.p = np.zeros((76, 3))
         self.p[:, 2] = 1.55
+        for x, g in [(0.216, 14), (-0.216, 46)]:
+            self.p[[g, g + 3, g + 5]] = [[x, 0, 1.48], [x, 0, 1.18], [x, 0.1, 0.9]]
         self.rest = np.array(
             [
                 [0, 0, 1.68],
@@ -38,6 +40,18 @@ class UnarmedTest(unittest.TestCase):
         )
         np.testing.assert_array_equal(result, self.rest)
         self.assertFalse(np.shares_memory(result, self.rest))
+
+    def test_lift_with_neutral_neck_and_rollback(self):
+        a, p, v = self.axes.copy(), self.p.copy(), self.rest.copy()
+        a[14] = Rotation.from_euler("x", 120, degrees=True).as_matrix()
+        p[[17, 19]] = (p[[17, 19]] - p[14]) @ a[14].T + p[14]
+        v[4] = (v[4] - p[14]) @ a[14].T + p[14]
+        old = bind(self.rig, self.p, self.rest, [1, 1, 1, 0, 0, 0],
+                   np.full(6, 110.0), revision="R03")
+        np.testing.assert_array_equal(old("Vault", None, p, a, lambda *_: v), v)
+        after = self.bake("Vault", None, p, a, lambda *_: v)
+        np.testing.assert_array_equal(after[[0, 1, 2, 3, 5]], v[[0, 1, 2, 3, 5]])
+        self.assertGreater(np.linalg.norm(after[4] - v[4]), 0.001)
 
     def test_routes(self):
         for actor, key in [

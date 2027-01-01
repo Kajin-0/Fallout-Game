@@ -1,0 +1,144 @@
+// Front door for the existing, detached survey generators. No installation or campaign writes.
+import {spawnSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {existsSync,mkdirSync,readFileSync,realpathSync,statSync,writeFileSync} from 'node:fs'
+import {basename,dirname,join,resolve,sep} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {prototypes} from '../mapper/world.mjs'
+import {decode,audit} from '../mapper/project.mjs'
+import {catalog} from './gen02/cli.mjs'
+
+const here=dirname(fileURLToPath(import.meta.url))
+const read=f=>JSON.parse(readFileSync(f,'utf8'))
+const sha=f=>createHash('sha256').update(readFileSync(f)).digest('hex')
+const git=(cwd,...args)=>spawnSync('git',args,{cwd,encoding:'utf8',env:{...process.env,LC_ALL:'C'}})
+const recipes=[
+  ['terrain','road wood rock yard bank',227404,'env01/example.mjs','Outdoor drafts. Inspect material edges and spacing.'],
+  ['highway','stores',270101,'gen01/cli.mjs','Control plus amber, ochre and slate.'],
+  ['settlement','hamlet mine caravan',271101,'gen01/settlement/cli.mjs','One district. Terrain transfer is experimental.'],
+  ['city','hamlet mine caravan',271101,'gen01/city/cli.mjs','Three linked districts. Test road crossings.'],
+  ['building','home shop workshop compound',271501,'gen02/modular/cli.mjs','Detached timber bays with one public entrance.'],
+  ['cellar','ladder stairs',271501,'vert01/cli.mjs','Workshop, lower floor and gated hatch.'],
+  ['native','KEY',null,'gen02/cli.mjs','One reviewed P10 form. Choose KEY with catalog.']
+].map(([family,choices,exampleSeed,script,scope])=>({
+  family,choices:choices.split(' '),exampleSeed,script,scope,
+  needsLibrary:['building','cellar','native'].includes(family)
+}))
+const usage=`node servants/tools/locations.mjs list | doctor | catalog | check PROJECT.json
+  build FAMILY/CHOICE SEED NEW_DIRECTORY
+  build native/KEY NEW_DIRECTORY
+Set KIT to the private survey kit. Building, cellar and native also use P10_MANIFEST.
+Example: node servants/tools/locations.mjs build terrain/road 227404 /private/new-road
+See docs/locations/AUTHORING.md for setup and in-game review.`
+function requireThat(ok,message){if(!ok)throw Error(message)}
+function kitPath(){
+  requireThat(process.env.KIT,'Set KIT to the verified M01 kit directory')
+  return realpathSync(process.env.KIT)
+}
+function libraryPath(){
+  requireThat(process.env.P10_MANIFEST,'Set P10_MANIFEST to the reviewed manifest.json beside projects/')
+  return realpathSync(process.env.P10_MANIFEST)
+}
+function loadRegistry(kit){
+  const base=read(join(kit,'catalog.json'))
+  base.pieces.push(...read(join(kit,'survey/pieces.json')))
+  return prototypes(base)
+}
+function forms(manifest){
+  return catalog(manifest).map(d=>({key:d.key,source:d.ref,role:d.role,tier:d.tier,rooms:d.proof.rooms}))
+}
+function doctor(){
+  const kit=kitPath()
+  loadRegistry(kit)
+  requireThat(statSync(join(kit,'survey/sites')).isDirectory(),'Missing survey sites')
+  const result={node:process.version,registry:'loaded',library:'unset',recipes:recipes.filter(r=>!r.needsLibrary).map(r=>r.family)}
+  if(process.env.P10_MANIFEST){
+    const path=libraryPath(),items=catalog(path)
+    requireThat(items.length===99,'Expected the 99 reviewed P10 projects')
+    for(const d of items)requireThat(sha(join(dirname(path),'projects',d.key+'.json'))===d.sha,'Changed source '+d.key)
+    result.library={reviewed:items.length,sha256:sha(path)}
+    requireThat(result.library.sha256==='49b525e4c62a5dec0acc5bac9a1c7233afbb0780232b6d52e86160ff888fd781','Unsupported P10 revision')
+    result.recipes=recipes.map(r=>r.family)
+  }
+  return result
+}
+function check(file,registry){
+  const project=decode(readFileSync(file,'utf8'),registry)
+  return {file,sha256:sha(file),...audit(project,registry)}
+}
+function parse(args){
+  const [id='',...values]=args,[family,choice,...more]=id.split('/')
+  const recipe=recipes.find(r=>r.family===family),native=family==='native'
+  requireThat(recipe&&choice&&!more.length&&(native?/^[a-z0-9-]+$/.test(choice):recipe.choices.includes(choice)),
+    'Unknown recipe. Run list or catalog.')
+  requireThat(values.length===(native?1:2)&&values.at(-1),usage)
+  const seed=native?null:values[0]
+  requireThat(native||(/^(0|[1-9][0-9]*)$/.test(seed)&&Number(seed)<=0xffffffff),'Expected a decimal seed from 0 to 4294967295')
+  return {recipe,id,choice,seed,output:resolve(values.at(-1))}
+}
+function invocation(family,key,seed,kit,library){
+  switch(family){
+    case 'terrain':return [[kit,key,seed,'project.json'],['project.json']]
+    case 'highway':return [[kit,'drafts',seed],['control','amber','ochre','slate'].map(k=>'drafts/'+k+'.json')]
+    case 'settlement':return [[kit,'drafts',seed,key],['drafts/'+key+'/project.json']]
+    case 'city':return [[kit,'drafts',key,seed],['drafts/'+seed+'/'+key+'/project.json']]
+    case 'native':return [['place',library,kit,key,'project.json'],['project.json']]
+    case 'building':
+    case 'cellar':return [[kit,library,key,seed,'draft'],['draft/project.json']]
+  }
+}
+function build(args){
+  const {recipe,id,choice,seed,output}=parse(args)
+  const kit=kitPath(),library=recipe.needsLibrary?libraryPath():null
+  if(recipe.family==='native')requireThat(forms(library).some(x=>x.key===choice),'Unreviewed native key')
+  const parent=realpathSync(dirname(output)),out=join(parent,basename(output))
+  const probe=git(parent,'rev-parse','--git-dir')
+  requireThat(probe.status===128&&probe.stderr.includes('not a git repository'),
+    'Use a private output parent outside Git. Git must be available to check this.')
+  for(const source of [kit,library&&dirname(library)].filter(Boolean))
+    requireThat(out!==source&&!out.startsWith(source+sep),'Keep drafts separate from kit and library inputs')
+  requireThat(!existsSync(out),'Output exists. Choose a new draft directory.')
+  const reg=loadRegistry(kit)
+  const [params,files]=invocation(recipe.family,choice,seed,kit,library)
+  const revision=git(here,'rev-parse','HEAD').stdout?.trim()||null
+  const trackedChanges=revision?Boolean(git(here,'status','--porcelain','-uno').stdout.trim()):null
+  const receipt={schema:1,recipe:id,seed:seed===null?null:Number(seed),revision,trackedChanges,node:process.version,
+    catalog:sha(join(kit,'catalog.json')),survey:sha(join(kit,'survey/pieces.json')),
+    library:library?sha(library):null,scope:recipe.scope}
+  mkdirSync(out,{mode:0o700})
+  const save=(name,data)=>writeFileSync(join(out,name),data,{flag:'wx',mode:0o600})
+  try{
+    const run=spawnSync(process.execPath,[join(here,recipe.script),...params],{cwd:out,encoding:'utf8',maxBuffer:8*1024*1024})
+    save('generator.log',(run.stdout||'')+(run.stderr||''))
+    if(run.error)throw run.error
+    requireThat(run.status===0,'Generator refused or failed. See generator.log and any refusal records.')
+    const projects=files.map(file=>({...check(join(out,file),reg),file}))
+    save('audit.json',JSON.stringify(projects,null,2)+'\n')
+    requireThat(projects.every(p=>!p.errors.length),'Project failed Mapper audit. See audit.json.')
+    const result={...receipt,status:'draft',projects:projects.map(p=>({file:p.file,id:p.id,sha256:p.sha256,maps:p.maps.length,warnings:p.warnings.length}))}
+    save('build.json',JSON.stringify(result,null,2)+'\n')
+    return {output:out,...result}
+  }catch(error){
+    save('failure.json',JSON.stringify({...receipt,error:error.message},null,2)+'\n')
+    throw Error(out+' — '+error.message)
+  }
+}
+function main([cmd,...args]){
+  if(!cmd||cmd==='--help')return console.log(usage)
+  requireThat(Number(process.versions.node.split('.')[0])>=22,'Use Node 22 or newer')
+  if(cmd==='list'&&!args.length)return recipes
+  if(cmd==='doctor'&&!args.length)return doctor()
+  if(cmd==='catalog'&&!args.length)return forms(libraryPath())
+  if(cmd==='build')return build(args)
+  if(cmd==='check'&&args.length===1){
+    const result=check(resolve(args[0]),loadRegistry(kitPath()))
+    if(result.errors.length)process.exitCode=1
+    return result
+  }
+  throw Error(usage)
+}
+try{
+  process.umask(0o077)
+  const result=main(process.argv.slice(2))
+  if(result)console.log(JSON.stringify(result,null,2))
+}catch(error){console.error(error.message);process.exitCode=1}
