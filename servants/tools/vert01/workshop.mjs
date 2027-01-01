@@ -47,9 +47,9 @@ function reserve(m,reg,d,index,method,id,keep){
   }
   throw Error('No supported landing for '+id)
 }
-function floor(lib,seed,type,below){
+function floor(lib,seed,type,below,surface){
   const {reg}=lib.ctx
-  const d=draw(below?'shop':'workshop',seed)
+  const d=surface||draw(below?'shop':'workshop',seed)
   const cursor=shell(lib,pad(lib.ctx,d),d,origin)
   const {m,bill}=cursor,keep=new Set()
   const main=reserve(m,reg,d,0,type==='ladder'?(below?'up':'down'):(below?'ascend':'descend'),'main-fixture',keep)
@@ -125,12 +125,13 @@ function prove(section,reg){
   return {id:m.id,plan:d,main,lane,doors:proof.links.filter(l=>doors.some(o=>o.id===l.id)),visits,faces:proof.faces,
     cells:sc.cells.length,fittings:proof.faces.length,pins:m.survey.pins.length}
 }
-export function generate(lib,seed,type){
+export function generate(lib,seed,type,surface){
   assert(['stairs','ladder'].includes(type)&&Number.isSafeInteger(seed)&&seed>=0)
   const cellarSeed=parseInt(hash(['vert01/cellar',seed]).slice(0,8),16)
-  const a=floor(lib,seed,type,false),b=floor(lib,cellarSeed,type,true)
+  if(surface)assert(surface.brief==='workshop'&&surface.seed===seed,'Workshop surface required')
+  const a=floor(lib,seed,type,false,surface),b=floor(lib,cellarSeed,type,true)
   for(const [p,q]of [[a,b],[b,a]])p.m.exits=['main','lane'].map(r=>half(p,q,r))
-  const root=X.create('vert01-'+type+'-'+seed,'Winding shop '+type,a.m)
+  const root=X.create((surface?'plan01-':'vert01-')+type+'-'+seed,'Winding shop '+type,a.m)
   root.maps.push(b.m)
   root.hero.weapon='pistol'
   root.hero.bag.pistol=1

@@ -106,7 +106,7 @@ function install(ctx,input,d,[x,y],id){
   W.validate(m,reg)
   return m
 }
-export function inspect(m,reg,id='unit'){
+export function inspect(m,reg,id='unit',courts=0){
   const copy=structuredClone(m)
   let sc=W.compilePlay(copy,reg)
   assert(sc.start&&sc.cells.length,'Spawn')
@@ -127,7 +127,7 @@ export function inspect(m,reg,id='unit'){
   })
   const inner=new Map()
   for(const [c,k] of labels)if(k!==outside&&at(c))inner.set(k,pair(c))
-  assert(outerCount(links,inner,sizes),'Incomplete partition')
+  assert(outerCount(links,inner,sizes,courts),'Incomplete partition')
   const service=links.find(e=>e.exterior)?.exterior||m.spawn
   for(const l of links)if(l.exterior){
     leg(sc,m.spawn,l.exterior)
@@ -189,8 +189,8 @@ export function inspect(m,reg,id='unit'){
   assert.deepEqual(partition(sc).sizes.slice().sort(),sizes.slice().sort(),'Closing drift')
   return {links,shared,rooms:inner.size,faces,room,into,pins:m.survey.pins.length}
 }
-function outerCount(links,inner,sizes){
-  return links.length?links.some(e=>e.exterior)&&inner.size>0&&inner.size+1===sizes.length:
+function outerCount(links,inner,sizes,courts){
+  return links.length?links.some(e=>e.exterior)&&inner.size>0&&inner.size+1+courts===sizes.length:
     inner.size===0&&sizes.length===1
 }
 

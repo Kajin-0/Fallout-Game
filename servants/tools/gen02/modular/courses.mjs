@@ -1,3 +1,5 @@
+import {version as network,draw as design} from '../../plan01/network.mjs'
+import {lay} from '../../plan01/masonry.mjs'
 import assert from 'node:assert/strict'
 import * as W from '../../../mapper/world.mjs'
 import {pair,detached,name} from '../../../mapper/environment/plan.mjs'
@@ -38,7 +40,7 @@ export function stock(lib,name,bill){
 }
 export function shell(lib,input,d,origin=[38,38]){
   const {reg}=lib.ctx
-  assert.deepEqual(d,draw(d.brief,d.seed),'Unsupported course or transform')
+  assert.deepEqual(d,d.version===network?design(d.brief,d.seed,d.attempt,d.lot):draw(d.brief,d.seed),'Unsupported course or transform')
   assert(origin.length===2&&origin.every(Number.isInteger),'Translation only')
   assert(detached(input)&&!input.objects.length&&!input.survey.pins.length&&!input.landscape&&
     !input.actors.length&&!input.exits.length,'Empty detached pad only')
@@ -65,6 +67,7 @@ export function shell(lib,input,d,origin=[38,38]){
     if(leaf)assert(reg.has(reg.get(o.proto).opened),'Missing leaf state')
     m.objects.push({...o,...native(i,j),id:'unit-'+(leaf||[label.toLowerCase(),i,j+1].join('-'))})
   }
+  if(d.version===network)return lay(d,{lib,m,bill,origin,stock,native,pin,part,lot})
   // Each bay owns its left junction. Alternate the horizontal header and hidden support.
   for(const [k,{role,a,w,d:depth,window,gate}] of bays.entries()){
     const x=2*a,y=2*depth

@@ -1,3 +1,5 @@
+import {components} from '../../plan01/access.mjs'
+import {version as network} from '../../plan01/network.mjs'
 import assert from 'node:assert/strict'
 import * as W from '../../../mapper/world.mjs'
 import {pair} from '../../../mapper/environment/plan.mjs'
@@ -30,6 +32,7 @@ const names={
   mess:['Kitchen stove','A faint smell of burnt grease.']
 }
 export function rooms(sc,d){
+  if(d.version===network)return components(sc,d)
   const {labels,sizes}=partition(sc)
   const seen=new Set([labels.get(sc.start)])
   assert.equal(sizes.length,d.bays.length+1,'Leaking or extra room')
@@ -52,17 +55,17 @@ export function furnish(lib,{m,bill},d,origin,keep=new Set()){
   const sc=W.compilePlay(m,lib.ctx.reg),all=rooms(sc,d),log=[]
   for(const [k,b] of d.bays.entries()){
     const {cells,to}=all[k],next=all[k+1],free=new Set(cells)
-    const reserved=new Set([to,...(next?W.route(to,next.from):[])])
-    const portals=all.map(a=>a.door)
+    const reserved=new Set(all[k].ports?all[k].ports.flatMap(p=>[p.to,...W.route(to,p.to)]):[to,...(next?W.route(to,next.from):[])])
+    const portals=all[k].doors||all.map(a=>a.door)
     // Reserve the through route, jamb neighbours and at least one working
     // cell per station. Prefer back walls, with chairs next to a surface.
-    const eligible=cells.filter(c=>!keep.has(String(pair(c)))&&(!k||W.unproject(m,c)[0]-origin[0]-b.a>=1.4)&&!reserved.has(c)&&portals.every(o=>W.hexDistance(o,c)>1))
+    const eligible=cells.filter(c=>!keep.has(String(pair(c)))&&(all[k].ports||!k||W.unproject(m,c)[0]-origin[0]-b.a>=1.4)&&!reserved.has(c)&&portals.every(o=>W.hexDistance(o,c)>1))
     const front=new Set(),placed=[]
     for(const [n,label] of uses[b.role].entries()){
       const src=stock(lib,label,bill),id='unit-'+b.role+'-'+n
       const target=placed.find(p=>/TABLE|TBL|DESK/.test(p.label))
       const score=c=>{
-        const [x,y]=W.unproject(m,c).map((v,i)=>v-origin[i])
+        const [x,y]=W.unproject(m,c).map((v,i)=>v-origin[i]-(i?b.b||0:0))
         const margin=Math.min(x-b.a,b.a+b.w-x,y,b.d-y)
         const jitter=parseInt(hash([d.seed,id,pair(c).map((v,i)=>v-pair(to)[i])]).slice(0,6),16)/0x1000000
         if(label.startsWith('CHAR')&&target)return Math.abs(W.hexDistance(c,target.o)-2)+jitter
