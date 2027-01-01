@@ -194,6 +194,38 @@ function draw(scene,m,sky,lights,cuts){
     glow(g,x,y,13,12,'255,244,205',strength*.87)
   }
 }
+// F5 moves an integer-sized actor canvas inside the world. Replaying the
+// entire scaled map on that canvas can force a resample on every flush,
+// even with a clip. Retain only its visible backing pixels at 1:1. Keep
+// the original filter, source extent and world phase, including at edges.
+// One reusable buffer per destination, never a reference to a retired map.
+const windows=new WeakMap()
+function composite(ctx,m,map,frame){
+  if(frame&&ctx.getTransform&&ctx.canvas.width*ctx.canvas.height<=4096*2048){
+    const {a,b,c,d,e,f}=ctx.getTransform()
+    const {width,height}=ctx.canvas
+    if(a===1&&d===1&&!b&&!c&&Number.isInteger(e)&&Number.isInteger(f)&&width&&height){
+      let view=windows.get(ctx)
+      if(!view||view.image.width!==width||view.image.height!==height){
+        const image=surface(width,height)
+        view={image,g:image.getContext('2d')}
+        windows.set(ctx,view)
+      }
+      if(view.paint!==m.paint||view.x!==e||view.y!==f){
+        const g=view.g
+        g.clearRect(0,0,width,height)
+        g.drawImage(m.image,e,f,map.width,map.height)
+        view.paint=m.paint
+        view.x=e
+        view.y=f
+      }
+      ctx.drawImage(view.image,-e,-f)
+      return
+    }
+  }
+  // Editor zoom, transforms with fractional origins and large full maps.
+  ctx.drawImage(m.image,0,0,map.width,map.height)
+}
 export function illuminate(ctx,scene,reveal,minute,flags={},frame){
   const {map}=scene
   const sky=grade(Math.floor(minute/4)*4,map.indoor)
@@ -206,10 +238,16 @@ export function illuminate(ctx,scene,reveal,minute,flags={},frame){
   })
   const cuts=m.covers.map(o=>Math.round((reveal.get(o.id)||0)*5)/5)
   const key=sky.dark+'/'+power.join(',')+'/'+cuts.join(',')
-  if(key!==m.key){draw(scene,m,sky,power,cuts);m.key=key}
+  if(key!==m.key){
+    draw(scene,m,sky,power,cuts)
+    m.key=key
+    // A new compiled scene (door, barrier, moved fixture, edit or
+    // transfer) needs a different token even at identical power and time.
+    m.paint={}
+  }
   ctx.save()
   if(frame){ctx.beginPath();ctx.rect(frame.x,frame.y,frame.r-frame.x,frame.b-frame.y);ctx.clip()}
   ctx.imageSmoothingEnabled=true
-  ctx.drawImage(m.image,0,0,map.width,map.height)
+  composite(ctx,m,map,frame)
   ctx.restore()
 }
