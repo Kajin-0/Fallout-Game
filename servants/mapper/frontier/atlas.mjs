@@ -1,4 +1,4 @@
-import {compulsory} from './detection.mjs'
+import {compulsory,encounterRate} from './detection.mjs'
 import {$,esc} from '../forms.mjs'
 import {roadCard} from './range.mjs'
 import * as R from './roads.mjs'
@@ -263,7 +263,7 @@ export function atlas(app,dev){
           '<div class="fare">'+leg('foot')+leg('freight')+'</div><div class="ticket">'+
           esc(R.terrain[q.kind].name)+(q.pass?' · '+esc(({artie:'wagon pass',sneed:'tunnel',cass:'dispatch pass',ferry:'ferry'})[q.pass]):'')+
           '<br>'+A.span(q.minutes)+' · arrival '+A.hour(q.arrival)+(q.night?' · night start':'')+
-          '<br>Road trouble '+q.risk+'%'+(r.events.scout?' · scouted':'')+
+          '<br>Road trouble '+Math.round(100*encounterRate(state(),q.risk)/101)+'%'+(r.events.scout?' · scouted':'')+
           (q.credit?' · '+(q.credit>0?'friendly locals watching':'hostile locals'):'')+
           (q.expires?div('The appeal will expire on this trip.','warning'):'')+'</div>'+
           (stop?div(stop,'warning'):action('go',s.caps<q.fare?'Not enough caps':'Set out for '+place.title,'depart',s.caps<q.fare))
@@ -343,7 +343,7 @@ export function atlas(app,dev){
   function move(n){
     const r=ledger()
     const first=Object.keys(r.survey.lines||{}).length,known=r.survey.cuts
-    const found=Walk.advance(app.root,r,state(),n,app.advance,app.live.skill('outdoorsman'),standing(),true)
+    const found=Walk.advance(app.root,r,state(),n,app.advance,app.live.skill('outdoorsman'),standing(),true,app.live.stat('luck'))
     if(state().hp<=0)return dismiss()
     head()
     if(R.currentCall(r))return encounter(R.currentCall(r))

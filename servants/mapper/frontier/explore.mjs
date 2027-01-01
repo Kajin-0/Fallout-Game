@@ -1,14 +1,14 @@
 // Walking is a layer on the existing road ledger. Freight and the direct
 // marches retain their F04 time, watch credit, bargain and single deal.
 // Only the campaign engine can advance time, charge money or change a map.
-import {reserve,bestTracker,validNotice} from './detection.mjs'
+import {reserve,trackingInputs,validNotice,frequencyTest,encounterBand} from './detection.mjs'
 import {ensure} from '../project.mjs'
 import {object,integer} from '../content.mjs'
 import * as R from './roads.mjs'
 import {announce,sync,calendar} from './almanac.mjs'
 import {hash,mix} from './author.mjs'
 import {chart,xy,distance} from './country.mjs'
-import {beforeMineRoad,fourTowns,obstacle,journey,locate,position,exposure,darkness,course,station} from './bearing.mjs'
+import {beforeMineRoad,fourTowns,obstacle,journey,locate,position,exposure,course,station} from './bearing.mjs'
 import {findCut} from './saddles.mjs'
 import {traffic} from './traffic.mjs'
 import {checkLines,protection,jurisdiction,sightLine,localHazard} from './pickets.mjs'
@@ -196,14 +196,14 @@ export function ticket(routes,r,s,to,mode,deal,standing){
 }
 // The same seven-hour stretch has the same draw whether traversed as one
 // march or dozens of clicks. Time and the ground underfoot choose the pool.
-export function watchCall(root,r,s,p,skills,standing={}){
+export function watchCall(root,r,s,p,skills,standing={},luck){
   const sv=r.survey,cell=chart(root.routes).at(p)
   const rng=mix(hash('mile/'+r.seed+'/'+sv.walked))
   const first=cause(r,s),badge=R.status(s,r)
   const favor=R.watchCredit(r.at,'','foot',standing)
   const chance=Math.max(2,Math.min(85,exposure(cell,s.clockMin)+protection(r,cell)+
     (badge==='Wanted'?14:0)+(r.events.rations?5:0)-(r.events.scout?12:0)-favor))
-  const roll=rng()*100
+  const roll=rng()
   const deck=root.encounters||[]
   let card=first&&deck.find(c=>c.id===first)
   if(sv.hooks.some(c=>c.id===first))card=null
@@ -214,7 +214,7 @@ export function watchCall(root,r,s,p,skills,standing={}){
   if(enabled(root)&&!card&&(sv.hooks.length||
     later&&(sv.localMile===undefined||sv.walked-sv.localMile<2*watch)||
     sv.walked-(r.events.rangeMile??-watch)<watch))return
-  if(!card&&roll<chance){
+  if(!card&&frequencyTest(s,chance,roll)){
     let weight=0
     const pool=[]
     const kind=cell.road?.edge.kind||cell.area?.kind||cell.kind
@@ -222,7 +222,7 @@ export function watchCall(root,r,s,p,skills,standing={}){
     const bands=traffic(root.routes,r,s.clockMin,p)
     if(!later)for(const c of deck){
       if(r.events['passed-'+c.id]||sv.hooks.some(v=>v.id===c.id)||c.id!==local&&!c.kinds.includes(kind))continue
-      if(c.cross&&(!c.cross.includes(cell.id)||c.period&&c.period!==(darkness(s.clockMin)?'night':'sun')))continue
+      if(c.cross&&(!c.cross.includes(cell.id)||c.period&&c.period!==(encounterBand(s.clockMin)==='night'?'night':'sun')))continue
       if(c.near&&distance(p,xy(root.routes.sites[c.near]))>c.radius)continue
       // The two scheduled crews can't also show up across the range.
       if((c.id==='caravan'||c.id==='inspection')&&!bands.some(v=>v.id===c.id&&v.gap<=24))continue
@@ -232,7 +232,7 @@ export function watchCall(root,r,s,p,skills,standing={}){
       weight+=c.weight*bias
       pool.push([c,weight])
     }
-    const draw=selectionDraw(s,weight,rng())
+    const draw=selectionDraw(s,weight,rng(),luck)
     card=pool.find(([,end])=>end>draw)?.[0]
     if(enabled(root)&&(!local||card?.id!==local)){
       const stop=ordinary(r,kind,0,cell.id,!!card,'foot',skills,s.sneak,s,root,0,cell.road?.edge)
@@ -247,9 +247,9 @@ export function watchCall(root,r,s,p,skills,standing={}){
   if(!escorted&&card?.danger&&!r.events.scout&&skills<40&&!s.sneak)rng()
   delete r.events.scout
   if(card)return reserve({id:card.id,state:'warned',due:r.trip.done,east:rng()<.5,reason:certain},
-    r.seed+'/mile/'+sv.walked,bestTracker(s,skills),escorted)
+    r.seed+'/mile/'+sv.walked,trackingInputs(s,skills),escorted)
 }
-export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=false){
+export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=false,luck){
   ensure(r.trip&&integer(minutes,0,250000),'No active bearing')
   const {routes}=root
   const t=r.trip,sv=chartParty(routes,r)
@@ -302,7 +302,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
     if(t.walk){
       let call
       if(sv.hooks[0]?.due===sv.walked)call={...sv.hooks.shift(),state:'warned',due:t.done}
-      else if(sv.walked%watch===0)call=watchCall(root,r,s,position(routes,r),skill,standing)
+      else if(sv.walked%watch===0)call=watchCall(root,r,s,position(routes,r),skill,standing,luck)
       if(call){
         if(!call.reason&&enabled(root)){t.localSeen=true;sv.localMile=sv.walked}
         t.calls=[call]

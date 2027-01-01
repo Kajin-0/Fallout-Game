@@ -1,4 +1,4 @@
-import {reserve,bestTracker} from './detection.mjs'
+import {reserve,trackingInputs,frequencyTest,encounterBand} from './detection.mjs'
 import {ordinary} from './range.mjs'
 import {ensure,page} from '../project.mjs'
 import {validId} from '../world.mjs'
@@ -71,12 +71,15 @@ export function cause(r,s){
 }
 // worldmap.cc 3592. Move only the weighted selection within the eligible
 // pool. Keep the exposure, due minute and scripted summons independent.
-export function selectionDraw(s,n,draw){
+export function selectionDraw(s,n,draw,luck=s.profile?.luck??5){
+  if(!n)return 0
   const has=id=>s.perks?.includes(id)?1:0
   const bonus=2*has('explorer')+has('ranger')+has('scout')
-  return bonus&&n?Math.min(n-1e-8,draw*n+bonus):draw*n
+  // Inclusive 0..total. A draw past the end falls to the last eligible row.
+  const difficulty=(1-(s.gameDifficulty??1))*5
+  return Math.max(0,Math.min(n-1,Math.floor(draw*(n+1))+luck-5+bonus+difficulty))
 }
-export function deal(deck,t,r,s,outdoorsman=0,repeat=false,root){
+export function deal(deck,t,r,s,outdoorsman=0,repeat=false,root,luck){
   const rng=mix(hash([r.seed,t.id,t.from,t.to].join('/')))
   const first=cause(r,s)
   const pending=first&&deck.some(c=>first===c.id)
@@ -87,10 +90,10 @@ export function deal(deck,t,r,s,outdoorsman=0,repeat=false,root){
     // draw. Approach, second slot and due minute must keep their exact keys.
     if(c.danger&&t.mode!=='freight'&&!r.events.scout&&outdoorsman<40&&!s.sneak)rng()
     const call={id,state:'ahead',due:Math.floor(t.minutes*fraction),east:rng()>=.5,reason}
-    calls.push(reserve(call,r.seed+'/leg/'+t.id,bestTracker(s,outdoorsman)))
+    calls.push(reserve(call,r.seed+'/leg/'+t.id,trackingInputs(s,outdoorsman)))
   }
   if(pending)add(first,.26,true)
-  if(rng()*100>=t.risk)return calls
+  if(!frequencyTest(s,t.risk,rng()))return calls
   const badge=status(s,r)
   const pool=[]
   let n=0
@@ -103,7 +106,7 @@ export function deal(deck,t,r,s,outdoorsman=0,repeat=false,root){
     n+=w
     pool.push([c,n])
   }
-  const draw=selectionDraw(s,n,rng())
+  const draw=selectionDraw(s,n,rng(),luck)
   const row=pool.find(([,end])=>draw<end)
   if(repeat){
     const stop=ordinary(r,t.kind,t.id,t.from+'/'+t.to,!!row,t.mode,outdoorsman,s.sneak,s,root)
@@ -133,9 +136,9 @@ function onward(calls,r,t,s,skill,root){
     due+=840+Math.floor(roll()*210)
     if(due+210>=t.minutes)break
     const minute=(s.clockMin+due)%1440
-    const chance=terrain[t.kind].risk+(minute<360||minute>=1080?9:0)-
+    const chance=terrain[t.kind].risk+(encounterBand(minute)==='night'?9:0)-
       (t.mode==='freight'?17:0)-(r.events.scout?15:0)-(t.credit||0)
-    if(roll()*100>=Math.max(2,chance))continue
+    if(!frequencyTest(s,Math.max(2,chance),roll()))continue
     if(calls.at(-1).family)traffic.events.rangeLast=calls.at(-1).family
     const stop=ordinary(traffic,t.kind,t.id,bearing,false,t.mode,skill,s.sneak,s,root,i)
     if(stop&&!calls.some(c=>c.id===stop.id))calls.push({...stop,state:'ahead',due})

@@ -63,8 +63,11 @@ test('P15.07 Explorer, Scout and Ranger bias the eligible draw, preserving risk 
   const deck=['traveler','rats'].map(id=>({id,weight:5,kinds:['ruts']}))
   for(const [perks,seed,expected,due] of [
     [[],3,'traveler',176],[['scout'],3,'rats',176],[['ranger'],3,'rats',176],
-    [[],5,'traveler',173],[['scout'],5,'traveler',173],[['explorer'],5,'rats',173],
-    [['scout','ranger'],5,'rats',173]
+    [[],5,'traveler',173],[['scout'],5,'rats',173],[['explorer'],5,'rats',173],
+    [['scout','ranger'],5,'rats',173],
+    // With the inclusive CE die, seed 5 now rolls 4. Seed 8 rolls 3.
+    [[],8,'traveler',196],[['scout'],8,'traveler',196],[['explorer'],8,'rats',196],
+    [['scout','ranger'],8,'rats',196]
   ]){
     const {state,road}=party(perks,seed)
     const t={kind:'ruts',id:1,from:'city',to:'wells',mode:'foot',minutes:400,risk:0}

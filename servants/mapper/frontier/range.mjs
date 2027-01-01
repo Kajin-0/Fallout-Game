@@ -1,7 +1,7 @@
 // Ordinary traffic uses mileage and ticket reservations. Its card and resident IDs
 // identify a layout. The stamp identifies this particular passing party.
 import {reserveApproach,approach,deploy,suffix} from './formations.mjs'
-import {reserve,bestTracker} from './detection.mjs'
+import {reserve,trackingInputs} from './detection.mjs'
 import {hash,mix} from './author.mjs'
 import {lay} from './wilds.mjs'
 import {paths,compile,hex,HEX} from '../world.mjs'
@@ -99,7 +99,7 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root,
   const company=ore||bookCompany(options.get(card.id),bearing,stamp,road)
   if(company)ticket.company=company
   reserveApproach(ticket,s)
-  reserve(ticket,stamp,bestTracker(s,skill))
+  reserve(ticket,stamp,trackingInputs(s,skill))
   if(stampCoast(root,ticket,card,kind))return ticket
   stampDesert(root,ticket,card)
   stampHighland(root,ticket,card)

@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import * as W from './world.mjs'
+import {mix,hash} from './frontier/author.mjs'
 import {newRoad} from './frontier/records.mjs'
 import {docket} from './frontier/almanac.mjs'
 import {book,currentCall,advance,land} from './frontier/roads.mjs'
@@ -23,7 +24,7 @@ function group(name){
 }
 const marker={},buttons={}
 global.document={getElementById:id=>buttons[id]??={}}
-let tripCount=0,firstStops=0
+let tripCount=0,firstStops=0,continuous=0,inclusive=0
 for(const edge of routes.links)for(const [from,to] of [[edge.a,edge.b],[edge.b,edge.a]])
 for(const night of [false,true])for(const empty of [false,true])for(const skill of [15,70])
 for(let i=0;i<500;i++){
@@ -44,6 +45,12 @@ for(let i=0;i<500;i++){
   const t=book(routes,r,s,to,mode,ctrl.deal),tick=n=>{s.clockMin+=n}
   const rows=['all',from+'/'+to,mode,edge.kind,night?'night':'day','skill'+skill,empty?'depleted':'fresh'].map(group)
   for(const g of rows){g.legs++;g.minutes+=t.minutes;g.fare+=t.fare}
+  // No scripted summons in this sample. Check each paid departure against
+  // both the previous continuous draw and the CE inclusive die.
+  const u=mix(hash([seed,t.id,from,to].join('/')))()
+  continuous+=+(u*100<t.risk)
+  inclusive+=+(Math.floor(u*101)<t.risk)
+  assert.equal(t.calls.length>0,Math.floor(u*101)<t.risk)
   if(t.calls.length)firstStops++
   assert(t.calls.filter(c=>!c.family).length<=1)
   for(const [index,c] of t.calls.entries()){
@@ -98,7 +105,10 @@ for(let i=0;i<500;i++){
 }
 assert.equal(tripCount,120000)
 // Matched C02 corpus. SM01 adds exposure on longer trips (81,268 previously).
-assert.equal(firstStops,95312)
-assert(groups.all.stops>firstStops)
+assert.equal(continuous,95312)
+assert.equal(inclusive,94456)
+assert.equal(firstStops,inclusive)
+assert.deepEqual([groups.all.stops,groups.all.detected,groups.all.miss,groups.all.dispatch,
+  groups.all.fare,groups.all.minutes,groups.all.xp],[129996,53460,76536,0,470400,308160000,2092860])
 assert.equal(layout.size,81)
 console.log(JSON.stringify({groups,layout:layout.size,companies:companies.size,seeds}))
