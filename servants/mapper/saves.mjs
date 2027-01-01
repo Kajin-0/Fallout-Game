@@ -12,7 +12,7 @@ export const journals=['one','two','three']
 export const slots=['auto','quick',...journals]
 const fields=s=>s.split(' ')
 const playerKeys=fields('treatmentHistory combatDifficulty gameDifficulty party playerProne playerStun playerKO loseTurn koUntil killCounts playerBlind lastDamage sneakSuccess sneakDue sneakCheck effects exposure loadVersion handLoad attachment extraLoads loadQuarantine containerLoads clockTick events2274 eventSerial flares bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison poisonSeconds antidoteSeconds rads radiationMinutes radFlush superBacklash firstAidUses doctorUses chems traps drops companion')
-const actorKeys=fields('formerMember maxHP natural training partyDoses grudge accidents armor customArmor defaultSkin powerArmorTrained attackWho weaponPref burstPref runAway chemPref distance tactic skill skills apMax strength ac dt dr guard flee escape shaken investigate lostSince proneSince band side team lastAttacker lastDamage lastTarget damageBy effects koUntil killRecorded loseTurn tail claws armedDynamite armedExplosiveId weapons extraLoads attachment x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm aided withdrawn breaking')
+const actorKeys=fields('formerMember maxHP natural training partyDoses grudge accidents armor customArmor defaultSkin powerArmorTrained attackWho weaponPref burstPref runAway chemPref distance tactic skill skills apMax perception agility intelligence endurance strength ac dt dr guard flee escape shaken investigate lostSince proneSince band side team lastAttacker lastDamage lastTarget damageBy effects koUntil killRecorded loseTurn tail claws armedDynamite armedExplosiveId weapons extraLoads attachment x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm aided withdrawn breaking')
 // Old visits and stalls that haven't ticked yet have no restock cycle.
 const restockKeys=['_baseCaps','_baseBag','_lastRestockMin']
 const copy=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o,k)).map(k=>[k,o[k]]))
@@ -87,7 +87,7 @@ export function hydrate(s,save){
   const hero=structuredClone(save.hero)
   // A save from before timed effects cannot inherit a queue from the
   // playthrough it replaces.
-  if(hero)Object.assign(api.state,{treatmentHistory:undefined,party:[],sneakSuccess:false,sneakDue:undefined,sneakCheck:undefined,playerProne:false,playerStun:0,koUntil:0,killCounts:{},playerKO:false,weapons:{},extraLoads:{},handLoad:[0,0],attachment:false,loadVersion:0,loadQuarantine:[],containerLoads:{},clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
+  if(hero)Object.assign(api.state,{exposure:undefined,effects:undefined,timedDefeat:false,treatmentHistory:undefined,party:[],sneakSuccess:false,sneakDue:undefined,sneakCheck:undefined,playerProne:false,playerStun:0,koUntil:0,killCounts:{},playerKO:false,weapons:{},extraLoads:{},handLoad:[0,0],attachment:false,loadVersion:0,loadQuarantine:[],containerLoads:{},clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
   if(hero)globalThis.resumeSneak2274?.(api.state)
   if(hero)globalThis.refreshTreatments2274?.(api.state)
   for(const a of s.root.maps.flatMap(m=>m.actors||[])){
@@ -145,6 +145,78 @@ export function validFuses(s){
   }
   return outstanding.size===0
 }
+// Phase events carry identifiers only. Never accept stat vectors from a
+// save or apply a missing owner's appointment to the player.
+const changes=new Set(['jet','buffout','mentats','psycho','radX','mutatedFruit'])
+const timed=new Set([...changes,'beer','whiskey','gammaGulpBeer','roentgenRum','rotGut','healingPowder'])
+const dependency=new Set(['jet','buffout','mentats','psycho','radAway','soda'])
+function validEffects(s){
+  const ex=s.exposure,queue=s.events2274||[]
+  const radiation=queue.filter(e=>e.kind==='radiation')
+  if(ex!=null){
+    if(!object(ex)||!integer(ex.tier,0,6)||ex.dirty!=null&&typeof ex.dirty!=='boolean'||
+      !integer(ex.pending??0,0,6)||ex.pending&&ex.pending<=ex.tier||
+      Boolean(ex.onset)!==Boolean(ex.pending)||Boolean(ex.recovery)!==Boolean(ex.tier))return false
+    if(radiation.length!==Number(!!ex.tier)+Number(!!ex.pending))return false
+    for(const {id,owner,data} of radiation){
+      if(owner!=='@player'||!integer(data.tier,1,6))return false
+      if(data.recover===true?ex.recovery!==id||data.tier!==ex.tier:
+          data.recover!=null||ex.onset!==id||ex.pending!==data.tier)return false
+    }
+  }else if(radiation.length)return false
+  const sheets=new Map([['@player',s.chems]])
+  if(!Array.isArray(s.party??[]))return false
+  for(const t of [s.companion,...s.party||[],...Object.values(s.story?.homePost||{}),...Object.values(s.story?.train?.reserve||{})])
+    if(t?.id)sheets.set('@party/'+t.id,t.effects?.medication)
+  for(const [key,t] of Object.entries(s.npcCombat||{})){
+    if(t?.effects?.medication)sheets.set(t.formerMember?'@party/'+t.id:key,t.effects.medication)
+  }
+  const pending=new Map()
+  for(const e of queue){
+    const {owner,kind,data:d}=e
+    if(kind!=='chem'&&kind!=='withdrawal')continue
+    if(owner!=='@player'&&!/^@party\/[\w-]{1,100}$|^[\w-]{1,100}:[\w-]{1,100}$/.test(owner))return false
+    if(kind==='chem'&&d.partyDose&&owner.startsWith('@party/')&&timed.has(d.partyDose))continue
+    if(![1,2].includes(d.phase))return false
+    if(kind==='chem'){
+      if(!timed.has(d.item)||!integer(d.serial,1,e.id)||d.phase===1&&!changes.has(d.item))return false
+    }else if(!dependency.has(d.item)||d.phase===2&&d.item==='jet')return false
+    if(!sheets.has(owner))continue // A retired resident may be on an unloaded field.
+    const k=kind==='chem'?owner+'/'+d.serial+'/'+d.phase:owner+'/'+d.item
+    if(pending.has(k))return false
+    pending.set(k,e)
+  }
+  const ids=new Set()
+  for(const [owner,ch] of sheets){
+    if(ch==null)continue
+    if(!object(ch)||!array(ch.doses||[],4096)||
+      !values(ch.active??{},[...timed,'soda','radAway'],v=>integer(v,0,11000000))||
+      !values(ch.legacyUntil??{},[...timed],v=>integer(v,0,11000000))||
+      !values(ch.addicted??{},[...dependency,...timed],v=>typeof v==='boolean')||
+      !values(ch.withdrawal??{},[...dependency],v=>['active','waiting'].includes(v)))return false
+    for(const d of ch.doses||[]){
+      if(!object(d)||!timed.has(d.id)||!integer(d.serial,1,s.eventSerial)||ids.has(d.serial)||
+        !integer(d.phase,0,Number(changes.has(d.id)))||!integer(d.until,1,7e9)||!(ch.active?.[d.id]>=Math.ceil(d.until/600)))return false
+      ids.add(d.serial)
+      const k=owner+'/'+d.serial+'/',end=pending.get(k+2)
+      if(!end||end.data.item!==d.id||end.due!==d.until)return false
+      pending.delete(k+2)
+      if(changes.has(d.id)&&d.phase===0){
+        const mid=pending.get(k+1)
+        if(!mid||mid.data.item!==d.id||mid.id!==d.serial||mid.due>=end.due)return false
+        pending.delete(k+1)
+      }
+    }
+    for(const [id,stage] of Object.entries(ch.withdrawal||{})){
+      if(!ch.addicted?.[id])return false
+      if(id==='jet'&&stage==='active')continue
+      const k=owner+'/'+id
+      if(pending.get(k)?.data.phase!==(stage==='waiting'?1:2))return false
+      pending.delete(k)
+    }
+  }
+  return pending.size===0
+}
 export function validTreatmentTimers(s){
   const list=(v,fn)=>v===undefined||(array(v,4096)&&v.every(fn))
   const deadline=v=>integer(v,0,11000000)
@@ -160,7 +232,8 @@ export function validTreatmentTimers(s){
       ['fuse','recover','chem','withdrawal','radiation'].includes(e.kind)&&typeof e.owner==='string'&&object(e.data))&&
     integer(s.poisonSeconds??0,0,500)&&integer(s.radiationMinutes??0,0,59)&&
     list(s.antidoteSeconds,(v,i,a)=>integer(v,1,120)&&(!i||v>=a[i-1]))&&
-    list(s.radFlush,d=>object(d)&&deadline(d.at)&&[25,40,50,75].includes(d.amount))&&
+    validEffects(s)&&
+    list(s.radFlush,d=>object(d)&&deadline(d.at)&&(d.tick==null||integer(d.tick,d.at*600,d.at*600+599))&&[25,40,50,75].includes(d.amount))&&
     list(s.superBacklash,d=>object(d)&&typeof d.targetKey==='string'&&[3,6].includes(d.dmg)&&
       (d.seconds===undefined?deadline(d.atMin):integer(d.seconds,1,120)))&&
     list(s.chems?.radXDoses,d=>object(d)&&deadline(d.half)&&deadline(d.end)&&d.end>d.half)

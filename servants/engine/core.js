@@ -1553,31 +1553,32 @@ window.crippleLimb2274 = crippleLimb2274;
 window.clearCrippled2274 = clearCrippled2274;
 window.moveStepCost2274 = moveStepCost2274;
 
-// Authentic Fallout 2 6-tier Radiation Sickness engine (66 / 150 / 300 / 600 / 1000 rem)
+// A Geiger warning and a delayed illness are separate. Pinned CE
+// critter.cc 88–134, 493–651. HP entries adjust *current* health once.
 const RAD_STAGES_2274 = [
-  { tier: 0, min: 0,    name: 'Clear',    mods: {}, hpPen: 0,  desc: 'No radiation sickness detected.' },
-  { tier: 1, min: 66,   name: 'Mild',     mods: { st: -1, en: -1 }, hpPen: 0,  desc: 'Mild radiation sickness (−1 ST, −1 EN). Take RadAway.' },
-  { tier: 2, min: 150,  name: 'Moderate', mods: { st: -1, pe: -1, en: -1, ag: -1 }, hpPen: 3,  desc: 'Moderate radiation sickness (−1 ST/PE/EN/AG, −3 Max HP). Take RadAway soon.' },
-  { tier: 3, min: 300,  name: 'Heavy',    mods: { st: -2, pe: -2, en: -2, ag: -2, ch: -1 }, hpPen: 5,  desc: 'Heavy radiation sickness (−2 ST/PE/EN/AG, −1 CH, −5 Max HP). Seek immediate RadAway.' },
-  { tier: 4, min: 600,  name: 'Severe',   mods: { st: -4, pe: -3, en: -3, ag: -4, ch: -3 }, hpPen: 15, desc: 'Severe radiation poisoning (−4 ST/AG, −3 PE/EN/CH, −15 Max HP). Hair falls out in clumps.' },
-  { tier: 5, min: 1000, name: 'Lethal',   mods: { st: -6, pe: -5, en: -5, ag: -6, ch: -5 }, hpPen: 25, desc: 'Lethal radiation dose (1000+ rem)! Progressive organ failure without immediate RadAway!' }
+  {name:'Clear',mods:{},hp:0,desc:'No radiation sickness detected.'},
+  {name:'Nausea',mods:{},hp:0,desc:'You feel nauseous.'},
+  {name:'Mild',mods:{st:-1},hp:0,desc:'Weakness (−1 ST).'},
+  {name:'Advanced',mods:{st:-1,ag:-1,heal:-3},hp:0,desc:'Fatigue (−1 ST/AG, −3 healing rate).'},
+  {name:'Critical',mods:{st:-2,en:-1,ag:-2,heal:-5},hp:5,desc:'Burns (−2 ST/AG, −1 EN, −5 HP and healing rate).'},
+  {name:'Severe',mods:{st:-4,pe:-3,en:-3,ch:-3,in:-1,ag:-5,heal:-10},hp:15,
+    desc:'Severe illness (−4 ST, −3 PE/EN/CH, −1 IN, −5 AG, −15 HP, −10 healing rate).'},
+  {name:'Acute',mods:{st:-6,pe:-5,en:-5,ch:-5,in:-3,ag:-6,heal:-10},hp:20,
+    desc:'Acute illness (−6 ST/AG, −5 PE/EN/CH, −3 IN, −20 HP, −10 healing rate).'}
 ];
 function radiationStage2274(s = state) {
-  const r = Math.max(0, s?.rads || 0);
-  let cur = RAD_STAGES_2274[0];
-  for (const st of RAD_STAGES_2274) if (r >= st.min) cur = st;
-  return { ...cur, rads: r };
+  const rads=Math.max(0,s?.rads||0),tier=s?.exposure?.tier||0;
+  return {...RAD_STAGES_2274[tier],tier,rads,warning:rads>=66};
 }
 function radMod2274(statKey, s = state) {
-  const st = radiationStage2274(s);
-  return st.mods?.[statKey] || 0;
+  return RAD_STAGES_2274[s?.exposure?.tier||0].mods[statKey]||0;
 }
 function healingRate2274(s = state) {
   const en = effectiveStat2274('endurance', s);
   const base = Math.max(1, Math.floor(en / 3));
   const traitBonus = typeof hasTrait21 === 'function' && hasTrait21('fastMetabolism', s?.profile) ? 2 : 0;
   const perkBonus = (typeof perkRank2274 === 'function' ? perkRank2274('fasterHealing', s) : 0) * 2;
-  return base + traitBonus + perkBonus;
+  return Math.max(0,base + traitBonus + perkBonus + radMod2274('heal',s));
 }
 function poisonResist2274(s = state) {
   const en = effectiveStat2274('endurance', s);
@@ -1602,52 +1603,77 @@ function applyRadiation2274(rawRads, source = '', s = state) {
   const radRes = radResist2274(s);
   const gained = rawRads - Math.floor(rawRads * radRes / 100);
   if (!gained) return 0;
-  const prevTier = radiationStage2274(s).tier;
-  s.rads = Math.max(0, (s.rads || 0) + gained);
-  const next = radiationStage2274(s);
-  if (next.tier > prevTier) {
-    if (typeof syncChemDefense2274 === 'function') syncChemDefense2274();
-    if (typeof spawnFloat16 === 'function' && typeof player !== 'undefined') spawnFloat16(player, 'RADIATED!', 'poison');
-    if (typeof update === 'function') update('Radiation sickness (' + next.name + ', ' + s.rads + ' rem' + (source ? ' from ' + source : '') + '): ' + next.desc);
+  const previous = s.rads || 0;
+  s.rads = previous + gained;
+  (s.exposure ??= {tier:0}).dirty = true;
+  if (previous < 66 && s.rads >= 66) {
+    if (typeof spawnFloat16 === 'function') spawnFloat16(player, 'RADIATED!', 'poison');
+    if (typeof update === 'function') update('Radiation warning · ' + s.rads + ' rem' + (source ? ' from ' + source : '') + '.');
   }
   if (typeof renderStatus16 === 'function') renderStatus16();
   return gained;
 }
+// Only a new exposure is checked at midnight. A pre-queue save with
+// existing rads gets one check, never retroactive hourly damage.
+function checkRadiation2274(s=state,rng=Math.random) {
+  if (!s.exposure && s.rads>0) s.exposure={tier:0,dirty:true};
+  const ex=s.exposure;
+  if (!ex?.dirty) return;
+  ex.dirty=false;
+  const band=[100,200,400,600,1000].filter(n=>s.rads>=n).length;
+  const chance=effectiveStat2274('endurance',s)+2-2*band;
+  const dice=typeof combatDice2274==='function'?combatDice2274('radiation',rng):rng;
+  const roll=1+Math.floor(dice()*10);
+  const tier=band+Number(roll>chance);
+  if (tier>Math.max(ex.tier||0,ex.pending||0)) {
+    if (ex.onset) cancelEvent2274(ex.onset,s);
+    ex.pending=tier;
+    ex.onset=schedule2274('radiation','@player',(4+Math.floor(dice()*15))*36000,{tier},s);
+  }
+  return {band,roll,chance,tier};
+}
+function radiationEvent2274(event,s) {
+  const ex=s.exposure, {tier,recover}=event.data;
+  if (event.owner!=='@player'||!ex||!tier||!RAD_STAGES_2274[tier]) return;
+  if (recover ? ex.recovery!==event.id || tier!==ex.tier : ex.onset!==event.id || tier!==ex.pending) return;
+  // Stronger illness first undoes the old vector, including the HP change.
+  if (ex.recovery) {
+    if (!recover) cancelEvent2274(ex.recovery,s);
+    delete ex.recovery;
+    s.hp=Math.min(s.maxHP,s.hp+RAD_STAGES_2274[ex.tier].hp);
+    ex.tier=0;
+  }
+  if (!recover) {
+    delete ex.onset; delete ex.pending;
+    ex.tier=tier;
+    const stage=RAD_STAGES_2274[tier];
+    s.hp=Math.max(0,s.hp-stage.hp);
+    if (['strength','perception','endurance','charisma','intelligence','agility']
+      .some(key=>effectiveStat2274(key,s,true)<1)) s.hp=0;
+    if (s.hp>0) ex.recovery=schedule2274('radiation','@player',7*864000,{tier,recover:true},s);
+    update('Radiation sickness · '+stage.desc);
+  } else update('You have recovered from radiation sickness.');
+  if (typeof syncChemDefense2274==='function') syncChemDefense2274();
+  renderVitals();renderStatus16();
+}
 function tickRadiation2274(minutes = 0, s = state) {
   if (!s) return;
-  const nowMin = s.clockMin || 0;
-  // Delayed Fallout 2 RadAway multi-stage flush
-  if (Array.isArray(s.radFlush) && s.radFlush.length) {
-    let flushedTotal = 0;
-    const keep = [];
-    for (const ev of s.radFlush) {
-      if (nowMin >= ev.at) {
-        const before = s.rads || 0;
-        const drop = Math.min(before, ev.amount || 0);
-        s.rads = Math.max(0, before - drop);
-        flushedTotal += drop;
-      } else keep.push(ev);
-    }
-    s.radFlush = keep;
-    if (flushedTotal > 0) {
-      if (typeof syncChemDefense2274 === 'function') syncChemDefense2274();
-      if (typeof update === 'function') update('RadAway flushes ' + flushedTotal + ' rem from your system (' + s.rads + ' rem remaining).');
-      if (typeof renderStatus16 === 'function') renderStatus16();
+  const now=gameTicks2274(s);
+  if (s.radFlush?.length) {
+    let flushed=0;
+    s.radFlush=s.radFlush.filter(d=>{
+      if (now<(d.tick??d.at*600)) return true;
+      const drop=Math.min(s.rads||0,d.amount);
+      s.rads=(s.rads||0)-drop;flushed+=drop;
+      return false;
+    });
+    if (flushed) {
+      update('RadAway flushes '+flushed+' rem from your system ('+s.rads+' rem remaining).');
+      renderStatus16();
     }
   }
-  if ((s.rads || 0) < 1000) s.radiationMinutes = 0;
-  // Lethal radiation progressive damage (>= 1000 rem)
-  if ((s.rads || 0) >= 1000 && minutes > 0 && s.hp > 0) {
-    const elapsed = (s.radiationMinutes || 0) + minutes;
-    s.radiationMinutes = elapsed % 60;
-    const hrs = Math.floor(elapsed / 60);
-    const dmg = Math.min(s.hp, hrs * 10);
-    if (dmg > 0) {
-      s.hp = Math.max(0, s.hp - dmg);
-      if (typeof update === 'function') update('Lethal radiation poisoning inflicts −' + dmg + ' HP!');
-      if (typeof renderVitals === 'function') renderVitals();
-    }
-  }
+  if (s.radiationMinutes) s.radiationMinutes=0;
+  if (minutes && s.clockMin%1440===0) checkRadiation2274(s);
 }
 window.RAD_STAGES_2274 = RAD_STAGES_2274;
 window.radiationStage2274 = radiationStage2274;
@@ -1752,7 +1778,7 @@ function baseStrength2274(s = state) {
 }
 window.baseStrength2274 = baseStrength2274;
 
-function effectiveStat2274(stat, s = state) {
+function effectiveStat2274(stat, s = state, raw = false) {
   const p = s?.profile || {};
   const map = { strength: 'st', perception: 'pe', endurance: 'en', charisma: 'ch', intelligence: 'in', agility: 'ag', luck: 'lk' };
   const chemKey = map[stat] || stat;
@@ -1763,7 +1789,8 @@ function effectiveStat2274(stat, s = state) {
   const base = stat === 'strength' ? (baseStrength2274(s) + armorSt) : (p[stat] ?? 5);
   const charter = stat === 'charisma' && s?.story?.reclamation_clamp === 'leg' ? -1 :
     stat === 'luck' && s?.story?.loadedDice ? 1 : 0;
-  return Math.max(1, Math.min(10, base + chem + rad + shadesCh + charter));
+  const total = base + chem + rad + shadesCh + charter;
+  return raw ? total : Math.max(1, Math.min(10, total));
 }
 window.effectiveStat2274 = effectiveStat2274;
 
@@ -1905,9 +1932,9 @@ function renderStatus16() {
   if (!host || !state) return;
   const pills = [];
   if (state.poison > 0) {
-    pills.push('<button type="button" class="pill16 poison" data-status="poison" title="Radscorpion venom (severity ' + state.poison + '). Cure with Doctor, Radscorpion Antidote, Dr. Lin, or Dr. Troy."><i></i>POISONED</button>');
+    pills.push('<button type="button" class="pill16 poison" data-status="poison" title="Radscorpion venom (severity ' + state.poison + '). Use Radscorpion Antidote or seek medical care."><i></i>POISONED</button>');
   }
-  if ((state.rads || 0) > 0) {
+  if (radiationStage2274(state).warning) {
     const rs = radiationStage2274(state);
     pills.push('<button type="button" class="pill16 radiated21" data-status="radiated" title="Radiation: ' + rs.rads + ' rem (' + rs.name + '). ' + rs.desc + '"><i></i>RADIATED</button>');
   }
@@ -1921,7 +1948,7 @@ function renderStatus16() {
   const addictedList = Object.keys(state.chems?.addicted || {});
   if (addictedList.length) {
     const names = addictedList.map(k => goods?.[k]?.name || k).join(', ');
-    pills.push('<button type="button" class="pill16 addicted21" data-status="addicted" title="Chem addiction (' + names + '). See Dr. Lin, Dr. Troy, or use Jet Antidote."><i></i>ADDICTED</button>');
+    pills.push('<button type="button" class="pill16 addicted21" data-status="addicted" title="Chem addiction (' + names + '). Jet requires Jet Antidote. Clinics treat other addictions."><i></i>ADDICTED</button>');
   }
   if (typeof isOverloaded21 === 'function' && isOverloaded21()) {
     pills.push('<button type="button" class="pill16 over21" data-status="over" title="Overloaded (' + totalWeight21() + '/' + carryWeight21() + ' lb) — running disabled. Click to manage Inventory (I)."><i></i>OVERLOADED</button>');
@@ -2970,6 +2997,7 @@ function patientItem2274(id,t,slot=null){
   t.hp+=hp;
   if(t.downed&&t.hp>0)t.downed=false;
   if(id==='super')queueSuperStimpak2274(t);
+  if(item.dose)takeDose2274(id,t);
   if(t.isNpc&&hp>0&&typeof modNpcReaction2274==='function')modNpcReaction2274(t,20);
   audio.play('stimpak');renderVitals();renderSlot();
   spawnFloat16(t===state?player:t,hp?'+'+hp+' HP':'INJECTED','heal');
@@ -4273,12 +4301,13 @@ function nextTick2274(s, now, end) {
   if (s.poison) seconds(s.poisonSeconds || poisonDelay2274(s.poison));
   if (s.antidoteSeconds?.length) seconds(s.antidoteSeconds[0]);
   for (const d of s.superBacklash || []) d.seconds == null ? deadline(d.atMin*600) : seconds(d.seconds);
-  for (const d of s.radFlush || []) deadline(d.at * 600);
+  for (const d of s.radFlush || []) deadline(d.tick ?? d.at * 600);
   for (const d of s.flares || []) deadline(d.untilTick ?? d.until * 600);
   for (const m of Object.values(s.merchants || {})) {
     if (m && !m.personalNpc && !m.isAlly) deadline(((m._lastRestockMin ?? s.clockMin) + 4320)*600);
   }
-  for (const t of Object.values(s.chems?.active || {})) deadline(t * 600);
+  for (const sheet of [s.chems?.active,s.chems?.legacyUntil])
+    for (const t of Object.values(sheet||{})) deadline(t*600);
   for (const d of s.chems?.radXDoses || []) { deadline(d.half * 600); deadline(d.end * 600); }
   for (const d of s.events2274 || []) deadline(d.due);
   if (s.sneak) deadline(s.sneakDue);
@@ -4310,11 +4339,11 @@ function advanceTicks2274(ticks, {rest = false, combat = false, treatment = fals
     // On ties an antidote precedes poison. Injury precedes recovery.
     if (seconds) poison += tickPoison16(combat, seconds) || 0;
     if (seconds && s.hp > 0) tickSuperStimpak2274(seconds / 60, false);
-    if (minutes && s.hp > 0) {
+    if (s.hp > 0) {
       tickRadiation2274(minutes);
       if (typeof tickChems2274 === 'function') tickChems2274();
       if (typeof tickFlares2274 === 'function') tickFlares2274(minutes);
-      if (typeof tickMerchantRestock2274 === 'function') tickMerchantRestock2274();
+      if (minutes && typeof tickMerchantRestock2274 === 'function') tickMerchantRestock2274();
     }
     while (s.hp > 0 && s.events2274?.[0]?.due <= now) {
       const event = s.events2274.shift();
@@ -4336,7 +4365,8 @@ function applyTimedEvent2274(event,s) {
   if (event.kind === 'recover' && typeof recoverActor2274 === 'function') recoverActor2274(event,s);
   if (event.kind === 'chem' && event.data?.partyDose && typeof expirePartyDose2274 === 'function')
     return expirePartyDose2274(event,s);
-  if (['chem','withdrawal','radiation'].includes(event.kind) && typeof doseStage2274 === 'function') doseStage2274(event,s);
+  if (event.kind === 'radiation') return radiationEvent2274(event,s);
+  if (['chem','withdrawal'].includes(event.kind) && typeof doseStage2274 === 'function') doseStage2274(event,s);
 }
 function timedDefeat2274(s) {
   if (s.timedDefeat) return;
@@ -6433,8 +6463,11 @@ function openPerks2274(backFn = () => character()) {
 
 // === 10c. Classic Fallout 2 Chems, Timed Buffs & Withdrawal Engine ===
 function chemCatalogIds2274() {
-  if (typeof goods !== 'object' || !goods) return ['jet', 'buffout', 'mentats'];
-  return Object.keys(goods).filter(k => !!(goods[k]?.chem || goods[k]?.haze));
+  return Object.keys(goods).filter(id=>doseSpec2274(id));
+}
+function doseSpec2274(id) {
+  const item=goods[id];
+  return item?.chem || item?.dose;
 }
 function syncChemDefense2274() {
   if (!state || typeof protection !== 'function') return;
@@ -6442,24 +6475,160 @@ function syncChemDefense2274() {
   state.ac = def.ac;
   state.dt = def.dt;
   state.dr = def.dr;
+  if (state.combat?.active && state.combat.turn==='player')
+    state.combat.ap=Math.min(state.combat.ap,effectiveMaxAP2274());
 }
-function chemMod2274(stat, s = state) {
-  const ch = s?.chems;
+function medication2274(t,s) {
+  if (t===s) return s.chems ??= {active:{},addicted:{}};
+  return (t.effects??={}).medication ??= {active:{},addicted:{}};
+}
+function doseOwner2274(t,s) {
+  if (t===s) return '@player';
+  if (allCompanions2274(s).includes(t)) return '@party/'+t.id;
+  return t.key;
+}
+function doseTarget2274(owner,s) {
+  if (owner==='@player') return s;
+  if (owner.startsWith('@party/')) return partyOwner2274(owner.slice(7),s);
+  return s.npcCombat?.[owner] || window.mapperSession?.visit?.regions?.[owner.split(':')[0]]?.actors?.[owner.split(':')[1]];
+}
+function doseModifiers2274(ch,stat,now) {
   if (!ch) return 0;
-  const nowMin = s?.clockMin ?? 0;
-  let total = 0;
-  for (const id of chemCatalogIds2274()) {
-    const spec = goods[id]?.chem || goods[id]?.haze;
-    if (!spec) continue;
-    const active = (ch.active?.[id] || 0) > nowMin;
-    if (id === 'radX' && stat === 'radRes' && Array.isArray(ch.radXDoses)) {
-      for (const dose of ch.radXDoses) {
-        if (nowMin < dose.end) total += nowMin < dose.half ? 50 : 25;
-      }
-    } else if (active && spec[stat]) total += spec[stat];
-    else if (!active && ch.addicted?.[id] && spec.withdraw?.[stat]) total += spec.withdraw[stat];
+  let total=0;
+  for (const d of ch.doses||[]) {
+    const spec=doseSpec2274(d.id);
+    total+=(d.phase?spec?.after:spec)?.[stat]||0;
+  }
+  // Old M01 saves contain a single expiry per substance and sometimes
+  // multiple Rad-X half lives. Never count a compatibility expiry twice.
+  if (stat==='radRes') for (const d of ch.radXDoses||[])
+    if(now<d.end) total+=now<d.half?50:25;
+  for (const [id,end] of Object.entries(ch.active||{})) {
+    if (id==='radX' && ch.radXDoses || ch.doses?.some(d=>d.id===id)) continue;
+    if (end>now) total+=doseSpec2274(id)?.[stat]||0;
+  }
+  for (const [id,until] of Object.entries(ch.legacyUntil||{}))
+    if (until>now) total+=doseSpec2274(id)?.[stat]||0;
+  for (const [id,hooked] of Object.entries(ch.addicted||{})) {
+    if (!hooked) continue;
+    const stage=ch.withdrawal?.[id];
+    if (stage==='active' || !stage && !(ch.active?.[id]>now)) total+=doseSpec2274(id)?.withdraw?.[stat]||0;
   }
   return total;
+}
+function chemMod2274(stat,s=state) {
+  return doseModifiers2274(s?.chems,stat,s?.clockMin??0);
+}
+function refreshDose2274(t,s) {
+  if (t===s) {
+    syncChemDefense2274();
+    renderVitals();renderStatus16();
+  } else if (t.natural || allCompanions2274(s).includes(t)) {
+    companionStats2274(t);
+  } else {
+    // Ordinary residents can receive food or Healing Powder.
+    const ch=t.effects.medication;
+    ch.basePE??=t.perception??5;
+    t.perception=Math.max(1,Math.min(10,ch.basePE+doseModifiers2274(ch,'pe',s.clockMin)));
+  }
+}
+function addictionRisk2274(spec,t=state,s=state) {
+  let risk=spec.risk||0;
+  if (t===s) {
+    if (hasTrait21('chemReliant',s.profile)) risk*=2;
+    if (hasTrait21('chemResistant',s.profile)) risk=Math.floor(risk/2);
+    if (typeof perkRank2274==='function' && perkRank2274('flowerChild',s)) risk=Math.floor(risk/2);
+  }
+  return risk;
+}
+function withdrawalTime2274(t,s) {
+  let minutes=10080;
+  if (t===s) {
+    if (hasTrait21('chemReliant',s.profile)) minutes/=2;
+    if (typeof perkRank2274==='function' && perkRank2274('flowerChild',s)) minutes/=2;
+  }
+  return minutes*600;
+}
+function endDependency2274(id,t=state,s=state) {
+  const ch=medication2274(t,s),owner=doseOwner2274(t,s);
+  if (s.events2274) s.events2274=s.events2274.filter(e=>e.kind!=='withdrawal'||e.owner!==owner||e.data.item!==id);
+  delete ch.addicted?.[id];delete ch.addictedAt?.[id];delete ch.withdrawal?.[id];
+}
+// CE item.cc 2740–2845. Tolerance counts outstanding transitions of the
+// same PID for this actor, not total swallowed doses or inventory copies.
+function takeDose2274(id,t=state,s=state,rng=Math.random) {
+  const spec=doseSpec2274(id),owner=doseOwner2274(t,s);
+  if (!spec||!owner||t.dead||t.hp<=0) return false;
+  const ch=medication2274(t,s),now=gameTicks2274(s),group=spec.group||id;
+  ch.active??={};ch.addicted??={};
+  const effective=!spec.limit || (s.events2274||[]).filter(e=>e.owner===owner&&e.kind==='chem'&&e.data.item===id).length<spec.limit;
+  const rate=t===s&&hasTrait21('chemResistant',s.profile)?300:600;
+  if (effective && spec.duration) {
+    const doses=ch.doses??=[];
+    if (ch.active[id]>s.clockMin && !doses.some(d=>d.id===id) && !(id==='radX'&&ch.radXDoses))
+      (ch.legacyUntil??={})[id]=ch.active[id];
+    const serial=(s.eventSerial||0)+1;
+    const until=now+spec.duration*rate;
+    doses.push({id,serial,phase:0,until});
+    if (spec.change) schedule2274('chem',owner,spec.change*rate,{item:id,serial,phase:1},s);
+    schedule2274('chem',owner,spec.duration*rate,{item:id,serial,phase:2},s);
+    ch.active[id]=Math.max(ch.active[id]||0,Math.ceil(until/600));
+  }
+  if (effective && spec.localRads && t===s) applyRadiation2274(spec.localRads,goods[id].name,s);
+  const risk=addictionRisk2274(spec,t,s);
+  let hooked=false;
+  if (spec.onset && !ch.addicted[group] && risk) {
+    const draw=typeof combatDice2274==='function'?combatDice2274('addiction/'+id,rng):rng;
+    hooked=1+Math.floor(draw()*100)<=risk;
+  }
+  if (spec.onset && (hooked||ch.addicted[group])) {
+    endDependency2274(group,t,s);
+    ch.addicted[group]=true;
+    (ch.addictedAt??={})[group]=s.clockMin;
+    (ch.withdrawal??={})[group]='waiting';
+    schedule2274('withdrawal',owner,spec.onset*600,{item:group,phase:1},s);
+  }
+  refreshDose2274(t,s);
+  return {effective,hooked,next:(spec.change||spec.duration||0)*rate};
+}
+function doseStage2274(event,s) {
+  const t=doseTarget2274(event.owner,s);
+  if (!t) return;
+  const ch=medication2274(t,s),{item:id,serial,phase}=event.data,spec=doseSpec2274(id);
+  if (!spec) return;
+  let message='';
+  if (event.kind==='withdrawal') {
+    if (!ch.addicted?.[id]) return;
+    if (phase===1 && ch.withdrawal?.[id]==='waiting') {
+      ch.withdrawal[id]='active';
+      if (id!=='jet') schedule2274('withdrawal',event.owner,withdrawalTime2274(t,s),{item:id,phase:2},s);
+      message=goods[id].name+' withdrawal sets in.';
+    } else if (phase===2 && id!=='jet' && ch.withdrawal?.[id]==='active') {
+      endDependency2274(id,t,s);
+      message='You have overcome your addiction to '+goods[id].name+'.';
+    }
+  } else {
+    const dose=ch.doses?.find(d=>d.serial===serial&&d.id===id);
+    if (!dose || phase<=dose.phase) return;
+    if (spec.delayedRads && t===s) applyRadiation2274(spec.delayedRads,goods[id].name,s);
+    if (phase===1) {
+      dose.phase=1;
+      message=goods[id].name+' · '+doseText2274(spec.after);
+    } else {
+      ch.doses=ch.doses.filter(d=>d!==dose);
+      const end=Math.max(0,...ch.doses.filter(d=>d.id===id).map(d=>Math.ceil(d.until/600)),
+        ...(id==='radX'?ch.radXDoses||[]:[]).map(d=>d.end));
+      if (end>s.clockMin) ch.active[id]=end;
+      else delete ch.active[id];
+      message=goods[id].name+' · one dose wears off.';
+    }
+  }
+  if (message && t===s && !spec.delayedRads) update(message);
+  refreshDose2274(t,s);
+}
+function doseText2274(mods) {
+  return ['ap','st','pe','en','ch','in','ag','dr','radRes'].filter(k=>mods?.[k])
+    .map(k=>k.toUpperCase()+' '+(mods[k]>0?'+':'')+mods[k]).join(', ');
 }
 function effectiveMaxAP2274(s = state) {
   const hasAg = Number.isFinite(s?.profile?.agility);
@@ -6470,60 +6639,60 @@ function effectiveMaxAP2274(s = state) {
   return Math.max(2, Math.min(14, base + perkAP + chemMod2274('ap', s) - bruiserPen));
 }
 function tickChems2274() {
-  if (!state?.chems) return;
-  const nowMin = state.clockMin || 0;
-  let expired = false;
-  if (Array.isArray(state.chems.radXDoses)) state.chems.radXDoses = state.chems.radXDoses.filter(d => d.end > nowMin);
-  if (state.chems.active) {
-    for (const [id, until] of Object.entries(state.chems.active)) {
-      if (until <= nowMin) {
-        delete state.chems.active[id];
-        expired = true;
-        // Cleanly remove temporary HP granted by Buffout on expiry (never fatal; clamp to min 1 HP)
-        if (state.chems.tempHP?.[id]) {
-          const drop = state.chems.tempHP[id];
-          delete state.chems.tempHP[id];
-          state.hp = Math.max(1, Math.min(state.maxHP, state.hp - drop));
-        }
-        const lbl = goods[id]?.name || id;
-        const wMsg = state.chems.addicted?.[id] ? ' Withdrawal sets in — see Dr. Lin or Dr. Troy for detox.' : '';
-        update(lbl + ' wears off.' + wMsg);
+  const ch=state?.chems;
+  if (!ch) return;
+  const now=state.clockMin||0;
+  let expired=false;
+  // Legacy bookkeeping only. Events own all new doses, including when
+  // their deadline is part-way through a minute.
+  if (ch.radXDoses?.length) ch.radXDoses=ch.radXDoses.filter(d=>d.end>now);
+  for (const sheet of [ch.active,ch.legacyUntil]) {
+    for (const [id,end] of Object.entries(sheet||{})) {
+      if (end>now || sheet===ch.active && ch.doses?.some(d=>d.id===id)) continue;
+      delete sheet[id];expired=true;
+      if (ch.tempHP?.[id]) {
+        if (state.hp>0) state.hp=Math.max(1,Math.min(state.maxHP,state.hp-ch.tempHP[id]));
+        delete ch.tempHP[id];
       }
+      update((goods[id]?.name||id)+' wears off.');
     }
   }
-  // Authentic Fallout 2 natural withdrawal recovery after 7 in-game days (10080 min; halved to 5040 min with Chem Reliant) for non-Jet addictions
-  const withdrawLimit = hasTrait21('chemReliant') ? 5040 : 10080;
-  if (state.chems.addicted && state.chems.addictedAt) {
-    for (const [id, since] of Object.entries(state.chems.addictedAt)) {
-      if (id === 'jet') continue;
-      if (state.chems.addicted[id] && !(state.chems.active?.[id] > nowMin) && (nowMin - since) >= withdrawLimit) {
-        delete state.chems.addicted[id];
-        delete state.chems.addictedAt[id];
-        expired = true;
-        update('You have overcome your addiction to ' + (goods[id]?.name || id) + '.');
-      }
+  for (const [id,since] of Object.entries(ch.addictedAt||{})) {
+    if (!ch.withdrawal?.[id] && id!=='jet' && ch.addicted?.[id] && !(ch.active?.[id]>now) &&
+        (now-since)*600>=withdrawalTime2274(state,state)) {
+      endDependency2274(id);expired=true;
     }
   }
-  if (expired) {
-    syncChemDefense2274();
-    if (typeof renderVitals === 'function') renderVitals();
-    if (typeof renderStatus16 === 'function') renderStatus16();
-  }
+  if (expired) refreshDose2274(state,state);
 }
-function activeChemSummary2274(s = state) {
-  const ch = s?.chems;
-  if (!ch) return { active: [], addicted: [] };
-  const nowMin = s?.clockMin ?? 0;
-  const active = [], addicted = [];
-  for (const id of chemCatalogIds2274()) {
-    const rem = Math.max(0, (ch.active?.[id] || 0) - nowMin);
-    if (rem > 0) active.push((goods[id]?.name || id) + ' (' + Math.ceil(rem / 60) + 'h)');
-    if (ch.addicted?.[id]) addicted.push(goods[id]?.name || id);
+function activeChemSummary2274(s=state) {
+  const ch=s?.chems,active=[],addicted=[];
+  if (!ch) return {active,addicted};
+  const ticks=gameTicks2274(s);
+  const remaining=due=>{
+    const time=Math.max(0,due-ticks);
+    return time<600?Math.ceil(time/10)+'s':Math.ceil(time/600)+'m';
+  };
+  for (const d of ch.doses||[]) {
+    const spec=doseSpec2274(d.id);
+    const event=s.events2274?.find(e=>e.kind==='chem'&&e.owner==='@player'&&e.data.serial===d.serial);
+    active.push(goods[d.id].name+' ('+(doseText2274(d.phase?spec.after:spec)||'delayed')+' · '+remaining(event?.due??d.until)+')');
   }
-  return { active, addicted };
+  for (const [id,end] of Object.entries(ch.active||{}))
+    if (goods[id] && !ch.doses?.some(d=>d.id===id) && end>s.clockMin)
+      active.push(goods[id].name+' ('+remaining(end*600)+')');
+  for (const id of Object.keys(ch.addicted||{})) {
+    if (!goods[id]||!ch.addicted[id]) continue;
+    const event=s.events2274?.find(e=>e.kind==='withdrawal'&&e.owner==='@player'&&e.data.item===id);
+    const label=ch.withdrawal?.[id]==='waiting'?'onset':'withdrawal';
+    addicted.push(goods[id].name+' ('+label+(event?' · '+remaining(event.due):'')+')');
+  }
+  return {active,addicted};
 }
-function useChem2274(id) {
-  if (!state || (state.bag[id] || 0) <= 0) return false;
+function useChem2274(id,rng=Math.random) {
+  const item=goods[id];
+  if (!state || state.hp<=0 || (state.bag[id] || 0) <= 0 ||
+      !(item?.chem||item?.jetCure||item?.radCure||item?.antidoteChem)) return false;
   const fromPack = modal.open && modal.classList.contains('inventory');
   if (inBattle() && !fromPack && !spend(2)) return false;
   const syncHand = () => {
@@ -6558,13 +6727,13 @@ function useChem2274(id) {
     syncHand();
     state.chems ??= { active: {}, addicted: {} };
     const hadJet = !!state.chems.addicted?.jet;
-    delete state.chems.addicted.jet;
+    endDependency2274('jet');
     syncChemDefense2274();
     audio.play('stimpak');
     spawnFloat16(player, hadJet ? 'JET CURED!' : 'ANTIDOTE', 'heal');
     renderVitals(); renderSlot(); renderStatus16();
     if (!fromPack) hide();
-    update(hadJet ? 'Used Dr. Troy’s Jet Antidote — your Jet addiction is permanently cured!' : 'Used Jet Antidote. Your system was already clean of Jet.');
+    update(hadJet ? 'Used Dr. Troy’s Jet Antidote — your Jet addiction is cured!' : 'Used Jet Antidote. Your system was already clean of Jet.');
     return true;
   }
   if (goods[id]?.radCure) {
@@ -6579,15 +6748,9 @@ function useChem2274(id) {
     const nowMin = state.clockMin || 0;
     const delay = hasTrait21('chemResistant') ? 60 : 120;
     state.radFlush ||= [];
-    state.radFlush.push({ at: nowMin + delay, amount: 50 }, { at: nowMin + 2 * delay, amount: 75 });
-    let radAddict = false;
-    const radAddictChance = Math.min(0.95, 0.10 * (hasTrait21('chemReliant') ? 2 : 1) * (hasTrait21('chemResistant') ? 0.5 : 1));
-    if (prevRads > 0 && !state.chems.addicted.radAway && Math.random() < radAddictChance) {
-      state.chems.addicted.radAway = true;
-      state.chems.addictedAt ||= {};
-      state.chems.addictedAt.radAway = state.clockMin || 0;
-      radAddict = true;
-    }
+    for(const [offset,amount] of [[delay,50],[2*delay,75]])
+      state.radFlush.push({at:nowMin+offset, tick:gameTicks2274()+offset*600, amount});
+    const radAddict=takeDose2274(id,state,state,rng).hooked;
     syncChemDefense2274();
     audio.play('stimpak');
     spawnFloat16(player, prevRads > 0 ? 'RADAWAY IV' : 'RADAWAY', 'heal');
@@ -6604,49 +6767,24 @@ function useChem2274(id) {
   state.bag[id] -= 1;
   if (!state.bag[id]) delete state.bag[id];
   syncHand();
-  const effDur = Math.max(10, Math.round(spec.duration * (hasTrait21('chemResistant') ? 0.5 : 1)));
-  const end = (state.clockMin || 0) + effDur;
-  if (id === 'radX') {
-    const doses = state.chems.radXDoses ??= [];
-    doses.push({half: end - effDur / 2, end});
-    state.chems.active[id] = Math.max(state.chems.active[id] || 0, end);
-  } else state.chems.active[id] = end;
-  if (spec.tempHP) {
-    state.chems.tempHP ||= {};
-    const prevTemp = state.chems.tempHP[id] || 0;
-    const add = Math.max(0, spec.tempHP - prevTemp);
-    state.chems.tempHP[id] = spec.tempHP;
-    if (add > 0) state.hp = Math.min(state.maxHP + spec.tempHP, state.hp + add);
-  }
-  if (spec.rads) {
-    applyRadiation2274(spec.rads, goods[id]?.name || id, state);
-  }
-  if (id === 'jet' && inBattle() && state.combat?.turn === 'player') {
+  const dose=takeDose2274(id,state,state,rng);
+  if (dose.effective && id === 'jet' && inBattle() && state.combat?.turn === 'player')
     state.combat.ap = Math.min(effectiveMaxAP2274(), state.combat.ap + 2);
-  }
-  let gotHooked = false;
-  const effAddict = Math.min(0.95, (spec.addictChance || 0) * (hasTrait21('chemReliant') ? 2 : 1) * (hasTrait21('chemResistant') ? 0.5 : 1));
-  if (effAddict > 0 && !state.chems.addicted[id] && Math.random() < effAddict) {
-    state.chems.addicted[id] = true;
-    state.chems.addictedAt ||= {};
-    state.chems.addictedAt[id] = state.clockMin || 0;
-    gotHooked = true;
-  }
-  syncChemDefense2274();
-  audio.play(goods[id]?.verb === 'DRINK' ? 'pickup' : 'stimpak');
-  const tag = spec.tag || (id === 'jet' ? 'JET +2 AP!' : id === 'buffout' ? 'BUFFOUT!' : id === 'mentats' ? 'MENTATS!' : (spec.label || goods[id].name).toUpperCase() + '!');
-  spawnFloat16(player, tag, 'heal');
+  audio.play(item.verb === 'DRINK' ? 'pickup' : 'stimpak');
+  const tag=spec.tag||(id==='jet'?'JET +2 AP!':item.name.toUpperCase()+'!');
+  spawnFloat16(player, dose.effective?tag:'TOLERANCE', 'heal');
   renderVitals(); renderSlot(); renderStatus16();
   if (!fromPack) hide();
-  const hrsTxt = effDur >= 60 ? (Math.round(effDur / 60 * 10) / 10) + 'h' : effDur + 'm';
-  update((goods[id]?.verb === 'DRINK' ? 'Drank ' : 'Used ') + goods[id].name + ' (' + hrsTxt + ' effect).' + (gotHooked ? ' You feel a sharp craving — addicted to ' + goods[id].name + '!' : ''));
+  const effect=dose.effective?doseText2274(spec)+' for '+dose.next/600+' min.':'No further effect from this dose.';
+  update((item.verb==='DRINK'?'Drank ':'Used ')+item.name+' · '+effect+(dose.hooked?' You feel dependent on '+item.name+'!':''));
   return true;
 }
 function cureAddiction2274() {
   if (!state?.chems?.addicted) return 0;
-  const count = Object.keys(state.chems.addicted).length;
-  state.chems.addicted = {};
-  if (state.chems.addictedAt) state.chems.addictedAt = {};
+  // Clinics can treat ordinary addictions. Jet needs its specific antidote.
+  const ids=Object.keys(state.chems.addicted).filter(id=>id!=='jet'&&state.chems.addicted[id]);
+  for (const id of ids) endDependency2274(id);
+  const count=ids.length;
   syncChemDefense2274();
   if (typeof renderVitals === 'function') renderVitals();
   if (typeof renderStatus16 === 'function') renderStatus16();

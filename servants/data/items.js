@@ -366,12 +366,13 @@ Object.assign(window.SERVANTS_ITEMS, {
   },
   whiskey: {
     name: "Cassidy's Brahmin Whiskey",
+    dose: {pid:125, group:'alcohol', duration:30, pe:-1},
     kind: 'Chem',
     verb: 'DRINK',
     weight: 1,
     value: 25,
     equippable: false,
-    description: 'Smooth amber wasteland whiskey poured at The Spittoon. Restores 8 HP and takes the edge off Vault City’s sterile corridors.',
+    description: 'Smooth amber wasteland whiskey poured at The Spittoon. Restores 8 HP and reduces PE by one for 30 minutes.',
     art: 'art/items/whiskey.webp'
   },
   bookScience: {
@@ -462,6 +463,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     description: 'Dmg 20–35 explosive (2-hex splash). Rng 15 / 4 AP. Pre-war fragmentation grenade with lethal shrapnel radius.',
     art: 'art/items/fragGrenade.webp'
   },
+  // MASTER drug effects use two delays measured from ingestion. 'after'
+  // is the cumulative modifier between change and duration. Repeated
+  // doses have separate queues. Campaign food benefits are indicated.
   jet: {
     name: 'Jet',
     kind: 'Chem',
@@ -469,8 +473,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 55,
     equippable: false,
-    chem: { id: 'jet', label: 'Jet', duration: 180, ap: 2, st: 1, crit: 10, addictChance: 0.35, withdraw: { ap: -1, st: -1 } },
-    description: 'New Reno meta-amphetamine inhaler. +2 Max AP, +1 ST, +10% Crit for 3 hours. Strictly contraband in Vault City; high addiction risk.',
+    chem: { id: 'jet', pid:259, change:5, duration:1440, ap:2, st:1, pe:1, after:{ap:-2,st:-3,pe:-3},
+      risk:50, onset:2880, withdraw:{ap:-1,st:-1,pe:-1}, limit:4 },
+    description: 'New Reno inhaler. +2 AP, +1 ST and PE for 5 min. Then −2 AP, −3 ST and PE until 24 hours after use. High addiction risk.',
     art: 'art/items/jet.webp'
   },
   buffout: {
@@ -480,8 +485,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 80,
     equippable: false,
-    chem: { id: 'buffout', label: 'Buffout', duration: 360, st: 2, ag: 2, en: 3, tempHP: 15, addictChance: 0.20, withdraw: { st: -1, ag: -1, en: -1 } },
-    description: 'Pre-war combat steroids. +2 ST, +2 AG, +3 EN, +15 HP for 6 hours. Moderate addiction risk.',
+    chem: { id: 'buffout', pid:87, change:360, duration:1080, st:2, ag:2, en:3, after:{st:-2,ag:-2,en:-1},
+      risk:25, onset:2880, withdraw:{st:-2,en:-2,ag:-3}, limit:4 },
+    description: 'Combat steroids. +2 ST and AG, +3 EN for 6 hours. Then −2 ST and AG, −1 EN through hour 18. Addiction risk 25%.',
     art: 'art/items/buffout.webp'
   },
   mentats: {
@@ -491,8 +497,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 75,
     equippable: false,
-    chem: { id: 'mentats', label: 'Mentats', duration: 360, in: 2, pe: 2, ch: 1, addictChance: 0.15, withdraw: { in: -1, pe: -1 } },
-    description: 'Chalky pre-war cognitive enhancers. +2 IN, +2 PE, +1 CH for 6 hours — ideal for tough Vault City deductions, hacking, and Speech checks.',
+    chem: { id: 'mentats', pid:53, change:1440, duration:5760, in:2, pe:2, ch:1, after:{in:-2,pe:-2,ch:-2},
+      risk:15, onset:10080, withdraw:{in:-3,ag:-2}, limit:4 },
+    description: 'Chalky tablets. +2 IN and PE, +1 CH for a day. Then −2 IN, PE and CH for three days. Addiction risk 15%.',
     art: 'art/items/mentats.webp'
   },
   antidote: {
@@ -615,9 +622,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
-    chem: { id: 'beer', label: 'Beer', tag: 'BEER', duration: 90, pe: -1, addictChance: 0 },
+    chem: { id: 'beer', pid:124, tag:'BEER', group:'alcohol', duration:30, pe:-1 },
     art: 'art/items/beer.webp',
-    description: 'Some type of home-brewed beer. Slight −1 PE buzz; banned past Vault City’s Inner Gate.'
+    description: 'Home-brewed beer. −1 PE for 30 minutes. Banned past Vault City’s Inner Gate.'
   },
   gammaGulpBeer: {
     name: 'Gamma Gulp Beer',
@@ -626,9 +633,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
-    chem: { id: 'gammaGulpBeer', label: 'Gamma Gulp', tag: 'GAMMA GULP', duration: 90, pe: -1, rads: 5, addictChance: 0 },
+    chem: { id: 'gammaGulpBeer', pid:310, tag:'GAMMA GULP', group:'alcohol', duration:30, pe:-1, localRads:5 },
     art: 'art/items/Gamma_Gulp_Beer.webp',
-    description: 'A bottle of glowing Gamma Gulp Beer brewed in Gecko. −1 PE, mild radiation (+5 rads); contraband in Vault City.'
+    description: 'Gecko beer. −1 PE for 30 minutes, +5 rads. Contraband in Vault City.'
   },
   roentgenRum: {
     name: 'Roentgen Rum',
@@ -637,9 +644,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 10,
     equippable: false,
-    chem: { id: 'roentgenRum', label: 'Roentgen Rum', tag: 'ROENTGEN RUM', duration: 120, pe: -2, rads: 10, addictChance: 0 },
+    chem: { id: 'roentgenRum', pid:311, tag:'ROENTGEN RUM', group:'alcohol', duration:30, pe:-2, localRads:10 },
     art: 'art/items/Roentgen_Rum.webp',
-    description: 'Glowing Gecko-distilled rum. −2 PE, +10 rads.'
+    description: 'Gecko-distilled rum. −2 PE for 30 minutes, +10 rads.'
   },
   rotGut: {
     name: 'Rot Gut',
@@ -648,9 +655,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
-    chem: { id: 'rotGut', label: 'Rot Gut', tag: 'ROT GUT', duration: 120, pe: -2, addictChance: 0 },
+    chem: { id: 'rotGut', pid:469, tag:'ROT GUT', group:'alcohol', duration:30, pe:-2 },
     art: 'art/items/Rot_Gut.webp',
-    description: 'Harsh wasteland moonshine strong enough to strip paint. −2 PE.'
+    description: 'Harsh moonshine. −2 PE for 30 minutes.'
   },
   psycho: {
     name: 'Psycho',
@@ -659,9 +666,10 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 400,
     equippable: false,
-    chem: { id: 'psycho', label: 'Psycho', tag: 'PSYCHO +50% DR!', duration: 240, ag: 3, in: -3, dr: 50, addictChance: 0.20, withdraw: { in: -2, ag: -1 } },
+    chem: { id: 'psycho', pid:110, tag:'PSYCHO +50% DR!', change:240, duration:480, ag:3, in:-3, dr:50, after:{in:-2,dr:25},
+      risk:20, onset:10080, withdraw:{in:-2}, limit:4 },
     art: 'art/items/Psycho.webp',
-    description: 'Pre-war combat stimulant injector. +3 AG, −3 IN, +50% Damage Resistance (20% addiction risk).'
+    description: 'Stimulant. +3 AG, −3 IN, +50 DR for 4 hours. Then −2 IN, +25 DR for 4 hours. Addiction risk 20%.'
   },
   radX: {
     name: 'Rad-X',
@@ -670,12 +678,13 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 300,
     equippable: false,
-    chem: { id: 'radX', label: 'Rad-X', tag: 'RAD-X +50%', duration: 2880, radRes: 50, addictChance: 0 },
+    chem: { id: 'radX', pid:109, tag:'RAD-X +50%', change:1440, duration:2880, radRes:50, after:{radRes:25} },
     art: 'art/items/Rad_X.webp',
-    description: 'Anti-radiation tablets. Adds 50 points to radiation resistance. Half the protection wears off after one day and the rest after two.'
+    description: 'Radiation resistance +50 for a day, then +25 for another day.'
   },
   radAway: {
     name: 'RadAway',
+    dose: {pid:48, risk:10, onset:14400, withdraw:{radRes:-20}},
     kind: 'Medical',
     verb: 'USE',
     weight: 0,
@@ -703,10 +712,10 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 20,
     equippable: false,
-    heal: 13,
-    haze: { id: 'healingPowder', label: 'Healing Powder Haze', duration: 120, pe: -1 },
+    healMin: 8, heal: 18,
+    dose: {pid:273, duration:360, pe:-1},
     art: 'art/items/Healing_Powder.webp',
-    description: 'Tribal poultice of broc flower and xander root. Restores 8–18 HP (avg. 13) with a temporary −1 PE haze.'
+    description: 'Tribal poultice of broc flower and xander root. Restores 8–18 HP (avg. 13) with −1 PE for six hours.'
   },
   iguanaOnAStick: {
     name: 'Iguana-on-a-stick',
@@ -726,9 +735,10 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 10,
     equippable: false,
-    heal: 3,
+    healMin: 1, heal: 4,
+    dose: {pid:71, change:120, duration:480, after:{}, delayedRads:1},
     art: 'art/items/Mutated_Fruit.webp',
-    description: 'A strangely mutated wasteland fruit. Restores 1–4 HP.'
+    description: 'Mutated fruit. Restores 1–4 HP. Adds one rad after two hours and again after eight hours.'
   },
   meatJerky: {
     name: 'Meat Jerky',

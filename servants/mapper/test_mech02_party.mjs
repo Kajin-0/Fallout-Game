@@ -20,7 +20,8 @@ const script=new vm.Script([
   slice('function recruitCompanion2274(','function equipCompanionWeapon2274('),
   slice('function selectCompanionTarget2274(','function runCompanionCombatTurn2274('),
   slice('function localRange(','function soundRange2274('),
-  slice('function gameTicks2274(','function advanceTicks2274(',c)
+  slice('function gameTicks2274(','function advanceTicks2274(',c),
+  slice('function chemCatalogIds2274(','function effectiveMaxAP2274(',c)
 ].join('\n'))
 function bench(){
   const noop=()=>{},world=Array.from({length:8},(_,i)=>({x:84*i,y:0,near:[]}))
@@ -102,7 +103,7 @@ test('P10.05 reload plus attack at seven AP, one short, retreat, and one legal s
 test('P10.06 timed dose survives dismissal and rehire, no stale expiry, no permanent HP or DR increase',()=>{
   const w=bench(),s=w.state,t=w.cp
   t.bag.psycho=2;t.distance='far';t.chemPref='combatChems'
-  assert(w.companionDose2274(t,'psycho'))
+  assert(w.companionDose2274(t,'psycho',()=>.99))
   assert(!w.companionDose2274(t,'psycho'))
   const ev=s.events2274[0],dr=t.dr
   assert(dr>20);assert.equal(t.bag.psycho,1)
@@ -111,10 +112,12 @@ test('P10.06 timed dose survives dismissal and rehire, no stale expiry, no perma
   assert(w.recruitCompanion2274('bex'))
   const cp=s.companion
   assert.deepEqual([cp.dr,cp.distance,cp.bag.psycho],[dr,'far',1])
-  w.expirePartyDose2274({...ev,id:999},s);assert.equal(cp.dr,dr)
-  w.expirePartyDose2274(ev,s);assert.equal(cp.dr,20)
-  assert(w.companionDose2274(cp,'psycho'))
-  w.expirePartyDose2274(s.events2274.at(-1),s)
+  w.doseStage2274({...ev,data:{...ev.data,serial:999}},s);assert.equal(cp.dr,dr)
+  const dispatch=()=>{const e=s.events2274.shift();s.clockMin=e.due/600;w.doseStage2274(e,s)}
+  dispatch();assert.equal(cp.dr,45)
+  dispatch();assert.equal(cp.dr,20)
+  assert(w.companionDose2274(cp,'psycho',()=>.99))
+  dispatch();dispatch()
   assert.deepEqual([cp.dr,cp.maxHP,cp.hp,cp.bag.psycho],[20,42,42,undefined])
   const back=formerCompanion(cp)
   assert.deepEqual([back.rounds,back.distance,back.chemPref,back.formerMember],[12,'far','combatChems',true])

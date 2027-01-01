@@ -1070,6 +1070,7 @@ window.initServantsModule = function initServantsModule() {
       state.bag.whiskey -= 1;
       if (!state.bag.whiskey) delete state.bag.whiskey;
       state.hp = Math.min(state.maxHP, state.hp + 8);
+      takeDose2274(id);
       renderVitals();
       audio.play('skillOk');
       hide();
@@ -3187,14 +3188,14 @@ window.initServantsModule = function initServantsModule() {
             }]);
           }
         }
-        if (Object.keys(state.chems?.addicted || {}).length > 0 && s.chemDilemma !== 'exposed') {
+        if (Object.keys(state.chems?.addicted || {}).some(id=>id!=='jet'&&state.chems.addicted[id]) && s.chemDilemma !== 'exposed') {
           const dCost = helpedHer ? 0 : 40;
           if (state.caps >= dCost) {
             fOpts.push(['“Dr. Lin, I’m hooked on wasteland chems — can you detox me?” (' + (dCost ? dCost + ' caps' : 'Free') + ')', () => {
               state.caps -= dCost;
               cureAddiction2274();
               audio.play('skillOk');
-              update('Dr. Lin purged your chem addictions!');
+              update(state.chems.addicted.jet?'Detox complete. Jet still requires Jet Antidote.':'Dr. Lin completed your detox.');
               speakAs('Outer Courtyard   /   Followers Clinic', 'Dr. Lin', 'Skirt',
                 'Flush it slow with saline and bitterroot tea… there. Your cravings should clear by dusk. Stay off New Reno’s Jet if you want to make it past your auction.',
                 [['“Appreciate it, Doctor.”', hide]]);
@@ -5932,10 +5933,11 @@ window.initServantsModule = function initServantsModule() {
       };
       if (id === 'intake') {
         const {attending,cost} = clinic();
-        const detox = Object.keys(state.chems?.addicted || {}).length > 0;
+        const detox = Object.keys(state.chems?.addicted || {}).some(id=>id!=='jet'&&state.chems.addicted[id]);
         return screen('Medical intake', 'PERSONAL CHART &nbsp; / &nbsp; CURRENT SCAN<br>' +
           'Condition ' + state.hp + ' / ' + state.maxHP + ' HP &nbsp; Radiation ' + (state.rads || 0) + ' rads<br>' +
           (state.hp < state.maxHP ? 'Wound care indicated. Use the pod outside reception.<br>' : 'No wound care indicated.<br>') +
+          (state.chems?.addicted?.jet?'Jet requires Jet Antidote.<br>':'') +
           (attending ? (detox ? 'Consult Dr. Troy for detox.<br>' : 'Attending physician &nbsp; Dr. Troy<br>') : 'No physician assigned.<br>') +
           (s.vault8ImplantDone ? 'Enhancement already recorded.' : !attending ? 'Surgery on manual control.' :
             'Elective surgery &nbsp; ' + (cost ? '$' + cost + ' for reagents' : 'Fee waived')));
@@ -5969,11 +5971,11 @@ window.initServantsModule = function initServantsModule() {
               'There. Try bending it now. Lin could have done that outside, if they’d let her keep a tray of sterile instruments.', [['“Thank you, Doctor.”', hide]]);
           }]);
         }
-        if (Object.keys(state.chems?.addicted || {}).length > 0) {
+        if (Object.keys(state.chems?.addicted || {}).some(id=>id!=='jet'&&state.chems.addicted[id])) {
           tOpts.push(['“Doctor, I need chem detox on the Auto-Doc — I’m hooked.” (Free)', () => {
             cureAddiction2274();
             audio.play('skillOk');
-            update('Dr. Troy purged all chem addictions cleanly!');
+            update(state.chems.addicted.jet?'Detox complete. Jet still requires Jet Antidote.':'Dr. Troy completed your detox.');
             speakAs('Vault 8   /   Medical Detox', 'Dr. Troy', 'Vault',
               'Hold still — flushing your bloodstream with clean Vault 8 dialysis serum. Years ago I synthesized the first Jet antidote right at this console. You’re clean now — stay off that New Reno poison.',
               [['“Thank you, Dr. Troy.”', hide]]);
@@ -7071,7 +7073,7 @@ window.initServantsModule = function initServantsModule() {
             const cs = typeof activeChemSummary2274 === 'function' ? activeChemSummary2274() : { active: [], addicted: [] };
             let out = '';
             if (cs.active.length) out += '<br>Active Chems: ' + cs.active.join(', ');
-            if (cs.addicted.length) out += '<br>Addicted: ' + cs.addicted.join(', ') + ' (see Dr. Lin or Dr. Troy)';
+            if (cs.addicted.length) out += '<br>Addicted: ' + cs.addicted.join(', ') + (state.chems?.addicted?.jet?' · Jet Antidote required':' · Clinic detox available');
             return out;
           })()) +
           (state.companion && !state.companion.dead ? '<br>Active Companion: ' + state.companion.name + ' (' + state.companion.hp + '/' + state.companion.maxHP + ' HP) <button type="button" data-compctl="1" style="margin-left:6px">Combat Control</button><button type="button" data-comptrade="1" style="margin-left:5px">Trade Gear</button>' : '') +

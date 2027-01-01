@@ -2311,7 +2311,7 @@ const goods = {
     description:'Interlocking plates over a padded undersuit.'},
   shot: {name:'Stimpak', cell:0, verb:'USE', heal:20, healMin:10, weight:0, value:175, kind:'Medical', description:'Restores 10–20 HP. The needle is clean and the seal is intact.'},
   super: {name:'Super Stimpak', cell:4, verb:'USE', heal:75, weight:1, value:350, kind:'Medical', description:'Restores up to 75 HP. Delayed damage of 3 HP, then 6 HP. A scuffed leather cuff holds the injector in place.'},
-  soda: {name:'Nuka-Cola', cell:1, verb:'DRINK', heal:5, kind:'Drink', description:'Still fizzy after all these years. Restores up to 5 HP.'},
+  soda: {name:'Nuka-Cola', dose:{pid:106,risk:10,onset:30,withdraw:{}}, cell:1, verb:'DRINK', heal:5, kind:'Drink', description:'Still fizzy after all these years. Restores up to 5 HP. Can be habit forming.'},
   wrench: {name:'Wrench', cell:2, verb:'USE', kind:'Tool', equippable:true, targetUse:true, description:'Heavy water-detail wrench. Fits the Annex bolts and the Gecko manifold.'},
   radio: {name:'Field radio', cell:5, verb:'TUNE', kind:'Electronics', description:'The speaker crackles on the station frequency. Tune in for news and clues.'},
   key: {name:'Station key', cell:3, verb:'USE', kind:'Access', description:'Unlock the handwheel or access the terminal once the main pump is primed.'},
@@ -2391,6 +2391,7 @@ function consume(s,id,slot=s.hands.indexOf(id)){
   s.hp+=gain;
   deduct16(s,id,slot);s.bag[id]--;
   if(id==='super'&&typeof queueSuperStimpak2274==='function')queueSuperStimpak2274(s,s);
+  if(item.dose&&typeof takeDose2274==='function')takeDose2274(id,s,s);
   if(s.bag[id]===0){for(let h=0;h<s.hands.length;h++)if(s.hands[h]===id){s.hands[h]=null;if(s.reserved)s.reserved[h]=0}}
   return item.name+' · '+'+'+gain+' HP'+(id==='super'?' (backlash warning)':'')+'.';
 }
@@ -5033,7 +5034,16 @@ function companionStats2274(cp){
   for(const dose of Object.values(cp.partyDoses||{})){
     for(const [k,v] of Object.entries(dose.mods||{}))effect[k]=(effect[k]||0)+v;
   }
+  const therapy=cp.effects?.medication;
+  if(therapy)for(const key of ['st','ag','en','pe','in','dr','ap'])
+    effect[key]=(effect[key]||0)+doseModifiers2274(therapy,key,state.clockMin);
   const clamp=n=>Math.max(1,Math.min(10,n));
+  if(therapy){
+    b.endurance??=cp.endurance??cp.stats?.endurance??5;
+    b.perception??=cp.perception??cp.stats?.perception??5;
+    cp.endurance=clamp(b.endurance+(effect.en||0));
+    cp.perception=clamp(b.perception+(effect.pe||0));
+  }
   cp.strength=clamp(b.strength+(armor?.st||0)+(effect.st||0));
   cp.agility=clamp(b.agility+(effect.ag||0));
   cp.intelligence=clamp(b.intelligence+(effect.in||0));
@@ -5073,17 +5083,17 @@ function partyOwner2274(id,s=state){
     Object.values(s.npcCombat||{}).find(t=>t.id===id&&t.formerMember)||
     window.mapperSession?.visit?.dismissed?.[id]||null;
 }
-function companionDose2274(cp,id){
-  const spec=goods[id]?.chem;
-  if(!spec||!cp.bag[id]||cp.partyDoses?.[id])return false;
-  const mods={};
-  for(const k of ['st','ag','in','dr','ap'])if(spec[k])mods[k]=spec[k];
-  const serial=schedule2274('chem','@party/'+cp.id,spec.duration*600,{partyDose:id});
-  (cp.partyDoses??={})[id]={serial,mods};
+function currentPartyDoses2274(cp){
+  return [...Object.keys(cp.partyDoses||{}),...(cp.effects?.medication?.doses||[]).map(d=>d.id)];
+}
+function companionDose2274(cp,id,rng=Math.random){
+  if(!goods[id]?.chem||!cp.bag[id]||currentPartyDoses2274(cp).includes(id)||cp.dead||cp.downed||cp.hp<=0||
+     (typeof isMechanicalTarget2274==='function'&&isMechanicalTarget2274(cp)))return false;
+  if(!takeDose2274(id,cp,state,rng))return false;
   if(!--cp.bag[id])delete cp.bag[id];
-  companionStats2274(cp);
   return true;
 }
+// Compatibility with a queued single expiry on an earlier companion.
 function expirePartyDose2274(event,s){
   const cp=partyOwner2274(event.owner.slice(7),s),id=event.data.partyDose;
   if(!cp||cp.partyDoses?.[id]?.serial!==event.id)return;
@@ -5363,6 +5373,7 @@ function companionUseHealingItem2274(cp=state?.companion,opts={}){
   }
   const gained=medicalGain2274(g,cp);
   cp.hp+=gained;
+  if(g.dose&&typeof takeDose2274==='function')takeDose2274(pick,cp);
   if(!opts.silent){
     audio.play('stimpak');
     spawnFloat16(cp,'+'+gained+' HP','heal');
@@ -5881,7 +5892,7 @@ function openCompanionControl2274(backFn=hide,targetCp=null){
   const partyNow=allCompanions2274().length,partyCap=partyLimit2274();
   const copyHtml=
     'Rank '+(cp.training?.rank||0)+' &nbsp;·&nbsp; ST '+cp.strength+' &nbsp;·&nbsp; Skill '+cp.skill+'% &nbsp;·&nbsp; '+cp.apMax+' AP'+
-    Object.keys(cp.partyDoses||{}).map(id=>' &nbsp;·&nbsp; '+goods[id].name).join('')+'<br>'+
+    currentPartyDoses2274(cp).map(id=>' &nbsp;·&nbsp; '+goods[id].name).join('')+'<br>'+
     'HP: '+cp.hp+'/'+cp.maxHP+(cp.downed?' (DOWNED — NEEDS REVIVE)':'')+' &nbsp;·&nbsp; AC: '+(cp.ac??10)+' ('+(cp.dt??0)+'/'+(cp.dr??0)+'%) &nbsp;·&nbsp; Party: '+partyNow+'/'+partyCap+'<br>'+
     'Weapon: '+wName+ammoTxt+' &nbsp;·&nbsp; Pref: '+wepPrefLabels[cp.weaponPref]+'<br>'+
     'Armor: '+aName+' &nbsp;·&nbsp; Carry: '+info.weight+'/'+info.carryMax+' lb<br>'+
@@ -6032,7 +6043,7 @@ function runSingleCompanionTurn2274(cp){
     const healThresh=cp.tactic==='defensive'?.60:.48;
     if(cp.hp<=Math.floor(cp.maxHP*healThresh)&&companionUseHealingItem2274(cp))
       return pause(2,'heal',.55);
-    if(cp.chemPref==='combatChems'&&!Object.keys(cp.partyDoses||{}).length){
+    if(cp.chemPref==='combatChems'&&!currentPartyDoses2274(cp).length){
       const id=['psycho','buffout','jet'].find(k=>cp.bag[k]>0);
       if(id&&companionDose2274(cp,id)){
         audio.play('stimpak');spawnFloat16(cp,goods[id].name,'heal');
@@ -9447,7 +9458,6 @@ function useItem(id){
      const applyHeal=()=>{
        const before=state.bag[id],hp0=state.hp,message=consume(state,id,state.active);
        const gained=state.hp-hp0;
-       if(before>(state.bag[id]||0)&&id==='healingPowder'&&state.chems){state.chems.active??={};state.chems.active.healingPowder=(state.clockMin||0)+120;}
        update(message);
        audio.play(before>(state.bag[id]||0)?healCue:'denied');
        if(gained>0&&typeof spawnFloat16==='function')spawnFloat16(player,'+'+gained+' HP','heal');
@@ -9458,7 +9468,6 @@ function useItem(id){
    }
    if(canHeal&&!fromPack&&!spend(Rules.price(id)))return;
    const before=state.bag[id],message=consume(state,id,state.active);
-   if(before>(state.bag[id]||0)&&id==='healingPowder'&&state.chems){state.chems.active??={};state.chems.active.healingPowder=(state.clockMin||0)+120;}
    if(fromPack)inventory(id);else hide();
    update(message);audio.play(before>(state.bag[id]||0)?healCue:'denied');return;
  }
@@ -10113,7 +10122,6 @@ function inventory(selection,opts=null){
   const before=state.bag[id]||0,hp=state.hp,poison0=state.poison;
   const msg=consume(state,id,Number(src.dataset.bin));
   const used=(state.bag[id]||0)<before||state.hp>hp||state.poison<poison0;
-  if(used&&id==='healingPowder'&&state.chems){state.chems.active??={};state.chems.active.healingPowder=(state.clockMin||0)+120;}
   const healCue=(id==='shot'||id==='super'||id==='antidote'||id==='doctorsBag'||id==='firstAidKit'||id==='fieldMedicKit')?'stimpak':'pickup';
   state.history.push(msg);commit(used?healCue:'denied');
  }
@@ -11772,14 +11780,14 @@ function character(back=null,pending=[]){
   const radStage=typeof radiationStage2274==='function'?radiationStage2274(state):{rads:state.rads||0,name:'Clear',desc:'No signs of radiation.'};
   const addList=Object.keys(state.chems?.addicted||{}).map(k=>goods?.[k]?.name||k);
   const condDesc=i=>{
-    if(i===0&&state.poison>0)return 'Active radscorpion venom (severity '+state.poison+'). Cure with Doctor, Radscorpion Antidote, Dr. Lin, or Dr. Troy.';
-    if(i===1&&(state.rads||0)>0)return 'Radiated ('+radStage.rads+' rem — '+radStage.name+'): '+radStage.desc;
+    if(i===0&&state.poison>0)return 'Active radscorpion venom (severity '+state.poison+'). Use Radscorpion Antidote or seek medical care.';
+    if(i===1&&(radStage.warning||radStage.tier))return 'Radiated ('+radStage.rads+' rem — '+radStage.name+'): '+radStage.desc;
     if(i===2&&cripMap.eye)return 'Eye Damage: −25% accuracy and −12%/hex at range until treated with Doctor, Doctor’s Bag, or an Auto-Doc.';
     if(i===3&&cripMap.rightArm)return 'Crippled Right Arm: −20% accuracy and two-handed weapons locked'+(cripMap.leftArm?' (both arms crippled — weapons unusable!)':'')+' until treated with Doctor or an Auto-Doc.';
     if(i===4&&cripMap.leftArm)return 'Crippled Left Arm: −20% accuracy and two-handed weapons locked'+(cripMap.rightArm?' (both arms crippled — weapons unusable!)':'')+' until treated with Doctor or an Auto-Doc.';
     if(i===5&&cripMap.rightLeg)return 'Crippled Right Leg: running is disabled and combat movement costs '+(cripMap.leftLeg?8:4)+' AP/hex until treated with Doctor or an Auto-Doc.';
     if(i===6&&cripMap.leftLeg)return 'Crippled Left Leg: running is disabled and combat movement costs '+(cripMap.rightLeg?8:4)+' AP/hex until treated with Doctor or an Auto-Doc.';
-    if(i===7&&addList.length)return 'Addicted to '+addList.join(', ')+'. Withdrawal penalizes stats when the chem wears off. Cure with Dr. Lin, Dr. Troy, Jet Antidote, or 7 clean days (non-Jet).';
+    if(i===7&&addList.length)return 'Addicted to '+addList.join(', ')+'. Jet requires Jet Antidote. Clinics treat other addictions. See the Pip-Boy for withdrawal times.';
     return 'No signs of this condition.';
   };
   const perkStep=hasTrait21('skilled',d.profile)?4:3;
@@ -11889,7 +11897,7 @@ function character(back=null,pending=[]){
       return button(s.id,`<strong>${s.code}</strong><span class="cr-count">${digits(eff)}</span><span>${s.rank}</span>`,'','title="'+s.name+'"');
     }).join('');
     const status=button('hp','Hit Points <output>'+d.hp+'/'+d.maxHP+'</output>')+
-      conditions.map((s,i)=>{const active=(i===0&&state.poison>0)||(i===1&&(state.rads||0)>0)||(i===2&&cripMap.eye)||(i===3&&cripMap.rightArm)||(i===4&&cripMap.leftArm)||(i===5&&cripMap.rightLeg)||(i===6&&cripMap.leftLeg)||(i===7&&addList.length>0);return button('condition'+i,s,active?'cr-cond active21':'dim')}).join('');
+      conditions.map((s,i)=>{const active=(i===0&&state.poison>0)||(i===1&&(radStage.warning||radStage.tier))||(i===2&&cripMap.eye)||(i===3&&cripMap.rightArm)||(i===4&&cripMap.leftArm)||(i===5&&cripMap.rightLeg)||(i===6&&cripMap.leftLeg)||(i===7&&addList.length>0);return button('condition'+i,s,active?'cr-cond active21':'dim')}).join('');
     const derived=d.derived.map(s=>button(s.id,s.name+'<output>'+s.value+'</output>')).join('');
     const skills=d.skills.map(s=>button(s.id,s.name+'<output>'+s.value+'%</output>',s.tagged?'tagged':'')).join('');
     const data=`<div class="cr-panel" role="group" aria-label="${charName} character record">

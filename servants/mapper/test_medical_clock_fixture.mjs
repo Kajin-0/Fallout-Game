@@ -19,10 +19,11 @@ const script=new vm.Script([
   section('function order(s)','function handAction',modules),
   section('function medicalGain2274','function takeCache',modules),
   section('function allCompanions2274','function companionsPresentHere2274',modules),
+  section('function baseStrength2274','function playerSequence16'),
   section('const RAD_STAGES_2274','window.queueSuperStimpak2274'),
   section('function poisonDelay2274','function toggleSneak16'),
   section('function advanceClock21','function restPipBoy21'),
-  section('function chemCatalogIds2274','function cureAddiction2274')
+  section('function chemCatalogIds2274','window.chemMod2274 =')
 ].join('\n'))
 export function setup(state={}){
   const noop=()=>{},events=[]
@@ -30,7 +31,7 @@ export function setup(state={}){
     profile:{endurance:6},chems:{active:{},addicted:{}},traits:[]}))state[k]??=v
   const g={state,window:{},modal:{open:false},player:{},events,update:x=>events.push(x),audio:{play:noop},hide:noop,
     renderVitals:noop,renderSlot:noop,renderStatus16:noop,spawnFloat16:noop,syncSky21:noop,timePassage21:noop,
-    effectiveStat2274:k=>state.profile[k],hasTrait21:id=>state.traits.includes(id),inBattle:()=>false,deduct16:noop}
+    hasTrait21:id=>state.traits.includes(id),inBattle:()=>false,deduct16:noop}
   script.runInNewContext(g)
   return g
 }

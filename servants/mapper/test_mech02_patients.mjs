@@ -114,8 +114,14 @@ test('P13.06 two overlapping Super Stimpaks survive a save and debit their patie
   assert.equal(t.hp,11);assert.equal(h.state.hp,200)
 })
 test('P13.07 one defeat at exact lethal tick on wait, book length and partial travel. No later effects.',async()=>{
-  for(const source of ['venom','backlash'])for(const route of ['rest','book','journey']){
+  for(const source of ['venom','backlash','radiation'])for(const route of ['rest','book','journey']){
     const g=run({hp:1,...(source==='venom'?{poison:2,poisonSeconds:27}:{superBacklash:[{targetKey:'player',dmg:3,seconds:27}]})})
+    if(source==='radiation'){
+      g.state.superBacklash=[]
+      g.state.rads=600
+      g.checkRadiation2274(g.state,dice(0,0))
+      g.advanceTicks2274(240*600-270)
+    }
     let panels=0,loads=0
     g.show=(h,title,copy,buttons)=>{panels++;assert.match(title,/died/);buttons[0][1]()}
     g.window.openFieldRecords2274=()=>loads++
@@ -136,4 +142,18 @@ test('P13.08 injured at full HP, failed work, interruption and a healed patient 
   assert.deepEqual([r.healed,r.xp,r.minutes,g.state.doctorUses],[0,50,120,2])
   assert(!g.state.crippled)
   g.useDoctor16('self',null,dice());assert.equal(g.state.xp,50)
+})
+test('P13.05 Doctor bag depletion and robot Repair tool on the same wound',()=>{
+  const g=run({hp:30,maxHP:30,bag:{doctorsBag:1,superToolKit:1},crippled:{leftLeg:true}})
+  const fixed=g.useDoctor16('self','doctorsBag',dice(.72,.01))
+  assert.equal(fixed.rolls[0].chance,75)
+  assert(fixed.spent);assert.equal(g.state.bag.doctorsBag,0);assert.equal(fixed.xp,50)
+  const clock=g.gameTicks2274()
+  g.useDoctor16('self','doctorsBag',dice());assert.equal(g.gameTicks2274(),clock)
+  const t={robot:true,zoneId:'ward',hp:6,maxHP:20,crippled:{leftLeg:true},slow:true}
+  g.useDoctor16(t,null,dice());assert.equal(g.gameTicks2274(),clock)
+  const result=g.repairPatient2274(t,g.goods.superToolKit.repairBonus,dice(.89,.89,.99))
+  assert.equal(result.fixed,1);assert(!t.slow);assert.equal(t.hp,16)
+  assert.equal(g.gameTicks2274()-clock,60*600)
+  assert.equal(g.state.bag.superToolKit,1)
 })

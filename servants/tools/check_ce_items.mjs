@@ -41,6 +41,44 @@ if(collisions.size)process.exitCode=1
 const bulk={...ammo,...weapons,caps:41,...{"shot":40,"super":144,"soda":106,"jet":259,"jetAntidote":260,"mentats":53,"psycho":110,"buffout":87,"radX":109,"radAway":48,"antidote":49,"healingPowder":273,"dynamite":51,"plasticExplosives":85,"whiskey":125,"beer":124,"gammaGulpBeer":310,"roentgenRum":311,"rotGut":469,"leather":1,"metal":2,"power":3,"combat":17,"jacket":74,"wrench":384,"radio":100,"rope":127,"shovel":289,"firstAidKit":47,"fieldMedicKit":408,"doctorsBag":91,"lockpicks":84,"expandedLockpicks":410,"electronicLockpick":77,"electronicLockpickMk2":411,"tool":75,"superToolKit":308,"motionSensor":59,"geigerCounter":52,"bookFirstAid":80,"bookScience":73,"bookGuns":102,"bookOutdoorsman":86,"bookElectronics":76,"mutatedFruit":71,"meatJerky":284,"iguanaOnAStick":81,"boxOfNoodles":226,"cheezyPoofs":295,"rubberBoots":262,"redPassKey":96,"bluePassKey":97,"yellowPassKey":223,"deckOfCards":436,"dice":325,"redCondom":316,"mirroredShades":433,"lighter":101}}
 for(const [id,pid] of Object.entries(bulk))assert.equal(ctx.window.SERVANTS_SIZES[id],records.get(pid)?.readInt32BE(40),id+' size')
 console.log('Matched '+Object.keys(bulk).length+' pocket sizes')
+// Selected numeric drug fields, read after path/overlay resolution.
+// Modifiers on the game items are cumulative. Convert the prototype's
+// independent deltas before checking them. Direct heals have no modifiers.
+const stat={0:'st',1:'pe',2:'en',3:'ch',4:'in',5:'ag',8:'ap',24:'dr',31:'radRes'}
+const consumables=['shot','super','jet','jetAntidote','buffout','mentats','psycho','radX','radAway','antidote',
+  'beer','whiskey','gammaGulpBeer','roentgenRum','rotGut','soda','mutatedFruit','healingPowder','iguanaOnAStick']
+const withdrawal={jetAntidote:0,iguanaOnAStick:0,jet:70,buffout:54,mentats:55,psycho:56,radAway:57,soda:53}
+for(const id of consumables){
+  const item=ctx.items[id],spec=item.chem||item.dose,b=records.get(bulk[id])
+  assert.equal(b.readInt32BE(32),2,id+' item type')
+  assert.equal(b.readInt32BE(28),-1,id+' script override')
+  const n=i=>b.readInt32BE(57+4*i)
+  if(spec)assert.equal(spec.pid,bulk[id],id+' PID')
+  assert.equal(spec?.risk||0,n(14),id+' addiction')
+  assert.equal(spec?.onset||0,n(16),id+' withdrawal')
+  assert.equal(withdrawal[id]??-1,n(15),id+' withdrawal record')
+  if(n(0)===-2)assert.deepEqual([item.healMin,item.heal],[n(3),n(4)],id+' rolled HP')
+  if(id==='super'||id==='radAway'||id==='antidote'){
+    const expected={super:[35,item.heal,1,-3,2,-6],radAway:[37,-25,120,-50,240,-75],antidote:[36,-25,1,-25,2,-25]}
+    assert.deepEqual([0,3,6,7,10,11].map(n),expected[id],id+' immediate and delayed changes')
+    continue
+  }
+  assert.equal(spec?.change||spec?.duration||0,n(6),id+' first delay')
+  assert.equal(spec?.change?spec.duration:0,n(10),id+' second delay')
+  if(id==='mutatedFruit')assert.deepEqual([n(2),n(9),n(13)],[37,spec.delayedRads,spec.delayedRads])
+  const seen=new Set()
+  for(let i=n(0)===-2?2:0;i<3;i++){
+    const key=stat[n(i)]
+    if(!key)continue
+    seen.add(key)
+    assert.equal(spec?.[key]||0,n(i+3),id+' initial '+key)
+    assert.equal(spec?.after?.[key]||0,n(i+3)+n(i+7),id+' second '+key)
+    assert.equal(n(i+3)+n(i+7)+n(i+11),0,id+' restoration '+key)
+  }
+  for(const key of [...Object.values(stat),'crit','tempHP'])if(!seen.has(key))
+    assert(!spec?.[key]&&!spec?.after?.[key],id+' unexpected '+key)
+}
+console.log('Matched '+consumables.length+' consumable records on selected fields. Campaign food HP and Gecko drink exposure reported separately.')
 const failed=new Set(),mapping={...ammo,...weapons}
 for(const [id,pid] of Object.entries(mapping)){
   const item=ctx.items[id],b=records.get(pid)
