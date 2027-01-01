@@ -1,3 +1,4 @@
+import {standing} from '../loc01/fixtures.mjs'
 import assert from 'node:assert/strict'
 import {hardware} from '../../mapper/vertical.mjs'
 import * as W from '../../mapper/world.mjs'
@@ -86,6 +87,11 @@ function stack(lib,d,lower,type){
 function floor(lib,cursor,below){
   const {m,bill,d,reg,at,keep,main,lane}=cursor
   const log=furnish(lib,cursor,d,at,keep)
+  if(below){
+    const open=rooms(W.compilePlay(m,reg),d)
+    for(const c of inspect(m,reg).faces)keep.add(String(c))
+    for(const [i,r] of open.entries())standing(m,reg,r.cells,keep,'cellar-light-'+i,d.seed)
+  }
   const proof=inspect(m,reg)
   m.id=below?'cellar':'street'
   m.title=below?'Packing cellar':'Winding shop'
@@ -114,10 +120,6 @@ function floor(lib,cursor,below){
     const release=m.objects.find(o=>o.id==='unit-stock-0')
     release.label='Service hatch catch'
     release.action={verb:'Release',apply:{set:{unbarred:true},note:'The service hatch is unbarred.'}}
-    for(const [i,b]of d.bays.entries()){
-      const obj=m.objects.find(o=>o.id==='unit-'+b.role+'-0')
-      obj.lamp={radius:500,color:i?'honey':'soft',strength:.72}
-    }
   }else{
     const sc=W.compilePlay(m,reg)
     const start=sc.start

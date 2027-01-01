@@ -1,3 +1,4 @@
+import {projectedJoins} from './joins.mjs'
 import assert from 'node:assert/strict'
 import * as W from '../../mapper/world.mjs'
 import {pair} from '../../mapper/environment/plan.mjs'
@@ -70,7 +71,7 @@ function fabric(m,reg,d,origin){
         required.add(at(u,j))
         required.add(at(u,j+2))
         const turns=role(d,x+2*b-1,y-1)===role(d,x,y-1)&&role(d,x+b,y-1)!==role(d,x+b,y)
-        if(turns)stops.add(at(u,j+1))
+        if(turns&&inside(role(d,x+b,y)))stops.add(at(u,j+1))
         else required.add(at(u,j+1))
       }
     }
@@ -102,6 +103,7 @@ function fabric(m,reg,d,origin){
 }
 export function verifyNetwork(m,reg,d,origin){
   fabric(m,reg,d,origin)
+  const joins=projectedJoins(m,reg,d,origin)
   const sc=W.compilePlay(m,reg),rooms=components(sc,d)
   const copy=structuredClone(m),delivery=copy.objects.find(o=>o.id==='unit-service')
   if(delivery){
@@ -125,5 +127,5 @@ export function verifyNetwork(m,reg,d,origin){
     }
     throw Error('No companion space '+id)
   })
-  return {...proof,visits}
+  return {...proof,visits,joins}
 }
