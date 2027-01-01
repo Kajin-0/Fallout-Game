@@ -1,3 +1,4 @@
+import {historical,closeout} from './seeds.mjs'
 // Retain the P26 original windows and the actual saved AFTER, including
 // aborted field strokes. No reference contacts or score data enter compose.
 import assert from 'node:assert/strict'
@@ -13,14 +14,15 @@ import {clusterStudy,patches,clearings} from './spatial.mjs'
 import {audit} from './audit.mjs'
 
 const [kit,old,folder,prior,mode='check']=process.argv.slice(2)
-assert(['check','preview','holdout'].includes(mode))
+assert(['check','preview','holdout','fresh'].includes(mode))
 const write=(id,x)=>fs.writeFileSync(join(folder,id+'.json'),JSON.stringify(x))
 const read=id=>load(join(folder,'raw',id+'.json'))
 const roles=read('roles')
 const set=await setup(kit,old),{reg}=set
 const logs=load(join(prior,'manifest.json')),reference=load(join(prior,'measure.json'))
 const rows=[],manifest=[]
-const seeds=mode==='holdout'?[24,85,917,329,101,4321,6283]:[seed]
+const secondary=mode==='holdout'||mode==='fresh'
+const seeds=mode==='fresh'?closeout:secondary?historical:[seed]
 for(const [i,brief] of briefs.entries()){
   const log=logs[i],raw=read(brief[0]),id=log.name
   const base=prepare(set,brief,raw)
@@ -86,12 +88,12 @@ for(const [i,brief] of briefs.entries()){
       steps:path.length-1,original,before:previous,after:next,hashes:trial.hashes})
     console.log(id,s,original.n,previous.values.n,next.values.n,'NN',next.values.spacing?.toFixed(2),
       'TVD',next.delta.all?.toFixed(3),next.delta.paint?.toFixed(3),'repeat',next.repeated)
-    if(mode!=='holdout'){
+    if(!secondary){
       manifest.push(trial)
       write(id+'-before',priorRoot)
       write(id,{root:doc,log:trial})
     }
   }
 }
-if(mode!=='holdout')write('manifest',manifest)
+if(!secondary)write('manifest',manifest)
 write(mode==='check'?'measure':mode,rows)

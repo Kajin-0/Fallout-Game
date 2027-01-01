@@ -1,11 +1,13 @@
+import {historical,closeout} from './seeds.mjs'
 // Re-read the saved checks. An unmet style or speed target is a finding,
 // never a reason to discard a trial or change its seed.
 import assert from 'node:assert/strict'
 import {join} from 'node:path'
 import {briefs,load,seed,digest} from './field.mjs'
 const [dir,mode]=process.argv.slice(2)
-const paired=mode==='--paired'
-const trials=paired?load(join(dir,'holdout.json')):[]
+assert([undefined,'--paired','--closeout'].includes(mode))
+const final=mode==='--closeout',paired=final||mode==='--paired'
+const trials=paired?load(join(dir,final?'fresh.json':'holdout.json')):[]
 if(paired){
   const extra=trials
   assert.equal(extra.length,56)
@@ -28,10 +30,19 @@ for(const [i,r] of rows.entries()){
   const path=m.path.slice(1).map(([i,j])=>[75+84*i+42*(j&1),32*j])
   assert.deepEqual(clip.legs.flatMap(k=>k.actual),path)
   assert.deepEqual(live.samples.map(s=>s.arm),i%2?[1,0,0,1]:[0,1,1,0])
+  if(final){
+    assert.deepEqual(live.samples.map(s=>s.runtime),live.samples.map(s=>s.arm?'candidate':'baseline'))
+    assert.equal(m.hashes[0],m.hashes[1],'P30 is a qualification freeze')
+    assert.deepEqual(r.before.values,r.after.values)
+    assert.deepEqual(r.after.delta,r.before.delta)
+    assert.deepEqual(r.after.pass,r.before.pass)
+    assert.deepEqual(r.after.edits.failed,[])
+    assert.equal(r.after.cut,0)
+  }
   if(paired){
     assert.equal(live.loss,100*(1-live.arms[1].fps/live.arms[0].fps))
     const extra=trials.filter(x=>x.name===r.name)
-    assert.deepEqual(extra.map(x=>x.seed),[24,85,917,329,101,4321,6283])
+    assert.deepEqual(extra.map(x=>x.seed),final?closeout:historical)
     assert(extra.every(x=>x.hashes[0]===m.hashes[0]&&x.core===r.core&&x.paint===r.paint))
     assert.deepEqual(r.hashes,m.hashes)
   }

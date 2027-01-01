@@ -1,5 +1,7 @@
 # ENV01 | Outdoor reference measurements
 
+For the final authoring contract, headless example and verification steps see [P30 handoff v1](P30.md). The research protocol below covers the earlier source study.
+
 Bounded research for the User, P01 to P10 only. Base c8d3f60. The private review belongs under the ENV01 artifact folder. No playable content, generator, art or imported project data belong here.
 
 ## Native census

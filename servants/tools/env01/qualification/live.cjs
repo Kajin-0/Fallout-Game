@@ -3,7 +3,7 @@
 const {chromium}=require('playwright')
 const fs=require('node:fs'),{join}=require('node:path'),assert=require('node:assert/strict')
 const {open,hash}=require('./session.cjs')
-const [dir,out,first,last,url]=process.argv.slice(2)
+const [dir,out,first,last,url,prior]=process.argv.slice(2)
 const read=id=>JSON.parse(fs.readFileSync(join(dir,id+'.json')))
 async function run(spots){
   const raf=()=>new Promise(requestAnimationFrame)
@@ -29,6 +29,7 @@ async function run(spots){
     width:lastWidth,height:lastHeight,playerSize:armorSize}
 }
 async function main(){
+  if(prior)assert.notEqual(new URL(prior).origin,new URL(url).origin)
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--disable-dev-shm-usage','--renderer-process-limit=2']})
   try{
     for(const [i,log] of read('manifest').entries()){
@@ -40,7 +41,7 @@ async function main(){
         page.on('pageerror',e=>errors.push(String(e)))
         const doc=arm?read(log.name).root:read(log.name+'-before')
         assert.equal(hash(doc),log.hashes[arm])
-        const f=await open(page,url,doc)
+        const f=await open(page,!arm&&prior?prior:url,doc)
         await page.mouse.move(550,315)
         const r=await f.evaluate(run,log.spots)
         await page.keyboard.press('F5')
@@ -50,7 +51,7 @@ async function main(){
         assert.deepEqual(r.actual,log.path.slice(1).map(([i,j])=>[75+84*i+42*(j&1),32*j]))
         if(samples.length)for(const k of ['sceneScale','playerSize','width','height','actual'])assert.deepEqual(r[k],samples[0][k])
         console.log(log.name,arm,r.intervals.length,r.hz.toFixed(2))
-        samples.push({...r,arm})
+        samples.push({...r,arm,...prior?{runtime:arm?'candidate':'baseline'}:{}})
       }
       const arms=[0,1].map(arm=>{
         const runs=samples.filter(r=>r.arm===arm)
