@@ -55,3 +55,67 @@ for(const [skin,b]of Object.entries(bank.actors)){
   }
   console.log(skin,'passed',Object.keys(route.routes).length,'routes');
 }
+
+// Event-boundary and interruption probes independent of any private images.
+for(const skin of Object.keys(bank.actors)){
+  cfg.skin=skin;
+  for(const [id,fam] of Object.entries(route.routes)){
+    cfg.id=id;
+    if(fam==='free')continue;
+    for(const [frames,at] of [[9,4],[11,5]]){
+      const m={lead:.48,step:0,weapon:id,frames};
+      const choose=t=>route.select(p,{},0,null,{...m,clock:t});
+      assert.match(choose(.479),/Unequip/);
+      assert.equal(choose(.48+at/11),null); // let the existing interaction own contact
+      assert.match(choose(.481+frames/11),/Equip|Draw/);
+      assert.equal(route.select(p,{},0,null,null),'vm/'+fam+'/Idle:0');
+      assert.equal(route.select(p,{death:{}},0,null,m),null);
+    }
+    const clock=bank.clocks[fam+'/Idle'];
+    if(clock){
+      let ms=0;
+      for(const [i,[duration]] of clock.entries()){
+        cfg.window.fieldFidgets.age=()=>(ms+duration*.5)/1000;
+        assert.equal(route.select(p,{},0),'vm/'+fam+'/Idle:'+i);
+        ms+=duration;
+      }
+      cfg.window.fieldFidgets.age=()=>-1;
+      assert.equal(route.select(p,{},0),'vm/'+fam+'/Idle:0');
+    }
+    if(['knife','stick'].includes(fam))continue;
+    for(const high of [true,false]){
+      const wind=high?.355:.29;
+      const a={kind:'pistol',high,mode:{weapon:id,shots:1},wind,span:high?1.01:.875};
+      const pose=t=>route.select(p,{action:{...a,t}},0);
+      assert.notEqual(pose(wind-.001),pose(wind));
+      if(fam==='pistol')assert.equal(pose(wind),high?'vm/pistol/High:3':'vm/pistol/Low:2');
+      if(fam==='minigun'){
+        const keys=new Set(Array.from({length:Math.ceil(a.span*60)},(_,i)=>pose(i/60)));
+        for(let i=0;i<4;i++)assert(keys.has('vm/minigun/Lower:'+i));
+        assert(!keys.has('vm/minigun/Burst:2'));
+      }
+    }
+  }
+}
+console.log('interaction, interruption, idle, release and rotary checks passed');
+
+for(const skin of Object.keys(bank.actors)){
+  cfg.skin=skin;
+  cfg.id='vindicatorMinigun';
+  const take=c=>route.rotaryFallback(p,c,0,null,null);
+  assert.equal(take({}),'vm/minigun/Idle:0');
+  for(const shots of [1,5,25])for(const [wind,span] of [[.29,.875],[.355,1.01]]){
+    const a={kind:'pistol',mode:{weapon:cfg.id,shots},wind,span};
+    const seq=new Set();
+    for(let ms=0;ms<span*1000;ms++){
+      a.t=ms/1000;const pose=take({action:a});
+      seq.add(pose);
+      for(let h=0;h<6;h++)assert(route.cell(skin,pose,h));
+    }
+    assert.equal([...seq].filter(n=>n.includes('Lower')).length,4);
+    assert.equal([...seq].filter(n=>n.includes('Burst')).length,2*Math.min(shots,6));
+  }
+  cfg.id='pistol';
+  assert.equal(take({}),null);
+}
+console.log('cold rotary fallback preserves burst and lower counts');

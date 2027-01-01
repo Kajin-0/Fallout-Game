@@ -30,6 +30,11 @@ def provision(source, bank):
   if(selected!=null)return selected;
  }
  // A registered plate can change presentation only.'''),
+        (' if(motion20)return motion20.pose;',''' if(p===player){
+  const backup=vmReview.rotaryFallback(p,c,plain,gate18,motion20);
+  if(backup!=null)return backup;
+ }
+ if(motion20)return motion20.pose;'''),
         ('function flashPoint18(a){','''function flashPoint18(a){
  const mark=vmReview.point(a,heading(player.dir,player.row),[Math.round(player.x-facing()*duelOffset()),Math.round(player.y)]);
  if(mark)return mark;'''),

@@ -139,6 +139,39 @@ function reviewMotion(bank) {
     }
     return at(idle,0);
   }
+  // Retain the optional registered rotary take when it exists. If the
+  // registered selector returns null during startup, use the preloaded
+  // class plates with the original cluster beat and lower duration.
+  function rotaryFallback(p,c,plain,g,m){
+    if(!active(playerSkin())||c.death||c.turn==='down'||c.action?.kind==='down')return null;
+    const rotary='vindicatorMinigun', f='minigun';
+    if(g?.gear){
+      const out=g.elapsed<g.out;
+      if((out?g.was:g.next)!==rotary)return null;
+      return body(f+(out?'/Unequip':'/Equip'),(g.elapsed-(out?0:g.out))/480);
+    }
+    if(m){
+      if(!m.lead||m.weapon!==rotary)return null;
+      const t=m.clock-m.step,tail=t-m.lead-m.frames/11;
+      if(t<0)return body(f+'/Walk',m.clock/m.step);
+      if(t<m.lead)return body(f+'/Unequip',t/m.lead);
+      return tail>=0?body(f+'/Equip',tail/m.lead):null;
+    }
+    const a=c.action;
+    if((a?.mode?.weapon||maleMotion.held())!==rotary)return null;
+    if(a?.kind==='pistol'&&!a.motion){
+      if(a.t<a.wind)return body(f+'/Raise',a.t/a.wind);
+      const count=2*Math.min(6,a.mode.shots);
+      if(!count)return null;
+      const age=a.t-a.wind+1e-7,span=a.span-a.wind;
+      const beat=Math.min(.04,(span-.10)/count);
+      if(beat<=0)return null;
+      if(age<count*beat)return at(f+'/Burst',Math.floor(age/beat));
+      return body(f+'/Lower',(age-count*beat)/(span-count*beat));
+    }
+    if(p.moving)return p.running?null:body(f+'/Walk',p.phase%1);
+    return plain?null:at(f+'/Idle',0);
+  }
   function bodyForStep(m){
     const f=routes[m.weapon];
     if(f==='free')return 1;
@@ -160,5 +193,5 @@ function reviewMotion(bank) {
     blit(g,r[9],0,0,h);
     g.restore();
   }
-  return Object.freeze({load,cell,blit,select,point,light,routes,pages});
+  return Object.freeze({load,cell,blit,select,point,light,routes,pages,rotaryFallback});
 }
