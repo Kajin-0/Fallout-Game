@@ -1,4 +1,6 @@
 # GEN01 · Highway stores · detached study v1
+See also [GEN01 P11–22](settlement/README.md) for the native intent adapter, paired terrain experiment and three single-map briefs.
+
 
 Authorization by the User ends at P10. [Acceptance gates](../env01/GEN01-BRIEF.md) and [location input](brief.json). No release or campaign binding.
 
