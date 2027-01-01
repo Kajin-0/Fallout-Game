@@ -1,3 +1,5 @@
+import {verifyNetwork} from '../../plan01/access.mjs'
+import {version as network} from '../../plan01/network.mjs'
 import assert from 'node:assert/strict'
 import * as W from '../../../mapper/world.mjs'
 import * as P from '../../../mapper/project.mjs'
@@ -14,6 +16,7 @@ import {rooms,furnish} from './furnish.mjs'
 // Independent seat census on the reopened state. The logical barrier includes
 // both the half-step header and the otherwise passable support underneath it.
 export function verify(m,reg,d,origin=[38,38]){
+  if(d.version===network)return verifyNetwork(m,reg,d,origin)
   const pos=p=>p.x+','+p.y
   const expected=new Set(),walls=new Set(),pins=new Set()
   const at=(i,j)=>pos(seat(m,origin,i,j))
@@ -74,7 +77,15 @@ export function build(lib,d,input=pad(lib.ctx,d),origin=[38,38]){
   const {m,lot,bill}=cursor
   const plan=planKey(m,reg),shape=outline(m,reg)
   assert(!lib.plans.includes(plan),'Existing wall plan')
-  const text=P.encode(P.create('gen02-'+d.brief+'-'+d.seed,d.ref,m),reg)
+  const project=P.create((d.version===network?'plan01-':'gen02-')+d.brief.toLowerCase()+'-'+d.seed,d.ref,m)
+  if(d.version===network&&d.gates.some(g=>g.id==='service')){
+    const door=project.maps[0].objects.find(o=>o.id==='unit-service')
+    door.door.locked=true
+    door.lock={key:'dispatch',scripted:true,hint:'Collect the delivery key inside.'}
+    project.tokens.dispatch='Delivery key'
+    project.maps[0].objects.find(o=>o.id==='unit-'+d.bays[0].role+'-0').action={verb:'Collect',apply:{once:'collect',tokens:{dispatch:1},note:'Collected the delivery key.'}}
+  }
+  const text=P.encode(project,reg)
   const root=P.decode(text,reg)
   assert.equal(P.encode(root,reg),text,'Reopen drift')
   const proof=verify(root.maps[0],reg,d,origin)

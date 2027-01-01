@@ -60,6 +60,7 @@ export function validateFloors(root,reg){
 export function verticalItem(scene,e){
   const o=face(scene.map,e),r=scene.ids.get(o.id).rect,p=W.hex(scene.map,...e.cell)
   return {name:o.label||e.label,label:e.label,examine:e.label,exit:e,subject:o.id,
+    register:e.vertical.method==="up"?(...args)=>climbSeat(r,...args):null,
     goal:o,x:r.x+r.w/2,y:r.y+r.h*.56,hit:[Math.max(52,r.w*.84),Math.max(68,r.h*.78)],
     anchor:[p.x,p.y]}
 }
@@ -77,4 +78,19 @@ export function landing(scene,e,taken){
 export function refusal(combat){
   if(!combat?.active)return null
   return combat.ap<3?'Not enough action points.':'Finish combat first.'
+}
+
+// LADDER.FRM, turn 0. Both coatings use the same 27 by 134 source seat.
+// Project the row-five wrist centre from the atlas ground pivot to the
+// middle of the rails. The last rung is 17 source pixels below its
+// neighbour. Advance one pitch per four contact keys, including the held
+// contact at the join between mount and climb. Never move the walk root.
+export function climbSeat(r,foot,skin,height,key,index){
+  const heavy=skin==='T51b'
+  const ppm=height*(heavy?164*1.09:.94*170)/310
+  const mount=key==='LadderIn'?.5-.5*Math.cos(Math.PI*index/4):1
+  const rise=key==='LadderIn'?0:key==='Climb'?index/4:2
+  const x=r.x+r.w*.5+.289*.5*ppm
+  const y=r.y+r.h*(96.5-rise*17)/134
+  return {dx:(x-foot.x)*mount,dy:(y-foot.y)*mount}
 }
