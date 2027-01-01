@@ -10,10 +10,5 @@ def attachment(family):
 
 
 def common_rifle(q):
-    """Use the shared hybrid exterior at the existing grip and bore sockets.
-    """
-    from props import model
-    name,center,axes=q.prop
-    if name!='huntingRifle':raise ValueError('Expected the rifle class')
-    v,f,c=model('huntingRifle')
-    return v @ axes.T+center,f,c
+    from shared_rifle import place
+    return place(q, "huntingRifle")

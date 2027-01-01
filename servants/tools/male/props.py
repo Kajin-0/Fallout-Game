@@ -113,7 +113,7 @@ def _model(w):
   return g.mesh()
  if w=='huntingRifle':
   from shared_rifle import shared_rifle
-  return shared_rifle(l,b,z)
+  return shared_rifle()
  raise ValueError('Unsupported visual '+w)
 
 def equipment(q):

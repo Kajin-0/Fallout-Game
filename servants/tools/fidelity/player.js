@@ -9,7 +9,7 @@ function registeredTakes(registry,styled=false){
  // Decode only the selected outfit and equipment. Old outfits are evicted
  // after a bounded set of swaps. Loading never owns a simulation clock.
  const thrown=new Set(['flare','fragGrenade','molotov','plasmaGrenade','pulseGrenade']);
- const heavy=id=>id==='flamer'||id==='m60';
+ const heavy=id=>['flamer','m60','bozar','lightSupportWeapon'].includes(id);
  const rotary=id=>id==='vindicatorMinigun';
  const group=id=>rotary(id)?'minigun':heavy(id)?'heavy':id==='ripper'?'knife':thrown.has(id)?'free':maleMotion.family(id);
  // Native pages retain their registered rectangle, scale, ownership and
@@ -269,7 +269,7 @@ function registeredTakes(registry,styled=false){
  }
  function waist(a,bank,skin){
   const id=a.mode.weapon;
-  const burst=id==='m60'&&a.mode.burst&&a.mode.shots>1;
+  const burst=heavy(id)&&id!=='flamer'&&a.mode.burst&&a.mode.shots>1;
   const strip='heavy'+(id==='flamer'?'/Flame':burst?'/Burst':'/Single');
   if(!firing.has(a))firing.set(a,bank?.[strip]?skin:null);
   if(firing.get(a)!==skin||!bank?.[strip])return null;
@@ -405,7 +405,7 @@ function registeredTakes(registry,styled=false){
   if(!armedAlly(t))return;
   const id=t.weapon,bank=available(t.skin,id);
   if(!bank)return;
-  const fire=rotary(id)?'minigun/Burst':id==='flamer'?'heavy/Flame':id==='m60'?
+  const fire=rotary(id)?'minigun/Burst':id==='flamer'?'heavy/Flame':heavy(id)?
    (shots>1?'heavy/Burst':'heavy/Single'):'rocketLauncher/Launch';
   // Strip 110 opens with one pre-contact key. All waist attacks
   // open on the contact itself. Keep the relative exposure table.

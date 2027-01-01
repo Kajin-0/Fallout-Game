@@ -29,7 +29,7 @@ The offline comparison application reads comparison views generated from paired 
 
 ### W01 shared rifle
 
-The approved R03 exterior in `male/shared_rifle.py` is common to the three primary inventory routes and the extended cast aliases. Preserve the original player and NPC selectors. The production bank uses its own poses, lighting and timing. Keep review pose banks separate.
+The private W01 R04 rifle and W05 R02 heavy are selected by digest through `male/shared_rifle.py`. Use the paired hand placements with the unchanged exterior. No procedural proxy is installed on failure.
 
 1. Work on an independent private stage. Verify the approved geometry against the retained indexed mesh and material arrays, including the default and costume paths. Resolve each installed action to its actual production control revision. Fit the original hand shapes with `rifle_fit.refit` and evaluate the joined-glove banks with `resident_fit`. The latter takes a callback that returns one crossing flag per triangle in weapon space. Inspect residual overlap on the evaluated body separately. These are sampled surface tests.
 2. Export six headings for every registered key using the native scale, shadows, shot lights, markers and frame order. Keep the existing name of each action JSON and its sibling WebP. Reproject the body masks through `body_spans` with the same poses and crops. Supply each actor's stencil bank as one JSON per action mapping the original pose string to six Base64-encoded run records. Preserve the approved head views.
