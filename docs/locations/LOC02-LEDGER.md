@@ -8,13 +8,13 @@ Manual review by the User is pending. A passed row records a demonstrated automa
 
 | Phase | State | Needs | Change | Test | Evidence and result | Code | Next |
 |---|---|---|---|---|---|---|---|
-| P01 | active | R01 | Freeze R01 and the existing mining city | `node servants/tools/locations.mjs doctor` | P06/inputs · private M01 inventory | 16b1eec | Build and audit the v1 matrix |
-| P02 | pending | 01 | — | — | — | — | Index supplied maps, floors, scripts and CE revision for Klamath, Den, Modoc, Vault City, Gecko, Broken Hills, New Reno, NCR, San Francisco, Redding, Navarro and Vault 15 |
-| P03 | pending | 02 | — | — | — | — | Measure streets, setbacks, parcels, exit bands, district links, sight lines and unoccupied space |
-| P04 | pending | 03 | — | — | — | — | Measure building adjacency, room use, door faces, openings, roof groups, furniture access, damage and vertical anchors |
-| P05 | pending | 04 | — | — | — | — | Map public, work, delivery and private routes, light markers, schedules and services |
-| P06 | pending | 05 | — | — | — | — | Deliver searchable private atlas, distributions and public-safe extraction tools |
-| P07 | pending | 06 | — | — | — | — | Implement versioned constraints, stable IDs, named random streams and reproducible manifests |
+| P01 | passed | R01 | Froze R01, six D routes, mine 271101 and adverse cases | `locations.mjs build + check, inventory.mjs` | P06/baseline · 35 builds, 38 exports, 48 maps, 12 separate controls, 4 isolated hamlet cells. Four directed F5 crossings both art paths | 1ff2d47 | Index original evidence |
+| P02 | passed | 01 | Reconciled DAT, CE and script registrations across 12 focus areas | `atlas.py index` | P06/field · 155 files, 221 layers, 219 surveyed, 1,042 script indices. Five unmatched listing names | 1ff2d47 | Measure the street |
+| P03 | passed | 02 | Separated road chord, depth, setbacks, sight, exits and return geometry | `atlas.py csv … distribution` | P06/distributions · 51-step median fit span on 20 bases. 468 geometric reverse distances. Dirt ambiguous | 1ff2d47 | Test reachable pins |
+| P04 | passed | 03 | Projected doors, cover, fitting and vertical contacts. Inspected paired crops | `atlas.py plates` | P06/inspect · 982 of 1,171 two-sided leaves. 11 of 12 sampled doors reached. Four nearest fittings fully overdrawn statically | 1ff2d47 | Verify use separately |
+| P05 | passed | 04 | Measured static role paths, lights and service call hints | `atlas.py find … services gecksetl` | P06/field · 884 role searches, 359 paths. 2,560 enabled lights. 2,324 bound actors. No original schedule execution | 1ff2d47 | Preserve uncertainties |
+| P06 | passed | 05 | Searchable source atlas, strata, fit split and inspection guide | `python -m unittest test_survey + node --test cases.test.mjs` | P06/Field-Guide, Tables, Flint-Drift · 99 fit and 33 reserve foundations. 1,216 stratified summaries. Frozen 1,000 cases | 1ff2d47 | Integrate only fit evidence |
+| P07 | active | 06 | Extend the same Mapper and CLI contract | `cases.mjs` | P06/freeze · 720 development, 180 validation and 100 adversarial | d70008d | Prove stream isolation |
 | P08 | pending | 07 | — | — | — | — | Generate landform, substrate, rock and drainage fields |
 | P09 | pending | 08 | — | — | — | — | Place vegetation, dry channels, exposure and contamination from compatible materials |
 | P10 | pending | 09 | — | — | — | — | Map resources, old foundations, travel costs, protected approaches and buildable land |
