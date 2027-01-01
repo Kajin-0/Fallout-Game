@@ -27,6 +27,8 @@ export function outline(m,reg){
   return hash(a.map(o=>[o.x-x,o.y-y].join()).sort()).slice(0,16)
 }
 export function measure(kit,file,validation=false){
+  assert.equal(hash(readFileSync(file,'utf8')),
+    '49b525e4c62a5dec0acc5bac9a1c7233afbb0780232b6d52e86160ff888fd781','Unsupported P10 revision')
   const ctx=context(kit),{reg}=ctx,records=catalog(file)
   const parts=new Map(),plans=[],shapes=[],samples=[],joins=new Map()
   assert.equal(records.length,99,'Expected P10')
