@@ -1,0 +1,80 @@
+# Build a location
+
+Use this page to get from a one-paragraph brief to an editable project and a repeatable playtest. The [design brief](README.md), [copyable template](TEMPLATE.md) and [construction checklist](../../servants/mapper/BUILDING-PLACES.md) cover creative decisions. The [location tool](../../servants/tools/locations.mjs) exposes the existing generators through one command. It only writes detached studies. A generated district carries no permission to change campaign travel, story, actors or saves.
+
+## First walk in Mapper
+
+1. Open the private Mapper in a disposable profile with `/mapper/?references=1`. Use the URL and port of the matching installation. Keep the player and existing local saves separate. To serve source locally with a compatible private kit, run `python3 servants/mapper/serve.py --editor --kit "$KIT" --port 8174` from the repo root and use `http://127.0.0.1:8174/mapper/?references=1`.
+2. **Without a terminal** choose **Build → Environment → Landscape → New bare project → Desert road**. Return to Landscape, enter seed 24, preview the protected route, then **Bake on this floor**. Try **Environment → Groups** for a grass patch off the lane. Undo and redo. See [groups](../../servants/mapper/environment/README.md), [brushes](../../servants/mapper/environment/BRUSHES.md) and [landscapes](../../servants/mapper/environment/LANDSCAPES.md).
+3. **With a generated project** use **Open → Import** and select a project listed in `build.json`. Do not import the report itself. Save under a fresh identity, reload, reopen, then press **F5**. Walk in from the street, open a door, use the workstation, return outside and close it. F5 ends preview. Compare `?references=1&original=1` in a separate profile. Export the edited JSON under a new name.
+4. For manual construction use **Build → Recover original assemblies**. Search by place or function, inspect the actual source room and place a complete supported assembly. Check roof cut, door swing and collisions after editing. See the [Mapper controls](../../servants/mapper/README.md) and [survey workflow](../../servants/mapper/survey/README.md). Preserve the original scale, pivots and opening hardware.
+
+## First reproducible build
+
+Run from the repository root with Node 22 or newer and Git. Use the verified private M01 kit including the survey registry and unbound sites. The optional P10 manifest needs its adjacent projects directory. Keep generated data and the [approved art overlays](../../servants/tools/map_sheets/README.md) private. The repository alone supports discovery and public tests. An agent with only GitHub access cannot render the supplied environment.
+
+```sh
+set -eu
+umask 077
+L=servants/tools/locations.mjs
+node "$L" list
+# On the location VPS these are the existing private inputs.
+# On other hosts substitute the paths to equivalent verified copies.
+A="$HOME/artifacts/Fallout-Game"
+export KIT="$A/RE02-P04/release/M01/kit"
+export P10_MANIFEST="$A/GEN02-P01-P10/library/manifest.json"
+node "$L" doctor
+D=$(mktemp -d "$HOME/location-study.XXXXXXXX")
+node "$L" build building/workshop 271501 "$D/first"
+node "$L" check "$D/first/draft/project.json"
+node "$L" build building/workshop 271501 "$D/replay"
+cmp "$D/first/draft/project.json" "$D/replay/draft/project.json"
+printf '%s\n' "$D"
+```
+
+If the library is unavailable, unset `P10_MANIFEST` and start with `build terrain/road 227404 "$D/road"`. Its file is `$D/road/project.json`. The [P10 instructions](../../servants/tools/gen02/README.md) cover rebuilding the reviewed library. A different kit or source requires its own review. Never bypass a pin to force a match.
+
+## Choose a starting point
+
+Pass each example after `node "$L" build`, followed by a **new** output directory. The parent must exist outside Git and the inputs. Each row starts independently. A city seed does not automatically incorporate a separate building or cellar. Use only supported placement operations on a copy.
+
+| Example | Choices and result | What to check |
+| --- | --- | --- |
+| `terrain/road 227404` | [ENV01](../../servants/tools/env01/P30.md) road, wood, rock, yard, bank. One editable exterior. | Lock approaches and sight lines. Check substrate transitions, diamonds and empty space. The eight historical studies are benchmarks, not eight public presets. |
+| `highway/stores 270101` | [GEN01](../../servants/tools/gen01/README.md) highway control and three alternate drafts. | Compare amber, ochre and slate by lane, store approach and receiving side. Preserve rejection receipts. |
+| `settlement/hamlet 271101` | [Single district](../../servants/tools/gen01/settlement/README.md) hamlet, mine, caravan. | Check resident routes, service faces and terrain by eye. Terrain transfer remains experimental. |
+| `city/mine 271101` | [Three connected districts](../../servants/tools/gen01/city/README.md) hamlet, mine, caravan. | Walk from the center to the resource and works areas, then back. Test both ends, the bend and occupied arrivals. |
+| `native/inn` | Run `node "$L" catalog` for 99 reviewed GEN02 keys. One translated assembly per request. No seed. | Inspect the tier. An open shell offers no closed room. A certified shell does not establish access after adding furniture. |
+| `building/compound 271501` | [GEN02 modular](../../servants/tools/gen02/modular/README.md) home, shop, workshop, compound. | P15 supports one entrance and connected timber bays. Track branch layout work separately until merged and tested. |
+| `cellar/ladder 271501` | [VERT01](../../servants/tools/vert01/README.md) ladder or stairs. Two editable levels, primary fixture and gated hatch. | Recruit the porter. Check facing and alignment throughout use. Try the barred exit, release it, return by hatch, descend and use the main way back. F6 and Shift+F7 exercise the temporary slot during preview. |
+
+Use decimal seeds from 0 to 4294967295. The table gives tested starting points. Unsupported draws can fail. Record the failure and reason alongside alternatives. A first-pass yield counts every requested draw. Give regenerated and manually edited copies distinct identities.
+
+## From generated study to a place worth visiting
+
+**Worked brief.** A mining operation must move damaged tools from the cut to a repair bench without sending deliveries through living quarters. The public road stays open. Someone on foot can find the office, reach the repair counter and leave without entering stock. The cellar is a separate design study until the receiving building has a validated connection.
+
+- Compare `city/mine` seeds 271101 and 271102. Trace the cut, weigh station and repair yard. Mark public, staff, closed and deliberately empty ground. For an alternate building use `building/workshop` or `cellar/stairs` as a separate prototype. Record conflicts with the brief instead of assuming the current layout solves them.
+- Check the [native lot and furniture contracts](../../servants/tools/gen01/city/R02.md) before attaching rooms. Programmatic work can use [city revision and furniture editing](../../servants/tools/gen01/city/city.mjs) or [adjacent lots](../../servants/tools/gen02/modular/lots.mjs). Keep the original, edit a copy, and repeat all proofs. Arbitrary JSON concatenation loses native contacts, IDs and permissions.
+- Ground-floor travel stays on the same map. Keep the walk boundary, camera backing, painted apron and real [exit grids](../../servants/mapper/EXIT-GRIDS.md) distinct. Use connected strips at the correct edge or corner. Never use a floating arrow hex. Preserve the signed trigger and first entered cell. A grid apron grants no additional movement. Use explicit ladder or stair actions with independent operating, arrival and party pads. Survey returns and lift markers confer no travel rights.
+- Use [registered fittings](../../servants/tools/gen01/city/fittings.mjs) and [editable bounds](../../servants/tools/gen01/city/furniture.mjs). Preserve object-local contacts. Test approach, inspection and reverse paths at player scale with a companion. Move a desk and undo it. Check traversability behind tables, door channels, roof reveal, occlusion, shot lines and denied entry. Reopen after every structural edit.
+- For returning locations, complete the [historical audit](../../AGENTS.md#required-historical-audit-for-every-returning-location) and [story review](../story/r16/PLAN.md) before changes. Use the [Vault City registers](vault-city/README.md) as an example. Record the actual entrance, occupants, services, inventory, consequences, dependencies and saved positions. Keep story-bound data separate from detached geometry. Campaign acceptance requires the [M01 launch and save gate](../../servants/mapper/LEGACY01.md).
+
+## Read the evidence
+
+- `list` prints machine-readable choices. `doctor` loads the combined registry, checks the sites directory and, if configured, the manifest and project hashes. Individual generators check their own sources. This is no substitute for the private installation inventory.
+- A successful run writes `build.json` last with project paths relative to the run directory, seed, revision, input hashes, warnings and project SHA-256. Keep the exact source checkout, kit inventory, sidecar files and generator log. Use a clean committed tree for replay. A seed cannot recover changes to source or art. Keep human edits in separate exports.
+- `check FILE` reads a Mapper project with both catalogs, validates it and runs the Mapper audit. It returns JSON on successful decoding. Review errors, warnings, reachable counts, rooms and exits per map. A roof group may cover several rooms. For a failed command read stderr, `failure.json` when present and `generator.log`. Never promote a partial directory. A missing registry or mismatched prototype is a setup failure.
+- Compare reference, baseline and candidate at matched camera and art settings. Verify an uninterrupted arrival → intended action → refusal → alternate path → return. Check save/reload and both original and approved art. A browser import check does not exercise every route. Measure live first movement and the first 1.5 seconds after transfer separately from steady movement, without recording. Report p50/p95/p99, longest interval and stalls over 50 and 100 ms. See [R03](../../servants/tools/gen01/city/R03.md) and [performance](../../servants/mapper/PERFORMANCE.md).
+- Keep unresolved issues attached to the handoff. ENV01 P30 passed density checks but material adjacency remains limited. VERT01 P08 uses discrete stairs, refuses combat transfers and has no playable lift. Verify ladder alignment visually. The old Vault City folded-list failure in `qa_exit_grids.cjs` line 76 was present at VERT01 P08. Verify against the current baseline before classifying any failure.
+
+## Copyable agent task
+
+> Read AGENTS.md, docs/locations/AUTHORING.md and the location brief. Build two detached alternatives for [purpose] using [recipe and fixed seeds]. Use [reference map and elevation] for comparison. Hold [actors, plot conditions, existing routes, registered fittings and protected ground] fixed. State what the player can choose, what should remain inaccessible and where a companion must stand. Run doctor, build into fresh private directories, reopen, audit and replay. Walk both alternatives from a real approach. Compare footprint, internal routes, interaction faces and return paths. Report every refused draw, the seed, SHA, build and kit revision, evidence, untested cases and recommended choice. Leave campaign integration for its authorized scope.
+
+## Keep this entry point current
+
+For each newly accepted tool, update this table with a tested command, limitations and a playable review route. For a new generator add its choices and invocation in the location tool, then exercise a representative draft in a fresh folder. Run `node --test servants/tools/test-locations.mjs` without KIT for discovery and parser checks, and with KIT for generation, replay and refusal checks. Keep historical campaign notes for provenance. New work should be discoverable from this page without a tmux transcript or prior chat.
+
+
+With both private inputs set, run `LOCATION_MATRIX=1 node --test servants/tools/test-locations.mjs` to exercise the example seeds and one native assembly. This creates temporary drafts and removes them on completion. Expect 19 examples, 22 projects and 30 maps at the VERT01 baseline. The hamlet at seed 271101 reports four isolated hexes with doors open. Inspect those before reuse. Warnings remain visible even when generation succeeds.

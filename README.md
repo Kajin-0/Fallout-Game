@@ -4,6 +4,8 @@
 
 ## Servants of the Gate
 
+[Build a location](docs/locations/AUTHORING.md) · Editable terrain, buildings, cellars and towns for Mapper and agents.
+
 [Story · Revision 16.2](docs/story/README.md) · [Agent implementation plan](docs/story/r16/PLAN.md). These describe the target campaign. The build below still uses the preceding story rules.
 
 Use the [M01 campaign launcher](servants/mapper/LEGACY01.md) with the installed survey. The Courtyard contains the walk-in Processing Annex, Spittoon and Stacks. The gate yard and underground tunnels have separate approaches. The updated Vault player uses a separate sprite set from the residents. Shift-click or double-click to run.

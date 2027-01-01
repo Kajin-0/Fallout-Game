@@ -179,6 +179,8 @@ Exclude the entire `ProtectedAssets` tree, accepted production masters wherever 
 
 ## Building inhabited districts
 
+Start with the [location authoring guide](docs/locations/AUTHORING.md) for reusable generators, private inputs, tests and handoff. Keep its capabilities and examples current when shipping location tools.
+
 ### Required historical audit for every returning location
 
 Before designing or changing any returning location, including individual districts, vaults, caves and minor sites, read its existing audit and verify it covers the affected area. If missing, incomplete or superseded, complete the relevant audit first. Record it in the location brief using the [template](docs/locations/TEMPLATE.md). Reuse verified findings for later passes.

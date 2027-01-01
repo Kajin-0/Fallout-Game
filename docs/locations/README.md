@@ -1,5 +1,7 @@
 # Designing a location before building it
 
+[Build and validate a draft](AUTHORING.md) · Mapper walkthrough, agent commands, ready-to-run examples and review checks.
+
 [Vault City design and active checkpoint](vault-city/README.md) · [Copyable brief](TEMPLATE.md) · [Mapper construction](../../servants/mapper/BUILDING-PLACES.md) · [Story authority](../story/00_STORY_BIBLE.md)
 
 **Vault City · P06R3 review.** [Scale and the livestock pen](vault-city/p06r3.md) · [Daily routes](vault-city/p06r2.md) · [Recovery and working posts](vault-city/p06r.md) · [Shifts and street voices](vault-city/p06.md) · [Historical census](vault-city/population.md) · [Street corrections and measurements](vault-city/p05r2.md) · [Three ground-floor walks](vault-city/p05r.md) · [P05 baseline](vault-city/p05.md) · [Storage](vault-city/p04.md) · [City plan](vault-city/p03.md) · [Migration](vault-city/p03-migration.md) · [Delivery](vault-city/delivery.md)
