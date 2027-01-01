@@ -7,7 +7,7 @@ The animation layer works with the original Northern Frontier game and the separ
 * Put a Ripper into the active hand and attack an adjacent foe. Ordinary and aimed attacks both use the ten-key thrust. Walk, switch hands and evade a miss to check the other clips. A loose blade toss, slash and knife throw have no valid command for this item.
 * With a spear, attack from the legal near and far hexes. A throwing spear has its own release. Try a thrown grenade to see a separate empty-hand overarm action.
 * Fire one round from a 10 mm SMG. Compare low with an aimed shot at the scorpion tail, then use burst. The single uses five poses at either target height. Burst retains the existing repeated fire.
-* Try a hunting rifle, combat shotgun and laser rifle. These three use the same generic held rifle. The M60 and Flamer share the waist-held silhouette. The launcher goes to the shoulder. Preserve separate ammunition, inventory images, projectiles, sounds and effects. Look up models by animation class in `prop_registry.py`.
+* Try a hunting rifle, combat shotgun and laser rifle. These three use the same generic held rifle. The Bozar, light support weapon, M60 and flamer share the waist-held silhouette. The launcher goes to the shoulder. Preserve separate ammunition, inventory images, projectiles, sounds and effects. Look up models by animation class in `prop_registry.py`.
 * With both hands empty, switch Punch and Kick. Take a nonlethal hit from the front or rear, then repeat with a weapon in hand. Check the fitted suits as well as Vault. On ordinary travel the game keeps its immediate facing, silent steps and current hex clock.
 * The hammer and short stick sequences are equipment studies only. The study viewer has no route to award gear, resolve a hit or write to a save.
 
@@ -29,9 +29,36 @@ The offline comparison application reads comparison views generated from paired 
 
 ### W01 shared rifle
 
-The approved R03 exterior in `male/shared_rifle.py` is common to the three primary inventory routes and the extended cast aliases. Preserve the original player and NPC selectors. The production bank uses its own poses, lighting and timing. Keep review pose banks separate.
+The private W01 R04 rifle and W05 R02 heavy are selected by digest through `male/shared_rifle.py`. Use the paired hand placements with the unchanged exterior. No procedural proxy is installed on failure.
 
 1. Work on an independent private stage. Verify the approved geometry against the retained indexed mesh and material arrays, including the default and costume paths. Resolve each installed action to its actual production control revision. Fit the original hand shapes with `rifle_fit.refit` and evaluate the joined-glove banks with `resident_fit`. The latter takes a callback that returns one crossing flag per triangle in weapon space. Inspect residual overlap on the evaluated body separately. These are sampled surface tests.
 2. Export six headings for every registered key using the native scale, shadows, shot lights, markers and frame order. Keep the existing name of each action JSON and its sibling WebP. Reproject the body masks through `body_spans` with the same poses and crops. Supply each actor's stencil bank as one JSON per action mapping the original pose string to six Base64-encoded run records. Preserve the approved head views.
 3. Run `rifle_install.py SERVANTS PLATES RESIDENTS MASKS NEW_DELTA` in the registered bake environment. It installs no files in the input game. Mixed pages retain other classes. The original-only female bridges and original NPC sheets have no separately selectable 3D prop. Keep their approved pixels and never reactivate superseded model pages.
 4. Merge the delta into a disposable verified copy. Refresh the media hashes, byte lengths and installation inventory. Verify all source rectangles against their exports, including both native and take pages. Compare the original cue, point, appearance angle and order tables. Exercise the playable player and NPC paths before producing one cumulative private update.
+
+## Equipped Vault male
+
+The private animation bake uses the approved R04 Vault surface. For each
+registered action key, pass the archived control frames, rest centres and
+registered elbows and wrists to `animation/vault_armed.register`. Keep segment
+lengths and the palm sockets in metres. Pass the posed and cervical-neutral
+lower-stack sampler to `equip` along with the fitted hand section. Keep
+unarmed pages separate. Reproject light, shadow and muzzle metadata with
+each page and rebuild appearance masks at the installed resolution.
+
+The rifle and waist-held class selectors require the exact protected W01 R04
+and W05 R02 mesh digests. A mismatch aborts export. The M60 support grip is
+the high diagonal crossbar. Keep rotary and tube launchers independent.
+The projectile and audio slot for PID 396 is populated by
+`pulse_pack.stage(engine, pulse_pack.pack(read, decode))` at private staging.
+Use the resolved local installation reader and a complete ACM decoder.
+Never commit the resulting engine or sample bytes.
+
+For the loopback-only technical scene, set `M01_FIXTURE=1` and `TRAINED=1`
+and run `node qa_routes.cjs "$URL" "$OUT" primary Vault all 012345 25`
+from this directory. Use the private server's `/playtest.html?animation=eager`
+URL and an external output path. This checks a primary attack for each
+equippable weapon, including numeric fallbacks, in all six directions.
+The launcher records release separately from blast damage. Use the existing
+named operations with `TAKES=1 RETURNS=1` to check specific variants.
+Keep campaign recording and private fixtures separate.

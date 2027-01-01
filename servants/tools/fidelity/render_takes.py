@@ -70,8 +70,10 @@ def render(root, folder, dest, actor, keys, scale, sample, *, implements=None, p
             sig=digest([sig,file_hash(shared_pistol.__file__),file_hash(shared_pistol.selected())])
         if actor=='Metal' and key=='knife/Thrust':
             sig=digest([sig,file_hash(Path(__file__).with_name('pauldron.py'))])
-        if key.startswith('huntingRifle/'):
-            sig=digest([sig,file_hash(Path(__file__).parents[1]/'male'/'shared_rifle.py')])
+        if key.startswith(('huntingRifle/', 'heavy/')):
+            import shared_rifle
+            sig=digest([sig,file_hash(Path(shared_rifle.__file__)),
+                        file_hash(shared_rifle.selected(key.split('/')[0]))])
         if key.startswith('minigun/'):
             sig=digest([sig,file_hash(Path(__file__).with_name('rotary_prop.py'))])
         if key.startswith('heavy/'):

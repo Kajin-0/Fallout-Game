@@ -19,6 +19,10 @@ async function check(){
   page.on('pageerror',e=>errors.push(e.message.slice(0,150)));
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status())});
   await page.route(/^https?:/,r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
+  if(process.env.M01_FIXTURE==='1'){
+   assert.equal(new URL(url.href).pathname,'/playtest.html');
+   await page.addInitScript(()=>window.__mapperFixture=true);
+  }
   await page.goto(url.href,{timeout:120000});
   await page.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:120000});
   const result=await page.evaluate(async family=>{
@@ -26,7 +30,7 @@ async function check(){
    const must=(v,msg)=>{if(!v)throw Error(msg)};
    const native=Object.keys(goods).filter(k=>maleMotion.family(k)===family);
    const cast=Object.keys(goods).filter(k=>castMotion.family(k)===family);
-   const clips=sidearm?['Idle:0','Walk:2','High:3','Low:2','Stop1:2']:['Idle:0','Walk:2','FireHigh:0','Fire:0','Stop1:2'];
+   const clips=sidearm?['Idle:0','Walk:2','High:0','High:3','Low:2','Stop1:2']:['Idle:0','Walk:2','Raise:0','FireHigh:0','Fire:0','Stop1:2'];
    const troops=Object.keys(humanFrames);
    const residents=['PrimitiveMale','LongHairJacket','PrimitiveFemale','Vault13Female'];
    let guards=0,draws=0,locals=0;
@@ -77,7 +81,7 @@ async function check(){
   },family);
   const smg=family==='smg10',sidearm=family==='pistol';
   assert.deepEqual(errors,[]);
-  assert.deepEqual(result.native.sort(),sidearm?['pistol','pistol223','plasmaPistol']:smg?['smg10']:['combatShotgun','huntingRifle','laserRifle']);
+  assert.deepEqual(result.native.sort(),sidearm?['pistol','pistol223','plasmaPistol','pulsePistol']:smg?['smg10']:['combatShotgun','huntingRifle','laserRifle']);
   if(sidearm)assert.deepEqual(result.cast.sort(),
    ['gaussPistol','needlerPistol','pistol','pistol14mm','pistol223','plasmaPistol','pulsePistol']);
   if(smg)assert.deepEqual(result.cast.sort(),['greaseGun','hkP90c','smg10','tommyGun']);

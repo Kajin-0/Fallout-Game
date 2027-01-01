@@ -1,7 +1,7 @@
 """Install the common rifle on the existing four dedicated private pages.
 
-All indices, rig-space markers, registered angles and world clocks stay put.
-Only source rectangles, crop origins, shot light and projected shade change.
+Indices, registered angles and world clocks stay put. Reproject the muzzle.
+Include source rectangles, crop origins, shot light and projected shade.
 No write may follow a stage symlink back to the original installation.
 """
 from hashlib import sha256
@@ -111,7 +111,9 @@ def make(source,out,entries,root):
                 body[5:7]=cell[4:6]
                 mark=meta['joints'].get('muzzle')
                 if (len(body)>=9)!=bool(mark):raise ValueError('Missing weapon socket')
-                if mark:errors.append(math.dist(body[7:9],[k/1.5 for k in mark]))
+                if mark:
+                    body[7:9]=[round(k/1.5,4) for k in mark]
+                    errors.append(math.dist(body[7:9],[k/1.5 for k in mark]))
                 bodies.append((body,crop(cell)))
                 for tile,target in zip(parts[1:3],(shade[pose],light)):
                     layer=[0]*5+tile[4:6]+[127.5/tile[6]]

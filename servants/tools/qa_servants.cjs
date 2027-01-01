@@ -3013,7 +3013,10 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
       weaponSfx2274('sniperRifle').fire === 'rifleFire' &&
       weaponSfx2274('pancorJackhammer').fire === 'shotgunFire' &&
       weaponSfx2274('plasmaRifle').fire === 'plasmaFire' &&
-      weaponSfx2274('pulsePistol').fire === 'laserPistolFire' &&
+      weaponSfx2274('pulsePistol').fire === 'yk32Fire' &&
+      weaponSfx2274('pulsePistol').hit === 'yk32Flesh' &&
+      maleMotion.family('pulsePistol') === 'pistol' &&
+      weaponSfx2274('plasmaPistol').fire === 'plasmaFire' &&
       weaponSfx2274('rocketLauncher').fire === 'explosion' &&
       weaponSfx2274('megaPowerFist').fire === 'punch';
 

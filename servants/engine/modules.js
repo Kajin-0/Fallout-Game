@@ -1418,7 +1418,7 @@ function weaponSfx2274(id) {
     laserRifleExt:      { fire: 'laserFire',       burst: null,           reload: 'laserReload',       dry: 'laserDry',       hit: 'laserHit',  energy: true },
     gatlingLaser:       { fire: 'laserFire',       burst: 'laserFire',    reload: 'laserReload',       dry: 'laserDry',       hit: 'laserHit',  energy: true },
     laserPistol:        { fire: 'laserPistolFire', burst: null,           reload: 'laserPistolReload', dry: 'laserPistolDry', hit: 'laserHit',  energy: true },
-    pulsePistol:        { fire: 'laserPistolFire', burst: null,           reload: 'laserPistolReload', dry: 'laserPistolDry', hit: 'laserHit',  energy: true },
+    pulsePistol:        { fire: 'yk32Fire', burst: null, reload: 'yk32Load', dry: 'yk32Dry', hit: 'yk32Flesh', energy: true },
     pulseRifle:         { fire: 'laserFire',       burst: null,           reload: 'laserReload',       dry: 'laserDry',       hit: 'laserHit',  energy: true },
     spear:              { fire: 'spearThrust',     burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'spearHit' },
     sharpenedSpear:     { fire: 'spearThrust',     burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'spearHit' },
@@ -2333,6 +2333,41 @@ function rocketPresenter(){
  return {release,tick,enqueue,clear,get active(){return !!live.length}};
 }
 window.rocketFlights=rocketPresenter();
+// PID 396. Stage from the private palette, directional FRM and primary ACMs.
+// The contact clock and combat results remain owned by makeImpact.
+const yk32Pack=null;
+const yk32Art=typeof Image==='function'?new Image():null;
+async function prepareYK32(){
+ if(!yk32Pack)return;
+ yk32Art.src='data:image/png;base64,'+yk32Pack.art;
+ await yk32Art.decode();
+ for(const [id,[rate,encoded]] of Object.entries(yk32Pack.clips)){
+  const bytes=Uint8Array.from(atob(encoded),v=>v.charCodeAt(0));
+  const pcm=Float32Array.from(new Int16Array(bytes.buffer),v=>v/32768);
+  audio.bank.clips.set(id,{id,rate,channels:[pcm]});
+  audio.bank.buffers.delete(id);
+ }
+}
+function drawYK32(row,x,y,tx,ty,age,life){
+ if(!yk32Pack||age<0||age>=life)return;
+ const seq=yk32Pack.cells[row];
+ const [u,v,w,h]=seq[Math.floor(age*yk32Pack.fps)%seq.length];
+ // The ray already includes the actor socket and target height. Reapplying
+ // the FRM tile offset here would move it away from the muzzle.
+ const travel=Math.min(1,age/(life*.68)),z=armorSize/66;
+ const cx=x+(tx-x)*travel,cy=y+(ty-y)*travel;
+ ctx.save();
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(yk32Art,u,v,w,h,cx-z*w/2,cy-z*h/2,z*w,z*h);
+ ctx.restore();
+}
+function yk32Impact(owner,wall){
+ // CE selects the target material even on a straight shot that misses.
+ const tag=String(wall?.material||'').toLowerCase();
+ const clip=['metal','plastic','glass'].includes(tag)?'Metal':tag==='wood'?'Wood':
+  ['stone','cement','dirt'].includes(tag)?'Stone':wall?null:'Flesh';
+ if(clip)setTimeout(()=>{if(state===owner&&audio.enabled)audio.play('yk32'+clip)},177);
+}
 function flash18(a){
  if((a?.kind==='npcShoot'?a.weapon:a?.mode?.weapon)==='rocketLauncher')return;
  if(!a||!a.contact)return;
@@ -2358,6 +2393,7 @@ function flash18(a){
   const att=a.attacker;
   const [sx,sy]=maleMotion.guardMuzzle(a)||[att.x,att.y-armorSize*.62];
   const tx=(a.wall||player).x,ty=(a.wall||player).y-armorSize*(a.wall||a.result?.hit?.56:.92);
+  if(a.weapon==='pulsePistol')return drawYK32(toward(tx-sx,ty-sy),sx,sy,tx,ty,age,life);
   drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
   return;
  }
@@ -2371,6 +2407,7 @@ function flash18(a){
    const f=a.target||activeTarget()||state.combat.foe;
    const [tx,targetY]=targetAimPoint(a.wall||f,a.high,a.part),ty=targetY-(a.wall||a.result?.hit?0:armorSize*.38);
    if(a.mode.weapon==='flamer'&&window.actorTakes?.streaming?.(a))return;
+   if(a.mode.weapon==='pulsePistol')return drawYK32(toward(f.x-player.x,f.y-player.y),x,y,tx,ty,age,life);
    drawEnergyShot2274(x,y,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
    return;
  }
@@ -7181,7 +7218,8 @@ function makeImpact(a){
       const cell=landThrow2274(a,a.result);
       if(a.mode.aoe)areaAttack2274(a,player,cell,id);
     }
-    if(!a.areaResolved)audio.play('armorClang');
+    if(id==='pulsePistol')yk32Impact(owner,wall);
+    else if(!a.areaResolved)audio.play('armorClang');
     spawnFloat16({...wall,feet:wall.y+armorSize*.29},'BLOCKED','bark');
     update(wall.name+' stops the attack.');
     witnessImpact([wall],source,!!id,mine?f:null);
@@ -7230,7 +7268,8 @@ function makeImpact(a){
     audio.play(useBurstWav?sfx.burst:sfx.fire);
     a.burstClipPlayed=useBurstWav;
     a.fired=1;
-    if(hit.hit){
+    if(a.mode.weapon==='pulsePistol')yk32Impact(owner);
+    else if(hit.hit){
       if(hit.damage===0){
         setTimeout(()=>{if(state===owner&&audio.enabled)audio.play('armorClang')},36);
       }else if(f.hp>0&&(f.isNpc||sfx.energy||!(audio.bank?.clips.has(sfx.fire)&&audio.bank?.clips.has('foeHit')))){
@@ -7241,7 +7280,8 @@ function makeImpact(a){
     const sfx=weaponSfx2274(a.weapon);
     const useBurstWav=!!(hit.split&&!hit.continuous&&sfx.burst&&audio.bank?.clips.has(sfx.burst));
     audio.play(useBurstWav?sfx.burst:sfx.fire);
-    if(hit.hit){
+    if(a.weapon==='pulsePistol')yk32Impact(owner);
+    else if(hit.hit){
       if(hit.damage===0){
         setTimeout(()=>{if(state===owner&&audio.enabled)audio.play('armorClang')},36);
       }else{
@@ -8359,7 +8399,7 @@ async function loadVaultUnarmed(){
   }));
 }
 function vaultUnarmedCell(hero,skin,identity,pose,row){
-  if(!vaultUnarmedBank||!hero||skin!=='Vault'||identity||armed18())return null;
+  if(!vaultUnarmedBank||!hero||skin!=='Vault'||identity)return null;
   return vaultUnarmedBank.cells[pose]?.[row]??null;
 }
 function blitVaultUnarmed(g,cell,x,y,h){
@@ -9489,7 +9529,7 @@ async function boot(){
     art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
     art.interactions=bank(3);
     art.creature=splitFrames(creature,4,3);
-    await Promise.all([worldTiles,maleMotion.load(),loadVaultUnarmed(),window.castMotion?.intake?.(),Appearance.load(),cityAssets||cityCast.load(),yardDog.load(),rats.load()]);
+    await Promise.all([worldTiles,maleMotion.load(),loadVaultUnarmed(),prepareYK32(),window.castMotion?.intake?.(),Appearance.load(),cityAssets||cityCast.load(),yardDog.load(),rats.load()]);
     startupProgress(totalAssets,totalAssets);
   }finally{
     bootProgressHook=null;
