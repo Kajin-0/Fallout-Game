@@ -89,3 +89,22 @@ module extracted with `git show`. Do not use another campaign's working tree.
 Set M01_LAYOUT to the approved manifest JSON array path, M01_COMMIT and
 M01_INVENTORY to the full source and installed inventory digests when running
 `qa_current_m01.cjs` to include the positive and negative review gate checks.
+
+## Handoff checks
+
+The installed player smoke uses a new character, the actual two-level entry
+and an independent opening manifest. It checks the three integrated rooms,
+manual journals, valid export/import, rejection before slot changes, process
+restart and deletion. Source Python and installed Go each routed eight old
+and current entries to the same launch. The P12 locker test now checks the
+two empty item-copy dictionaries created on transfer. The previous assertion
+also failed on the unmodified baseline.
+
+The separate crossing and continuation fixtures used prepared papers or a
+hearing state. They exercised four reciprocal surface walks with a companion,
+the gallery call, a failed road attachment, retry and a playable scales save.
+Other checks covered the clinic, finite trade, bar, Vault 8, sector returns,
+Workshop F5 and slot recovery. The earlier v21 restart adapter is still a
+technical engine fixture. No private review video or player package was made.
+Windows was cross-built only. Match a real route on the same host for timing
+comparisons. The shared machine's baseline varied substantially during this pass.
