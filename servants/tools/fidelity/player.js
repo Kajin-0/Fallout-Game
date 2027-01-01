@@ -542,17 +542,17 @@ function registeredTakes(registry,styled=false){
  function humanIdle(){
   if(observed?.actor===player&&observed.owner===state)observed.cue=now;
  }
- function lookout(skin){
+ function lookout(skin,gesture=null){
   if(state.room||state.ending||!window.castMotion?.surveyClock?.()&&!registry[skin]?.['free/Survey'])return null;
   if(!observed||observed.owner!==state||observed.actor!==player||
-      observed.skin!==skin||now<observed.last||now-observed.last>.35){
-   observed={owner:state,actor:player,skin,due:now+14,cue:null,start:null};
+      observed.skin!==skin||observed.gesture!==gesture||now<observed.last||now-observed.last>.35){
+   observed={owner:state,actor:player,skin,gesture,due:now+14,cue:null,start:null};
   }
   const s=observed;
   s.last=now;
   const issueClock=window.castMotion?.surveyClock?.();
   const bank=issueClock?null:available(skin,'free');
-  const ms=issueClock||bank?.['free/Survey']?.ms;
+  const ms=gesture?.ms||issueClock||bank?.['free/Survey']?.ms;
   if(s.cue!==null||(!(audio?.enabled&&audio?.ctx)&&now>=s.due)){
    if(s.start===null&&ms)s.start=now;
    s.cue=null;
@@ -562,7 +562,7 @@ function registeredTakes(registry,styled=false){
   let t=(now-s.start)*1000;
   for(let i=0;i<ms.length;i++){
    t-=ms[i];
-   if(t<0)return key('free/Survey',i);
+   if(t<0)return key(gesture?.name||'free/Survey',i);
   }
   s.start=null;
   return null;
@@ -571,8 +571,11 @@ function registeredTakes(registry,styled=false){
   if(window.castMotion?.surveyClock?.()){
    // The issue suit resolves its own frames. Pass through only the
    // interaction counter and the shared occasional-idle schedule.
-   if(!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m&&unarmed(handAction(state)))
-    return lookout(playerSkin())??0;
+   if(!reduced&&!p.moving&&!plain&&!c.active&&!c.action&&!g&&!m){
+    if(unarmed(handAction(state)))return lookout(playerSkin())??0;
+    const held=window.castMotion.heldGesture?.();
+    if(held)return lookout(playerSkin(),held)??0;
+   }
    observed=null;
    return m?.pose??plain;
   }
