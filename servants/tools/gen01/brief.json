@@ -1,0 +1,16 @@
+{
+  "schema": "gen01.stop/1",
+  "master": 270101,
+  "control": "control",
+  "variants": ["amber", "ochre", "slate"],
+  "unseen": [803173, 1953081, 27914007],
+  "use": "One detached district. Dry highway. Cordwood and boxed supplies arrive by road at a weathered store. A receiving post under cover serves a single repair plot.",
+  "capacity": {"stockBay": 1, "receiver": 1, "reservedPlot": 1, "companions": 2},
+  "grid": {"u":[22,57], "v":[34,65], "axis":42, "approach":57, "return":43, "center":50},
+  "rights": ["public through lane both ways", "unlocked staffed threshold", "no travel link", "no actors or transfers"],
+  "locks": ["highway", "approaches", "sightline", "plot", "shell", "receiving contacts", "occupancy"],
+  "soil": "road",
+  "evidence": {"shell":"klatrap", "level":0, "stock":"crate-apron", "comparable":["desert3","geckjunk"]},
+  "limits": "Anonymous masks and physical access only. No economy simulation. Historical sources establish support, not continuity.",
+  "history": []
+}
