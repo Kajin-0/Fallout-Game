@@ -171,12 +171,58 @@ function inline(source, toDataUrl, world) {
   assert(!result.includes('art/items/'), 'External packaged item');
   return result;
 }
-module.exports = {check, registry, compile, entries, inline};
+// The large import and its original manifest are private. Check them on
+// the acquisition host without making the package depend on a raw upload.
+function auditIncoming(repo) {
+  const db = registry();
+  const expected = new Map([...entries(db)].filter(([,v])=>v.inputSha256));
+  const folder = '_incoming_items_20261225';
+  const manifest = JSON.parse(fs.readFileSync(path.join(repo,folder,'manifest.json'),'utf8'));
+  const count = expected.size;
+  for (const item of manifest.items) {
+    const id = item.servantsItemKey, row = expected.get(id);
+    assert(row && item.fallout2.pid && db.byPid[item.fallout2.pid]?.id === id, 'Unexpected import '+id);
+    assert.equal(item.outputArt,row.inventory);
+    assert.equal(item.outputPath,'servants/'+row.inventory);
+    assert.equal(item.outputSha256,row.sha256);
+    assert.equal(item.incomingSha256,row.inputSha256);
+    const name = path.basename(item.incomingFile);
+    assert(name.endsWith('.png') && item.incomingFile === 'servants/art/items/incoming_20261225/'+name);
+    for (const parent of ['servants/art/items/incoming_20261225','references/items/incoming_20261225',
+      folder+'/Items',folder+'/extracted/Items']) verified(path.join(repo,parent,name),row.inputSha256);
+    verified(path.join(repo,item.outputPath),row.sha256);
+    expected.delete(id);
+  }
+  assert.equal(expected.size,0,'Incomplete incoming manifest');
+  return count;
+}
+// Validate actual staged selectors. The optional review bank takes priority
+// over castMotion. The fallback name may itself be an unhandled item key.
+function verifyHeld(probes, db=registry()) {
+  const weapons = new Map([...entries(db)].filter(([,v]) => v.held != null));
+  for (const {id, hand, skin, code, pose, field} of probes) {
+    assert(weapons.has(id) && id === hand && skin === 'Vault', 'Unexpected held sample ' + id);
+    const row = weapons.get(id);
+    assert.equal(code, row.held, 'Held animation code ' + id);
+    const family = pose === 0 ? 'free' : String(pose).replace(/^(vm\/|@)/,'').split('/')[0];
+    assert.equal(family,row.vaultFamily,'Active generic model ' + id);
+    assert.equal(field,row.fieldAlias || row.vaultFamily,'Secondary selector ' + id);
+    weapons.delete(id);
+  }
+  assert.equal(weapons.size,0,'Missing held probes ' + [...weapons.keys()].join(', '));
+}
+module.exports = {check, registry, compile, entries, inline, verifyHeld};
 if (require.main === module) {
   const arg = process.argv.slice(2);
   const at = arg.indexOf('--installed');
   const options = at >= 0 ? {installed:true, base:path.resolve(arg[at+1])} :
     {write:arg.includes('--write'), stage:arg.includes('--stage'), world:process.env.GATE_CLUB_WORLD};
+  if (arg.includes('--incoming')) {
+    console.log('Incoming originals verified',auditIncoming(arg[arg.indexOf('--incoming')+1]));
+  }
+  if (arg.includes('--held')) {
+    verifyHeld(JSON.parse(fs.readFileSync(arg[arg.indexOf('--held')+1], 'utf8')));
+  }
   if (arg.includes('--portable')) {
     assert(options.world, 'Supply GATE_CLUB_WORLD for private packaging');
     check({stage:true, world:options.world});

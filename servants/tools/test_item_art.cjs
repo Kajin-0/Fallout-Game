@@ -69,3 +69,19 @@ test('Generated references, source hashes and private packaging',()=>{
     assert.match(out.window.servantsWorldIcon('crowbar',assert.fail),/src="data:image\/webp;base64,/);
   }
 });
+
+test('Effective Vault family, secondary alias, and complete weapon coverage',()=>{
+  const {verifyHeld} = require('./item_art.cjs');
+  const probes = [...entries(db).values()].filter(v=>v.held!=null).map(row=>({
+    id:row.id, hand:row.id, skin:'Vault', code:row.held, pose:row.held ? row.vaultFamily+'/Idle:0' : 0,
+    field:row.fieldAlias||row.vaultFamily
+  }));
+  assert.equal(probes.length,39);
+  verifyHeld(probes);
+  assert.throws(()=>verifyHeld(probes.slice(1)), /Missing held/);
+  const club=probes.find(row=>row.id==='crowbar');
+  club.pose='vm/stick/Idle:0';
+  verifyHeld(probes);
+  club.pose='vm/hook/Idle:0';
+  assert.throws(()=>verifyHeld(probes), /Active generic model crowbar/);
+});

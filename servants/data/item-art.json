@@ -200,12 +200,13 @@
       "world": "inventoryProxy",
       "held": 8,
       "inputSha256": "1c6f6f1815a5eb5b045ce8b52bdd0bc84492044321d238518fb5297750aa1663",
-      "vaultFamily": "huntingRifle",
+      "vaultFamily": "heavy",
       "fo2": [
         117440526,
         24,
         8
-      ]
+      ],
+      "fieldAlias": "huntingRifle"
     },
     "16": {
       "id": null,
@@ -262,7 +263,8 @@
         117440531,
         16,
         2
-      ]
+      ],
+      "fieldAlias": "crowbar"
     },
     "21": {
       "id": null,
@@ -284,12 +286,13 @@
       "world": "inventoryProxy",
       "held": 6,
       "inputSha256": "a252a6ca116d42574612ad65286cb276e7e8c37aecc5708d75cb27f9c755c157",
-      "vaultFamily": "pistol",
+      "vaultFamily": "smg10",
       "fo2": [
         117440534,
         44,
         6
-      ]
+      ],
+      "fieldAlias": "pistol"
     },
     "24": {
       "id": "plasmaPistol",
@@ -1459,12 +1462,13 @@
       "world": "inventoryProxy",
       "held": 7,
       "inputSha256": "8b3fedb2854b6eeb9dfaf5dedbf720bf6334648e06c1758e411ab80d5ee1e2fc",
-      "vaultFamily": "smg10",
+      "vaultFamily": "huntingRifle",
       "fo2": [
         117440691,
         36,
         7
-      ]
+      ],
+      "fieldAlias": "smg10"
     },
     "284": {
       "id": "meatJerky",
@@ -1676,12 +1680,13 @@
       "world": "inventoryProxy",
       "held": 6,
       "inputSha256": "4a64d743d9e2277c7dbb56d17b2a6cb19d78c7486688574fed3deb7231c3d620",
-      "vaultFamily": "huntingRifle",
+      "vaultFamily": "smg10",
       "fo2": [
         117440742,
         44,
         6
-      ]
+      ],
+      "fieldAlias": "huntingRifle"
     },
     "354": {
       "id": "pancorJackhammer",
@@ -1950,12 +1955,13 @@
       "world": "inventoryProxy",
       "held": 8,
       "inputSha256": "f4c2848178e1f9575b4958017971897481e47d712367f8a428453c8dbce8e9cf",
-      "vaultFamily": "huntingRifle",
+      "vaultFamily": "heavy",
       "fo2": [
         117440786,
         24,
         8
-      ]
+      ],
+      "fieldAlias": "huntingRifle"
     },
     "401": {
       "id": "laserRifleExt",
@@ -1966,12 +1972,13 @@
       "world": "inventoryProxy",
       "held": 8,
       "inputSha256": "952fc517d1096a8623e528056bf5afd9a6f80b01c2e2775a8d65fc54b20810b2",
-      "vaultFamily": "huntingRifle",
+      "vaultFamily": "heavy",
       "fo2": [
         117440777,
         24,
         8
-      ]
+      ],
+      "fieldAlias": "huntingRifle"
     },
     "407": {
       "id": "megaPowerFist",
