@@ -108,3 +108,8 @@ Workshop F5 and slot recovery. The earlier v21 restart adapter is still a
 technical engine fixture. No private review video or player package was made.
 Windows was cross-built only. Match a real route on the same host for timing
 comparisons. The shared machine's baseline varied substantially during this pass.
+
+The Cistern check uses the first available player turn if Trix has yet to
+cover the party. The previous driver could time out on the baseline when
+a scorpion won initiative. The installed check verified the three live
+opponents, retreat, return and actual covering fire.
