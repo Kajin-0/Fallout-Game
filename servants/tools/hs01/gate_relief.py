@@ -84,3 +84,18 @@ def leg_delta(xyz, rest, h, k, b, ankle_turn, base):
     sole = smooth((.114-rest[:,2])/.080)
     boot = b+(rest-boot0)@ankle_turn.T
     return (1-sole[:,None])*drift + sole[:,None]*(boot-xyz)
+
+
+def rocker(pitch, limit=69., band=1.):
+    """Smoothly share heel lift beyond the shoe's rollover with its toe."""
+    if band <= 0:
+        raise ValueError('nonpositive band')
+    t = np.clip((-pitch-limit+band)/(2*band), 0., 1.)
+    return -limit if pitch < -limit-band else pitch+band*t*t
+
+
+def toe_box(rest, pivot, foot, toe):
+    """Local plantar flexion displacement around a fixed toe pivot."""
+    tip = smooth((rest[:,1]-pivot[1]+.047)/.086)
+    tip *= smooth((.112-rest[:,2])/.072)
+    return tip[:,None]*((rest-pivot) @ (toe-foot).T)

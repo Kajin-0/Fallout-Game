@@ -43,3 +43,17 @@ class LowerBodyTest(unittest.TestCase):
         edges = f[:,[0,1,1,2,2,0]].reshape(-1,2)
         _, n = np.unique(np.sort(edges,axis=1),axis=0,return_counts=True)
         self.assertTrue((n==2).all())
+
+    def test_toe_support(self):
+        from gate_relief import rocker, toe_box
+        from scipy.spatial.transform import Rotation
+        r = np.array([0.,.08,.03])
+        v = np.array([[0.,.16,.02],[0.,.08,.03],[0.,-.08,0.]])
+        points = []
+        for beta in (-70., -71., -73.):
+            foot, toe = Rotation.from_euler('x',[[beta],[rocker(beta)]],degrees=True).as_matrix()
+            d = toe_box(v,r,foot,toe)
+            np.testing.assert_allclose(d[1:],0.,atol=1.e-14)
+            points.append(foot@(v[0]-r)+d[0])
+        np.testing.assert_allclose(points,np.tile(points[0],(3,1)),atol=1.e-12)
+        self.assertEqual(rocker(-50.),-50.)

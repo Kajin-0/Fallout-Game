@@ -192,7 +192,7 @@ def lower(rest, p, turn):
         heel = ankle+turn[j+5]@[0,-.039,-.059]
         ball = ankle+turn[j+5]@(rest[j+6]-rest[j+5])
         out.loft('foot',[heel, .57*ankle+.43*heel, .5*(ankle+ball),
-                         ball,ball+turn[j+5]@[sign*.009,.071,0]],
+                         ball,ball+turn[j+6]@[sign*.009,.071,0]],
                  [.023,.04,.039,.051,.028],[.015,.031,.032,.024,.01],
                  turn[j+5][:,0],16)
         out.bone(ankle,toe,.009)
