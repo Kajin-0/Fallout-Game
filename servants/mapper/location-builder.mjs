@@ -1,5 +1,6 @@
 // Detached proposals never enter project history, autosave or F5 until Apply.
 import {capabilities,specification,version,defaults,siteOptions} from './location-spec.mjs'
+import {eras,atEra,latest} from './loc02/eras.mjs'
 import {conditions,conditionSet} from './loc02/conditions.mjs'
 import {purposes,uses} from './loc02/programs.mjs'
 import {choices,profiles,landscape,building,settlement} from './location-brief.mjs'
@@ -37,17 +38,22 @@ export function locationBuilder(api){
   const {state,render}=api
   let opened=false,cell,job,proposal,service,note='',drag
   let recipe='terrain/road',seed='227404',site=defaults()
-  let stage='streets',condition=conditionSet()
+  let era=latest,stage='streets',condition=conditionSet()
   let purpose='saloon',profile='rocky_valley',time='day',dressing='0',exclude=[]
   const isField=()=>recipe===landscape.recipe
   const isTown=()=>recipe.startsWith('town/')
-  const scope=()=>isTown()?settlement.stages.find(s=>s.id===stage):selected(recipe)
+  const scope=()=>{
+    if(!isTown())return selected(recipe)
+    const cap=settlement.stages.find(s=>s.id===stage)
+    return cap.eras?{...cap,maps:atEra(era).maps}:cap
+  }
   const isParcel=()=>recipe===building.recipe
   const shared=()=>isField()||isTown()||isParcel()
   function load(data){
     const spec=specification(JSON.parse(data))
     recipe=spec.recipe
     stage=spec.stage||'streets'
+    era=spec.era||latest
     condition=conditionSet(spec.conditions)
     purpose=spec.purpose||'saloon'
     profile=spec.profile||'rocky_valley'
@@ -64,7 +70,7 @@ export function locationBuilder(api){
     if(shared()){
       if(!/^(0|[1-9]\d*)$/.test(dressing))throw Error('Use decimal digits for dressing.')
       if(isTown())return specification({version:2,recipe,stage,seed:Number(seed),time,dressing:Number(dressing),
-        ...(scope().conditions&&{conditions:condition})})
+        ...(scope().eras&&{era}),...(scope().conditions&&{conditions:condition})})
       return specification({version:2,recipe,profile,seed:Number(seed),time,dressing:Number(dressing),exclude})
     }
     return specification({version,recipe,seed:Number(seed),...(recipe.startsWith('site/')?{site}:{})})
@@ -90,6 +96,8 @@ export function locationBuilder(api){
     $('locLandscape').hidden=!shared()
     $('locStage').parentElement.hidden=!isTown()
     $('locStage').value=stage
+    $('locEra').parentElement.hidden=!cap.eras
+    $('locEra').value=era
     $('locCondition').hidden=!cap.conditions
     for(const k of Object.keys(conditions))$('locCond-'+k).value=condition[k]
     $('locPurpose').parentElement.hidden=!isParcel()
@@ -160,7 +168,7 @@ export function locationBuilder(api){
       ...(isField()?[proposal.heat?'Green fit · Red excluded · Ivory public · Amber freight · Mint lot':
         proposal.manifest.stats.groups+' groups · '+proposal.manifest.roads.lot.choices+' viable lots']:[]),
       ...(isTown()?[proposal.heat?'Gold haul route · Mint lots and alleys · Gold dots at doors':
-        r.exits+' links · '+r.portals.length+' doors · '+proposal.spec.stage]:[]),
+        r.exits+' links · '+r.portals.length+' doors · '+(proposal.spec.era||proposal.spec.stage)]:[]),
       ...report.warnings].join('\n'))
   }
   async function preview(){
@@ -208,6 +216,8 @@ export function locationBuilder(api){
       '<label>Preset<select id="locPreset">'+options()+'</select></label>'+
       '<div id="locLandscape" hidden><label>Stage<select id="locStage">'+
       settlement.stages.map(s=>'<option value="'+s.id+'">'+s.label+'</option>').join('')+
+      '</select></label><label>Era<select id="locEra">'+
+      eras.map(s=>'<option value="'+s.id+'">'+s.label+'</option>').join('')+
       '</select></label><details id="locCondition" hidden><summary>Block conditions</summary>'+
         Object.entries(conditions).map(([key,options])=>'<label>'+key[0].toUpperCase()+key.slice(1)+'<select id="locCond-'+key+'">'+
           options.map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</select></label>').join('')+
@@ -242,6 +252,7 @@ export function locationBuilder(api){
       cancel()
     }
     for(const k in siteOptions)$('loc-'+k).onchange=e=>{site[k]=e.target.value;cancel()}
+    $('locEra').onchange=e=>{era=e.target.value;cancel()}
     $('locStage').onchange=e=>{stage=e.target.value;cancel()}
     for(const k of Object.keys(conditions))$('locCond-'+k).onchange=e=>{condition[k]=e.target.value;cancel()}
     $('locPurpose').onchange=e=>{purpose=e.target.value;cancel()}

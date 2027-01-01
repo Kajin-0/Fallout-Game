@@ -58,7 +58,7 @@ export function checkJoins(m,reg,unit){
 
 // Verify closed components on the actual destination without assuming an
 // order of building installation, door travel or interior accessibility.
-export function wholeFloor(m,reg,units,pens=[]){
+export function wholeFloor(m,reg,units,pens=[],breaches=[]){
   const sc=W.compilePlay(m,reg)
   const {labels,sizes}=partition(sc),streetLabel=labels.get(sc.start)
   const seen=new Set([streetLabel]),filled=new Set(),doors=[],stations=[],hardware=[]
@@ -122,6 +122,11 @@ export function wholeFloor(m,reg,units,pens=[]){
     const label=labels.get(at(p.bed))
     assert(label!==undefined&&!seen.has(label),'Open or invalid stock pen')
     seen.add(label)
+  }
+  for(const r of breaches)for(const {cell} of r.sealed){
+    const k=labels.get(at(cell))
+    assert(k!==undefined&&!seen.has(k),'Missing or leaking sealed region')
+    seen.add(k)
   }
   assert.equal(sizes.length,seen.size,'Split room or exterior pocket')
   const open=(authorized=true)=>W.compilePlay({...m,objects:m.objects.map(o=>o.door&&(authorized||!o.door.locked)?
