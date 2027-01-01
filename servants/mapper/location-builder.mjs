@@ -1,5 +1,6 @@
 // Detached proposals never enter project history, autosave or F5 until Apply.
 import {capabilities,specification,version,defaults,siteOptions} from './location-spec.mjs'
+import {conditions,conditionSet} from './loc02/conditions.mjs'
 import {purposes,uses} from './loc02/programs.mjs'
 import {choices,profiles,landscape,building,settlement} from './location-brief.mjs'
 import {frameField,suitability,routes} from './loc02/preview.mjs'
@@ -36,7 +37,7 @@ export function locationBuilder(api){
   const {state,render}=api
   let opened=false,cell,job,proposal,service,note='',drag
   let recipe='terrain/road',seed='227404',site=defaults()
-  let stage='streets'
+  let stage='streets',condition=conditionSet()
   let purpose='saloon',profile='rocky_valley',time='day',dressing='0',exclude=[]
   const isField=()=>recipe===landscape.recipe
   const isTown=()=>recipe.startsWith('town/')
@@ -47,6 +48,7 @@ export function locationBuilder(api){
     const spec=specification(JSON.parse(data))
     recipe=spec.recipe
     stage=spec.stage||'streets'
+    condition=conditionSet(spec.conditions)
     purpose=spec.purpose||'saloon'
     profile=spec.profile||'rocky_valley'
     time=spec.time||'day'
@@ -61,7 +63,8 @@ export function locationBuilder(api){
     if(isParcel())return specification({version:2,recipe,seed:Number(seed),purpose,time})
     if(shared()){
       if(!/^(0|[1-9]\d*)$/.test(dressing))throw Error('Use decimal digits for dressing.')
-      if(isTown())return specification({version:2,recipe,stage,seed:Number(seed),time,dressing:Number(dressing)})
+      if(isTown())return specification({version:2,recipe,stage,seed:Number(seed),time,dressing:Number(dressing),
+        ...(scope().conditions&&{conditions:condition})})
       return specification({version:2,recipe,profile,seed:Number(seed),time,dressing:Number(dressing),exclude})
     }
     return specification({version,recipe,seed:Number(seed),...(recipe.startsWith('site/')?{site}:{})})
@@ -87,6 +90,8 @@ export function locationBuilder(api){
     $('locLandscape').hidden=!shared()
     $('locStage').parentElement.hidden=!isTown()
     $('locStage').value=stage
+    $('locCondition').hidden=!cap.conditions
+    for(const k of Object.keys(conditions))$('locCond-'+k).value=condition[k]
     $('locPurpose').parentElement.hidden=!isParcel()
     $('locPurpose').value=purpose
     $('locDress').parentElement.hidden=isParcel()
@@ -199,11 +204,14 @@ export function locationBuilder(api){
   }
   function mount(host){
     cell=host
-    cell.innerHTML='<details'+(opened?' open':'')+'><summary>Location Builder</summary>'+
+    cell.innerHTML='<details'+(opened?' open':'')+'><summary id="locTitle">Location Builder</summary>'+
       '<label>Preset<select id="locPreset">'+options()+'</select></label>'+
       '<div id="locLandscape" hidden><label>Stage<select id="locStage">'+
       settlement.stages.map(s=>'<option value="'+s.id+'">'+s.label+'</option>').join('')+
-      '</select></label><label>Use<select id="locPurpose">'+
+      '</select></label><details id="locCondition" hidden><summary>Block conditions</summary>'+
+        Object.entries(conditions).map(([key,options])=>'<label>'+key[0].toUpperCase()+key.slice(1)+'<select id="locCond-'+key+'">'+
+          options.map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</select></label>').join('')+
+      '</details><label>Use<select id="locPurpose">'+
         purposes.map(id=>'<option value="'+id+'">'+uses[id][0]+'</option>').join('')+
       '</select></label><label>Landform<select id="locProfile">'+
         profiles.map(p=>'<option value="'+p.id+'">'+p.family+' · '+p.label+'</option>').join('')+
@@ -235,6 +243,7 @@ export function locationBuilder(api){
     }
     for(const k in siteOptions)$('loc-'+k).onchange=e=>{site[k]=e.target.value;cancel()}
     $('locStage').onchange=e=>{stage=e.target.value;cancel()}
+    for(const k of Object.keys(conditions))$('locCond-'+k).onchange=e=>{condition[k]=e.target.value;cancel()}
     $('locPurpose').onchange=e=>{purpose=e.target.value;cancel()}
     $('locProfile').onchange=e=>{profile=e.target.value;cancel()}
     $('locWeather').onchange=e=>{time=e.target.value;cancel()}

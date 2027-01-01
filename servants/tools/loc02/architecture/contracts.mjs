@@ -58,7 +58,7 @@ export function checkJoins(m,reg,unit){
 
 // Verify closed components on the actual destination without assuming an
 // order of building installation, door travel or interior accessibility.
-export function wholeFloor(m,reg,units){
+export function wholeFloor(m,reg,units,pens=[]){
   const sc=W.compilePlay(m,reg)
   const {labels,sizes}=partition(sc),streetLabel=labels.get(sc.start)
   const seen=new Set([streetLabel]),filled=new Set(),doors=[],stations=[],hardware=[]
@@ -117,6 +117,12 @@ export function wholeFloor(m,reg,units){
     }
     hardware.push({id,...joins})
   }
+  const rooms=seen.size-1
+  for(const p of pens){
+    const label=labels.get(at(p.bed))
+    assert(label!==undefined&&!seen.has(label),'Open or invalid stock pen')
+    seen.add(label)
+  }
   assert.equal(sizes.length,seen.size,'Split room or exterior pocket')
   const open=(authorized=true)=>W.compilePlay({...m,objects:m.objects.map(o=>o.door&&(authorized||!o.door.locked)?
     {...o,door:{...o.door,open:true,locked:false}}:o)},reg)
@@ -135,6 +141,6 @@ export function wholeFloor(m,reg,units){
     assert(c&&all.has(c),'Door cannot open')
     for(const h of [p.a,p.b])assert(c.near.includes(staff.byHex.get(String(h))),'Broken door contact')
   }
-  return {islands:staff.islands.length,rooms:seen.size-1,doors:doors.length,stations:stations.length,
+  return {islands:staff.islands.length,rooms,doors:doors.length,stations:stations.length,
     contacts:filled.size,restricted:stations.filter(v=>v.restricted).length,hardware}
 }

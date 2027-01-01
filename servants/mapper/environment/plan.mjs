@@ -90,7 +90,7 @@ export function plan(m,reg,opts={}){
     let prev
     for(const v of path){
       const c=sc.byHex.get(String(v))
-      ensure(c&&cells.get(key(c))?.type==='play','Route waypoint is outside playable ground.')
+      ensure(c&&cells.get(key(c))?.type==='play','Route waypoint is outside playable ground. '+m.id+' '+v+' ('+(c?cells.get(key(c))?.type:'solid')+')')
       const leg=prev?W.route(prev,c):[c]
       ensure(leg,'Route crosses disconnected ground.')
       for(const h of leg){route.add(key(h));track.push(pair(h))}
