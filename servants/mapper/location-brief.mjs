@@ -1,0 +1,72 @@
+// LOC02 closed requests for both Mapper and the headless author. All distances
+// on the brief are native floor squares. Positions in report paths are hexes.
+export const profiles=Object.freeze([
+  ['desert','wind_flat','Wind-flat','desert1.0'],
+  ['desert','dry_wash','Dry wash','desert2.0'],
+  ['desert','salt_pan','Salt pan','cardesrt.0'],
+  ['desert','dune_ribs','Dune ribs','desert5.0'],
+  ['desert','alluvial_fan','Alluvial fan','desert6.0'],
+  ['rocky','rocky_valley','Rocky valley','klatrap.0'],
+  ['rocky','high_saddle','High saddle','mountn1.0'],
+  ['rocky','scree_bench','Scree bench','mountn3.0'],
+  ['rocky','split_mesa','Split mesa','cave1.0'],
+  ['rocky','ore_spurs','Ore spurs','mountn6.0'],
+  ['woodland','spring_grove','Spring grove','argarden.0'],
+  ['woodland','wood_margin','Wood margin','arvillag.0'],
+  ['woodland','deadfall','Deadfall','klagraz.0'],
+  ['woodland','green_ribbon','Riparian strip','argarden.0'],
+  ['farmland','terraces','Farm terraces','kladwtwn.0'],
+  ['farmland','grazing','Grazing common','klagraz.0'],
+  ['farmland','kitchen_garden','Kitchen gardens','gecksetl.0'],
+  ['farmland','fallow','Fallow ground','arvillag.0'],
+  ['farmland','windbreaks','Windbreaks','ncr1.0'],
+  ['industrial','ore_wash','Ore wash yard','geckjunk.0'],
+  ['industrial','tank_beds','Tank beds','mbclose.0'],
+  ['industrial','freight_siding','Freight siding','gecksetl.0'],
+  ['industrial','breaker','Breaker yard','city2.0'],
+  ['urban','civic_walk','Civic walk','vctycocl.0'],
+  ['urban','row_lots','Row lots','denres1.0'],
+  ['urban','market_ground','Market ground','ncr1.0'],
+  ['urban','service_alley','Service alley','denbus1.0'],
+  ['ruined','blasted_row','Blasted row','city2.0'],
+  ['ruined','stripped_pad','Stripped yard','mbclose.0'],
+  ['ruined','rubble_fan','Rubble fan','city1.0'],
+  ['ruined','sunken_precinct','Sunken precinct','denbus2.0'],
+  ['contaminated','leak','Leaking drum yard','rndtoxic.0'],
+  ['contaminated','tailings','Tailing beds','geckjunk.0'],
+  ['contaminated','sumps','Separated sumps','rndtoxic.0'],
+  ['contaminated','drain','Broken drain','gecksetl.0'],
+  ['underground','cave_floor','Limestone floor','klaratcv.0'],
+  ['underground','ore_floor','Ore drift floor','depolva.0'],
+  ['underground','tunnel_floor','Sewer floor','gecktunl.0'],
+  ['underground','bunker_floor','Bunker floor','mbase12.1'],
+  ['underground','vault_floor','Vault floor','vctyvlt.2']
+].map(([family,id,label,source])=>Object.freeze({family,id,label,source})))
+
+export const landscape=Object.freeze({version:2,recipe:'landscape/terrain',seed:271101,
+  group:'Location studies',label:'Landscape & approaches',library:false,maps:1})
+export const choices=Object.freeze([landscape])
+export function insist(condition,message){
+  if(!condition)throw Error(message)
+}
+export const plain=o=>!!o&&Object.getPrototypeOf(o)===Object.prototype
+export const uint=n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff
+export function closed(input,keys){
+  insist(plain(input)&&Object.keys(input).every(k=>keys.includes(k)),'Unexpected location brief field.')
+}
+export function brief(input){
+  insist(plain(input)&&input.version===2,'Use a version 2 brief.')
+  const {version,recipe,seed,time='day',dressing=0}=input
+  insist(uint(seed)&&uint(dressing),'Use unsigned 32-bit seed and dressing values.')
+  insist(['day','night'].includes(time),'Choose day or night.')
+  insist(recipe===landscape.recipe,'Unsupported version 2 recipe.')
+  closed(input,['version','recipe','seed','profile','time','dressing','exclude'])
+  const {profile,exclude=[]}=input
+  insist(profiles.some(v=>v.id===profile),'Choose a supported terrain profile.')
+  // Keep-out rectangles use inclusive local U,V coordinates. They prohibit
+  // infrastructure and decoration. They never introduce invisible collision.
+  insist(Array.isArray(exclude)&&exclude.length<=4&&exclude.every(r=>
+    Array.isArray(r)&&r.length===4&&r.every(uint)&&r[0]<=r[2]&&r[1]<=r[3]&&r[2]<40&&r[3]<34),
+    'Use up to four ordered rectangles in the 40 by 34 field.')
+  return {version,recipe,seed,profile,time,dressing,exclude:exclude.map(r=>[...r])}
+}
