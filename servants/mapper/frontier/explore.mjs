@@ -235,7 +235,7 @@ export function watchCall(root,r,s,p,skills,standing={},luck){
     const draw=selectionDraw(s,weight,rng(),luck)
     card=pool.find(([,end])=>end>draw)?.[0]
     if(enabled(root)&&(!local||card?.id!==local)){
-      const stop=ordinary(r,kind,0,cell.id,!!card,'foot',skills,s.sneak,s,root,0,cell.road?.edge)
+      const stop=ordinary(r,kind,0,cell.id,!!card,'foot',skills,s.sneak,s,root,0,cell.road?.edge,()=>cell)
       if(stop){
         delete r.events.scout
         return {...stop,state:'warned',due:r.trip.done}
@@ -247,7 +247,7 @@ export function watchCall(root,r,s,p,skills,standing={},luck){
   if(!escorted&&card?.danger&&!r.events.scout&&skills<40&&!s.sneak)rng()
   delete r.events.scout
   if(card)return reserve({id:card.id,state:'warned',due:r.trip.done,east:rng()<.5,reason:certain},
-    r.seed+'/mile/'+sv.walked,trackingInputs(s,skills),escorted)
+    r.seed+'/mile/'+sv.walked,trackingInputs(s,skills),escorted,()=>cell)
 }
 export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=false,luck){
   ensure(r.trip&&integer(minutes,0,250000),'No active bearing')

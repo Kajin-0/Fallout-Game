@@ -153,6 +153,12 @@ If two attempts or 20 minutes on a minor refinement produce no perceptible impro
 
 At handoff, name the reference, the visible change, what stayed unchanged, the in-game verification and any uncertainty. Separate shipped changes from studies. Keep the last faithful version whenever a candidate fails this comparison.
 
+## Current M01 gameplay review
+
+Use the installed private SFX edition and the address printed by M01. Start a new campaign with normal player controls. Keep the initial F6 record unchanged. Record the source commit, verified installation inventory digest and route. Before filming, compare the opening, Downtown crossing and cold return with the approved [Vault City layouts](docs/locations/vault-city/delivery.md). Use [the review guard](servants/mapper/review_m01.cjs) in Playwright. Freeze an independently checked list of `inspect(page).layout` results outside Git, including each required door state. District names and kit hashes alone cannot identify a layout.
+
+Run `check(page, {manifest, commit, inventory, raw, route, step, side, before})` before collecting frames (`step: 'start'`), at map changes and before encoding. Save each receipt. Use the original quicksave string for `raw` and the matching before receipt for every after checkpoint. Compare the same inputs, seeds, camera and geography. Reject standalone, Dry Wells, developer entry and old-layout saves in negative controls before review. Stop filming on a leak or mismatch. Never use synthetic maps, scripted shortcuts or staged encounters for gameplay review. Keep compatibility tests separate and preserve legacy loading.
+
 ## Protected production inputs
 
 Exclude the entire `ProtectedAssets` tree, accepted production masters wherever stored, and directories marked `DO-NOT-DELETE.md` from cleanup, pruning, archive rotation and regeneration. Never change their permissions or write through links. Verify the supplied checksums before using independent working copies. Open model copies with automatic script execution disabled. Only retire individually verified disposable outputs from the current task. See [staging safeguards](servants/tools/updates/README.md#cleanup).

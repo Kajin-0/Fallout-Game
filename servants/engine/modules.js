@@ -4539,7 +4539,7 @@ function nextRound2274(){
   advanceClock21(5/60,{combat:true});
   if(state.hp<=0||!c.active)return;
   c.actorOrder=sequenceOrder2274(combatRows2274());
-  c.remaining=c.actorOrder.slice();c.acted=[];
+  c.remaining=c.actorOrder.slice();c.acted=[];delete c.pushSpent;
   dispatchActor2274();
 }
 function dispatchActor2274(){
@@ -4559,6 +4559,10 @@ function dispatchActor2274(){
     if(!ally&&!t.isFoe&&!t.hostile&&!t.escape&&!window.mapperSession?.sides?.active(t))continue;
     c.enemyQueue=[t];c.activeEnemy=t;t.guard=0;
     c.enemyAP=t.apMax??8;
+    if(ally&&c.pushSpent?.[id]){
+      c.enemyAP=Math.max(0,c.enemyAP-c.pushSpent[id]);
+      delete c.pushSpent[id];
+    }
     nextAction('wait',.46);
     return;
   }
@@ -4592,7 +4596,7 @@ function startCombat(detected=false,initialTarget=null,observing=false,initiator
   const attacker=initiator||(observing?plot[0]:detected?initialTarget:player)||player;
   const defender=observing?plot.find(t=>t!==attacker&&sides.spec(t)?.side===sides.spec(attacker)?.opposed):
     detected?player:initialTarget;
-  c.actorOrder=[];
+  c.actorOrder=[];delete c.pushSpent;
   const openingPair=[attacker,defender].filter(Boolean).map(combatId2274).filter(Boolean);
   const order=sequenceOrder2274(combatRows2274([attacker,defender]),openingPair);
   const pSeq=playerSequence16();
@@ -4651,7 +4655,7 @@ function leaveBattle(line){
   const wasActive=c.active;
   c.ratsActed=false;c.opening=false;c.initiative=null;
   for(const t of getZoneHumanCombatants()){delete t.investigate;delete t.lostSince;}
-  c.actorOrder=[];c.acted=[];c.remaining=[];c.openingPair=[];
+  c.actorOrder=[];c.acted=[];c.remaining=[];c.openingPair=[];delete c.pushSpent;
   for(const t of allCompanions2274()){t.guard=0;if(!t.hostile)delete t.holdFire;}
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
     if(t)t.guard=0;
@@ -5515,6 +5519,17 @@ function lootCompanion2274(cp){
   ensureCompanionInventory2274(cp);
   loot22('companion',cp.name,cp.bag,false,cp);
 }
+// The combat HUD hides and disables non-actor markers. Expose the
+// companion's existing hit area only while the hold command is legal.
+// The normal zone NPC selector specifically uses data-zone-actor="1".
+const companionButtons2274=new WeakMap();
+function syncCompanionHit2274(cp,btn){
+  const enabled=inBattle()&&canPush2274(cp);
+  if(enabled===(btn.dataset.zoneActor==='companion'))return;
+  if(enabled)btn.dataset.zoneActor='companion';
+  else delete btn.dataset.zoneActor;
+  btn.inert=inBattle()&&!enabled;
+}
 function syncCompanionMarker2274(){
   const host=$('#markers');
   if(!host)return;
@@ -5536,13 +5551,13 @@ function syncCompanionMarker2274(){
       let holdTimer=null,heldMenu=false;
       const getCur=()=>key==='1'?state?.companion:(state?.party||[]).find(c=>c&&c.id===key);
       btn.onpointerdown=e=>{
-        if(e.button!==0||inBattle()||modal.open||gate18)return;
+        if(e.button!==0||modal.open||gate18||inBattle()&&!canPush2274(getCur()))return;
         heldMenu=false;
         clearTimeout(holdTimer);
         const cx=e.clientX,cy=e.clientY;
         holdTimer=setTimeout(()=>{
           const cur=getCur();
-          if(!cur||modal.open)return;
+          if(!cur||modal.open||inBattle()&&!canPush2274(cur))return;
           heldMenu=true;
           openYardMenu16('companion:'+cur.id,cx,cy);
         },340);
@@ -5559,10 +5574,10 @@ function syncCompanionMarker2274(){
       };
       btn.onmouseenter=()=>{
         const cur=getCur();
-        window._hoverZoneBadge=cur?.dead?'LOOT':'TALK';
+        window._hoverZoneBadge=inBattle()?'PUSH':cur?.dead?'LOOT':'TALK';
         const line=$('#hint');
         if(line&&!modal.open){
-          line.textContent=cur?.dead
+          line.textContent=inBattle() ? cur.name+' · Hold to Push' : cur?.dead
             ?(cur.name+' (Deceased) · Click to search remains')
             :((cur?.name||'Companion')+' · '+(cur?.hp||0)+'/'+(cur?.maxHP||0)+' HP · Click for Combat Control · Hold to Push/Menu');
           line.hidden=false;const old=$('#oldline');if(old)old.hidden=true;
@@ -5575,6 +5590,8 @@ function syncCompanionMarker2274(){
       };
       host.appendChild(btn);
     }
+    companionButtons2274.set(shown,btn);
+    syncCompanionHit2274(shown,btn);
     const cl=Math.round(shown.x),ct=Math.round(shown.y);
     const al=(shown.dead?'Loot fallen companion: ':'Companion: ')+shown.name;
     if(btn._al!==al){btn._al=al;btn.setAttribute('aria-label',al);}
@@ -5592,6 +5609,8 @@ function tickCompanionFollow2274(dt){
   const mapper=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper;
   for(let idx=0;idx<party.length;idx++){
     const cp=party[idx];
+    const mark=companionButtons2274.get(cp);
+    if(mark)syncCompanionHit2274(cp,mark);
     if(!cp||cp.downed||cp.waitingZone||cp.ko||cp.stun||cp.prone)continue;
     const baseGap=cp.distance==='close'?1:cp.distance==='far'?4:2;
     const gap=baseGap+idx*0.65;

@@ -247,13 +247,16 @@ export function validTurn(c,s,field,zone){
     !integer(c.guard,0,10000)||!integer(c.freeMoveAP,0,999)||!object(c.foe)||!array(c.modes,2)||
     c.modes.length!==2||!c.modes.every(x=>integer(x,0,100)))return false
   const map=field?.visit?.here,local=field?.visit?.regions?.[map]?.actors||{}
-  const ids=new Set(['@player','@foe',...[s.companion,...(s.party||[])].filter(Boolean).map(t=>'@party/'+t.id)])
+  const party=[s.companion,...(s.party||[])].filter(Boolean)
+  const ids=new Set(['@player','@foe',...party.map(t=>'@party/'+t.id)])
   if(map)for(const id of Object.keys(local))ids.add(key(map,id))
   else for(const [id,a] of Object.entries(s.npcCombat||{}))if(!zone||a.zoneId===zone)ids.add(id)
   if(c.targetId!=null&&!ids.has(c.targetId))return false
   for(const k of ['actorOrder','remaining','acted','openingPair','victims']){
     if(!array(c[k],1024)||!c[k].every(id=>ids.has(id))||new Set(c[k]).size!==c[k].length)return false
   }
+  if(c.pushSpent!==undefined&&(!object(c.pushSpent)||!Object.entries(c.pushSpent).every(([id,n])=>
+    c.remaining.includes(id)&&party.some(t=>'@party/'+t.id===id&&integer(n,1,t.apMax??8)))))return false
   return c.remaining.every(id=>c.actorOrder.includes(id)&&!c.acted.includes(id))&&
     Object.entries(c.damageBy||{}).every(([target,source])=>ids.has(target)&&ids.has(source))
 }

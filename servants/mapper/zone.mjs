@@ -212,6 +212,8 @@ export function zoneFor(scene,visual,art) {
     }
     m.animating=()=>visual.advanceDue?.()||mist?.live||[...m.reveal.values()].some(v=>v>0&&v<1)||[...visual.behind.values()].some(v=>v>0&&v<.98)
     m.actors=()=>[]
+    // Include reserved worker and follower steps before accepting a Push.
+    m.stepOccupancy=()=>W.occupancy(scene,m.actors().map(a=>m.workday?.moving(a)||a))
     m.path=(a,b,blocked)=>W.route(a,b,{blocked,occupied:W.occupancy(scene,m.actors())})||[]
     m.talk=(actor,start)=>W.approach(scene,actor,start,W.occupancy(scene,m.actors()),null,true)
     m.approach=(item,start)=>item.exit?scene.at(item.goal):W.approach(scene,item.goal,start,W.occupancy(scene,m.actors()))
