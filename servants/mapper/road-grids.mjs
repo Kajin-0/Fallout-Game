@@ -83,3 +83,37 @@ export function frontage(m,side,design){
   return {side,design,grid,cell:at(mid,lip),landing:at(mid,lip-s*inset),
     seats:[-1,1].map(d=>at(mid+2*d,lip-s*inset))}
 }
+
+// Carry each open half-column through its own contiguous backing. The
+// outside of an L needs both offsets together. A + j*B/2 remains on a
+// native center, unlike a screen-space extrusion of the bounding box.
+export function roadCover(map,side,design,dry){
+  const {grid}=frontage(map,side,design)
+  const across=grid.length-design.turn,sign=side==='N'?-1:1
+  const cells=new Map()
+  function add(t){
+    cells.set(t.col+1024*t.row,t)
+    // Retain the first straddling hex too. The exact floor clip trims it.
+    return dry(t)
+  }
+  function outward(t){
+    let p=t
+    while(add(p)){
+      p=W.hexAt(map,{x:p.x+42*sign,y:p.y+32*sign})
+    }
+  }
+  for(let i=0;i<grid.length;i++){
+    const t=W.hex(map,...grid[i])
+    if(i<across)outward(t)
+    else add(t)
+    if(design.turn&&i>=across-1){
+      let p=t
+      for(let j=0;dry(p);j++){
+        p=W.hexAt(map,{x:p.x+(j%2?42:84),y:p.y-(j%2?32:0)})
+        if(i===across-1)outward(p)
+        else add(p)
+      }
+    }
+  }
+  return cells
+}

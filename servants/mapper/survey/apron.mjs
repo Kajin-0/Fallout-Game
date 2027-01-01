@@ -1,4 +1,7 @@
-// Decorative only. Keep the registered crossing cells and route unchanged.
+import {roadCover} from '../road-grids.mjs'
+import {hexAt,address} from '../world.mjs'
+
+// Paint and pointer geometry only. Keep the registered crossing cells and route unchanged.
 // Unit vectors of the eight world-grid images in native 32 x 12 space.
 const rays=[[-1,0],[1,0],[0,1],[0,-1],[-4,1],[4,-1],[4,3],[-4,-3]]
 const key=(x,y)=>x+1024*y
@@ -103,6 +106,11 @@ export function surface(s){
 // across a row and cannot paint an unallocated square or open sea.
 const openWater=/^(SHORE0[89]|SHORE10|SEAS\d+)$/i
 
+function dryFloor(reg,id){
+  const name=reg.get(id)?.label
+  return id!==undefined&&name!=='BLD2043'&&!openWater.test(name)
+}
+
 export function groundRuns({map,reg}){
   if(!map.survey){
     if(map.indoor&&map.boundary)return [map.boundary]
@@ -110,10 +118,7 @@ export function groundRuns({map,reg}){
   }
   const rows=new Map(),dry=new Map()
   for(const [at,id] of Object.entries(map.terrain)){
-    if(!dry.has(id)){
-      const name=reg.get(id)?.label
-      dry.set(id,name!=='BLD2043'&&!openWater.test(name))
-    }
+    if(!dry.has(id))dry.set(id,dryFloor(reg,id))
     if(!dry.get(id))continue
     const [u,v]=at.split(',').map(Number)
     if(!rows.has(v))rows.set(v,[])
@@ -297,6 +302,19 @@ export function course(s,tiles){
 // clickable footprint exactly. Do not fan them out onto open water.
 export function street(s,e,edges,clip,roomAt,tileAt){
   const offshore=s.map.survey&&e.tiles.some(t=>openWater.test(s.reg.get(s.map.terrain[tileAt(t)])?.label))
+  if(e.street&&s.map.streetBounds&&!offshore){
+    const {map,reg}=s
+    const dry=p=>dryFloor(reg,map.terrain[address(map,p)])
+    const cells=roadCover(map,e.side,e.link.frontage,dry)
+    const paint=carpet(clip,()=>land([...cells.values()]))
+    // Only a pointer can use the extension. A path, landing, AP charge
+    // and permission check still refer to the registered lip exclusively.
+    paint.hit=p=>{
+      const t=hexAt(map,p)
+      return cells.has(key(t.col,t.row))&&dry(p)
+    }
+    return paint
+  }
   if(e.street||!e.side||offshore){
     const local=()=>e.tiles.map(footprint)
     return carpet(null,local,clip)

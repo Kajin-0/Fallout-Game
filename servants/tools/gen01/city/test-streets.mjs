@@ -34,6 +34,18 @@ for(const n of freeze.seeds)for(const place of Object.keys(supply)){
         assert(e.tiles.length>=11)
         const outside=c=>W.neighbors(map,c).some(p=>!sc.byHex.has([p.col,p.row].join())&&map.terrain[W.address(map,p)])
         assert(e.tiles.every(outside),'Not on backed perimeter')
+        const hit=e.margin.hit,turn=e.link.frontage.turn
+        const last=e.tiles.length-turn-1,s=e.side==='N'?-1:1
+        for(const [i,c] of e.tiles.entries()){
+          assert(hit(c))
+          for(const d of [1,4,12]){
+            const point=i<=last?{x:c.x+84*s*d,y:c.y+64*s*d}:{x:c.x+126*d,y:c.y-32*d}
+            assert(hit(point),'Missing outward street')
+            if(i===last&&turn)assert(hit({x:point.x+126*d,y:point.y-32*d}),'Corner hole')
+          }
+        }
+        for(const c of sc.allCells)assert.equal(hit(c),e.tiles.includes(c),'Apron bleed')
+        assert(!hit({x:0,y:0}))
         for(const [i,c] of e.tiles.entries())if(i)assert(c.near.includes(e.tiles[i-1]))
       }else assert.equal(e.tiles.length,20)
       assert.deepEqual(e.tiles.map(c=>[c.col,c.row]),e.link.cells)

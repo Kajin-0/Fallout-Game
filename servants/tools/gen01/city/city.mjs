@@ -1,3 +1,4 @@
+import {roadCover} from '../../../mapper/road-grids.mjs'
 import {applyFitting,editedFrame} from './furniture.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -92,7 +93,19 @@ export function network(ctx,root,frames){
     const points=[m.spawn,f.service,...m.exits.flatMap(e=>[e.cell,X.landing(root,X.landing(root,e).dest).cell])]
     const lengths=points.map(a=>points.map(b=>leg(sc,a,b,busy).length-1))
     matrix[m.id]={points,lengths}
+    // Certify the same directed apron the player uses. Leave the project
+    // and collision lattice unchanged. No extra exit records on the backing.
+    const used=new Set()
     for(const e of m.exits){
+      const live=new Set(e.cells.map(String))
+      const cover=roadCover(m,e.side,e.frontage,t=>!!m.terrain[W.address(m,t)])
+      for(const t of cover.values()){
+        const k=String([t.col,t.row])
+        assert(!used.has(k),'Overlapping exit aprons')
+        assert(!sc.byHex.has(k)||live.has(k),'Exit apron enters the walk field')
+        used.add(k)
+      }
+      assert(cover.size>live.size,'Unbacked district exit')
       const trip=passage(root,m.id,e.id,root.hero.caps)
       assert(trip.ok)
       const back=passage(root,trip.to,trip.via,root.hero.caps)
