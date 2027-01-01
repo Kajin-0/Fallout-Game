@@ -7,7 +7,10 @@ import {choices,profiles,landscape,building,settlement,facility} from './locatio
 import {frameField,suitability,routes,landings} from './loc02/preview.mjs'
 import * as X from './project.mjs'
 import {compilePlay} from './world.mjs'
-import {artwork} from './render.mjs'
+import {panel,workbench,lensesPanel,diagnosisPanel} from './loc02/author.mjs'
+import {advance} from './loc02/actions.mjs'
+import {lens,highlight,spot,explain} from './loc02/lens.mjs'
+import {artwork,pick} from './render.mjs'
 import {viewport} from './viewport.mjs'
 
 const $=id=>document.getElementById(id)
@@ -36,7 +39,7 @@ function audit(root,base,signal){
 
 export function locationBuilder(api){
   const {state,render}=api
-  let opened=false,cell,job,proposal,service,note='',drag
+  let opened=false,cell,job,proposal,service,note='',drag,click,diagnosis
   let recipe='terrain/road',seed='227404',site=defaults()
   let era=latest,stage='streets',condition=conditionSet()
   let purpose='saloon',profile='rocky_valley',time='day',dressing='0',exclude=[]
@@ -83,8 +86,10 @@ export function locationBuilder(api){
     const busy=!!job,ready=!!proposal
     const cap=scope(),count=cap.maps
     const problem=!service?'Checking local editor…':!service.enabled?'Start serve.py with --editor --builder.':
-      cap.library&&!service.library?'This preset needs --library with the reviewed P10 manifest.':''
-    $('locStatus').textContent=text||problem||count+' map'+(count===1?'':'s')+' · New detached project'
+      (workflow.on()?state().root.location.spec.stage!=='streets':cap.library)&&!service.library?'This preset needs --library with the reviewed P10 manifest.':''
+    $('locStatus').textContent=text||problem||(workflow.on()?
+      state().root.maps.length+' maps · Edit this project · Undo available on apply':
+      count+' map'+(count===1?'':'s')+' · New detached project')
     $('locPreview').hidden=ready||busy
     $('locReroll').hidden=!ready
     $('locApply').hidden=!ready
@@ -110,7 +115,7 @@ export function locationBuilder(api){
     $('locProfile').value=profile
     $('locWeather').value=time
     $('locDress').value=dressing
-    $('locPlan').hidden=!ready||!shared()||isParcel()
+    $('locPlan').hidden=!ready||!shared()||isParcel()||!!proposal?.edit||!!proposal?.rows
     $('locPlan').setAttribute('aria-pressed',!!proposal?.heat)
     $('locExclude').textContent=exclude.length+' protected areas · Clear'
     $('locExclude').hidden=!isField()||!exclude.length
@@ -118,6 +123,7 @@ export function locationBuilder(api){
     for(const k in siteOptions)$('loc-'+k).value=site[k]
     $('locPreset').value=recipe
     $('locSeed').value=seed
+    workflow.reflect({busy,proposal,town:isTown(),diagnosis})
   }
   function isolate(locked){
     document.body.classList.toggle('location-preview',locked)
@@ -125,6 +131,7 @@ export function locationBuilder(api){
       node.inert=locked
   }
   function cancel(message=''){
+    diagnosis=null
     job?.abort()
     job=null
     if(proposal){
@@ -142,63 +149,110 @@ export function locationBuilder(api){
     const size=canvas.clientWidth+'x'+canvas.clientHeight
     if(size!==proposal.size){
       view.fit(map)
-      if(shared()&&map.streetBounds)frameField(view,canvas,map,map.streetBounds)
-      else if(isTown()||isFacility()){
+      if((proposal.edit||shared())&&map.streetBounds)frameField(view,canvas,map,map.streetBounds)
+      else if(proposal.edit||isTown()||isFacility()){
         const points=Object.keys(map.terrain).map(s=>s.split(',').map(Number))
         const col=i=>points.map(p=>p[i])
         frameField(view,canvas,map,[Math.min(...col(0)),Math.min(...col(1)),Math.max(...col(0)),Math.max(...col(1))])
       }else if(isField()||isParcel())frameField(view,canvas,map,proposal.manifest.bounds)
       proposal.size=size
     }
-    const overlay=!proposal.heat?null:proposal.manifest?.flights?landings(map,proposal.manifest):
+    // A jump can precede the first animation frame after switching floors.
+    // Resolve framing first so it cannot erase the requested close-up.
+    if(proposal.center&&proposal.pin){
+      spot(view,canvas,proposal.pin,proposal.center)
+      proposal.center=0
+    }
+    const layer=proposal.paint||(!proposal.heat?null:proposal.manifest?.flights?landings(map,proposal.manifest):
       isTown()?routes(map,proposal.manifest.districts.find(d=>d.map===map.id)):
-      suitability(map,proposal.fields,proposal.manifest.roads)
-    view.render({scene,visual,cut,selection:[],overlay,previewHour:shared()?proposal.root.hero.hour:undefined})
+      suitability(map,proposal.fields,proposal.manifest.roads))
+    const overlay=proposal.pin?(g,z)=>{layer?.(g,z);highlight(g,z,proposal.pin)}:layer
+    view.render({scene,visual,cut,selection:[],overlay,
+      previewHour:proposal.overlay==='light'?22:proposal.edit||shared()?proposal.root.hero.hour:undefined})
   }
   function show(index){
     const {root,registry,report}=proposal,{kit}=state()
     const map=root.maps[index],scene=compilePlay(map,registry)
-    Object.assign(proposal,{index,map,scene,visual:artwork(scene,kit.art),size:null})
+    Object.assign(proposal,{index,map,scene,visual:artwork(scene,kit.art),size:null,pin:null,center:0})
+    if(!map.streetBounds&&proposal.overlay==='suitability')proposal.overlay='view'
+    proposal.paint=lens(proposal)
     describe()
     render()
   }
   function describe(){
     const {report,map,index}=proposal
+    if(proposal.incident)return reflect([proposal.incident.message,proposal.incident.hint,'Showing unchanged '+map.title].join('\n'))
     const r=report.maps[index],crew=proposal.manifest?.labor?.wards.find(w=>w.id===map.id)
+    const evidence=proposal.evidence
     reflect([map.title,r.reachable+' reachable · '+map.objects.length+' pieces',
-      ...(isParcel()?[proposal.manifest.unit.d.form+' · '+proposal.manifest.check.rooms+
+      ...(evidence?['Edit · '+evidence.action.op+' · '+evidence.changes.total+' changed · '+
+        evidence.manual.total+' retained edits · '+evidence.locks.length+' protections']:[]),
+      ...(!proposal.edit&&isParcel()?[proposal.manifest.unit.d.form+' · '+proposal.manifest.check.rooms+
         ' closed regions · '+proposal.manifest.check.doors+' doors']:[]),
       ...(crew?[crew.jobs.length+' people · '+crew.coverage.posts+' posts · '+crew.beds.length+' beds'+
         (proposal.heat?' · Blue bed · Pink post':'')]:[]),
       ...(proposal.manifest?.flights&&proposal.heat?['Amber operator · White return · Mint companion · Pink work face']:[]),
-      ...(isFacility()?[r.exits+' links · '+r.portals.length+' doors · depth '+map.elevation]:[]),
-      ...(isField()?[proposal.heat?'Green fit · Red excluded · Ivory public · Amber freight · Mint lot':
+      ...(!proposal.edit&&isFacility()?[r.exits+' links · '+map.objects.filter(o=>o.door).length+' doors · depth '+map.elevation]:[]),
+      ...(!proposal.edit&&isField()?[proposal.heat?'Green fit · Red excluded · Ivory public · Amber freight · Mint lot':
         proposal.manifest.stats.groups+' groups · '+proposal.manifest.roads.lot.choices+' viable lots']:[]),
-      ...(isTown()?[proposal.heat&&!proposal.manifest?.flights?'Gold haul route · Mint lots and alleys · Gold dots at doors':
-        r.exits+' links · '+r.portals.length+' doors · '+(proposal.spec.era||proposal.spec.stage)]:[]),
+      ...(proposal.edit||isTown()?[proposal.heat&&!proposal.manifest?.flights?'Gold haul route · Mint lots and alleys · Gold dots at doors':
+        r.exits+' links · '+map.objects.filter(o=>o.door).length+' doors · '+(proposal.spec.era||proposal.spec.stage)]:[]),
       ...report.warnings].join('\n'))
   }
-  async function preview(){
+async function preview(rank=false,reuse=null){
+    const {root,doc,locks,hidden}=state()
+    const edit=workflow.on()
     cancel()
-    const {root,doc,base,canvas,kit,locks,hidden}=state()
-    if(api.dirty())return reflect('Save the current draft first. Your edits stay in its own slot.')
-    if(locks.size||hidden.size)return reflect('Show and unlock layers before starting a new project.')
+    if(!edit&&api.dirty())return reflect('Save the current draft first. Your edits stay in its own slot.')
+    if(locks.size||hidden.size)return reflect('Show and unlock layers before previewing. Planning protections stay in force.')
     const request=job=new AbortController(),{signal}=request
     try{
-      const spec=current()
-      reflect('Generating '+selected(recipe).label+'…')
-      const reply=await fetch('./location-preview',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(spec)})
-      if(!reply.ok)throw Error(reply.status===429?'Editor busy. Try again after the other preview.':'Preset refused. Check kit, library and seed in the CLI.')
-      const {spec:echo,text,sha256,manifest,fields}=await reply.json()
-      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))
+      const spec=edit?specification(root.location.spec):current()
+      const action=edit?workflow.order():rank?'rank':null
+      const command=edit?{version:1,action,project:root}:rank?{version:1,action,spec}:spec
+      reflect(rank?'Checking three towns in seed order…':edit?'Checking the saved basis and your edits…':'Generating '+selected(recipe).label+'…')
+      let result=reuse?.set
+      if(!result){
+        const reply=await fetch(action?'./location-revise':'./location-preview',{method:'POST',signal,
+          headers:{'Content-Type':'application/json'},body:JSON.stringify(command)})
+        if(!reply.ok)throw Error(reply.status===429?'Editor busy. Try again after the other preview.':
+          reply.status===413?'Draft too large. Export it and use the command line.':
+          'Request refused. Check the project, editor library and specification.')
+        const answer=await reply.json()
+        result=action?answer:{choices:[answer]}
+      }
       if(signal.aborted)return
-      if(JSON.stringify(specification(echo))!==JSON.stringify(spec)||
-          Array.from(new Uint8Array(digest),i=>i.toString(16).padStart(2,'0')).join('')!==sha256)
-        throw Error('Mismatched preview. Discarded.')
-      const next=X.decode(text,base)
-      if(!X.isProject(next)||next.m01||next.survey||next.charter||next.routes||
-         next.maps.length!==scope().maps||next.maps.some(m=>!m.survey||m.survey.source))
-        throw Error('Expected a detached survey draft.')
+      const {choices,incident,rows,evidence}=result
+      const pick=reuse?.index||0
+      const {base,canvas,kit}=state()
+      diagnosis=incident||evidence||null
+      if(!choices.length&&!incident?.focus){
+        job=null
+        reflect(incident?[incident.message,incident.hint].join('\n'):rows.map(r=>'Refused '+r.seed+' · '+r.hard.join(' ')).join('\n'))
+        return
+      }
+      let next,fields,manifest,echo
+      if(incident){
+        next=root
+        echo=spec
+        manifest={districts:[]}
+      }else{
+        const choice=choices[pick]
+        ;({spec:echo,manifest,fields}=choice)
+        const digest=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),
+          i=>i.toString(16).padStart(2,'0')).join('')
+        const expected=rank?{...spec,seed:echo.seed}:edit?advance(spec,action.op):spec
+        if(await digest(choice.text)!==choice.sha256||JSON.stringify(specification(echo))!==JSON.stringify(expected)||
+           rank&&(!rows.some(r=>r.seed===echo.seed&&r.sha256===choice.sha256)||echo.seed<spec.seed||echo.seed>spec.seed+2)||
+           edit&&(evidence.before!==await digest(X.encode(root,base))||evidence.after!==choice.sha256||
+             JSON.stringify(action)!==JSON.stringify(evidence.action)))throw Error('Mismatched preview. Discarded.')
+        if(signal.aborted)return
+        next=X.decode(choice.text,base)
+        const count=edit?echo.stage==='history'?atEra(echo.era).maps:settlement.stages.find(s=>s.id===echo.stage).maps:scope().maps
+        if(!X.isProject(next)||next.m01||next.survey||next.charter||next.routes||next.maps.length!==count||
+           edit&&next.id!==root.id||next.maps.some(m=>!m.survey||m.survey.source))
+          throw Error('Expected a detached survey draft.')
+      }
       reflect('Checking entrances, floors and access…')
       const report=await audit(next,base,signal)
       if(signal.aborted)return
@@ -209,18 +263,60 @@ export function locationBuilder(api){
       reflect('Preparing '+ids.length+' registered pieces…')
       await kit.prepare(ids)
       if(signal.aborted)return
-      if(state().root!==root||state().doc!==doc||api.dirty()||!cell?.isConnected||
+      if(state().root!==root||state().doc!==doc||!edit&&api.dirty()||!cell?.isConnected||
          locks.size||hidden.size||!$('session').hidden)throw Error('Draft changed. Preview again.')
       job=null
-      proposal={spec,root:next,origin:root,registry,report,manifest,fields,view:viewport(canvas,kit.art),cut:false}
+      proposal={spec:echo,root:next,origin:root,registry,report,manifest,fields,view:viewport(canvas,kit.art),
+        cut:false,evidence,edit,rows,pick,choices,incident,overlay:evidence?.changes.total?'delta':'view'}
       isolate(true)
-      show(next.maps.indexOf(X.page(next)))
+      const target=incident?.focus?.map||action?.map||edit&&doc.id||next.entry
+      show(Math.max(0,next.maps.findIndex(m=>m.id===target)))
+      if(incident)where(true)
     }catch(e){if(!signal.aborted)cancel(e.message)}
   }
+  function display(overlay){
+    proposal.overlay=overlay
+    proposal.paint=lens(proposal)
+    proposal.heat=overlay==='routes'
+    describe()
+    render()
+  }
+  function find(id){
+    try{
+      const p=explain(proposal,id)
+      proposal.pin=p
+      proposal.center=.95
+      reflect()
+      render()
+    }catch(e){$('locWhy').textContent=e.message}
+  }
+  function where(overview=false){
+    const hit=diagnosis?.focus
+    if(!hit||!proposal)return
+    const {root}=proposal
+    const i=root.maps.findIndex(m=>m.id===hit.map)
+    if(i<0)return
+    if(i!==proposal.index)show(i)
+    const [x,y]=hit.xy
+    proposal.pin={x,y,id:hit.id,error:true,summary:[hit.kind+' · '+hit.id]}
+    proposal.cut=true
+    if(!overview)proposal.center=.8
+    reflect()
+    render()
+  }
+  function download(){
+    const a=document.createElement('a')
+    a.download='location-diagnosis.json'
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(diagnosis,null,2)+'\n'],{type:'application/json'}))
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  }
+  const workflow=panel(api,{cancel,where,display,find,download,compare:()=>preview(true),
+    choose:index=>preview(true,{index,set:{rows:proposal.rows,choices:proposal.choices}})})
   function mount(host){
     cell=host
     cell.innerHTML='<details'+(opened?' open':'')+'><summary id="locTitle">Location Builder</summary>'+
-      '<label>Preset<select id="locPreset">'+options()+'</select></label>'+
+      workbench+'<div id="locNew"><label>Preset<select id="locPreset">'+options()+'</select></label>'+
       '<div id="locLandscape" hidden><label>Stage<select id="locStage">'+
       settlement.stages.map(s=>'<option value="'+s.id+'">'+s.label+'</option>').join('')+
       '</select></label><label>Era<select id="locEra">'+
@@ -240,14 +336,15 @@ export function locationBuilder(api){
         '<label>'+({brief:'Building',upkeep:'Upkeep',time:'Start'})[key]+'<select id="loc-'+key+'">'+
         Object.entries(choices).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>'
       ).join('')+'</div>'+
-      '<label>Seed<input id="locSeed" inputmode="numeric" maxlength="10"></label>'+
+      '<label>Seed<input id="locSeed" inputmode="numeric" maxlength="10"></label></div>'+
       '<div class="row"><button id="locPreview" class="affirm">Preview</button>'+
       '<button id="locReroll">Reroll</button><button id="locApply" class="affirm">Apply</button>'+
       '<button id="locReject"></button></div>'+
       '<div class="row"><button id="locPlan" hidden>Suitability</button><button id="locCut">Cutaway</button><button id="locFloor">Switch floor</button></div>'+
-      '<p id="locStatus" role="status"></p>'+
-      '<div class="row"><button data-spec id="locLoad">Load spec</button><button data-spec id="locSave">Save spec</button></div>'+
+      lensesPanel+'<p id="locStatus" role="status"></p>'+diagnosisPanel+
+      '<div id="locSpecs" class="row"><button data-spec id="locLoad">Load spec</button><button data-spec id="locSave">Save spec</button></div>'+
       '<input id="locFile" type="file" accept=".json" hidden></details>'
+    workflow.mount()
     cell.firstChild.ontoggle=e=>{
       if(!host.isConnected)return
       opened=e.target.open
@@ -267,16 +364,17 @@ export function locationBuilder(api){
     $('locWeather').onchange=e=>{time=e.target.value;cancel()}
     $('locDress').oninput=e=>{dressing=e.target.value;cancel()}
     $('locExclude').onclick=()=>{exclude=[];cancel()}
-    $('locPlan').onclick=()=>{proposal.heat=!proposal.heat;describe();render()}
+    $('locPlan').onclick=()=>{if(proposal.spec.recipe==='town/mine')return display(proposal.heat?'view':'routes');proposal.heat=!proposal.heat;describe();render()}
     $('locSeed').oninput=e=>{seed=e.target.value;cancel()}
-    $('locPreview').onclick=preview
+    $('locPreview').onclick=()=>preview()
     $('locReject').onclick=()=>cancel('Draft unchanged.')
     $('locReroll').onclick=()=>{seed=String((Number(seed)+1)>>>0);preview()}
     $('locFloor').onclick=()=>show((proposal.index+1)%proposal.root.maps.length)
     $('locCut').onclick=()=>{proposal.cut=!proposal.cut;reflect();render()}
     $('locApply').onclick=()=>{
-      const {root,origin}=proposal
-      if(api.applyLocation(root,origin))cancel('Applied. Undo restores your previous draft.')
+      const {root,origin,incident,evidence,edit,map}=proposal
+      if(incident||evidence?.action.op==='inspect')return
+      if(api.applyLocation(root,origin,edit?map.id:null))cancel('Applied. Undo restores your previous draft.')
     }
     $('locSave').onclick=()=>{
       try{
@@ -323,9 +421,17 @@ export function locationBuilder(api){
       e.stopImmediatePropagation()
       const {view}=proposal
       if(type==='wheel')view.zoom(view.cam.zoom*Math.exp(-Math.sign(e.deltaY)*.18),view.local(e))
-      if(type==='pointerdown'){drag=e.pointerId;canvas.setPointerCapture(drag)}
+      if(type==='pointerdown'){click=view.local(e);drag=e.pointerId;canvas.setPointerCapture(drag)}
       if(type==='pointermove'&&drag===e.pointerId){view.cam.x+=e.movementX;view.cam.y+=e.movementY}
-      if(type==='pointerup'||type==='pointercancel')drag=null
+      if(type==='pointerup'&&click&&drag===e.pointerId&&proposal.spec.recipe==='town/mine'){
+        const mouse=view.local(e),{x,y,zoom}=view.cam
+        if(Math.hypot(mouse.x-click.x,mouse.y-click.y)<4){
+          const p={x:(mouse.x-x)/zoom,y:(mouse.y-y)/zoom}
+          const item=pick(proposal.scene,state().kit.art,p,proposal.cut)
+          if(item)find(item.o.id)
+        }
+      }
+      if(type==='pointerup'||type==='pointercancel')drag=click=null
       render()
     },{capture:true,passive:false})
   return {mount,key,draw(){if(!proposal)return false;frame();return true},

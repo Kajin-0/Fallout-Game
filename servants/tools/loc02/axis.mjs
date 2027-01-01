@@ -23,7 +23,7 @@ export function polyline(track){
 
 export function streetPlan(g,spec,w,resolve=existing,settings={}){
   const {bounds}=g
-  const rng=streams(spec.seed,'district/'+w.id+'/')
+  const rng=streams(settings.seed??spec.seed,'district/'+w.id+'/')
   const m=nativeMap(w.id,g.title+' · '+w.name,bounds)
   const edges={}
   for(const link of g.links){
@@ -46,7 +46,7 @@ export function streetPlan(g,spec,w,resolve=existing,settings={}){
 
 // All lines connect back to a junction. The diagonal rule also protects
 // expansion into the service apron when either neighboring course is owned.
-function streets(frame,{flat=false}={}){
+function streets(frame,{flat=false,connections=[]}={}){
   const {nodes,edges,m,w,plots,bounds:[l,t,r,b]}=frame
   const [x,y]=w.center
   const segment=[],corners=[]
@@ -141,6 +141,19 @@ function streets(frame,{flat=false}={}){
     align('path-'+p.id,'foot',arrival,p.apron)
     align('yard-'+p.id,'alley',p.apron,p.yard)
     if(p.service&&key(p.yard)!==key(p.service))draw('supply-'+p.id,'alley',p.yard,p.service)
+  }
+  // One new service path between existing loading pads. Reserve it before
+  // scatter and fitting. Keep trucks out of private and contaminated lots.
+  for(const {lot,other} of connections){
+    const pad=id=>plots.find(p=>p.id===id)?.yard
+    const from=pad(lot),to=pad(other)
+    insist(from&&to&&!flat,'Missing delivery pad in '+w.id)
+    const reached=corridor(nodes,at(from),at(to),{
+      pass:g=>g.edge>=2&&!g.exclude&&!g.lot&&!g.contaminated,
+      weight:g=>1+1.7*g.drainage+3*g.slope+(g.road<=1.5?5:g.lane?2:0),bend:1
+    })
+    insist(reached?.path.some(g=>!g.lane),'No independent service route in '+w.id)
+    add('direct-'+lot+'-'+other,'alley',reached.path,reached.cost)
   }
   return segment
 }
