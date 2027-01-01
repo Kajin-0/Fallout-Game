@@ -47,7 +47,19 @@ export function lower(ctx,spec,door,id){
   const cells=[]
   for(let i=l;i<=r+(type==='depot'?0:1);i++)
     for(let j=t-(type==='depot'?0:1);j<=b;j++)cells.push(String([i+du,j+dv]))
-  return {id,type,plan:d.plan,site,du,dv,cells,door,fit,count,bounds}
+  const src=ctx.sites[site],keys=new Set(cells)
+  const course=src.objects.filter(o=>{
+    const [u,v]=W.tileAt(src,o),p=ctx.reg.get(o.proto)
+    return keys.has(String([u+du,v+dv]))&&p.layer==='walls'&&!/^FEN/.test(p.label)
+  })
+  const a=W.project(src,0,0),z=W.project(src,du,dv)
+  const blockers=src.survey.pins.filter(h=>course.some(o=>W.hexDistance(o,W.hex(src,...h))<=1))
+    .map(h=>{
+      const q=W.hex(src,...h)
+      return pair(W.hexAt(src,{x:q.x+z.x-a.x,y:q.y+z.y-a.y}))
+    })
+  assert.equal(blockers.length,count)
+  return {id,type,plan:d.plan,site,du,dv,cells,door,fit,count,bounds,blockers}
 }
 const cell=(sc,h)=>sc.byHex.get(String(h))
 export function leg(sc,a,b,busy=new Set()){
@@ -96,6 +108,11 @@ function install(ctx,m,lot){
   const pins=src.survey.pins.filter(h=>walls.some(o=>W.hexDistance(o,W.hex(src,...h))<=1))
     .map(h=>pair(W.hexAt(m,shift(W.hex(src,...h)))))
   assert.equal(pins.length,count,'Pin inventory '+site+' '+pins.length)
+  assert.deepEqual(pins,lot.blockers)
+  for(const h of pins){
+    const k=W.address(m,W.hex(m,...h))
+    assert(m.terrain[k]&&!input?.routes?.flat().some(c=>String(h)===String(c)),'Unsafe projecting contact')
+  }
   m.survey.pins.push(...pins)
   m.objects.push(...members)
   return {id,door:id+'-door',receiver:id+'-'+fit[0],pins,members:members.map(o=>o.id)}

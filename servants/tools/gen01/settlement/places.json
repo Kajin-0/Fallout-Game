@@ -1,0 +1,6 @@
+{
+  "schema":"gen01-place/1",
+  "hamlet":{"title":"Silt Draw","trade":"produce","terrain":"yard","water":"shallow well","resource":"loam","history":"Furrows were extended from the well before a receiving counter opened.","resourcePart":["modmain",120864,3],"wing":"farm","street":3,"beds":2},
+  "mine":{"title":"Flint Drift","trade":"ore","terrain":"rock","water":"rationed well","resource":"stone","history":"The spur follows a rock shelf. An assay desk and tool store flank the haul route.","resourcePart":["gecksetl",93640,2],"wing":"office","street":4,"beds":0},
+  "caravan":{"title":"Split Mile","trade":"freight","terrain":"road","water":"imported","resource":"crossing","history":"A handcart marks the lay-by on a surviving highway. The toll office followed the stalls.","resourcePart":["modmain",94468,2],"wing":"office","street":6,"beds":0}
+}
