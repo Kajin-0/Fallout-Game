@@ -8347,6 +8347,26 @@ function castFrame(g,skin,row,pose,x,y,h,identity='',blit=combatPages.blit){
 function toward(dx,dy){
   return (Math.round(Math.atan2(dy*2.31,dx)*3/Math.PI)+7)%6;
 }
+// Optional packed unarmed bake. Only the registered default head has
+// corresponding pixels. NPCs and alternate faces own their original cells.
+const vaultUnarmedBank=null;
+const vaultUnarmedPages=[];
+async function loadVaultUnarmed(){
+  if(!vaultUnarmedBank)return;
+  await Promise.all(Array.from({length:vaultUnarmedBank.count},async(_,i)=>{
+    vaultUnarmedPages[i]=await loadImage('Unarmed Vault '+i,'art/V13U-'+i+'.webp',60000);
+  }));
+}
+function vaultUnarmedCell(hero,skin,identity,pose,row){
+  if(!vaultUnarmedBank||!hero||skin!=='Vault'||identity||armed18())return null;
+  return vaultUnarmedBank.cells[pose]?.[row]??null;
+}
+function blitVaultUnarmed(g,cell,x,y,h){
+  const [page,u,v,w,a,ox,oy,ppm]=cell;
+  // Same six camera axes and floor pin as the packed source cells.
+  const s=ppm===179?h/310:h/310*170/ppm;
+  combatPages.blit(g,vaultUnarmedPages[page],u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
+}
 const shiftShadows=new Map();
 const gatePoses=new Map();
 function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
@@ -8363,6 +8383,7 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
   if(support){pose=support[0];x+=support[1];y+=support[2]}
   // Preserve the logical pose for shadow, stencil callers and events.
   // Only castFrame needs the registered appearance alias for the raster.
+  const unarmed=vaultUnarmedCell(hero,skin,identity,pose,row);
   const fast=hero&&typeof pose==='string'&&pose.includes('/Run:');
   if(fast){
     const [dx,dy]=maleMotion.runShift(row);
@@ -8374,14 +8395,15 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
     maleMotion.ground(ctx,skin,row,wound?'wound':pose,0,0,h);
   }
   if(typeof pose!=='string'||!maleMotion.shade(ctx,skin,row,pose,h)){
-    const key=(identity||'')+':'+skin+':'+row+':'+pose;
+    const key=(unarmed?'v13u':identity||'')+':'+skin+':'+row+':'+pose;
     let shade=shiftShadows.get(key);
     if(!shade){
       shade=document.createElement('canvas');const large=typeof pose==='string';
       shade.width=large?432:192;shade.height=large?336:180;
       shade.ox=large?216:96;shade.oy=large?210:141.75;
       const g=shade.getContext('2d');
-      castFrame(g,skin,row,pose,shade.ox,shade.oy,116.25,identity);
+      if(unarmed)blitVaultUnarmed(g,unarmed,shade.ox,shade.oy,116.25);
+      else castFrame(g,skin,row,pose,shade.ox,shade.oy,116.25,identity);
       g.globalCompositeOperation='source-in';g.fillStyle='#170f09';g.fillRect(0,0,shade.width,shade.height);
       if(shiftShadows.size>=192)shiftShadows.delete(shiftShadows.keys().next().value);
       shiftShadows.set(key,shade);
@@ -8396,7 +8418,8 @@ function drawCast(skin,row,pose,x,y,h,hero=false,actorId='',npcIdentity=''){
   // walks and the keeper facing the player, for the foreground silhouette.
   if(!hero&&actorId)gatePoses.set(actorId,{skin,row,pose,x:Math.round(x),y:Math.round(y),h,identity});
   if(hero&&state?.sneak)ctx.globalAlpha=.62;
-  castFrame(ctx,skin,row,pose,0,0,h,identity);
+  if(unarmed)blitVaultUnarmed(ctx,unarmed,0,0,h);
+  else castFrame(ctx,skin,row,pose,0,0,h,identity);
   if(hero&&typeof pose==='string')maleMotion.discharge(ctx,skin,row,pose,h,state.combat.action);
   ctx.restore();
 }
@@ -9465,7 +9488,7 @@ async function boot(){
     art.strikes=bank(0);art.kicks=bank(1);art.reactions=bank(2);
     art.interactions=bank(3);
     art.creature=splitFrames(creature,4,3);
-    await Promise.all([worldTiles,maleMotion.load(),window.castMotion?.intake?.(),Appearance.load(),cityAssets||cityCast.load(),yardDog.load(),rats.load()]);
+    await Promise.all([worldTiles,maleMotion.load(),loadVaultUnarmed(),window.castMotion?.intake?.(),Appearance.load(),cityAssets||cityCast.load(),yardDog.load(),rats.load()]);
     startupProgress(totalAssets,totalAssets);
   }finally{
     bootProgressHook=null;

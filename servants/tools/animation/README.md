@@ -80,3 +80,37 @@ For a private offline release with the same baked bank, test decoded PCM identit
 node "$X/qa_audio_identity.cjs" "$proof/pcm" "$prior" "$play/A01-Private.html" \
   "$unpacked/A01-Private.html" "$play/A01.html"
 ```
+
+## Approved Vault male unarmed baseline (UM07 P05 R03)
+
+The classic movement bank and game action clock stay unchanged. The R03
+bake decouples the rigid skull from the suit on the registered 76-frame
+driver. For the actual carrier, evaluate the existing private lower stack
+with the requested controls, then again with only the three cervical links
+and skull neutral in the upper chest frame. Keep the same shoulder and
+lower-body processing for both evaluations.
+
+Put tools/animation and tools/hs01 on PYTHONPATH. Call
+`vault_unarmed.bind(rig, centres, rest, rigid_head, red_channel)` once per
+registered surface. Call the result with `('Vault', action, p, a, evaluate)`.
+The callback takes joint centres and bases and returns corresponding
+vertices in metres. Use action None only for offline diagnostic sweeps.
+The R16 head mask must include the original inherited collar selection.
+Face, hair and jaw remain on the original rigid head. The method transports
+a separate rotation field across the blue lip and preserves the carrier at
+the shoulder. Extreme contacts can remain on kick, hit and rise.
+
+The private page builder projects full extents at each registered density
+without changing ground pins. Use `vault_pages.provision` on a disposable
+copy of engine/modules.js with the new six-facing cell index and matching
+page sizes. Supply the numbered WebP pages under art and rebuild the stage
+inventory. Each cell stores page, x, y, width, height, ground x and y, and
+pixels per metre. Verify the M01 launch and the observed player blit.
+This optional bank targets the default Vault male player only. Alternate
+heads need matching appearance spans. NPC, armed, inventory and other
+outfits retain the installed art. The unprovisioned engine requires no
+new assets. Source checkout alone cannot reproduce protected models.
+
+Run `python -m unittest test_vault_unarmed test_cervical_pair`. Private
+qualification also compares every posed surface with the frozen 881
+digests and exercises all 918 registered cells in the player build.
