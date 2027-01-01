@@ -40,6 +40,10 @@ class Fold:
         center=smooth((self.t-.016)/.22)
         shaft=smooth((.685-self.t)/.28)*smooth((np.cos(self.angle+.23)+.36)/.74)
         self.side[mask]=hem*(1-center)+center*shaft
+        # Stay off the central back. Measure the available side cloth in
+        # bind space so reaching cannot pull the back lettering upward.
+        posterior=smooth((-rest[:,1]-.073)/.059)
+        self.side*=1-posterior*smooth((.204-sx)/.05)
         self.owned=np.flatnonzero(self.side>0)
 
     def apply(self,now,p,a):
