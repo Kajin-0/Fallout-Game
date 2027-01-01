@@ -1,0 +1,222 @@
+// Detached proposals never enter project history, autosave or F5 until Apply.
+import {capabilities,specification,version} from './location-spec.mjs'
+import * as X from './project.mjs'
+import {compilePlay} from './world.mjs'
+import {artwork} from './render.mjs'
+import {viewport} from './viewport.mjs'
+
+const $=id=>document.getElementById(id)
+const store='servants.mapper.v1.references.location'
+const selected=id=>capabilities.find(c=>c.recipe===id)
+const options=()=>[...new Set(capabilities.map(c=>c.group))].map(group=>
+  '<optgroup label="'+group+'">'+capabilities.filter(c=>c.group===group).map(c=>
+    '<option value="'+c.recipe+'">'+c.label+'</option>').join('')+'</optgroup>').join('')
+function audit(root,base,signal){
+  return new Promise((resolve,reject)=>{
+    const worker=new Worker(new URL('./survey-worker.mjs',import.meta.url),{type:'module'})
+    function finish(error,data){
+      signal.removeEventListener('abort',cancel)
+      worker.terminate()
+      if(error)reject(Error(error))
+      else resolve(data)
+    }
+    const cancel=()=>finish('Cancelled')
+    signal.addEventListener('abort',cancel)
+    worker.onmessage=({data})=>finish(data.error,data.data)
+    worker.onerror=()=>finish('Survey check failed.')
+    try{worker.postMessage({root,base})}catch(e){finish(e.message)}
+  })
+}
+
+export function locationBuilder(api){
+  const {state,render}=api
+  let opened=false,cell,job,proposal,service,note='',drag
+  let recipe='terrain/road',seed='227404'
+  function load(data){
+    const spec=specification(JSON.parse(data))
+    recipe=spec.recipe
+    seed=String(spec.seed)
+  }
+  try{load(localStorage.getItem(store))}catch{}
+  const current=()=>{
+    if(!/^(0|[1-9]\d*)$/.test(seed))throw Error('Use whole decimal digits without leading zeroes.')
+    return specification({version,recipe,seed:Number(seed)})
+  }
+  function reflect(text=note){
+    note=text
+    if(!cell?.isConnected)return
+    const busy=!!job,ready=!!proposal
+    const cap=selected(recipe)
+    const problem=!service?'Checking local editor…':!service.enabled?'Start serve.py with --editor --builder.':
+      cap.library&&!service.library?'This preset needs --library with the reviewed P10 manifest.':''
+    $('locStatus').textContent=text||problem||cap.maps+' map'+(cap.maps===1?'':'s')+' · New detached project'
+    $('locPreview').hidden=ready||busy
+    $('locReroll').hidden=!ready
+    $('locApply').hidden=!ready
+    $('locReject').hidden=!busy&&!ready
+    $('locReject').textContent=busy?'Cancel':'Reject'
+    $('locPreview').disabled=!!problem
+    $('locFloor').hidden=!ready||cap.maps===1
+    $('locCut').hidden=!ready
+    $('locCut').setAttribute('aria-pressed',!!proposal?.cut)
+    for(const node of cell.querySelectorAll('select,input,button[data-spec]'))node.disabled=busy
+    $('locPreset').value=recipe
+    $('locSeed').value=seed
+  }
+  function isolate(locked){
+    document.body.classList.toggle('location-preview',locked)
+    for(const node of document.querySelectorAll('.mainbar,#inspector,#tools,#desks,#zoom,#studio>article:not(#builder)'))
+      node.inert=locked
+  }
+  function cancel(message=''){
+    job?.abort()
+    job=null
+    if(proposal){
+      proposal=null
+      drag=null
+      isolate(false)
+      render()
+    }
+    state().kit.retain([],'builder')
+    reflect(message)
+  }
+  function frame(){
+    const {map,scene,visual,view,cut}=proposal
+    const {canvas}=state()
+    const size=canvas.clientWidth+'x'+canvas.clientHeight
+    if(size!==proposal.size){view.fit(map);proposal.size=size}
+    view.render({scene,visual,cut,selection:[]})
+  }
+  function show(index){
+    const {root,registry,report}=proposal,{kit}=state()
+    const map=root.maps[index],scene=compilePlay(map,registry)
+    Object.assign(proposal,{index,map,scene,visual:artwork(scene,kit.art),size:null})
+    const r=report.maps[index]
+    reflect([map.title,r.reachable+' reachable · '+map.objects.length+' pieces',
+      ...report.warnings].join('\n'))
+    render()
+  }
+  async function preview(){
+    cancel()
+    const {root,doc,base,canvas,kit,locks,hidden}=state()
+    if(api.dirty())return reflect('Save the current draft first. Your edits stay in its own slot.')
+    if(locks.size||hidden.size)return reflect('Show and unlock layers before starting a new project.')
+    const request=job=new AbortController(),{signal}=request
+    try{
+      const spec=current()
+      reflect('Generating '+selected(recipe).label+'…')
+      const reply=await fetch('./location-preview',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(spec)})
+      if(!reply.ok)throw Error(reply.status===429?'Editor busy. Try again after the other preview.':'Preset refused. Check kit, library and seed in the CLI.')
+      const {spec:echo,text,sha256}=await reply.json()
+      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))
+      if(signal.aborted)return
+      if(JSON.stringify(specification(echo))!==JSON.stringify(spec)||
+          Array.from(new Uint8Array(digest),i=>i.toString(16).padStart(2,'0')).join('')!==sha256)
+        throw Error('Mismatched preview. Discarded.')
+      const next=X.decode(text,base)
+      if(!X.isProject(next)||next.m01||next.survey||next.charter||next.routes||
+         next.maps.length!==selected(recipe).maps||next.maps.some(m=>!m.survey||m.survey.source))
+        throw Error('Expected a detached survey draft.')
+      reflect('Checking entrances, floors and access…')
+      const report=await audit(next,base,signal)
+      if(signal.aborted)return
+      if(report.errors.length)throw Error(report.errors[0])
+      const registry=X.registry(base,next)
+      const ids=[...new Set(next.maps.flatMap(m=>X.manifest(m,registry).pieces))]
+      kit.retain(ids,'builder')
+      reflect('Preparing '+ids.length+' registered pieces…')
+      await kit.prepare(ids)
+      if(signal.aborted)return
+      if(state().root!==root||state().doc!==doc||api.dirty()||!cell?.isConnected||
+         locks.size||hidden.size||!$('session').hidden)throw Error('Draft changed. Preview again.')
+      job=null
+      proposal={root:next,origin:root,registry,report,view:viewport(canvas,kit.art),cut:false}
+      isolate(true)
+      show(next.maps.indexOf(X.page(next)))
+    }catch(e){if(!signal.aborted)cancel(e.message)}
+  }
+  function mount(host){
+    cell=host
+    cell.innerHTML='<details'+(opened?' open':'')+'><summary>Location Builder</summary>'+
+      '<label>Preset<select id="locPreset">'+options()+'</select></label>'+
+      '<label>Seed<input id="locSeed" inputmode="numeric" maxlength="10"></label>'+
+      '<div class="row"><button id="locPreview" class="affirm">Preview</button>'+
+      '<button id="locReroll">Reroll</button><button id="locApply" class="affirm">Apply</button>'+
+      '<button id="locReject"></button></div>'+
+      '<div class="row"><button id="locCut">Cutaway</button><button id="locFloor">Switch floor</button></div>'+
+      '<p id="locStatus" role="status"></p>'+
+      '<div class="row"><button data-spec id="locLoad">Load spec</button><button data-spec id="locSave">Save spec</button></div>'+
+      '<input id="locFile" type="file" accept=".json" hidden></details>'
+    cell.firstChild.ontoggle=e=>{
+      if(!host.isConnected)return
+      opened=e.target.open
+      if(!opened)cancel()
+    }
+    $('locPreset').onchange=e=>{
+      recipe=e.target.value
+      seed=String(selected(recipe).seed)
+      cancel()
+    }
+    $('locSeed').oninput=e=>{seed=e.target.value;cancel()}
+    $('locPreview').onclick=preview
+    $('locReject').onclick=()=>cancel('Draft unchanged.')
+    $('locReroll').onclick=()=>{seed=String((Number(seed)+1)>>>0);preview()}
+    $('locFloor').onclick=()=>show((proposal.index+1)%proposal.root.maps.length)
+    $('locCut').onclick=()=>{proposal.cut=!proposal.cut;reflect();render()}
+    $('locApply').onclick=()=>{
+      const {root,origin}=proposal
+      if(api.applyLocation(root,origin))cancel('Applied. Undo restores your previous draft.')
+    }
+    $('locSave').onclick=()=>{
+      try{
+        const text=JSON.stringify(current(),null,2)+'\n',link=document.createElement('a')
+        link.href=URL.createObjectURL(new Blob([text],{type:'application/json'}))
+        link.download=recipe.replace('/','-')+'-'+seed+'.location.json'
+        link.click()
+        setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+        localStorage.setItem(store,text)
+        api.toast('Specification exported and remembered here.')
+      }catch(e){api.toast(e.message,true)}
+    }
+    $('locLoad').onclick=()=>$('locFile').click()
+    $('locFile').onchange=async e=>{
+      const input=e.target,file=input.files[0]
+      input.value=''
+      if(!file)return
+      try{
+        if(file.size>512)throw Error('Choose a small location specification.')
+        const text=await file.text()
+        if(!host.isConnected)return
+        load(text)
+        cancel()
+      }catch(e){api.toast(e.message,true)}
+    }
+    reflect()
+    if(!service)fetch('./location-support').then(r=>r.json()).catch(()=>({enabled:false})).then(info=>{
+      service=info
+      reflect()
+    })
+  }
+  function key(e){
+    if(e.key==='Escape'&&(proposal||job)){e.preventDefault();cancel();return true}
+    if(!proposal)return false
+    if(!cell.contains(e.target)||e.ctrlKey||e.metaKey||e.key==='F5')e.preventDefault()
+    return true
+  }
+  // Reuse the actual map canvas, with private camera and independent pins.
+  const canvas=state().canvas
+  for(const type of ['pointerdown','pointerup','pointercancel','pointermove','contextmenu','wheel'])
+    canvas.addEventListener(type,e=>{
+      if(!proposal)return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      const {view}=proposal
+      if(type==='wheel')view.zoom(view.cam.zoom*Math.exp(-Math.sign(e.deltaY)*.18),view.local(e))
+      if(type==='pointerdown'){drag=e.pointerId;canvas.setPointerCapture(drag)}
+      if(type==='pointermove'&&drag===e.pointerId){view.cam.x+=e.movementX;view.cam.y+=e.movementY}
+      if(type==='pointerup'||type==='pointercancel')drag=null
+      render()
+    },{capture:true,passive:false})
+  return {mount,key,draw(){if(!proposal)return false;frame();return true},
+    leave(){if(job||proposal)cancel('Draft changed. Preview again.')}}
+}

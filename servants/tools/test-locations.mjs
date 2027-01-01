@@ -70,10 +70,28 @@ test('private example matrix including one native assembly',{skip:process.env.LO
         assert.equal(run.status,'draft')
         assert.equal(run.projects.length,family==='highway'?4:1)
         for(const p of run.projects){
-          assert.equal(p.maps,({city:3,cellar:2})[family]??1)
+          assert.equal(p.maps,family==='plan'&&['ladder','stairs'].includes(choice)?2:({city:3,cellar:2})[family]??1)
           if(p.warnings)t.diagnostic(id+' '+p.file+' warnings '+p.warnings)
         }
       })
     }
+  }
+})
+
+import {capabilities,specification} from '../mapper/location-spec.mjs'
+test('detached requests are closed, versioned and backed by CLI choices',()=>{
+  assert.deepEqual(call(['capabilities'],blank),capabilities)
+  const menu=call(['list'],blank)
+  assert.equal(new Set(capabilities.map(c=>c.recipe)).size,capabilities.length)
+  for(const {recipe,seed,library} of capabilities){
+    const [family,key]=recipe.split('/')
+    const item=menu.find(c=>c.family===family)
+    assert(item.choices.includes(key))
+    assert.equal(item.needsLibrary,library)
+    const spec={version:1,recipe,seed}
+    assert.deepEqual(specification(spec),spec)
+    for(const bad of [null,[],{},1,{...spec,version:2},{...spec,path:'input'},{...spec,seed:'0'},
+      {...spec,recipe:'city/mine'},{...spec,recipe:'plan/../A'},{...spec,seed:1.1},{...spec,seed:2**32}])
+      assert.throws(()=>specification(bad))
   }
 })

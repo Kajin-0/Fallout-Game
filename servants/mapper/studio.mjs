@@ -2,6 +2,7 @@ import * as W from './world.mjs'
 import * as X from './project.mjs'
 import * as D from './drafting.mjs'
 import * as B from './construction.mjs'
+import {locationBuilder} from './location-builder.mjs'
 import {buildingTool} from './building-tool.mjs'
 import {inspectBuilding} from './architecture.mjs'
 import {recommended} from './piece-use.mjs'
@@ -41,7 +42,8 @@ export function workspace(api){
   const recent=Array.isArray(prefs.recent)?prefs.recent:[]
   const guide=reference(api)
   const writing=author(api,{begin,center,refresh})
-  const desk={studies:()=>recovered?.loaded(),favorites,recent,tab,reset,brush,refresh,handlePoint,key,preview,remember,samples,bindSamples}
+  const builder=locationBuilder(api)
+  const desk={builder,studies:()=>recovered?.loaded(),favorites,recent,tab,reset,brush,refresh,handlePoint,key,preview,remember,samples,bindSamples}
   const item=()=>state().selection[0]
   const selectedID=()=>item()?.p.id||state().doc.terrain[ui.selected]||ui.brush
   const showPiece=id=>inspect(api,id,desk).catch(e=>toast(e.message,true))
@@ -419,7 +421,8 @@ export function workspace(api){
       '<div id="envTools">'+tools.map(name=>'<button data-env="'+name.toLowerCase()+'" aria-pressed="'+
         (active&&ui.job.tool===name.toLowerCase())+'">'+name+'</button>').join('')+'</div>'+
       '<div id="envControls"></div></article>':''
-    $('studio').innerHTML=section+'<article><h2>Construction</h2>'+row(btn('newRoom','+ Room','affirm'),btn('capture','Capture'))+
+    const presets=environment&&api.allowLocation()
+    $('studio').innerHTML=(presets?'<article id="builder"></article>':'')+section+'<article><h2>Construction</h2>'+row(btn('newRoom','+ Room','affirm'),btn('capture','Capture'))+
       btn('generateBuilding','Generate building…','affirm')+
       row(btn('street','+ Road'),btn('boundary','Boundary'),btn('checkWorld','Check'))+
       '<p>Place whole rooms on the floor grid. Ctrl-click to edit an individual part.</p>'+
@@ -431,6 +434,7 @@ export function workspace(api){
       '<article><div class="line"><h3>Assemblies</h3><span class="tag">'+sets.length+' patterns</span></div><input type="search" id="patternQ" placeholder="Room, material or object" aria-label="Find assemblies"><div id="prefabs">'+
       sets.map(d=>'<button data-set-id="'+d.id+'" aria-pressed="'+(ui.job?.blueprint?.id===d.id)+'"><canvas width="0" height="0" style="aspect-ratio:200/136"></canvas><span>'+
         esc(d.name)+(d.family?'<small>'+esc(d.family)+'</small>':'')+'</span></button>').join('')+'</div></article>'
+    if(presets)builder.mount($('builder'))
     if($('recoverRooms'))on('recoverRooms',recoverExamples)
     if(environment){
       for(const el of $('envTools').children)el.onclick=async()=>{
@@ -752,6 +756,7 @@ export function workspace(api){
   }
   let lastJob
   function refresh(){
+    if(pane!=='build')builder.leave()
     if(lastJob!==ui.job)lastJob?.dispose?.()
     lastJob=ui.job
     observer?.disconnect()
