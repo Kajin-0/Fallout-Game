@@ -65,3 +65,17 @@ last solution. Assign the result only at `extension.ids`. The adjacent
 fixed ring supplies the boundary conditions. The caller owns the mask,
 pose controls, falloff and checks for contacts and material distortion.
 The solver makes no collision or injectivity guarantee.
+
+### Offline joint isolation
+
+Use `isolation.neutral_joint` to construct a matched control for a leaf
+joint. Evaluate the same surface stack twice, once per pose. Keep the
+original pose for rendering. Use `expand_guard` to protect the rigid core
+and a topological margin. Build a `Domain` for the intervening flexible
+strip with both boundaries excluded. Give `JointStrip` the guard and
+rotation influence in domain order. Pass the control surface in parent
+space, the joint pivot and the original relative rotation to `solve`.
+Only the free vertices are returned. Assemble with rigid vertices from the
+original and parent-following vertices from the control. Recheck boundary
+strain, collisions and independent motions on the target mesh. All masks,
+calibration and motion banks remain external. No runtime code loads this tool.
