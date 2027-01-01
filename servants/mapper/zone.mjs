@@ -8,7 +8,7 @@ import {actorHeight,nearestSurvey} from './survey/grid.mjs'
 import {cameraFence} from './survey/camera.mjs'
 import {curtains} from './steam.mjs'
 import * as W from './world.mjs'
-import {workSide} from './survey/furniture.mjs'
+import {effective,workSide} from './survey/furniture.mjs'
 import {activeLight,illuminate,nightCover,targetLight} from './lighting.mjs'
 import {diagnostic} from './viewport.mjs'
 import {channels} from './spatial.mjs'
@@ -18,7 +18,7 @@ export function destination(e) {
   const {o,p,dx,dy}=e
   // A directional action needs the same intrinsic face for path selection
   // and the final reach check. Leave legacy all-side fittings alone.
-  if(p.survey&&o.action&&o.fitting?.base.faces.length===1)
+  if(p.survey&&o.action&&o.fitting&&effective(o).faces.length<6)
     return {x:o.x,y:o.y,id:o.id,fitting:o.fitting}
   // A supported survey fitting can present its working face toward one
   // of the two near hexes. The usual reach and obstruction tests still

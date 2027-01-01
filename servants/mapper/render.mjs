@@ -874,7 +874,8 @@ export function artwork(scene,art,previous) {
       // its midpoint against other scenery, including in the editor.
       const bearing=modules.size&&e.o.fitting&&effective(e.o).bearing
       const y=bearing?depth(e,{x:e.o.x+bearing[0]/2}):!scene.map.survey&&!ward&&e.dx?depth(e):side
-      const keepWall=e.p.layer==='walls'&&(ward||modules.has(e.group))
+      const keepWall=e.p.layer==='walls'&&(ward||modules.has(e.group))||
+        e.o.wallMount&&modules.has(e.group)
       const cut=actor ? (keepWall?0:reveal.get(e.group)||0) : Number(cutaway)
       const r=(e.support||e).rect
       const cover=actor && actor.y<(e.support?e.support.anchor.y:side) && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12

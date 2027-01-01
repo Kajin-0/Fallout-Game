@@ -153,3 +153,9 @@ For each newly accepted tool, update this table with a tested command, limitatio
 
 
 With both private inputs set, run `LOCATION_MATRIX=1 node --test servants/tools/test-locations.mjs` to exercise the example seeds and one native assembly. This creates temporary drafts and removes them on completion. Expect 29 examples, 32 projects and 42 maps including PLAN01. The hamlet at seed 271101 reports four isolated hexes with doors open. Inspect those before reuse. Warnings remain visible even when generation succeeds.
+
+## Work areas and condition
+
+At **Blackpit · four districts → Interiors and yards**, start with seed 271101. Select **Block conditions** and compare sparse, occupied and abandoned versions at the same clinic or receiving door. Keep the same lighting time. Keyed stores, the stock gate and the street lights have separate controls. Try the supply door, check in at the front desk, then visit the rear delivery lane. Inspect the stock fence from both sides.
+
+In a detached building study, select a signed desk to see its occupied hexes, depth, light channel and usable faces. Move it or add a stop, test the working side and undo. See [editable fittings and paired examples](../../servants/tools/loc02/README.md#p2935--working-interiors) for the shared API, limitations and a concrete move.

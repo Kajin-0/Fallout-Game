@@ -27,7 +27,7 @@ export function shells(frame,reg,batch){
   return build({reg,sites},frame.m,parcels)
 }
 
-export function reserve(frame,m,checks){
+export function reserve(frame,m,checks,reg){
   const keep=[],routes=[],work=[],zones={}
   for(const e of Object.values(frame.edges)){
     keep.push(...e.grid,e.landing,...e.seats)
@@ -35,11 +35,23 @@ export function reserve(frame,m,checks){
   }
   for(const g of frame.nodes.values())if(g.lot||g.keep)zones[g.k]=g.lot?'keep':'clear'
   for(const stroke of frame.lines)routes.push(stroke.points.map(p=>pin(m,p)))
+  // A wall-supported two-square eave can cover the exterior door
+  // witness. Keep the covered tail as reserved work space. Feed only
+  // the open portion of the path to the outdoor terrain brushes.
+  const eaves=new Set(m.objects.filter(o=>o.id.endsWith('-porch-cap-0')||o.id.endsWith('-porch-cap-1'))
+    .map(o=>W.address(m,o)))
+  const scene=eaves.size?W.compilePlay(m,reg):null
   for(const c of checks){
     if(c.service)work.push(c.service)
     const p=frame.plots.find(p=>p.id===c.id)
     const apron=pin(m,p.apron),yard=pin(m,p.yard)
-    routes.push([apron,c.exterior])
+    const covered=h=>eaves.has(W.address(m,W.hex(m,...h)))
+    if(scene&&covered(c.exterior)){
+      const path=leg(scene,apron,c.exterior)
+      insist(path.length>1&&!covered(apron),'Approach starts under canopy')
+      while(covered(path.at(-1)))keep.push(path.pop())
+      routes.push(path)
+    }else routes.push([apron,c.exterior])
     work.push(c.exterior,apron,yard)
     insist(W.hexDistance(W.hex(m,...apron),W.hex(m,...c.exterior))<=7,
       'Door faces away from its public approach at '+p.id)
@@ -48,10 +60,11 @@ export function reserve(frame,m,checks){
 }
 export function fitDistrict(frame,reg,batch,spec,construct=shells){
   const basis=surface(frame,reg)
-  const {m,checks,units}=construct(frame,reg,batch)
+  const {m,checks,units,outdoor}=construct(frame,reg,batch)
   basis.margins=settleMargins(frame,m,reg)
   const lamps=poles(m,reg,frame,checks)
-  const opts=reserve(frame,m,checks)
+  const yard=outdoor?.(frame,checks)
+  const opts=reserve(frame,m,checks,reg)
   const {profile,rng,nodes,w}=frame
   const stats=scatter(m,reg,batch.make,{...profile,rate:profile.rate*.52},nodes,rng,opts,spec.dressing)
   const front=frame.plots.map(p=>{
@@ -61,6 +74,7 @@ export function fitDistrict(frame,reg,batch,spec,construct=shells){
   })
   const report={map:w.id,front,lines:frame.lines,center:w.center,edges:frame.edges,lamps,stats,
     seeds:rng.seeds,cut:frame.deposits,basis}
+  if(yard)report.yard=yard
   return {m,report,units,checks}
 }
 

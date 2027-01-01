@@ -57,7 +57,7 @@ function connected(free){
 const back=[[42,-32],[84,0]],handle=[-42,32],shoulder=[-84,0]
 const courses=new Set(['JBS1000/JBS1002','JBS1002/JBS1000','JDS1000/JDS1001','JDS1001/JDS1000'])
 const adjacent=(c,[x,y])=>c.near.find(a=>a.x===c.x+x&&a.y===c.y+y)
-function lockerWall(sc){
+export function lockerWall(sc){
   const walls=new Map(sc.groundObjects.filter(e=>e.o.solid&&!e.o.door&&!e.o.fitting)
     .map(({o,p})=>[[o.x,o.y].join(),p.label]))
   return c=>courses.has(back.map(([x,y])=>walls.get([c.x+x,c.y+y].join())).join('/'))

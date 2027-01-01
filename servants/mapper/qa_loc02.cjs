@@ -39,7 +39,7 @@ async function launch(url,run){
     await ready()
     assert.equal(await draft(),null)
     await click('[data-desk=build]')
-    await click('#builder summary')
+    await click('#locTitle')
     await page.locator('#locPreview:enabled').waitFor()
     const api={page,click,ready,draft,download,preview}
     const result=await run(api)
@@ -118,6 +118,19 @@ async function townTest(api,request,mark=async()=>{}){
   await page.setInputFiles('#locFile',{name:'town.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(request))})
   await page.waitForFunction(key=>document.getElementById('locPreset').value===key,request.recipe)
   const spec=JSON.parse(await download('#locSave'))
+  if(request.conditions){
+    await click('#locCondition summary')
+    for(const [k,v]of Object.entries(request.conditions)){
+      const id='#locCond-'+k
+      assert.equal(await page.inputValue(id),v)
+      const other=await page.locator(id).evaluate(e=>[...e.options].find(o=>o.value!==e.value).value)
+      await page.selectOption(id,other)
+      assert.deepEqual(JSON.parse(await download('#locSave')),{...spec,conditions:{...spec.conditions,[k]:other}})
+      await page.selectOption(id,v)
+    }
+    await mark('conditions')
+    await click('#locCondition summary')
+  }
   const a=await preview()
   assert.deepEqual(spec,a.spec)
   await mark('proposal')
@@ -171,3 +184,61 @@ async function parcelTest(api,mark=async()=>{}){
   return {sha256:a.sha256,elapsed:a.elapsed}
 }
 module.exports.parcelTest=parcelTest
+
+// Use the editor's own fit transform to direct the pointer. The transaction
+// and the refused move both enter through the ordinary inspector.
+async function fittingTest(api,mark=async()=>{}){
+  const {page,preview,click,ready,draft}=api
+  await page.selectOption('#locPreset','parcel/build')
+  await page.selectOption('#locPurpose','jail')
+  await page.fill('#locSeed','281500')
+  const a=await preview()
+  await click('#locApply')
+  await ready()
+  const root=await draft(),m=root.maps[0],id='unit-watch-0'
+  const get=r=>r.maps[0].objects.find(o=>o.id===id)
+  assert.deepEqual(root,a.root)
+  if(await page.getAttribute('#roof','aria-pressed')!=='true')await click('#roof')
+  await page.keyboard.press('f')
+  const pt=await page.evaluate(async({m,o})=>{
+    const {viewport}=await import('./viewport.mjs')
+    const c=document.querySelector('#field')
+    const v=viewport(c,{})
+    v.fit(m)
+    return {x:v.cam.x+o.x*v.cam.zoom,y:v.cam.y+o.y*v.cam.zoom,z:v.cam.zoom}
+  },{m,o:get(root)})
+  for(const [dx,dy]of [[-35,-43],[0,-38],[-75,-50],[-41,-64]]){
+    await page.locator('#field').click({position:{x:pt.x+dx*pt.z,y:pt.y+dy*pt.z}})
+    if(await page.isVisible('#fitRow')&&await page.inputValue('#info [data-field=label]')==='Watch desk')break
+  }
+  assert(await page.isVisible('#fitRow'),await page.textContent('#info'))
+  assert.equal(await page.inputValue('#info [data-field=label]'),'Watch desk')
+  await mark('watch',root)
+  const set=async h=>{
+    await page.fill('#fitColumn',String(h[0]))
+    await page.fill('#fitRow',String(h[1]))
+    await click('[data-fit=move]')
+  }
+  await set(m.spawn)
+  assert.deepEqual(await draft(),root)
+  await mark('blocked')
+  await set([112,148])
+  const moved=await draft()
+  assert.equal(get(moved).y,get(root).y+128,await page.textContent('#toast'))
+  assert.deepEqual(get(moved).fitting,get(root).fitting)
+  await mark('moved',moved)
+  await page.selectOption('#fitFace','112,149')
+  await click('[data-fit=use]')
+  const aimed=await draft()
+  assert.deepEqual(get(aimed).fitting.override.faces,[[42,32]])
+  await mark('aimed',aimed)
+  await click('[data-fit=reset]')
+  assert.deepEqual(await draft(),moved)
+  for(const expected of [aimed,moved,root]){
+    await click('#undo')
+    assert.deepEqual(await draft(),expected)
+  }
+  await mark('undo',await draft())
+  return {initial:a.sha256,id,after:digest(JSON.stringify(aimed)),failedMove:true}
+}
+module.exports.fittingTest=fittingTest

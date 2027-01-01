@@ -1,4 +1,6 @@
 import {exception} from './frame-fit.mjs'
+import {signedPanel,bindPanel} from './loc02/fitting-panel.mjs'
+import {checkMove} from './loc02/working.mjs'
 import {fittingNotes} from './fitting-check.mjs'
 import {regional as districtSources} from './regional-shelves.mjs'
 import {palettes,options as paletteOptions} from './district-palettes.mjs'
@@ -290,10 +292,11 @@ function inspector() {
   } else if (en) {
     const {o,p}=en
     const [dx,dy]=o.offset||[0,0]
+    const signed=o.fitting&&root.location?.version===2&&!doc.survey?.source
     html+=preview(p,o.id)+fittingHint(p,en)+'<label>Name<input data-field="label" type="text" maxlength="48" value="'+escape(o.label||p.label)+'"></label>'+
-      '<div class="row">'+number('x','Floor X',o.x,-160,doc.width+160)+number('y','Floor Y',o.y,-72,doc.height+72)+'</div>'+
-      '<div class="row">'+number('dx','Art offset X',dx,-128,128)+number('dy','Art offset Y',dy,-520,128)+'</div>'
-    if (p.layer==='props') {
+      (signed?signedPanel(scene,o.id):'<div class="row">'+number('x','Floor X',o.x,-160,doc.width+160)+number('y','Floor Y',o.y,-72,doc.height+72)+'</div>'+
+      '<div class="row">'+number('dx','Art offset X',dx,-128,128)+number('dy','Art offset Y',dy,-520,128)+'</div>')
+    if (p.layer==='props'&&!signed) {
       const [rx=20,ry=12]=o.foot||p.foot
       if(!p.survey&&!doc.survey)html+='<label>Scale · art and footprint<input type="number" min="0.1" max="4" step="any" data-field="scale" value="'+(o.scale??1)+'"></label>'
       html+='<details id="shape" '+(ui.tune?'open':'')+'><summary>Anchor &amp; footprint</summary>'+
@@ -302,11 +305,11 @@ function inspector() {
         '<div class="row">'+number('slope','Slope %',Math.round(en.slope*100),-100,100)+
         '<button id="resetShape">Reset</button></div></details>'
     }
-    if (p.layer!=='roof'&&!o.onRoof) html+=check('solid','Blocks movement',en.solid)+check('sight','Blocks sight',en.flags.sight)
+    if (p.layer!=='roof'&&!o.onRoof) html+=(signed?'':check('solid','Blocks movement',en.solid))+check('sight','Blocks sight',en.flags.sight)
     if (p.layer==='props') {
       if(!o.onRoof)html+=check('container','Parts container',o.container)
-      if(!o.container&&!o.action&&!o.footprints)html+=check('onRoof','Fit to roof',o.onRoof)
-      if(!o.onRoof)html+=check('cutaway','Hide with façade',o.cutaway)
+      if(!signed&&!o.container&&!o.action&&!o.footprints)html+=check('onRoof','Fit to roof',o.onRoof)
+      if(!signed&&!o.onRoof)html+=check('cutaway','Hide with façade',o.cutaway)
       if(!p.bakedShadow&&!p.flat)html+=check('castsShadow','Cast shadow',o.castsShadow!==false)
     }
     if (p.layer==='walls') html+=check('cutaway','Cut away on entry',o.cutaway)
@@ -349,6 +352,9 @@ function inspector() {
     })}
   for (const [id,fn] of Object.entries(controls)) if ($(id)) on(id,fn)
   for (const btn of $('info').querySelectorAll('[data-size]')) btn.onclick=()=>{ui.size=Number(btn.dataset.size);update()}
+  if(en?.o.fitting)bindPanel($('info'),en.o.id,change=>{
+    if(edit(change))toast('Fitting checked and applied.')
+  })
   const shape=$('shape')
   if (shape) shape.ontoggle=()=>{if (shape.isConnected) {ui.tune=shape.open;render()}}
 }
@@ -496,6 +502,7 @@ function edit(change,select=selection(),active=doc.id) {
     change(map,next)
     if(doc.spatial)B.moveFloor(doc,map,kit.reg)
     if(doc.survey&&references)adjustGround(doc,map,kit.reg)
+    if(root.location?.version===2&&doc.survey&&!doc.survey.source)checkMove(scene,map,kit.reg)
     if(locked(root,next))throw Error('Show and unlock the affected layers first.')
     if(D.roofOverlap(map,kit.reg)&&!D.roofOverlap(doc,kit.reg))throw Error('Roof tiles already occupy that space.')
     const serialized=JSON.stringify(next)

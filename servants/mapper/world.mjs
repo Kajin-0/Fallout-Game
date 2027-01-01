@@ -215,6 +215,14 @@ export function validate(map, reg) {
       Math.abs(obj.slope)<=1, 'Invalid footprint angle on '+obj.id)
     if ('offset' in obj) require(pair(obj.offset) && Math.abs(obj.offset[0])<=128 && obj.offset[1]>=-520 && obj.offset[1]<=128, 'Invalid art offset')
     if(obj.fitting!==undefined)validateFitting(obj,p,map)
+    if(obj.wallMount!==undefined){
+      const {id,dx,dy}=obj.wallMount||{}
+      const anchor=map.objects.find(o=>o?.id===id)
+      require(map.survey&&!map.survey.source&&p.survey&&p.layer==='props'&&!obj.solid&&!obj.sight&&
+        anchor&&reg.get(anchor.proto)?.layer==='walls'&&anchor.solid&&!anchor.door&&anchor.group===obj.group&&
+        ((dx===0&&dy===0)||(dx===42&&dy===32))&&obj.x===anchor.x+dx&&obj.y===anchor.y+dy,
+        'Missing or displaced sign support on '+obj.id)
+    }
     if(obj.contactEnd!==undefined)require(map.survey&&p.survey&&p.layer==='props'&&obj.solid&&
       Array.isArray(obj.contactEnd)&&obj.contactEnd.length===2&&obj.contactEnd[0]!==0&&
       obj.contactEnd.every((v,i)=>Number.isInteger(v)&&Math.abs(v)<=(i?96:252)&&v%(i?32:42)===0),

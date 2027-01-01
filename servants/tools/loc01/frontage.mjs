@@ -8,7 +8,7 @@ import {inside,role} from '../plan01/network.mjs'
 
 // Keep complete straight runs. JAW is gridded. JCW includes broken
 // slats and a sill. REDMENT JAS2 and MODMAIN JCS3 are boarded repairs.
-export function frontage(m,reg,d,origin,proof,upkeep){
+export function outerCourse(m,reg,d,origin,upkeep){
   const lookup=new Map([...reg.values()].filter(p=>p.survey).map(p=>[p.label,p]))
   const parts=new Map(m.objects.filter(o=>reg.get(o.proto).layer==='walls').map(o=>[[o.x,o.y].join(),o]))
   const windows=[]
@@ -56,6 +56,10 @@ export function frontage(m,reg,d,origin,proof,upkeep){
     m.objects.push({...xy,id:'porch-cap-'+offset,proto:p.id,group:'porch',solid:false,sight:false})
     awning.push(name)
   }
+  return {windows,joins,awning}
+}
+export function frontage(m,reg,d,origin,proof,upkeep){
+  const {windows,joins,awning}=outerCourse(m,reg,d,origin,upkeep)
   m.lighting=true
   const lamps=[]
   if(upkeep!=='vacant'){
