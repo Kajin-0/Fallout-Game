@@ -43,10 +43,13 @@ export function scaffold(ctx,g){
   const frames=g.wards.map(r=>frame(ctx,r))
   const root=X.create('gen01-'+g.place,g.title,frames[0].fixed)
   root.maps=frames.map(f=>f.fixed)
+  for(const m of root.maps)m.roadGrids=1
   for(const [i,l] of g.links.entries()){
     const a=frames[0].edges[l.sign],b=frames[i+1].edges[-l.sign]
     const [out,back]=X.link(root,{map:'center',id:'to-'+l.to,cell:a.cell},
       {map:l.to,id:'to-center',cell:b.cell},{minutes:l.minutes})
+    Object.assign(out,{cells:a.grid,side:a.side})
+    Object.assign(back,{cells:b.grid,side:b.side})
     out.arrival=b.landing
     back.arrival=a.landing
     if(l.bond){

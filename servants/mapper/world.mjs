@@ -199,6 +199,10 @@ export function validate(map, reg) {
     if ('slope' in obj) require(p.layer==='props' && Number.isFinite(obj.slope) &&
       Math.abs(obj.slope)<=1, 'Invalid footprint angle on '+obj.id)
     if ('offset' in obj) require(pair(obj.offset) && Math.abs(obj.offset[0])<=128 && obj.offset[1]>=-520 && obj.offset[1]<=128, 'Invalid art offset')
+    if(obj.contactEnd!==undefined)require(map.survey&&p.survey&&p.layer==='props'&&obj.solid&&
+      Array.isArray(obj.contactEnd)&&obj.contactEnd.length===2&&obj.contactEnd[0]!==0&&
+      obj.contactEnd.every((v,i)=>Number.isInteger(v)&&Math.abs(v)<=(i?96:252)&&v%(i?32:42)===0),
+      'Invalid survey contact on '+obj.id)
     if(obj.onRoof)require(p.layer==='props' && obj.group && !obj.container && !obj.action && !obj.door && !obj.footprints,
       'Roof fittings need a room and no floor interaction on '+obj.id)
     if('effectFlag' in obj||'effectUnless' in obj)require(('effectFlag' in obj)!==('effectUnless' in obj)&&

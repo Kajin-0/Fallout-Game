@@ -1,3 +1,4 @@
+import {certifyStreets} from './road-grids.mjs'
 import {reviewPlacements} from './placement-review.mjs'
 import {checkTown} from './frontier/districts/passages.mjs'
 import {validateRoutes} from './frontier/roads.mjs'
@@ -137,6 +138,7 @@ export function validate(root,base){
     }
   }
   ensure(names.has(root.entry),'Entry map is missing')
+  for(const m of root.maps)if(m.roadGrids!==undefined||(!root.m01&&m.exits?.some(e=>e.side&&e.cells)))certifyStreets(root,m,reg)
   if(root.edition===5){
     checkTown(root.maps.filter(m=>m.district))
     for(const s of Object.values(root.routes?.sites||{}))

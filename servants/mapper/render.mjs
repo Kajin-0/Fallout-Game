@@ -393,6 +393,12 @@ export function depth(e,actor) {
   if (e.support) return depth(e.support,actor)+.01
   const offset=e.o.depth||0
   if (!actor) return e.anchor.y+offset
+  if(e.o.contactEnd){
+    // Static sorting retains the original pin. A walker crosses the
+    // projected return continuously, including between two footfalls.
+    const [dx,dy]=e.o.contactEnd
+    return e.o.y+dy*clamp((actor.x-e.o.x)/dx,0,1)+offset
+  }
   if(e.dx)return e.o.y + e.dy*clamp((actor.x-e.o.x)/e.dx,0,1)+offset
   if(e.o.footprints||e.physical&&e.o.slope!=null){
     // Use the occupied span at the viewer's x instead of an arbitrary bbox center.
@@ -424,10 +430,10 @@ function canStamp(g){
   const m=g.getTransform()
   return m.a===1&&m.d===1&&!m.b&&!m.c&&Number.isInteger(m.e)&&Number.isInteger(m.f)
 }
-function stamp(g,img,x,y,w,h){
+function stamp(g,img,x,y,w,h,limit=512*1024){
   const left=Math.floor(x),upper=Math.floor(y),dx=x-left,dy=y-upper
   const width=Math.ceil(w+dx),height=Math.ceil(h+dy)
-  if(!(width>0&&height>0)||width*height>512*1024)return g.drawImage(img,x,y,w,h)
+  if(!(width>0&&height>0)||width*height>limit)return g.drawImage(img,x,y,w,h)
   if(!sources.has(img))sources.set(img,++serial)
   const key=[sources.get(img),dx,dy,w,h,g.imageSmoothingQuality].join('/')
   let tile=surveyStamps.read(key)
@@ -695,6 +701,10 @@ export function artwork(scene,art,previous) {
   let patch,nextFrame=Infinity
   const still=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
   function drawRoof(g,{top,x,y,w=top.width,h=top.height},actor,fade) {
+    // Preserve the full raster and the live cutaway. The exterior
+    // survey view used to resample each large canopy on every step.
+    if(actor&&!fade&&scene.map.roadGrids===1&&canStamp(g))
+      return stamp(g,top,x,y,w,h,2*1024*1024)
     if (!actor || !fade) return g.drawImage(top,x,y,w,h)
     const radius=scene.map.survey?192:144, span=radius*2
     patch ??= surface(span,span)

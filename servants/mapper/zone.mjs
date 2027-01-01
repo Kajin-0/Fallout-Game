@@ -161,6 +161,8 @@ export function zoneFor(scene,visual,art) {
       m.limitView?.setCrossings(zone.exits)
       m.localPath=(a,b,blocked)=>localPath(scene,m.actors(),zone.exits,a,b,blocked)
     }
+    if(map.roadGrids!==undefined&&!map.exits.every(link=>zone.exits.some(e=>e.link===link&&e.street)))
+      throw Error('Missing street grid')
     if(map.spatial)m.passingPlace=passingPlace(scene,zone.exits)
     m.reveal=visual.reveal
     m.container=visual.container
@@ -176,7 +178,7 @@ export function zoneFor(scene,visual,art) {
       m.frame=frame
       visual.enqueue(list,ctx,hero,dt,false,frame,m.ambient?.().flags||null)
       mist?.draw(list,ctx)
-      for(const exit of map.exits||[])if(!zone.exits.some(e=>e.link===exit))list.push({y:-.1,draw:()=>crossing(ctx,map,exit)})
+      if(map.roadGrids===undefined)for(const exit of map.exits||[])if(!zone.exits.some(e=>e.link===exit))list.push({y:-.1,draw:()=>crossing(ctx,map,exit)})
     }
     m.trace=mist?((a,b,k,o)=>mist.trace(a,b,k,scene.trace(a,b,k,o))):scene.trace
     m.cellAt=(x,y)=>{
