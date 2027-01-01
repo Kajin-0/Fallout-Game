@@ -54,6 +54,21 @@ The projectile and audio slot for PID 396 is populated by
 Use the resolved local installation reader and a complete ACM decoder.
 Never commit the resulting engine or sample bytes.
 
+For the YK32 volume review, generate the color atlas and projected origins
+with `python3 servants/tools/fidelity/bake_pulse.py "$NEW_EXTERNAL_PATH"`.
+Use an unused output directory, g++ with OpenMP, Pillow and NumPy. The
+bake takes only the field definition in `pulse_volume.cpp`. It traces the
+same flight-space state from each actor camera. The packer checks the
+resolved projectile ID and art list entry for compatibility, then runs
+the same bake without loading any sprite pixels. Keep the atlas, staged
+audio and playable build outside Git.
+
+Run `node servants/tools/fidelity/qa_pulse.cjs` from the repository root.
+Cells 0–5 are free flight, cell 6 is the release, and 7–8 replace the last
+two poses on contact. The projected origin follows the shot independently
+of each cell's crop. Check a private playable capture for scene occlusion,
+sound timing and the loaded atlas before judging the effect in motion.
+
 For the loopback-only technical scene, set `M01_FIXTURE=1` and `TRAINED=1`
 and run `node qa_routes.cjs "$URL" "$OUT" primary Vault all 012345 25`
 from this directory. Use the private server's `/playtest.html?animation=eager`
