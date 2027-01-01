@@ -791,6 +791,11 @@ export function artwork(scene,art,previous) {
   // New fittings on a surveyed street have kit depth, not FRM side flags.
   // Use the same localized egg at the survey's scale once actually in front.
   const civic=citySurvey(scene.map)
+  // GEN02 / PLAN01 reserve the unit roof course, including prefixed lots.
+  // Their cut flags are drafting aids. In play keep the actual returns and
+  // jambs together and use the registered local foreground reveal instead.
+  const modules=scene.map.survey&&!scene.map.survey.source&&!scene.map.district
+    ? new Set([...roofs.keys()].filter(id=>/(^|-)unit$/.test(id))) : null
   // The play scene and its spatial index are rebuilt together. Cache only
   // membership for an identical camera. Doors, actors, flags, depth and
   // roof fading are evaluated on every redraw, including while stationary.
@@ -830,8 +835,12 @@ export function artwork(scene,art,previous) {
       // The observer affects the side test, never a static sort key.
       // Surveys keep their own orientation and sort rules.
       const side=depth(e,actor)
-      const y=!scene.map.survey&&!ward&&e.dx?depth(e):side
-      const cut=actor ? (ward&&e.p.layer==='walls'?0:reveal.get(e.group)||0) : Number(cutaway)
+      // A bearing describes the walker crossing a long fitting. Use
+      // its midpoint against other scenery, including in the editor.
+      const bearing=modules?.size&&e.o.fitting&&effective(e.o).bearing
+      const y=bearing?depth(e,{x:e.o.x+bearing[0]/2}):!scene.map.survey&&!ward&&e.dx?depth(e):side
+      const keepWall=e.p.layer==='walls'&&(ward||modules?.has(e.group))
+      const cut=actor ? (keepWall?0:reveal.get(e.group)||0) : Number(cutaway)
       const r=(e.support||e).rect
       const cover=actor && actor.y<(e.support?e.support.anchor.y:side) && actor.y>r.y && actor.x>r.x-12 && actor.x<r.x+r.w+12
       // A sloping wall can occupy both sides of the feet Y sort key.
