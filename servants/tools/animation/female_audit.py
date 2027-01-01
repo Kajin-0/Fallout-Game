@@ -58,3 +58,18 @@ def contact_drift(points, travel, ppm):
         raise ValueError('Contact dimensions')
     track = a + b
     return np.linalg.norm(track - track[0], axis=1) * ppm
+
+
+def orientation_step(first, second):
+    """Shortest world rotation in degrees, including twist. Reject reflected or scaled axes."""
+    a, b = (np.asarray(m, dtype=float) for m in (first, second))
+    if a.shape != b.shape or a.shape[-2:] != (3, 3):
+        raise ValueError('Rotation shape')
+    for m in (a, b):
+        if (not np.isfinite(m).all() or
+                not np.allclose(m @ m.swapaxes(-1, -2), np.eye(3), atol=1e-6, rtol=0) or
+                (np.linalg.det(m) <= 0).any()):
+            raise ValueError('Expected proper rotation')
+    delta = b @ a.swapaxes(-1, -2)
+    cosine = (np.trace(delta, axis1=-2, axis2=-1) - 1) / 2
+    return np.degrees(np.arccos(np.clip(cosine, -1, 1)))

@@ -139,6 +139,36 @@ def refinement(previous, record, pages, baseline, replay, references, stride=Non
     name = key.removeprefix('free/')
     require(key == 'free/'+name and name in ('Run', 'Kick', 'Throw', 'Hit1', 'Hit2',
                                              'Dodge', 'Use', 'Pickup'), 'Protected take')
+    return _register(previous, record, pages, baseline, replay, references, stride, 'vf03')
+
+
+def revise_motion(previous, record, pages, baseline, replay, references):
+    """Replace one deployed sheet-133 take without changing the player clock or contacts."""
+    clocks = {'free/Walk': (10, 0), 'free/Run': (22, 0),
+              'free/Throw': (10, 4), 'free/Kick': (10, 6)}
+    key = record['key']
+    require(key in clocks, 'Protected take')
+    require(all((h['fps'], h['event']) == clocks[key] for h in references['headers']),
+            'Unexpected clock')
+    if key == 'free/Kick':
+        require(previous.get('contact') == 6, 'Unexpected strike')
+    if key == 'free/Run':
+        stride = previous.get('stride')
+        require(stride and [i for i, p in enumerate(stride[1]) if p is None] == [3, 8],
+                'Unexpected flight')
+    for i, row in enumerate(record['proof']):
+        if key == 'free/Run' and i in (3, 8):
+            require(row['floor'] > 0, 'Flight')
+        else:
+            require(abs(row['floor']) <= .001, 'Ground')
+    require(previous.get('sha256') != record['atlas']['sha256'], 'Unchanged page')
+    return _register(previous, record, pages, baseline, replay, references,
+                     previous.get('stride'), 'vf03-r01')
+
+
+def _register(previous, record, pages, baseline, replay, references, stride, revision):
+    key = record['key']
+    name = key.removeprefix('free/')
     block, count = KEYS[name]
     require(previous.get('standard') == STANDARD and previous.get('source') == [133, block]
             and previous.get('sha256') == baseline['atlas']['sha256']
@@ -157,7 +187,7 @@ def refinement(previous, record, pages, baseline, replay, references, stride=Non
         require(abs(proof['floor']) <= .001 or name == 'Run' and proof['floor'] > 0, 'Floor')
     path = decode(pages, record)
     atlas = record['atlas']
-    src = 'art/takes/VaultFemale/issue-vf03-'+name.lower()+'-'+atlas['sha256'][:16]+'.webp'
+    src = 'art/takes/VaultFemale/issue-'+revision+'-'+name.lower()+'-'+atlas['sha256'][:16]+'.webp'
     take = dict(previous, src=src, frames=record['frames'], size=atlas['size'], sha256=atlas['sha256'])
     if name == 'Kick':
         require(headers[0]['event'] == 6 and headers[0]['fps'] == 10, 'Unexpected strike')

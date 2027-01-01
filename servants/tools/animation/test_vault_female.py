@@ -108,3 +108,38 @@ class Refine(unittest.TestCase):
                     dict(previous, sha256='0'*64)):
             with self.assertRaisesRegex(ValueError, 'baseline'):
                 vf.refinement(old, record, None, base, [proof]*5, ref)
+
+
+class MotionRevision(unittest.TestCase):
+    def test_frozen_dispatch(self):
+        from unittest.mock import patch
+        for name, fps, event in [('Walk',10,0), ('Run',22,0), ('Throw',10,4), ('Kick',10,6)]:
+            block, count = vf.KEYS[name]
+            key = 'free/'+name
+            base = dict(key=key, frames=[[]]*count, atlas=dict(sha256='b'*64))
+            previous = dict(standard=vf.STANDARD, source=[133,block], sha256='b'*64,
+                            frames=base['frames'], order=list(range(count)), ending='Idle')
+            if name == 'Kick':
+                previous['contact'] = event
+            if name == 'Run':
+                previous['stride'] = [1, [1,1,1,None,1]*2]
+            proof = [dict(pose='a'*64, body='b'*64, hair='c'*64, surface='d'*64,
+                          floor=.1 if name == 'Run' and i in (3,8) else 0) for i in range(count)]
+            record = dict(base, proof=proof, atlas=dict(sha256='e'*64, size=[1,1]))
+            headers = [dict(count=count, fps=fps, event=event) for _ in range(6)]
+            ref = dict(block=block, keys=[key], headers=headers)
+            args = (previous, record, None, base, proof, ref)
+            with patch.object(vf, 'decode', return_value='ok'):
+                take, path = vf.revise_motion(*args)
+                self.assertEqual(path, 'ok')
+                for field in previous.keys() - {'frames','sha256'}:
+                    self.assertEqual(take[field], previous[field])
+            proof[0]['floor'] = -.002
+            with self.assertRaisesRegex(ValueError, 'Ground'):
+                vf.revise_motion(*args)
+            proof[0]['floor'] = 0
+            headers[-1]['event'] += 1
+            with self.assertRaisesRegex(ValueError, 'clock'):
+                vf.revise_motion(*args)
+        with self.assertRaisesRegex(ValueError, 'Protected'):
+            vf.revise_motion({}, dict(key='free/Punch'), None, {}, [], {})

@@ -24,3 +24,16 @@ class Audit(unittest.TestCase):
         a = np.array([[0, 0], [1, 0], [2, 0]])
         np.testing.assert_equal(contact_drift(-a, a, 10), [0, 0, 0])
         self.assertRaises(ValueError, contact_drift, a[:1], a, 10)
+
+
+class OrientationTests(unittest.TestCase):
+    def test_wrap_and_twist(self):
+        from female_audit import orientation_step
+        def yaw(angle):
+            c, s = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+            return [[c, -s, 0], [s, c, 0], [0, 0, 1]]
+        np.testing.assert_allclose(orientation_step([yaw(179), yaw(0)], [yaw(-179), yaw(173)]),
+                                   [2, 173], atol=1e-6)
+        for bad in [np.diag([1, 1, -1]), np.eye(3)*1.01, np.ones((2, 2)), np.eye(3)*np.nan]:
+            with self.assertRaises(ValueError):
+                orientation_step(bad, np.eye(3))
