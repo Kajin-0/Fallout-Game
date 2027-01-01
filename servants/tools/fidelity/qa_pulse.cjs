@@ -8,10 +8,10 @@ const file=path.join(__dirname,'../../engine/modules.js');
 const engine=fs.readFileSync(file,'utf8');
 const body=engine.slice(engine.indexOf('const pulseFlight='),engine.indexOf('\nconst goods ='));
 const toward=engine.match(/function toward\(dx,dy\)\{[^}]+\}/)[0];
-const owner={},player={x:0,y:0},yk32Art={},sounds=[];
-const cells=Array.from({length:6},(_,d)=>Array.from({length:6},(_,i)=>[i,d,16,8]));
+const owner={},player={x:0,y:0},yk32Volume={},sounds=[];
+const cells=Array.from({length:6},(_,d)=>Array.from({length:9},(_,i)=>[i,d,16,8,8,4]));
 const box={
- yk32Art,yk32Pack:{cells},player,goods:{pulsePistol:{weapon:{energy:'electrical'}}},
+ yk32Volume,yk32Pack:{views:cells,scale:5},player,goods:{pulsePistol:{weapon:{energy:'electrical'}}},
  state:owner,audio:{enabled:true,play:n=>sounds.push(n)},
  setTimeout(fn,ms){assert.equal(ms,177);fn()},
  armorSize:66,energyShotLife2274:()=>0,
@@ -39,9 +39,9 @@ for(const dist of [1,10])for(const [d,[dx,dy]]of dirs.entries()){
    const painted=[],pools=[];
    let depth=0;
    box.ctx={
-    save(){depth++},restore(){depth--},fillRect(){},lineTo(){},moveTo(){},beginPath(){},stroke(){},
+    globalAlpha:1,save(){depth++},restore(){depth--},fillRect(){},lineTo(){},moveTo(){},beginPath(){},stroke(){},
     createRadialGradient(x,y,r,u,v,z){assert(z>0);pools.push([x,y]);return {addColorStop(){}}},
-    drawImage(im,...args){assert.equal(im,yk32Art);assert(args.every(Number.isFinite));painted.push(args)}
+    drawImage(im,...args){assert.equal(im,yk32Volume);assert(args.every(Number.isFinite));painted.push(args)}
    };
    a.wall=mode==='wall'?{x:target.x*.5,y:target.y*.5}:null;
    a.result={hit:mode==='hit'};
@@ -53,14 +53,18 @@ for(const dist of [1,10])for(const [d,[dx,dy]]of dirs.entries()){
    const [i,row,,,x,y,w,h]=painted[0];
    assert.equal(row,d);
    const phase=age/.26;
-   assert(i<=phase*6+1e-10&&i+1>=phase*6-1e-10);
+   if(age<.018)assert.equal(i,6);
+   const phaseId=i===6?0:i===7?4:i===8?5:i;
+   assert(phaseId<=phase*6+1e-10&&phaseId+1>=phase*6-1e-10);
+   assert.equal(pools.length,0);
+   assert(box.ctx.globalAlpha>0&&box.ctx.globalAlpha<=1);
    if(phase>=.68){
-    assert.equal(pools.length,mode==='miss'?2:3);
+    assert.equal(i>=7,mode!=='miss');
     const end=a.wall||(npc?player:target);
     assert.equal(x+w/2,end.x);
     if(!npc)assert(Math.abs(y+h/2-(end.y-(high?44:34)-(mode==='miss'?66*.38:0)))<1e-7);
    }
-   return [i,x,y];
+   return [phaseId,x,y];
  }
  for(const mode of ['hit','miss','wall']){
    sample(-.01,mode);sample(.27,mode);
@@ -89,3 +93,18 @@ box.flash18(npc);
 npc.result={fumble:true};
 box.flash18(npc);
 assert.deepEqual(observed,[[1,84,-34]]);
+
+// The packet has a moving ground depth. A closer obstruction paints after
+// the pulse, while a farther one paints before it.
+const order=[];
+const queue=[{y:125,draw:()=>order.push('near')},{y:25,draw:()=>order.push('far')}];
+box.state.combat={action:{...npc,attacker:{x:1,y:0},mark:{x:40,y:150},
+ result:{hit:true},t:.32+.26*.68*.5}};
+box.ctx.drawImage=()=>order.push('pulse');
+assert(box.enqueueYK32(queue));
+queue.sort((a,b)=>a.y-b.y).forEach(q=>q.draw());
+assert.deepEqual(order,['far','pulse','near']);
+for(const weapon of ['plasmaPistol','laserRifle','pistol']){
+ box.state.combat.action.weapon=weapon;
+ assert.equal(box.enqueueYK32([]),false);
+}

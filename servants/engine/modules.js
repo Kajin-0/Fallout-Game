@@ -2336,11 +2336,11 @@ window.rocketFlights=rocketPresenter();
 // PID 396. Stage from the private palette, directional FRM and primary ACMs.
 // The contact clock and combat results remain owned by makeImpact.
 const yk32Pack=null;
-const yk32Art=typeof Image==='function'?new Image():null;
+const yk32Volume=typeof Image==='function'?new Image():null;
 async function prepareYK32(){
  if(!yk32Pack)return;
- yk32Art.src='data:image/png;base64,'+yk32Pack.art;
- await yk32Art.decode();
+ yk32Volume.src='data:image/png;base64,'+yk32Pack.volume;
+ await yk32Volume.decode();
  for(const [id,[rate,encoded]] of Object.entries(yk32Pack.clips)){
   const bytes=Uint8Array.from(atob(encoded),v=>v.charCodeAt(0));
   const pcm=Float32Array.from(new Int16Array(bytes.buffer),v=>v/32768);
@@ -2351,68 +2351,41 @@ async function prepareYK32(){
 // The electrical packet occupies one existing shot interval. Its contact
 // cue and colour burst share the same point on that clock.
 const pulseFlight=.68;
+function pulseCell(age,life,contact){
+ const u=age/life;
+ // The first sample is a nascent core without a full wake. On contact
+ // the last two phases use a compressed volume. A miss stays in flight.
+ if(age<.018)return 6;
+ if(contact&&u>=pulseFlight)return u<5/6?7:8;
+ return Math.min(5,Math.floor(u*6));
+}
 function drawYK32(row,x,y,tx,ty,age,life,contact){
  if(!yk32Pack||age<0||age>=life)return;
- const seq=yk32Pack.cells[row],t=age/life;
- const [u,v,w,h]=seq[Math.min(seq.length-1,Math.floor(t*seq.length))];
- const travel=Math.min(1,t/pulseFlight),fade=Math.max(0,(t-pulseFlight)/(1-pulseFlight));
- const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy)||1;
- const cx=x+dx*travel,cy=y+dy*travel,z=armorSize/66;
- const r=armorSize*(reduced?.045:.105),strength=(1-fade)*(reduced?.65:1);
+ const t=age/life,travel=Math.min(1,t/pulseFlight);
+ const [u,v,w,h,ox,oy]=yk32Pack.views[row][pulseCell(age,life,contact)];
+ const scale=armorSize/(66*yk32Pack.scale);
+ // ox,oy project the 3D knot, so a change in wake length cannot move
+ // the contact point. Use ordinary coverage, even on pale floors.
+ const px=x+(tx-x)*travel,py=y+(ty-y)*travel;
  ctx.save();
- ctx.globalCompositeOperation='lighter';
- ctx.lineCap='round';
- ctx.lineJoin='round';
- function glow(px,py,size,power){
-   const g=ctx.createRadialGradient(px,py,0,px,py,size);
-   g.addColorStop(0,'#f9edff');
-   g.addColorStop(.21,'#b666ff');
-   g.addColorStop(.54,'rgba(104,25,242,.48)');
-   g.addColorStop(1,'rgba(74,4,196,0)');
-   ctx.globalAlpha=power;
-   ctx.fillStyle=g;
-   ctx.fillRect(px-size,py-size,2*size,2*size);
- }
- if(t<.27)glow(x,y,r*1.8,(1-t/.27)*strength);
- // A short, deterministic filament in the local ray frame. The tail
- // retracts on arrival and cannot extend behind a nearby muzzle.
- const tail=Math.min(travel*len,r*3.7)*(1-fade);
- if(tail>0&&!reduced){
-   ctx.beginPath();
-   ctx.moveTo(cx,cy);
-   for(let i=1;i<=8;i++){
-     const along=tail*i/8;
-     const bend=Math.min(r*.34,tail*.14)*Math.sin(i*4+t*31)*Math.sin(i*Math.PI/8);
-     ctx.lineTo(cx-(dx*along+dy*bend)/len,cy-(dy*along-dx*bend)/len);
-   }
-   ctx.globalAlpha=strength*.7;
-   ctx.strokeStyle='#8225ff';ctx.lineWidth=r*.51;ctx.stroke();
-   ctx.strokeStyle='#e4cbff';ctx.lineWidth=r*.13;ctx.stroke();
- }
- // Retain ELECT's directional palette and silhouette over the halo.
- glow(cx,cy,1.66*r,.69*strength);
- ctx.globalCompositeOperation='source-over';
- ctx.imageSmoothingEnabled=false;
- ctx.globalAlpha=1-fade;
- ctx.drawImage(yk32Art,u,v,w,h,cx-z*w/2,cy-z*h/2,z*w,z*h);
- ctx.globalCompositeOperation='lighter';
- glow(cx,cy,r*.62,strength);
- if(contact&&t>=pulseFlight){
-   glow(tx,ty,r*(1.6+fade),strength);
-   if(!reduced){
-     ctx.globalAlpha=strength;
-     ctx.lineWidth=r*.12;ctx.strokeStyle='#dcadff';
-     ctx.beginPath();
-     for(let i=0;i<7;i++){
-       const a=row+i*2.4,b=r*(.82+fade*1.45)*(i%2?.72:1);
-       ctx.moveTo(tx+Math.cos(a)*b*.25,ty+Math.sin(a)*b*.25);
-       ctx.lineTo(tx+Math.cos(a+.28)*b*.58,ty+Math.sin(a+.28)*b*.58);
-       ctx.lineTo(tx+Math.cos(a)*b,ty+Math.sin(a)*b);
-     }
-     ctx.stroke();
-   }
- }
+ ctx.imageSmoothingEnabled=true;
+ ctx.globalAlpha*=Math.min(1,(1-t)/(1-pulseFlight))*(reduced?.75:1);
+ ctx.drawImage(yk32Volume,u,v,w,h,px-ox*scale,py-oy*scale,w*scale,h*scale);
  ctx.restore();
+}
+function enqueueYK32(list){
+ const a=state.combat.action;
+ if(!a?.contact)return false;
+ const npc=a.kind==='npcShoot';
+ if((npc?a.weapon:a.mode?.weapon)!=='pulsePistol')return false;
+ const from=npc?a.attacker:player;
+ const to=a.wall||(npc?a.mark||player:a.target||activeTarget()||state.combat.foe);
+ if(!from||!to)return false;
+ // Same ground-depth convention as flying ordnance. Resolve the muzzle
+ // during the draw, before compositing nearer actors and scenery.
+ const t=Math.max(0,Math.min(1,(a.t-a.wind)/(.26*pulseFlight)));
+ list.push({y:from.y+(to.y-from.y)*t+1,draw:()=>flash18(a)});
+ return true;
 }
 function yk32Impact(owner,wall){
  // A clear miss has no contact cue. Walls retain their material sound.
@@ -8330,9 +8303,9 @@ function drawBlasts2274(){
   }
 }
 window.drawBlasts2274=drawBlasts2274;
-function paintCombat(){
+function paintCombat(pulseQueued=false){
   drawTraps2274();
-  flash18(state.combat.action);
+  if(!pulseQueued)flash18(state.combat.action);
   maleMotion.flight(state.combat.action);
   drawBlasts2274();
   const c=state.combat;
@@ -9360,12 +9333,13 @@ function renderScene16(dt=0,view){
  // already contains scenery and continues to use actor-only sorting.
  const annex=window.SERVANTS_ZONES?.processingAnnex?.mapper;
  window.rocketFlights.enqueue(annexList,ctx);
+ const pulseQueued=enqueueYK32(annexList);
  if(annex){
    annex.enqueue(annexList,ctx,player,dt);
    annex.sort(annexList);
  }else annexList.sort((a,b)=>a.y-b.y);
  annexList.forEach(v=>v.draw());
- paintCombat();return;
+ paintCombat(pulseQueued);return;
  }
  const apron=window.SERVANTS_ZONES?.processingGate?.mapper;
  ctx.globalCompositeOperation='lighter';
@@ -9422,12 +9396,13 @@ function renderScene16(dt=0,view){
    {y:maleMotion.corpseDepth(state.npcCombat?.[npcKey('processingGate','keeper')],npc.y),draw:()=>{if(!state.story?.workStreet)unit(npc,1)}},{y:player.y,draw:()=>unit(player,0)},
    {y:!f.hp&&!inBattle()?-1:f.y-2,draw:scorpion}];
  window.rocketFlights.enqueue(actors,ctx);
+ const pulseQueued=enqueueYK32(actors);
  if(apron){
    apron.enqueue(actors,ctx,player,dt,view);
    apron.sort(actors);
  }else actors.sort((a,b)=>a.y-b.y);
  actors.forEach(actor=>actor.draw());
- paintCombat();
+ paintCombat(pulseQueued);
 }
 function frame(ms){
  // A campaign restart prepares the last city cursor before restoring a
