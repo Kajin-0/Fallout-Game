@@ -65,7 +65,7 @@ function lockerWall(sc){
 // Use a complete solid, single-seat REDMENT donor. The first library
 // example carries neighbouring movement pins. Never trim a donor in place.
 const single=o=>o.solid&&o.fitting?.orientation===0&&!o.fitting.base.stops.length
-export function furnish(lib,{m,bill},d,origin,keep=new Set()){
+export function furnish(lib,{m,bill},d,origin,keep=new Set(),visible=null){
   const sc=W.compilePlay(m,lib.ctx.reg),all=rooms(sc,d),log=[]
   const againstWall=lockerWall(sc)
   for(const [k,b] of d.bays.entries()){
@@ -76,7 +76,7 @@ export function furnish(lib,{m,bill},d,origin,keep=new Set()){
     // cell per station. Prefer back walls, with chairs next to a surface.
     const eligible=cells.filter(c=>!keep.has(String(pair(c)))&&(all[k].ports||!k||W.unproject(m,c)[0]-origin[0]-b.a>=1.4)&&!reserved.has(c)&&portals.every(o=>W.hexDistance(o,c)>1))
     const front=new Set(),placed=[]
-    for(const [n,label] of uses[b.role].entries()){
+    for(const [n,label] of (b.station?.parts||uses[b.role]).entries()){
       const locker=label==='LOCKER6'
       const src=stock(lib,label,bill,locker?single:undefined),id='unit-'+b.role+'-'+n
       const target=placed.find(p=>/TABLE|TBL|DESK/.test(p.label))
@@ -85,7 +85,7 @@ export function furnish(lib,{m,bill},d,origin,keep=new Set()){
         const margin=Math.min(x-b.a,b.a+b.w-x,y,b.d-y)
         const jitter=parseInt(hash([d.seed,id,pair(c).map((v,i)=>v-pair(to)[i])]).slice(0,6),16)/0x1000000
         if(label.startsWith('CHAR')&&target)return Math.abs(W.hexDistance(c,target.o)-2)+jitter
-        if(/TABLE|TBL/.test(label)&&b.role!=='trade')
+        if(/TABLE|TBL/.test(label)&&!['trade','bar','counter'].includes(b.role))
           return Math.abs(x-b.a-b.w/2)+Math.abs(y-b.d/2)+jitter
         return margin+Math.abs(y/b.d-(n%2?.7:.15))+jitter*.6
       }
@@ -97,6 +97,7 @@ export function furnish(lib,{m,bill},d,origin,keep=new Set()){
         // Donor map lighting belongs to its old scene. In particular a
         // barrel is ordinary storage here, never an implicit lamp.
         delete o.lamp
+        if(visible&&!visible(o)){skip('fixture view');continue}
         const support=[c,...stops(o).map(h=>sc.byHex.get(String(h)))]
         if(support.some(a=>!free.has(a)||!eligible.includes(a)||front.has(a))){skip('contact');continue}
         const open=new Set([...free].filter(a=>!support.includes(a)))
@@ -119,8 +120,17 @@ export function furnish(lib,{m,bill},d,origin,keep=new Set()){
         }else{
           face=c.near.find(a=>open.has(a)&&!reserved.has(a)&&!front.has(a)&&(n||a.near.filter(p=>open.has(p)).length>=3))
           if(!face||!connected(open)){skip('access');continue}
+          // The heavy bench has a single operating side after its seven
+          // signed stops are installed. Check every door against that side
+          // with the stops present, before committing a station position.
+          if(!n&&d.program&&label==='TBLMETL2'){
+            const occupied=new Set(support)
+            const traffic=new Set(all[k].ports.flatMap(p=>[p.to,...W.route(p.to,face,{occupied})]))
+            if(!face.near.some(q=>open.has(q)&&!traffic.has(q)&&!keep.has(String(pair(q)))&&
+              portals.every(o=>W.hexDistance(q,o)>1))){skip('staff circulation');continue}
+          }
         }
-        if(!n)[o.label,o.examine]=names[b.role]
+        if(!n)[o.label,o.examine]=b.station?[b.station.label,b.station.examine]:names[b.role]
         m.objects.push(o)
         front.add(face)
         if(!n)for(const p of face.near)if(open.has(p))front.add(p)

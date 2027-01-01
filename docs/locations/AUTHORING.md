@@ -71,6 +71,12 @@ Select **Blackpit · four districts** in Location Builder. Preview 271101 with *
 
 For automated authoring, use `{"version":2,"recipe":"town/mine","seed":271101,"stage":"streets"}` with the [shared command](../../servants/tools/loc02/README.md#p1420--a-connected-street-study). Keep the returned manifest. It includes the work graph, parcel assignments, pole offsets, observed route lengths and terrain contact limits.
 
+### Building studies and the saloon cellar
+
+Choose **Building · by use** and a purpose. Preview a **Hotel** with seed 280701. Toggle **Cutaway** for the court and two front doors. A staff door should refuse entry until you sign in at reception. Apply to a saved workspace, export and reopen the copy. In F5, walk through the public door first. Check the linen entrance independently and return to the street.
+
+For an integrated example choose **Blackpit · four districts**, **Buildings and cellar**, 271101. Supply the approved kit and the reviewed P10 manifest. Follow the saloon frontage, test the staff door, sign in at the counter and test the lock again. Use the ladder itself on each floor. Keep the exterior on the same map as the bar. Crossing an edge area and operating a ladder are separate actions. Check the [parcel API and tests](../../servants/tools/loc02/README.md#p2128--buildings-and-cellar) for replay.
+
 ### Agent example
 
 ```sh

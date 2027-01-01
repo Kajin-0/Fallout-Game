@@ -36,6 +36,7 @@ export function reserve(frame,m,checks){
   for(const g of frame.nodes.values())if(g.lot||g.keep)zones[g.k]=g.lot?'keep':'clear'
   for(const stroke of frame.lines)routes.push(stroke.points.map(p=>pin(m,p)))
   for(const c of checks){
+    if(c.service)work.push(c.service)
     const p=frame.plots.find(p=>p.id===c.id)
     const apron=pin(m,p.apron),yard=pin(m,p.yard)
     routes.push([apron,c.exterior])
@@ -103,6 +104,7 @@ export function verifyDistrict(root,m,reg,r){
     access[c.id]={into,delivery,through:gate.o.id}
   }
   for(const e of m.exits){
+    if(e.vertical)continue
     const d=X.landing(root,e),p=r.edges[e.side]
     insist(d.dest?.to===m.id&&d.dest.target===e.id&&String(d.dest.arrival)===String(p.landing),'Missing return '+e.id)
     const cover=roadCover(m,e.side,e.frontage,t=>!!m.terrain[W.address(m,t)])

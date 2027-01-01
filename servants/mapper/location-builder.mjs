@@ -1,6 +1,7 @@
 // Detached proposals never enter project history, autosave or F5 until Apply.
 import {capabilities,specification,version,defaults,siteOptions} from './location-spec.mjs'
-import {choices,profiles,landscape} from './location-brief.mjs'
+import {purposes,uses} from './loc02/programs.mjs'
+import {choices,profiles,landscape,building,settlement} from './location-brief.mjs'
 import {frameField,suitability,routes} from './loc02/preview.mjs'
 import * as X from './project.mjs'
 import {compilePlay} from './world.mjs'
@@ -35,13 +36,18 @@ export function locationBuilder(api){
   const {state,render}=api
   let opened=false,cell,job,proposal,service,note='',drag
   let recipe='terrain/road',seed='227404',site=defaults()
-  let profile='rocky_valley',time='day',dressing='0',exclude=[]
+  let stage='streets'
+  let purpose='saloon',profile='rocky_valley',time='day',dressing='0',exclude=[]
   const isField=()=>recipe===landscape.recipe
   const isTown=()=>recipe.startsWith('town/')
-  const shared=()=>isField()||isTown()
+  const scope=()=>isTown()?settlement.stages.find(s=>s.id===stage):selected(recipe)
+  const isParcel=()=>recipe===building.recipe
+  const shared=()=>isField()||isTown()||isParcel()
   function load(data){
     const spec=specification(JSON.parse(data))
     recipe=spec.recipe
+    stage=spec.stage||'streets'
+    purpose=spec.purpose||'saloon'
     profile=spec.profile||'rocky_valley'
     time=spec.time||'day'
     dressing=String(spec.dressing||0)
@@ -52,9 +58,10 @@ export function locationBuilder(api){
   try{load(localStorage.getItem(store))}catch{}
   const current=()=>{
     if(!/^(0|[1-9]\d*)$/.test(seed))throw Error('Use whole decimal digits without leading zeroes.')
+    if(isParcel())return specification({version:2,recipe,seed:Number(seed),purpose,time})
     if(shared()){
       if(!/^(0|[1-9]\d*)$/.test(dressing))throw Error('Use decimal digits for dressing.')
-      if(isTown())return specification({version:2,recipe,seed:Number(seed),time,dressing:Number(dressing)})
+      if(isTown())return specification({version:2,recipe,stage,seed:Number(seed),time,dressing:Number(dressing)})
       return specification({version:2,recipe,profile,seed:Number(seed),time,dressing:Number(dressing),exclude})
     }
     return specification({version,recipe,seed:Number(seed),...(recipe.startsWith('site/')?{site}:{})})
@@ -63,10 +70,10 @@ export function locationBuilder(api){
     note=text
     if(!cell?.isConnected)return
     const busy=!!job,ready=!!proposal
-    const cap=selected(recipe)
+    const cap=scope(),count=cap.maps
     const problem=!service?'Checking local editor…':!service.enabled?'Start serve.py with --editor --builder.':
       cap.library&&!service.library?'This preset needs --library with the reviewed P10 manifest.':''
-    $('locStatus').textContent=text||problem||cap.maps+' map'+(cap.maps===1?'':'s')+' · New detached project'
+    $('locStatus').textContent=text||problem||count+' map'+(count===1?'':'s')+' · New detached project'
     $('locPreview').hidden=ready||busy
     $('locReroll').hidden=!ready
     $('locApply').hidden=!ready
@@ -78,12 +85,17 @@ export function locationBuilder(api){
     $('locCut').setAttribute('aria-pressed',!!proposal?.cut)
     for(const node of cell.querySelectorAll('select,input,button[data-spec]'))node.disabled=busy
     $('locLandscape').hidden=!shared()
+    $('locStage').parentElement.hidden=!isTown()
+    $('locStage').value=stage
+    $('locPurpose').parentElement.hidden=!isParcel()
+    $('locPurpose').value=purpose
+    $('locDress').parentElement.hidden=isParcel()
     $('locProfile').parentElement.hidden=!isField()
     $('locPlan').textContent=isTown()?'Streets':'Suitability'
     $('locProfile').value=profile
     $('locWeather').value=time
     $('locDress').value=dressing
-    $('locPlan').hidden=!ready||!shared()
+    $('locPlan').hidden=!ready||!shared()||isParcel()
     $('locPlan').setAttribute('aria-pressed',!!proposal?.heat)
     $('locExclude').textContent=exclude.length+' protected areas · Clear'
     $('locExclude').hidden=!isField()||!exclude.length
@@ -116,7 +128,11 @@ export function locationBuilder(api){
     if(size!==proposal.size){
       view.fit(map)
       if(shared()&&map.streetBounds)frameField(view,canvas,map,map.streetBounds)
-      else if(isField())frameField(view,canvas,map,proposal.manifest.bounds)
+      else if(isTown()){
+        const points=Object.keys(map.terrain).map(s=>s.split(',').map(Number))
+        const col=i=>points.map(p=>p[i])
+        frameField(view,canvas,map,[Math.min(...col(0)),Math.min(...col(1)),Math.max(...col(0)),Math.max(...col(1))])
+      }else if(isField()||isParcel())frameField(view,canvas,map,proposal.manifest.bounds)
       proposal.size=size
     }
     const overlay=!proposal.heat?null:isTown()?routes(map,proposal.manifest.districts.find(d=>d.map===map.id)):
@@ -134,6 +150,8 @@ export function locationBuilder(api){
     const {report,map,index}=proposal
     const r=report.maps[index]
     reflect([map.title,r.reachable+' reachable · '+map.objects.length+' pieces',
+      ...(isParcel()?[proposal.manifest.unit.d.form+' · '+proposal.manifest.check.rooms+
+        ' closed regions · '+proposal.manifest.check.doors+' doors']:[]),
       ...(isField()?[proposal.heat?'Green fit · Red excluded · Ivory public · Amber freight · Mint lot':
         proposal.manifest.stats.groups+' groups · '+proposal.manifest.roads.lot.choices+' viable lots']:[]),
       ...(isTown()?[proposal.heat?'Gold haul route · Mint lots and alleys · Gold dots at doors':
@@ -159,7 +177,7 @@ export function locationBuilder(api){
         throw Error('Mismatched preview. Discarded.')
       const next=X.decode(text,base)
       if(!X.isProject(next)||next.m01||next.survey||next.charter||next.routes||
-         next.maps.length!==selected(recipe).maps||next.maps.some(m=>!m.survey||m.survey.source))
+         next.maps.length!==scope().maps||next.maps.some(m=>!m.survey||m.survey.source))
         throw Error('Expected a detached survey draft.')
       reflect('Checking entrances, floors and access…')
       const report=await audit(next,base,signal)
@@ -183,7 +201,11 @@ export function locationBuilder(api){
     cell=host
     cell.innerHTML='<details'+(opened?' open':'')+'><summary>Location Builder</summary>'+
       '<label>Preset<select id="locPreset">'+options()+'</select></label>'+
-      '<div id="locLandscape" hidden><label>Landform<select id="locProfile">'+
+      '<div id="locLandscape" hidden><label>Stage<select id="locStage">'+
+      settlement.stages.map(s=>'<option value="'+s.id+'">'+s.label+'</option>').join('')+
+      '</select></label><label>Use<select id="locPurpose">'+
+        purposes.map(id=>'<option value="'+id+'">'+uses[id][0]+'</option>').join('')+
+      '</select></label><label>Landform<select id="locProfile">'+
         profiles.map(p=>'<option value="'+p.id+'">'+p.family+' · '+p.label+'</option>').join('')+
       '</select></label><div class="row"><label>Start<select id="locWeather"><option value="day">Day</option>'+
         '<option value="night">Night</option></select></label>'+
@@ -212,6 +234,8 @@ export function locationBuilder(api){
       cancel()
     }
     for(const k in siteOptions)$('loc-'+k).onchange=e=>{site[k]=e.target.value;cancel()}
+    $('locStage').onchange=e=>{stage=e.target.value;cancel()}
+    $('locPurpose').onchange=e=>{purpose=e.target.value;cancel()}
     $('locProfile').onchange=e=>{profile=e.target.value;cancel()}
     $('locWeather').onchange=e=>{time=e.target.value;cancel()}
     $('locDress').oninput=e=>{dressing=e.target.value;cancel()}

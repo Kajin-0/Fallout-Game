@@ -34,9 +34,11 @@ export function validateFloors(root,reg){
     const v=e.vertical,dest=root.maps.find(d=>d.id===e.to)
     require(!root.m01&&!root.edition&&!root.charter&&!root.routes&&!map.survey?.source&&!dest?.survey?.source&&
       !map.district&&!dest?.district&&dest&&map!==dest&&
-      [map,dest].every(m=>m.spatial&&m.survey&&m.roadGrids===undefined&&m.floorRole)&&
+      [map,dest].every(m=>m.spatial&&m.survey&&m.floorRole&&
+        (m.roadGrids===undefined||m.roadGrids===1&&m.streetBounds&&v?.stack===1&&
+         m.floorRole==='surface'&&m.exits.some(link=>link.frontage&&!link.vertical)))&&
       v&&Object.hasOwn(opposite,v.method)&&pair(v.party)&&pair(e.arrival)&&
-      !e.step&&!e.side&&!e.cells&&!e.grid&&!e.arrivalSide,'Invalid detached vertical route')
+      !e.step&&!e.side&&!e.cells&&!e.grid&&!e.arrivalSide&&!e.frontage,'Invalid detached vertical route')
     const back=dest.exits?.find(b=>b.id===e.target&&b.to===map.id&&b.target===e.id)
     require(back?.vertical?.method===opposite[v.method],'Missing reverse fixture')
     const o=face(map,e),sc=scene(map)

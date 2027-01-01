@@ -70,10 +70,13 @@ export function verify(m,reg,d,origin=[38,38]){
   })
   return {...proof,visits}
 }
-export function build(lib,d,input=pad(lib.ctx,d),origin=[38,38]){
+export function build(lib,d,input=pad(lib.ctx,d),origin=[38,38],reserve=null){
   const {reg}=lib.ctx
   const cursor=shell(lib,input,d,origin)
-  const log=furnish(lib,cursor,d,origin)
+  // A typed parcel may require a clear shaft before the first fitting.
+  // This hook receives an empty copy and returns clearance and view constraints.
+  const booking=reserve?.(structuredClone(cursor.m))
+  const log=furnish(lib,cursor,d,origin,booking?.keep,booking?.visible)
   const {m,lot,bill}=cursor
   const plan=planKey(m,reg),shape=outline(m,reg)
   assert(!lib.plans.includes(plan),'Existing wall plan')

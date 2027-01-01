@@ -1,3 +1,6 @@
+import {developed} from './loc02/architecture/neighborhood.mjs'
+import {purposes} from '../mapper/loc02/programs.mjs'
+import {standalone} from './loc02/architecture/parcel.mjs'
 import {town} from './loc02/borough.mjs'
 // Front door for the existing, detached survey generators. No installation or campaign writes.
 import {choices,profiles} from '../mapper/location-brief.mjs'
@@ -142,6 +145,8 @@ export function generateLocation(input,cache){
   const spec=specification(input)
   if(spec.version===2){
     const ctx=cache||context(kitPath(),process.env.P10_MANIFEST)
+    if(spec.stage==='architecture')return developed(ctx,spec)
+    if(spec.recipe==='parcel/build')return standalone(ctx,spec)
     return spec.recipe.startsWith('town/')?town(ctx,spec):landscape(ctx,spec)
   }
   const temp=mkdtempSync(join(tmpdir(),'mapper-location-'))
@@ -182,7 +187,7 @@ function author(input,output){
 function main([cmd,...args]){
   if(!cmd||cmd==='--help')return console.log(usage)
   requireThat(Number(process.versions.node.split('.')[0])>=22,'Use Node 22 or newer')
-  if(cmd==='capabilities'&&args.length===1&&args[0]==='2')return {choices,profiles}
+  if(cmd==='capabilities'&&args.length===1&&args[0]==='2')return {choices,profiles,purposes}
   if(cmd==='author'&&args.length===1)return author(JSON.parse(readFileSync(0,'utf8')),args[0])
   if(cmd==='capabilities'&&!args.length)return capabilities
   if(cmd==='preview'&&!args.length)return generateLocation(JSON.parse(readFileSync(0,'utf8')))
