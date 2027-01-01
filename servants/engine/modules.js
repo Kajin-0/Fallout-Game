@@ -2348,25 +2348,78 @@ async function prepareYK32(){
   audio.bank.buffers.delete(id);
  }
 }
-function drawYK32(row,x,y,tx,ty,age,life){
+// The electrical packet occupies one existing shot interval. Its contact
+// cue and colour burst share the same point on that clock.
+const pulseFlight=.68;
+function drawYK32(row,x,y,tx,ty,age,life,contact){
  if(!yk32Pack||age<0||age>=life)return;
- const seq=yk32Pack.cells[row];
- const [u,v,w,h]=seq[Math.floor(age*yk32Pack.fps)%seq.length];
- // The ray already includes the actor socket and target height. Reapplying
- // the FRM tile offset here would move it away from the muzzle.
- const travel=Math.min(1,age/(life*.68)),z=armorSize/66;
- const cx=x+(tx-x)*travel,cy=y+(ty-y)*travel;
+ const seq=yk32Pack.cells[row],t=age/life;
+ const [u,v,w,h]=seq[Math.min(seq.length-1,Math.floor(t*seq.length))];
+ const travel=Math.min(1,t/pulseFlight),fade=Math.max(0,(t-pulseFlight)/(1-pulseFlight));
+ const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy)||1;
+ const cx=x+dx*travel,cy=y+dy*travel,z=armorSize/66;
+ const r=armorSize*(reduced?.045:.105),strength=(1-fade)*(reduced?.65:1);
  ctx.save();
+ ctx.globalCompositeOperation='lighter';
+ ctx.lineCap='round';
+ ctx.lineJoin='round';
+ function glow(px,py,size,power){
+   const g=ctx.createRadialGradient(px,py,0,px,py,size);
+   g.addColorStop(0,'#f9edff');
+   g.addColorStop(.21,'#b666ff');
+   g.addColorStop(.54,'rgba(104,25,242,.48)');
+   g.addColorStop(1,'rgba(74,4,196,0)');
+   ctx.globalAlpha=power;
+   ctx.fillStyle=g;
+   ctx.fillRect(px-size,py-size,2*size,2*size);
+ }
+ if(t<.27)glow(x,y,r*1.8,(1-t/.27)*strength);
+ // A short, deterministic filament in the local ray frame. The tail
+ // retracts on arrival and cannot extend behind a nearby muzzle.
+ const tail=Math.min(travel*len,r*3.7)*(1-fade);
+ if(tail>0&&!reduced){
+   ctx.beginPath();
+   ctx.moveTo(cx,cy);
+   for(let i=1;i<=8;i++){
+     const along=tail*i/8;
+     const bend=Math.min(r*.34,tail*.14)*Math.sin(i*4+t*31)*Math.sin(i*Math.PI/8);
+     ctx.lineTo(cx-(dx*along+dy*bend)/len,cy-(dy*along-dx*bend)/len);
+   }
+   ctx.globalAlpha=strength*.7;
+   ctx.strokeStyle='#8225ff';ctx.lineWidth=r*.51;ctx.stroke();
+   ctx.strokeStyle='#e4cbff';ctx.lineWidth=r*.13;ctx.stroke();
+ }
+ // Retain ELECT's directional palette and silhouette over the halo.
+ glow(cx,cy,1.66*r,.69*strength);
+ ctx.globalCompositeOperation='source-over';
  ctx.imageSmoothingEnabled=false;
+ ctx.globalAlpha=1-fade;
  ctx.drawImage(yk32Art,u,v,w,h,cx-z*w/2,cy-z*h/2,z*w,z*h);
+ ctx.globalCompositeOperation='lighter';
+ glow(cx,cy,r*.62,strength);
+ if(contact&&t>=pulseFlight){
+   glow(tx,ty,r*(1.6+fade),strength);
+   if(!reduced){
+     ctx.globalAlpha=strength;
+     ctx.lineWidth=r*.12;ctx.strokeStyle='#dcadff';
+     ctx.beginPath();
+     for(let i=0;i<7;i++){
+       const a=row+i*2.4,b=r*(.82+fade*1.45)*(i%2?.72:1);
+       ctx.moveTo(tx+Math.cos(a)*b*.25,ty+Math.sin(a)*b*.25);
+       ctx.lineTo(tx+Math.cos(a+.28)*b*.58,ty+Math.sin(a+.28)*b*.58);
+       ctx.lineTo(tx+Math.cos(a)*b,ty+Math.sin(a)*b);
+     }
+     ctx.stroke();
+   }
+ }
  ctx.restore();
 }
 function yk32Impact(owner,wall){
- // CE selects the target material even on a straight shot that misses.
+ // A clear miss has no contact cue. Walls retain their material sound.
  const tag=String(wall?.material||'').toLowerCase();
  const clip=['metal','plastic','glass'].includes(tag)?'Metal':tag==='wood'?'Wood':
   ['stone','cement','dirt'].includes(tag)?'Stone':wall?null:'Flesh';
- if(clip)setTimeout(()=>{if(state===owner&&audio.enabled)audio.play('yk32'+clip)},177);
+ if(clip)setTimeout(()=>{if(state===owner&&audio.enabled)audio.play('yk32'+clip)},Math.round(.26*pulseFlight*1000));
 }
 function flash18(a){
  if((a?.kind==='npcShoot'?a.weapon:a?.mode?.weapon)==='rocketLauncher')return;
@@ -2393,7 +2446,13 @@ function flash18(a){
   const att=a.attacker;
   const [sx,sy]=maleMotion.guardMuzzle(a)||[att.x,att.y-armorSize*.62];
   const tx=(a.wall||player).x,ty=(a.wall||player).y-armorSize*(a.wall||a.result?.hit?.56:.92);
-  if(a.weapon==='pulsePistol')return drawYK32(toward(tx-sx,ty-sy),sx,sy,tx,ty,age,life);
+  if(a.weapon==='pulsePistol'){
+    if(a.result?.fumble||(!a.wall&&a.result?.blocked))return;
+    const end=a.wall||a.mark||player;
+    const [ex,ey]=a.mark&&!a.wall?targetAimPoint(end,a.high,a.part):[tx,ty];
+    const miss=a.mark&&!a.wall&&!a.result?.hit?armorSize*.38:0;
+    return drawYK32(toward(end.x-att.x,end.y-att.y),sx,sy,ex,ey-miss,age,life,!!(a.wall||a.result?.hit));
+  }
   drawEnergyShot2274(sx,sy,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
   return;
  }
@@ -2407,7 +2466,10 @@ function flash18(a){
    const f=a.target||activeTarget()||state.combat.foe;
    const [tx,targetY]=targetAimPoint(a.wall||f,a.high,a.part),ty=targetY-(a.wall||a.result?.hit?0:armorSize*.38);
    if(a.mode.weapon==='flamer'&&window.actorTakes?.streaming?.(a))return;
-   if(a.mode.weapon==='pulsePistol')return drawYK32(toward(f.x-player.x,f.y-player.y),x,y,tx,ty,age,life);
+   if(a.mode.weapon==='pulsePistol'){
+     const end=a.wall||f;
+     return drawYK32(toward(end.x-player.x,end.y-player.y),x,y,tx,ty,age,life,!!(a.wall||a.result?.hit));
+   }
    drawEnergyShot2274(x,y,tx,ty,age,life,plasma,!!(a.wall||a.result?.hit));
    return;
  }
@@ -6481,6 +6543,7 @@ function roadsideImpact(a){
     audio.play(a.weapon==='smg10'&&audio.bank?.clips.has(cue.burst)?cue.burst:cue.fire);
   }
   if(hit.fumble){update(resolveFailure2274(a,e,t,hit,a.weapon));return;}
+  if(a.weapon==='pulsePistol'&&hit.hit)yk32Impact(state);
   landStrays2274(a,e,hit);
   const previous=t.hp;
   t.hp=Math.max(0,t.hp-hit.damage);
@@ -6500,7 +6563,7 @@ function roadsideImpact(a){
     window.fieldMotion?.finish(t,a,previous,cue);
     audio.play(cue);a.target=t;
     update(t.name+' was killed by '+e.name+'.');
-  }else if(hit.hit)audio.play(hit.damage?'impact':'armorClang');
+  }else if(hit.hit&&a.weapon!=='pulsePistol')audio.play(hit.damage?'impact':'armorClang');
   if(t.isNpc)syncNpcVisual(t);
 }
 function npcEnemyAction(e){
@@ -7268,7 +7331,7 @@ function makeImpact(a){
     audio.play(useBurstWav?sfx.burst:sfx.fire);
     a.burstClipPlayed=useBurstWav;
     a.fired=1;
-    if(a.mode.weapon==='pulsePistol')yk32Impact(owner);
+    if(a.mode.weapon==='pulsePistol'&&hit.hit)yk32Impact(owner);
     else if(hit.hit){
       if(hit.damage===0){
         setTimeout(()=>{if(state===owner&&audio.enabled)audio.play('armorClang')},36);
@@ -7280,7 +7343,7 @@ function makeImpact(a){
     const sfx=weaponSfx2274(a.weapon);
     const useBurstWav=!!(hit.split&&!hit.continuous&&sfx.burst&&audio.bank?.clips.has(sfx.burst));
     audio.play(useBurstWav?sfx.burst:sfx.fire);
-    if(a.weapon==='pulsePistol')yk32Impact(owner);
+    if(a.weapon==='pulsePistol'&&hit.hit)yk32Impact(owner);
     else if(hit.hit){
       if(hit.damage===0){
         setTimeout(()=>{if(state===owner&&audio.enabled)audio.play('armorClang')},36);
