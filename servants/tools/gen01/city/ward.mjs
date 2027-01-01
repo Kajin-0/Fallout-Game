@@ -30,11 +30,11 @@ export function district(place,seed,id='center',program=cores[place]){
     return {station,wet,rock,value}
   })
   const site=sites.sort((a,b)=>b.value-a.value)[0]
-  const mid=y+site.station,road=b.terrain==='road',gap=(road?4:2)+lots%2
+  const mid=y+site.station+(program.offset||0),road=b.terrain==='road',gap=(road?4:2)+lots%2+(program.setback||0)
   const [publicType,serviceType,annexType]=program.forms
   const width=t=>forms[t].bounds[2]-forms[t].bounds[0]+2
   const depth=t=>forms[t].bounds[3]-forms[t].bounds[1]+1
-  const court=mid-1-(street%3),side=mid+((lots>>>3)%7-3)
+  const court=mid-1-(street%3),side=mid+(program.stagger||0)+((lots>>>3)%7-3)
   const main=lot('public',publicType,[x-gap-width(publicType),court-depth(publicType)+1])
   const service=lot('service',serviceType,[x+gap,side-forms[serviceType].offset[1]])
   assert(main.side==='front'&&service.side==='left')
@@ -52,12 +52,12 @@ export function district(place,seed,id='center',program=cores[place]){
   }
   const head=[x-gap-2-(use>>>7)%2,court+6+Math.floor(site.wet*3)]
   const yards=[head[0]-2,head[1]+1]
-  const bend=road?0:(street%3)-1
+  const bend=road?0:program.turn??((street%3)-1)
   const spine=[[x,y-11],[x,mid-5],[x+bend,mid],[x,mid+5],[x,y+11]]
   return {place,seed,id,title:b.title+' / '+program.title,program,x,y,streams,site,block,parcels,head,yards,spine}
 }
 function landmark(ctx,m,r){
-  const [site,n,total]=briefs[r.place].resourcePart,src=ctx.sites[site]
+  const [site,n,total]=r.program.landmark||briefs[r.place].resourcePart,src=ctx.sites[site]
   const o=src.objects.find(a=>a.id==='survey-'+n)
   assert(o?.solid&&!o.action&&!o.container&&!o.script&&!o.contents)
   const a=W.hexAt(src,o),b=contact(m,...r.head)
@@ -114,7 +114,8 @@ export function frame(ctx,r){
     party.push(...seats)
   }
   const garden=new Set(beds)
-  const used=new Set([...party.map(h=>sc.byHex.get(String(h))),...sc.cells.filter(c=>garden.has(W.address(m,c)))])
+  const ground=plan(m,reg,{}).cells
+  const used=new Set([...party.map(h=>sc.byHex.get(String(h))),...sc.cells.filter(c=>garden.has(W.address(m,c))||ground.get(String(pair(c)))?.type!=='play')])
   const o=sc.ids.get('resource').o
   const face=sc.cells.filter(c=>W.hexDistance(c,o)<=1&&c.y>=o.y&&!W.blocker(sc.layers.interact,c,o,o.id))
     .sort((a,b)=>b.y-a.y)[0]
@@ -134,7 +135,9 @@ export function frame(ctx,r){
   line(m.spawn,junction,checks[0].exterior)
   line(junction,checks[1].exterior)
   line(lower,service,yard)
-  line(yard,checks[0].exterior)
+  if(program.flow==='extract')line(service,checks[1].exterior)
+  else line(yard,checks[0].exterior)
+  if(program.flow==='finish')line(checks[0].exterior,checks[1].exterior)
   if(checks[2]){
     const annex=checks[2].exterior
     line([upper,lower,checks[0].exterior][r.block],annex)

@@ -66,9 +66,11 @@ function mount({reg,sites},m,item,occupied){
   assert(roof.length&&members.some(o=>o.cutaway))
   assert.deepEqual(doors,f.doors.map(n=>id+'-'+n))
   for(const n of f.fit)assert(members.some(o=>o.id===id+'-'+n),'Missing fitting '+n)
-  const pins=src.survey.pins.filter(h=>walls.some(o=>W.hexDistance(o,W.hex(src,...h))<=1))
+  const contacts=walls.concat(src.objects.filter(o=>f.fit.includes(Number(o.id.slice(7)))))
+  const pins=src.survey.pins.filter(h=>contacts.some(o=>W.hexDistance(o,W.hex(src,...h))<=1))
     .map(h=>pair(W.hexAt(m,shift(W.hex(src,...h)))))
-  assert.equal(pins.length,f.pins,'Pin inventory')
+  assert.equal(pins.length,f.contacts,'Fitting contacts')
+  assert.equal(src.survey.pins.filter(h=>walls.some(o=>W.hexDistance(o,W.hex(src,...h))<=1)).length,f.pins,'Pin inventory')
   for(const h of pins){
     const k=W.address(m,W.hex(m,...h))
     assert(m.terrain[k]&&(keys.has(k)||!occupied.has(k)),'Projecting contact')

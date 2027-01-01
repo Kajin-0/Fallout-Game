@@ -1,0 +1,17 @@
+{
+  "hamlet":{
+    "origin":"spring","grade":"loam","need":"water","bond":2,
+    "source":{"title":"Upper furrows","forms":["ledger","store"],"yards":4,"landmark":["gecksetl",93640,2],"exports":"wet produce","infrastructure":"irrigation"},
+    "works":{"title":"Packing sheds","forms":["chill","kitchen","mess"],"yards":1,"landmark":["modmain",94468,2],"exports":"dried stores","infrastructure":"cold store"}
+  },
+  "mine":{
+    "origin":"cut","grade":"stone","need":"timber","bond":8,
+    "source":{"title":"Cut face","forms":["lodge","store"],"yards":0,"landmark":["reddown",135396,2],"exports":"ore","infrastructure":"tool crib"},
+    "works":{"title":"Repair yard","forms":["hall","kitchen","ledger"],"yards":0,"landmark":["gecksetl",69952,5],"exports":"repairs","infrastructure":"parts yard"}
+  },
+  "caravan":{
+    "origin":"road","grade":"crossing","need":"freight","bond":5,
+    "source":{"title":"Freight yards","forms":["exchange","salvage"],"yards":0,"landmark":["klamall",258404,2],"exports":"freight","infrastructure":"wagon service"},
+    "works":{"title":"Provision row","forms":["mess","inn","house"],"yards":0,"landmark":["modmain",178428,1],"exports":"provisions","infrastructure":"bonded stores"}
+  }
+}
