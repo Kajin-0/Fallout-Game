@@ -106,4 +106,7 @@ class Balance:
         post=smooth((np.sin(theta+.45)-.26)/.64)
         ease=act**2*smooth((t-.04)/.27)*smooth((.58-t)/.30)
         out -= (.011*ease*post)[:,None]*basis[:,1]
-        return out
+        # Keep the convex front wall of the fitted sleeve. Use the
+        # unmodified moving surface to locate it on the upper arm.
+        front = smooth((cloth[:,0]+.020)/.065)*smooth((cloth[:,1]-.002)/.085)
+        return now+(1-front[:,None])*(out-now)
