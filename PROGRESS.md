@@ -3,6 +3,8 @@
 Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**GEN02 · P11–P15** · the User · from f0c5722 · [Native modular building studies](servants/tools/gen02/modular/README.md). Detached only.
+
 **GEN02 · P01–P10** · the User · from 536ded3 · [Location survey and native building library](servants/tools/gen02/README.md). Detached evidence and headless qualification only.
 
 **GEN01 · P35 R03** · the User · from 5b551d5 · [District exit coverage and first walk](servants/tools/gen01/city/R03.md). Detached drafts only.
