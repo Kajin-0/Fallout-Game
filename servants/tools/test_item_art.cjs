@@ -111,3 +111,31 @@ test('CE classes, documented aliases and new weapons resolve in both selectors',
     assert.equal(ctx.cast(v.id),f,pid);
   }
 });
+
+test('Original class fallback follows the same actor and source metres',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../engine/male.js'),'utf8');
+  const draw=source.slice(source.indexOf(' function draw(g,skin,row,pose,x,y,h){'),
+    source.indexOf(' const duration=id=>',source.indexOf(' function draw(g,skin,row,pose,x,y,h){')));
+  const slot={frames:[[null,[5,10,36,63,18,57]]]};
+  const ctx={fallbacks:{Vault:{'hammer/Idle':slot}},original:'matching page'};
+  vm.runInNewContext(draw,ctx);
+  let args;
+  const g={drawImage:(...a)=>{args=a}};
+  ctx.draw(g,'Vault',1,'original/hammer/Idle:0',100,300,310);
+  assert.deepEqual(args.slice(0,5),['matching page',5,10,36,63]);
+  assert.equal(args[5],15);
+  assert(Math.abs(args[7]-170)<.001 && Math.abs(args[8]-297.5)<.001);
+  assert.throws(()=>ctx.draw(g,'Other',1,'original/hammer/Idle:0',100,300,310));
+});
+
+test('Swing, thrust and throwing knife use different source actions on fallback',()=>{
+  const code=fs.readFileSync(path.join(__dirname,'../engine/male.js'),'utf8');
+  const clip={frames:Array(9),hit:5};
+  const ctx={playerSkin:()=>'Vault',state:{},held:()=>null,family:()=> 'knife',
+    fallbacks:{Vault:{'knife/Slash':clip,'knife/Throw':clip,'knife/Thrust':clip}}};
+  vm.runInNewContext(code.slice(code.indexOf(' function classPose('),code.indexOf(' return {classPose,')),ctx);
+  for(const [mode,expected] of [[{swing:true},'Slash'],[{throwing:true},'Throw'],[{},'Thrust']]){
+    const action={kind:'punch',t:.4,wind:.4,span:.9,mode:{weapon:'knife',...mode}};
+    assert.equal(ctx.classPose({}, {action}, 112, null, null),'original/knife/'+expected+':5');
+  }
+});

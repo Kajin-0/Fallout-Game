@@ -490,6 +490,8 @@ function registeredCast(data){
    const swing=a.mode.swing??goods[id]?.verb==='SWING';
    return marked(issue,swing?'stick/Slash':'stick/Thrust',a.t,a.wind,a.span,swing?7:4,d);
   }
+  if(a?.mode?.swing&&f==='knife'&&b['knife/Slash'])
+   return marked(issue,'knife/Slash',a.t,a.wind,a.span,5,d);
   if(a?.mode?.thrust&&b[f+'/Thrust'])
    return marked(issue,f+'/Thrust',a.t,a.wind,a.span,f==='knife'?4:3,d);
   if(a&&plain>=9&&plain<19){

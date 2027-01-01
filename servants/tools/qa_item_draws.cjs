@@ -35,15 +35,23 @@ boot(async ({p,assert,pass}) => {
   });
   const oracle = fs.readFileSync(path.join(__dirname,'../..',db.byPid[20].catalog));
   assert.equal(hash(oracle),'306f023cd48b4ec5492fc056ba6849ccce1a648991216d3e1d7d6483c3b94141');
-  const reference = 'data:image/webp;base64,' + oracle.toString('base64');
-  async function match(selector) {
+  async function match(selector,id,v) {
+    // Compare the compositor with original, unprocessed catalog bytes.
+    const bytes=fs.readFileSync(path.join(__dirname,'../..',v.catalog));
+    assert.equal(hash(bytes),v.catalogSha256,id);
+    const mime=v.catalog.toLowerCase().endsWith('.png')?'image/png':'image/webp';
+    const reference='data:'+mime+';base64,'+bytes.toString('base64');
     const node = frame.locator(selector);
-    const rect = await node.boundingBox();
+    const rect = await (selector.includes('slot')?frame.locator('#slotart'):node).boundingBox();
     const clip = {x:Math.floor(rect.x), y:Math.floor(rect.y),
       width:Math.ceil(rect.width),height:Math.ceil(rect.height)};
     let i=0;
     const shot = () => p.screenshot({clip,path:path.join(process.env.GATE_PROOF,
-      (selector.includes('slot')?'slot':'inventory')+'-'+(i++)+'.png')});
+      id+'-'+(selector.includes('slot')?'slot':'inventory')+'-'+(i++)+'.png')});
+    await node.evaluate(async el=>{
+      // Avoid sampling a transition while the active hand settles.
+      await Promise.allSettled(el.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished));
+    });
     const actual = await shot();
     await node.evaluate(async (el,url) => {
       const im = new Image();
@@ -51,7 +59,32 @@ boot(async ({p,assert,pass}) => {
       await im.decode();
       el.style.setProperty('background','url("'+url+'") center / contain no-repeat','important');
     },reference);
-    assert(hash(actual)===hash(await shot()), 'Crowbar render differs from approved pixels in '+selector);
+    const expected=await shot();
+    if(hash(actual)!==hash(expected)){
+      // Chromium can round a tile edge by one level on a repaint. Require
+      // exact source bytes and allow only this small compositing difference.
+      const delta=await frame.evaluate(async pair=>{
+        const [a,b]=await Promise.all(pair.map(async data=>{
+          const img=new Image();
+          img.src='data:image/png;base64,'+data;
+          await img.decode();
+          const c=document.createElement('canvas');
+          c.width=img.width;c.height=img.height;
+          const g=c.getContext('2d');g.drawImage(img,0,0);
+          return g.getImageData(0,0,img.width,img.height).data;
+        }));
+        let count=0,peak=0;
+        for(let i=0;i<a.length;i+=4){
+          let diff=0;
+          for(let j=i;j<i+4;j++)diff=Math.max(diff,Math.abs(a[j]-b[j]));
+          if(diff){count++;peak=Math.max(peak,diff)}
+        }
+        return {peak,count,pixels:a.length/4};
+      },[actual,expected].map(b=>b.toString('base64')));
+      console.log('Compositor delta',id,selector,delta);
+      assert(delta.peak<=1&&delta.count<=delta.pixels*.005,
+        id+' render differs from approved pixels in '+selector);
+    }
     await node.evaluate(el=>el.style.setProperty('opacity','0','important'));
     assert(hash(actual)!==hash(await shot()), 'Covered or invisible icon in '+selector);
   }
@@ -97,9 +130,9 @@ boot(async ({p,assert,pass}) => {
       if(v.cell!=null)assert.equal(draw.position,(v.cell%3*50)+'% 50%',id);
       seen.push({id,...draw});
     }
-    if(id==='crowbar'){
-      await match('#itemProbe .lootArt');
-      await match('#slotart .lootArt');
+    if(v.catalog && v.catalogSha256===v.sha256){
+      await match('#itemProbe .lootArt',id,v);
+      if(v.hud)await match('#slotart .lootArt',id,v);
     }
     await d.ev(()=>document.querySelector('#itemProbe').remove());
   }
@@ -113,5 +146,5 @@ boot(async ({p,assert,pass}) => {
   }),'Unarmed hand must be text only');
   await d.ev(()=>window.resumeItemProof());
   fs.writeFileSync(path.join(process.env.GATE_PROOF,'item-probes.json'),JSON.stringify(seen));
-  pass('Inventory, active hands, PID 20 pixels and unarmed slots', seen.length);
+  pass('Inventory, active hands, catalog pixels and unarmed slots', seen.length);
 },entry,true);

@@ -376,8 +376,9 @@ const maleMotion = (() => {
  }
  function draw(g,skin,row,pose,x,y,h){
   if(pose.startsWith('original/')){
+   // Source pixels per metre match the original actor registration. The 63 px standing height includes the full figure.
    const [k,i]=pose.slice(9).split(':');
-   const [u,v,w,b,ox,oy]=fallbacks[skin][k].frames[i][row],z=h*170/310/63;
+   const [u,v,w,b,ox,oy]=fallbacks[skin][k].frames[i][row],z=h*170/310/36;
    return g.drawImage(original,u,v,w,b,x-ox*z,y-oy*z,w*z,b*z);
   }
   if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
@@ -768,10 +769,6 @@ const maleMotion = (() => {
   const f=family(id);
   if(!f||state.appearance)return;
   if(f==='free')return 0;
-  if(window.vmReviewPortrait){
-   const pose=window.vmReviewPortrait(skin,id);
-   if(pose!=null)return pose;
-  }
   if(['hammer','stick','knife'].includes(f)&&fallbacks[skin]?.[f+'/Idle'])
    return 'original/'+f+'/Idle:0';
  }

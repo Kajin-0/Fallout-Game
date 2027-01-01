@@ -269,7 +269,7 @@ Object.assign(window.SERVANTS_ITEMS, {
   pipeRifle: weapon('Pipe rifle',10,200,5,5,12,20,1,['ammo','ammoAP'],{twoHanded:true}),
   fnFal: weapon('FN FAL',9,1500,5,9,18,35,20,['ammo762'],{twoHanded:true,burst:10,burstRange:30}),
   // HAROBE is not a wearable bank here. Leave the base actor visible.
-  robes: {name:'Robes',kind:'Armor',weight:10,value:90,ac:5,dt:0,dr:20,st:0,equippable:false,
+  robes: {name:'Robes',kind:'Armor',skin:'Vault',weight:10,value:90,ac:5,dt:0,dr:20,st:0,equippable:false,
     resist:{normal:[0,20],laser:[0,25],fire:[0,10],plasma:[0,10],electrical:[0,40],explosive:[0,20]},
     description:'Robes. Armor class 5. No modeled robe appearance in this edition.'},
   leatherMk2: {name:'Leather armor Mark II',kind:'Armor',skin:'Leather',weight:10,value:1000,ac:20,dt:3,dr:25,st:0,equippable:false,
