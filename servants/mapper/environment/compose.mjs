@@ -7,7 +7,7 @@ import {groups,prepare} from './library.mjs'
 import {accepts,context,connected} from './edit.mjs'
 import {plan,detached,key,pair} from './plan.mjs'
 import {soil,noise} from './soil.mjs'
-import {habitat,tufts,rows,fold} from './habitat.mjs'
+import {habitat,tufts,rows,fold,glades} from './habitat.mjs'
 import {random} from './shapes.mjs'
 
 // Contact intensities per 100 relevant hexes. Separate constructed work
@@ -106,6 +106,10 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
   stats.area=area
   const land=brush?null:habitat(p)
   if(land)stats.supports=land
+  if(land&&profile===profiles.wood){
+    for(const k of glades(p,land,seed))used.add(k)
+    stats.glade=used.size
+  }
   if(land?.plants){
     // About one crop per cultivated square, capped at two thirds of the free
     // contacts so a narrow protected corner is never forced to carry a bed.
@@ -148,7 +152,10 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
     const keys=choices.split(' '),candidates=[],seen=new Map()
     const id=salt(type)
     for(const t of p.tiles.values()){
-      const w=brush?t.legal?brush.weight(t):0:weight(type,t)
+      // The low fringe favours gaps between crowns. Avoid concentrating
+      // all undergrowth at the same high-mass anchors as the canopy.
+      const fringe=type==='toe'&&stats.glade&&t.zone==='auto'
+      const w=brush?t.legal?brush.weight(t):0:weight(type,t)*(fringe?(1-t.mass)**2:1)
       if(w)candidates.push({t,rank:-Math.log(1-noise(seed,t.u,t.v,id))/w})
     }
     candidates.sort((a,b)=>a.rank-b.rank||a.t.u-b.t.u||a.t.v-b.t.v)
@@ -160,14 +167,28 @@ export function populate(map,reg,p,make,profile,seed,stats,brush){
     const budget=brush?.budget??(type==='open'?Math.max(0,tufts(land)-accents):Math.round(scope*rate/100))
     const row={type,budget,candidates:candidates.length,planned:0}
     stats.passes.push(row)
-    for(const {t} of candidates){
+    const order=candidates.slice()
+    for(const candidate of order){
+      const {t}=candidate
       if(row.planned>=budget||budget<2&&type!=='open'||type==='house'&&seen.size===keys.length||type==='shoulder'&&seen.size)break
       const roll=random(Math.floor(noise(seed,t.u,t.v,id+9)*4294967296))
       const center=W.project(map,t.u,t.v)
       const nearest=origins.reduce((a,b)=>Math.min(a,steps(center,b)),Infinity)
-      if(nearest<(type==='belt'?11:type==='shore'?10:type==='open'?5:type==='grove'&&brush?2.2:3.2)){refuse('gap');continue}
-      if(type==='toe'&&nearest>7&&origins.length&&roll(6)){refuse('remote');continue}
       const remaining=budget-row.planned
+      const groveGap=brush?2.2:2.65+1.2*(1-t.mass)
+      const gap=type==='belt'?11:type==='shore'?10:type==='open'?5:type==='grove'?groveGap:type==='toe'&&stats.glade?2.3:3.2
+      // A short tail belongs just beyond the broken dry line. Leave
+      // the wider expanse clear instead of starting a distant singleton.
+      const tail=type==='open'&&!brush&&remaining===1&&seen.has('wind-row')
+      if(tail?nearest<3||nearest>5:nearest<gap){refuse('gap');continue}
+      // Give isolated stands first refusal before packing another fork
+      // against an existing thicket. Keep viable sites as fallbacks.
+      if(type==='grove'&&stats.glade&&!candidate.deferred){
+        let crowd=0
+        for(const b of origins)if(steps(center,b)<=7)crowd++
+        if(crowd>=3){order.push({t,deferred:true});continue}
+      }
+      if(type==='toe'&&nearest>7&&origins.length&&roll(6)){refuse('remote');continue}
       const wild=!brush&&type==='open'
       const narrow=wild&&land.verge>land.earth/2
       const sweep=wild&&remaining>=6&&land.deep>land.earth/3&&
@@ -323,7 +344,7 @@ export function compose(input,reg,make,recipe){
   stats.groups=placed.length
   stats.parts=placed.reduce((n,g)=>n+g.objects.length,0)
   map.landscapeInput=opts
-  map.landscape={version:1,profile,seed,lock:opts.lock||[],prints:{...map.terrain},under:{...saved?.under,...under},groups:[...saved?.kept||[],...structuredClone(placed)]}
+  map.landscape={version:1,soilEdges:1,profile,seed,lock:opts.lock||[],prints:{...map.terrain},under:{...saved?.under,...under},groups:[...saved?.kept||[],...structuredClone(placed)]}
   W.validate(map,reg)
   return {map,plan:p,stats}
 }

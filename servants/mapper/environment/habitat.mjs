@@ -86,3 +86,49 @@ export function fold(objects,axes,roll){
     o.y=-5+32*r
   }
 }
+
+// Find gaps in a stand, favouring the low-mass side of a trail where
+// there is room on both sides. Grow through the connected play surface.
+// This is a reservation for this bake only. A painter can still change it.
+export function glades(p,land,seed){
+  const free=new Set(),centres=[]
+  const count=Math.round(land.earth/900)
+  if(!count)return free
+  function ground(c){
+    const t=c&&p.tiles.get(c.addr)
+    return c?.type==='play'&&t&&dirt(t.a)&&!t.excluded&&
+      (t.zone==='auto'||t.zone==='sparse')
+  }
+  for(const c of p.cells.values()){
+    if(c.edge<4||c.features<6||!ground(c))continue
+    const cover=p.tiles.get(c.addr).mass
+    const score=cover+.12*Math.min(3,c.route/4)+
+      .15*Math.max(0,6-c.edge)+noise(seed,c.col,c.row,302)*.4
+    centres.push({c,score})
+  }
+  centres.sort((a,b)=>a.score-b.score)
+  let placed=0
+  const separated=new Set()
+  for(const {c} of centres){
+    if(separated.has(c.k))continue
+    const turn=noise(seed,c.col,c.row,303)*Math.PI
+    const cos=Math.cos(turn),sin=Math.sin(turn)
+    const radius=4+noise(seed,c.col,c.row,304)
+    const queue=[c],visited=new Set([c.k])
+    for(const to of queue){
+      const dx=(to.x-c.x)/84,dy=(to.y-c.y)*Math.sqrt(.75)/32
+      if(dx*dx+dy*dy>18*18)continue
+      separated.add(to.k)
+      const d=Math.hypot((dx*cos+dy*sin)*.83,(dy*cos-dx*sin)*1.16)
+      if(d<radius+noise(seed,to.col,to.row,305)-.5)free.add(to.k)
+      for(const k of to.adj){
+        if(visited.has(k))continue
+        visited.add(k)
+        const next=p.cells.get(k)
+        if(ground(next))queue.push(next)
+      }
+    }
+    if(++placed===count)break
+  }
+  return free
+}

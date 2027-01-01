@@ -16,7 +16,7 @@ const groupKeys=(map,g)=>new Set(g.objects.flatMap(o=>footprint(map,o)))
 export const profileOf=m=>m.landscape?.profile||m.id.replace(/^plain-/,'')
 function ledger(map,profile,seed){
   map.landscapeInput??={}
-  map.landscape??={version:1,profile,seed,under:{},prints:{...map.terrain},lock:[],groups:[]}
+  map.landscape??={version:1,soilEdges:1,profile,seed,under:{},prints:{...map.terrain},lock:[],groups:[]}
   ensure(map.landscape.version===1,'Unknown landscape version.')
   return map.landscape
 }

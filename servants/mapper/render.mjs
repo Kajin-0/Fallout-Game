@@ -1,3 +1,4 @@
+import {prepareSoil,soilBytes} from './survey/soil-print.mjs'
 import {plane,materialY} from './shell.mjs'
 import {textures} from './textures.mjs'
 import {actorHeight,kitX,kitY} from './survey/grid.mjs'
@@ -118,13 +119,15 @@ export async function loadKit(options={}) {
         const {base,paint,align}=p.coat
         const [ink,layer]=await Promise.all([obtain(base),obtain(paint)])
         image=composite(surface(...p.pixels),ink,layer,align)
+        if(p.layer==='terrain'&&/^edg[1-7s]\d{3}$/.test(p.tags[2]))
+          prepareSoil(image,surface(...p.pixels),layer,align)
       }else if(p.sheet)image=await slice(p)
       else{
         image=new Image()
         image.src=new URL(p.art,root)
         await image.decode()
       }
-      sources.write(key,image,4*image.width*image.height)
+      sources.write(key,image,4*image.width*image.height+soilBytes(image))
     }
     return image
   }
@@ -204,7 +207,7 @@ export async function loadKit(options={}) {
       console.warn('Using catalog fallback for '+p.id,error.message)
       return null
     }):null
-    const printBytes=(registered?.bytes||0)+(city?city.width*city.height*4:0)+(display===image?0:display.width*display.height*4)
+    const printBytes=soilBytes(image)+(registered?.bytes||0)+(city?city.width*city.height*4:0)+(display===image?0:display.width*display.height*4)
     return {image:display,registered,city,blend,strip,visibility,travel,sourceFrame,bytes:printBytes+(sourceFrame?sourceFrame.width*sourceFrame.height*4:0)+(strip?strip.width*strip.height*4:0)+base+(blend?base:0)+(solid?base+w*h:0),
       alpha(x,y){
         if(solid&&!alpha)read()

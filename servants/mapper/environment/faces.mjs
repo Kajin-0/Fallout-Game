@@ -39,3 +39,29 @@ export function surface(nodes){
     for(const x of nodes)x.bias=x.next
   }
 }
+
+// When a registered finish is available, avoid placing a lone patch of
+// original ink in a field of painted ground. Only freely chosen prints
+// can change. Preserve the family and every known edge of the proposal.
+export function preferFinish(tiles,bank,choose){
+  const pool=new Map()
+  for(const a of bank){
+    const family=a.slice(0,4)
+    if(!pool.has(family))pool.set(family,[])
+    pool.get(family).push(a)
+  }
+  const dirs=[[1,0],[0,1],[-1,0],[0,-1]]
+  for(const t of tiles.values()){
+    if(!t.paint||bank.has(t.a))continue
+    const list=pool.get(t.a.slice(0,4))||[]
+    const peers=dirs.map(([i,j])=>tiles.get([t.u+i,t.v+j].join())?.a)
+    const options=list.filter(a=>peers.every((b,d)=>{
+      const before=face(t.a,d),after=face(a,d)
+      if(before)return before===after
+      return !b||after*face(b,d^2)>=0
+    }))
+    if(!options.length)continue
+    const fresh=options.filter(a=>!peers.includes(a))
+    t.a=choose(t,fresh.length?fresh:options)
+  }
+}

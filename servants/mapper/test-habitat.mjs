@@ -87,3 +87,28 @@ for(let seed=0;seed<64;seed++){
   }
 }
 console.log('PASS 64 seeded runs on split beds and compact windrow contacts')
+
+import {preferFinish} from './environment/faces.mjs'
+const edge=new Map(['edg4000','edg4000','edg6000','edg6009','edg5004'].map((a,u)=>
+  [u+',0',{u,v:0,paint:u>0,a}]))
+preferFinish(edge,new Set(['edg4002','edg4003','edg6001','edg6005']),(_,list)=>list[0])
+assert.deepEqual([...edge.values()].map(t=>t.a),['edg4000','edg4002','edg6001','edg6009','edg5004'])
+console.log('PASS equivalent painted substitute, fixed contact and unresolved face fallback')
+
+import {glades} from './environment/habitat.mjs'
+const forest={cells:new Map(),tiles:new Map()}
+for(let i=-12;i<=12;i++)for(let j=-12;j<=12;j++){
+  const k=[i,j].join()
+  forest.tiles.set(k,{a:'edg5001',mass:.45,zone:i<0?'grove':'auto'})
+  forest.cells.set(k,{k,col:i,row:j,addr:k,x:84*i+42*(j&1),y:32*j,
+    adj:[[i-1,j],[i+1,j],[i,j-1],[i,j+1]].map(String),
+    type:j===2?'water':'play',features:10,edge:10,route:Math.abs(j)})
+}
+const stand={earth:500},gap=glades(forest,stand,19)
+assert.equal(glades(forest,{earth:30},19).size,0)
+assert.deepEqual(gap,glades(forest,stand,19))
+assert.notDeepEqual(gap,glades(forest,stand,777))
+assert(gap.size>0)
+const points=[...gap].map(k=>forest.cells.get(k))
+assert(points.every(c=>c.col>=0&&c.type==='play'&&(c.row<2)===(points[0].row<2)))
+console.log('PASS stand size, replay, authored grove exclusions and disconnected shores')
