@@ -7,10 +7,9 @@ import * as W from '../../mapper/world.mjs'
 import * as X from '../../mapper/project.mjs'
 import {example,contact} from '../../mapper/environment/layouts.mjs'
 import {pair,key,name,plan,detached} from '../../mapper/environment/plan.mjs'
-import {compiler,compose,sources,checkGraph} from '../../mapper/environment/compose.mjs'
+import {compiler,compose,sources,checkGraph,footprint,owned} from '../../mapper/environment/compose.mjs'
 import {place} from '../../mapper/environment/library.mjs'
 import {palette} from '../../mapper/environment/soil.mjs'
-
 import {roofAt} from '../../mapper/render.mjs'
 import {preview} from '../../mapper/environment/brushes.mjs'
 import {audit} from '../env01/qualification/audit.mjs'
@@ -342,6 +341,31 @@ export function propose(ctx,r,edits=false){
   }catch(e){return {ok:false,reason:e.message.split('\n')[0],root:last,r,stages,trace:e.stack}}
 }
 
+// Audit the caller's actual edits, including a missing member. The source
+// ledger alone does not prove a subsequent bake left the edits untouched.
+function preserve(before,after,mask){
+  const opts=before.landscapeInput,ledger=before.landscape
+  const {lock,clean}=owned(before,ledger,opts)
+  for(const k of opts.brushLocks||[])lock.add(k)
+  const index=m=>new Map(m.objects.map(o=>[o.id,o]))
+  const a=index(before),b=index(after)
+  for(const g of ledger.groups){
+    const keys=g.objects.flatMap(o=>footprint(before,o))
+    if(clean(g)&&keys.every(k=>!lock.has(k)&&(!mask||mask.has(k))))continue
+    for(const o of g.objects){
+      assert.deepEqual(b.get(o.id),a.get(o.id),'Edit lost '+o.id)
+      for(const pt of [o,a.get(o.id)])if(pt)for(const k of footprint(before,pt))lock.add(k)
+    }
+  }
+  for(const k of Object.keys(before.terrain)){
+    if(lock.has(k)||mask&&!mask.has(k))assert.equal(after.terrain[k],before.terrain[k],'Protected edit '+k)
+  }
+  if(mask)for(const id of new Set([...a.keys(),...b.keys()])){
+    const old=a.get(id),next=b.get(id)
+    if(JSON.stringify(old)===JSON.stringify(next))continue
+    for(const o of [old,next])if(o)assert(footprint(before,o).every(k=>mask.has(k)),'Outside selection '+id)
+  }
+}
 export function revise(ctx,receipt,previous,scope={}){
   return transaction(previous,root=>{
     const {r,frame,site}=receipt
@@ -349,12 +373,15 @@ export function revise(ctx,receipt,previous,scope={}){
     const {points,...changes}=scope
     const next=program(r.seed,r.id,{...r.changes,...changes})
     const old=root.maps[0]
+    let mask
     if(points){
       assert(!('finish' in changes),'Finish requires the full soil pass')
       const result=preview(old,ctx.reg,ctx.make,{tool:'region',action:'regenerate',points,seed:next.draws.ecology})
       assert(result.ok,'Empty or locked region')
+      mask=result.mask
       root.maps[0]=result.map
     }else root.maps[0]=ecology(ctx,old,next).map
+    preserve(old,root.maps[0],mask)
     const report=inspect(ctx,root,frame,site,next)
     return {root,r:next,report,diff:delta(old,root.maps[0])}
   })

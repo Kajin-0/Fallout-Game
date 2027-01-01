@@ -89,6 +89,12 @@ for(const id of ids){
     assert(!z.ok&&z.root===bad&&hash(bad)===digest,label)
     controls[label]=z.reason
   }
+  // Cut through an actual multi-print assembly, retaining all its contacts.
+  const group=m.landscape.groups.find(g=>new Set(g.objects.map(o=>W.address(m,o))).size>1)
+  const [i,j]=W.tileAt(m,group.objects[0])
+  const partial=revise(ctx,x,root,{ecology:71,points:[[i,j],[i+1,j],[i+1,j+1],[i,j+1]]})
+  if(!partial.ok)assert.equal(partial.reason,'Empty or locked region')
+  for(const o of group.objects)assert.deepEqual(partial.root.maps[0].objects.find(a=>a.id===o.id),o)
   const edge=revise(ctx,x,root,{points:[[41,48],[43,48],[43,51],[41,51]]})
   assert(!edge.ok&&edge.root===root)
   const bad=(what,change,pattern)=>{
