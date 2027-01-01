@@ -3784,7 +3784,7 @@ function rallyFactionAllies(origin,reason='ally'){
   const zId=origin.zoneId||window.ACTIVE_ZONE_ID;
   let joined=0;
   for(const w of getZoneHumanCombatants(zId)){
-    if(w===origin||w.dead||w.hp<=0||w.ko||w.stun||w.hostile||w.isDog||w.isRat||w.flee)continue;
+    if(w===origin||w.dead||w.downed||w.hp<=0||w.ko||w.stun||w.hostile||w.isDog||w.isRat||w.flee)continue;
     if(window.unseenActor(w))continue;
     if(!w.weapon&&!w.brawler)continue;
     if(localSide(w)!==side)continue;
@@ -3805,7 +3805,7 @@ function alertNearbyGuards(victim,bark='Halt, thief!'){
   const zId=victim?.zoneId||window.ACTIVE_ZONE_ID;
   const guards=[];
   for(const w of getZoneHumanCombatants(zId)){
-    if(w===victim||w.dead||w.hp<=0||w.ko||w.stun||w.faction!=='vcSecurity')continue;
+    if(w===victim||w.dead||w.downed||w.hp<=0||w.ko||w.stun||w.faction!=='vcSecurity')continue;
     if(window.unseenActor(w))continue;
     if(localSide(w)!==localSide(victim))continue;
     if(!seesIncident(w,player,10)||!seesIncident(w,victim,10)){
@@ -3836,7 +3836,7 @@ function witnessImpact(targets,source,loud,shielded=null){
   if(local?.sides)return local.sides.witness(targets,source);
   const party=source===player||allCompanions2274().includes(source);
   const victims=targets.filter(t=>party&&t?.isNpc&&t.assaulted&&t.zoneId===window.ACTIVE_ZONE_ID);
-  const people=getZoneHumanCombatants().filter(w=>w.faction!=='creature'&&!w.dead&&w.hp>0&&!w.ko&&!w.stun);
+  const people=getZoneHumanCombatants().filter(w=>w.faction!=='creature'&&!w.dead&&!w.downed&&w.hp>0&&!w.ko&&!w.stun);
   for(const t of victims)if(!t.weapon&&!t.disarmed&&!t.brawler)t.hostile=false;
   // When an already-hostile NPC attacks the player in public, nearby armed comrades of their faction rally cleanly.
   if(!party&&source?.isNpc&&source.hostile&&source.faction!=='creature'&&source.faction!=='neutral'){

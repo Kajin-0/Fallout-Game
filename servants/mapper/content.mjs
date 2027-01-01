@@ -115,7 +115,8 @@ export function checkContent(root) {
       const s=id+'/'+key
       check(validId(key)&&text(node?.text,960)&&list(node.choices,9),'Invalid line or responses at '+s)
       for(const c of node.choices){
-        only(c,['label','when','test','fail','next','apply','trade','fight','follow'],s)
+        only(c,['label','when','test','fail','next','apply','trade','fight','follow','tone'],s)
+        check(c.tone===undefined||['good','neutral','bad'].includes(c.tone),'Invalid reply tone at '+s)
         check(text(c.label,200),'Invalid response at '+s)
         cond(c.when,s);effect(c.apply,s)
         if(c.test){cond(c.test,s);link(c.fail)}

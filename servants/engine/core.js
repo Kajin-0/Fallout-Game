@@ -189,7 +189,7 @@ function drawDialogueWorld2274(actor) {
   out.dataset.actor = actor?.id || '';
 }
 
-function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, focus, group}, content) {
+function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, focus, group, resume}, content) {
   const stage = pane.querySelector('.th-stage');
   // The shell is independent of portrait availability. A broken optional
   // manifest URL must not downgrade a conversation to a system window.
@@ -265,8 +265,7 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
     if (interaction || group || thId === 'halvorsen') return null;
     const zId = window.ACTIVE_ZONE_ID;
     const list = Object.values(state?.npcCombat || {});
-    const match = list.find(t => t && !t.dead && !t.hostile && t.zoneId === zId && t.name === name)
-      || list.find(t => t && !t.dead && !t.hostile && t.name === name);
+    const match = list.find(t => t && !t.dead && !t.hostile && t.zoneId === zId && t.name === name && (!focus?.id || focus.id === t.id));
     if (!match || NO_BARTER_IDS.has(match.id) || match.noBarter || match.isDog || match.isRat || match.isWild || match.skin === 'Radscorpion') return null;
     return match;
   };
@@ -290,33 +289,26 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
         return;
       }
       const mKey = 'npc:' + personalNpc.key;
-      state.merchants ??= defaultMerchants21();
-      personalNpc.loot ??= {};
-      const pocketBag = {};
-      for (const [k, n] of Object.entries(personalNpc.loot)) {
-        if (n > 0 && goods[k] && !goods[k].quest && goods[k].kind !== 'Armor' && k !== personalNpc.weapon) pocketBag[k] = n;
+      const retained = {}, bag = {};
+      for (const [k,n] of Object.entries(personalNpc.loot || {})) {
+        const tradeable = goods[k] && !goods[k].quest && !boundItem(k) && k !== 'tag' &&
+          goods[k].kind !== 'Armor' && k !== personalNpc.weapon;
+        (tradeable ? bag : retained)[k] = n;
       }
-      state.merchants[mKey] = {
-        name: personalNpc.name,
-        barter: 45,
-        caps: personalNpc.caps || 15,
-        bag: pocketBag,
-        actorKey: personalNpc.key,
-        personalNpc: true
+      // A personal tray is a view of this actor's pockets, not another
+      // persistent merchant. Settle it at payment, including on Esc.
+      const stock = {name:personalNpc.name, barter:45, caps:personalNpc.caps ?? 0,
+        bag, weapons:personalNpc.weapons, extraLoads:personalNpc.extraLoads};
+      const settled = () => {
+        const loot = personalNpc.loot ??= {};
+        for (const k of Object.keys(loot)) delete loot[k];
+        Object.assign(loot, retained);
+        for (const [k,n] of Object.entries(bag)) loot[k] = (loot[k] || 0) + n;
+        personalNpc.caps = stock.caps;
+        personalNpc.weapons = stock.weapons;
+        personalNpc.extraLoads = stock.extraLoads;
       };
-      openBarter21(mKey, () => {
-        const m = state.merchants[mKey];
-        if (m) {
-          personalNpc.caps = m.caps;
-          for (const k of Object.keys(personalNpc.loot)) {
-            if (goods[k] && !goods[k].quest && goods[k].kind !== 'Armor' && k !== personalNpc.weapon) delete personalNpc.loot[k];
-          }
-          for (const [k, n] of Object.entries(m.bag || {})) {
-            if (n > 0) personalNpc.loot[k] = (personalNpc.loot[k] || 0) + n;
-          }
-        }
-        hide();
-      }, { actor: personalNpc });
+      openBarter21(mKey, resume, {actor:personalNpc, stock, settled, history:transcript.slice(0,-1)});
     };
   } else {
     // Authentic Fallout 2 (game_dialog.cc:1038 & 3673): render supplementary no-barter notice directly inside the main green NPC text box (no floating banner below text).
@@ -341,6 +333,7 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
   // Untyped choices and old empty-kind adapters are object interactions.
   // Menus, custom controls, inventory and other dedicated panels opt out
   // explicitly. There is only one choice presenter for the campaign.
+  const originalType = type;
   const kind = (type || '').trim().split(/\s+/)[0];
   const interaction = kind !== 'dialogue' && !dedicatedPanels2274.has(kind);
   if (interaction) {
@@ -364,7 +357,7 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
     }
     b.innerHTML='<span class="number">'+(i+1)+'</span><span>'+label+'</span>';
     b.onclick=()=>{
-      if(!b.isConnected || modal.classList.contains('opening2274'))return;
+      if(!modal.open || !b.isConnected || modal.classList.contains('opening2274'))return;
       if(modal.classList.contains('bootlock2274'))startAudio();
       if(modal.classList.contains('talkhead2274'))stopTalkingHead2274();
       audio.play('ui');
@@ -375,7 +368,9 @@ function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
       try { action(); } finally { replyHistory2274 = null; window.inDialogueReply2274 = false; }
     };$('.choices').append(b);
   });
-  if (dialogue) mountDialogue2274(title, choices, head, (copy || '') + extra);
+  if (dialogue) mountDialogue2274(title, choices, {
+    ...head, resume:head.resume || (() => show(eyebrow,title,copy,choices,extra,originalType,back,head))
+  }, (copy || '') + extra);
   if(motion20?.contact){motion20.present=present20;return}
   present20();
 }
@@ -4684,6 +4679,8 @@ window.openAllyTrade2274 = openAllyTrade2274;
 function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
   if (!ready || inBattle() || gate18) return;
   const isAlly = !!(opts?.ally || merchantId === 'companion' || merchantId === 'ally');
+  const history = opts.history || replyHistory2274;
+  const origin = window.ACTIVE_ZONE_ID;
   let merch = null;
   if (isAlly) {
     const cp = opts?.actor || state.companion;
@@ -4698,6 +4695,8 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       isAlly: true,
       companion: cp
     };
+  } else if (opts.stock) {
+    merch = opts.stock;
   } else {
     if (!state.merchants) state.merchants = defaultMerchants21();
     tickMerchantRestock2274();
@@ -4850,7 +4849,13 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     hoverLog = 'Cleared barter table.';
     render();
   }
+  function interrupted() {
+    const actor = npcActor?.key && state.npcCombat?.[npcActor.key] || npcActor;
+    return origin !== window.ACTIVE_ZONE_ID || state.ending || inBattle() ||
+      actor && (actor.dead || actor.hostile || actor.downed || actor.ko > 0 || actor.hp <= 0);
+  }
   function executeTrade() {
+    if (interrupted()) return hide();
     if (npcDead) { audio.play('denied'); return; }
     const t = calcTotals();
     if (qtyPrompt || !hasAnyOffer() || !isAlly && (!pCaps && !Object.keys(pOffer).length ||
@@ -4869,6 +4874,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       return;
     }
     complete();
+    opts.settled?.();
     pCaps = 0; mCaps = 0;
     if (isAlly && merch.companion) {
       const cp = merch.companion;
@@ -5373,7 +5379,14 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     if (clearBtn) clearBtn.onclick = clearOffers;
 
     // Right controls: TALK / BARTER / DONE
-    $('#b21-talk').onclick = () => { audio.play('ui'); if (backFn) backFn(); else hide(); };
+    $('#b21-talk').onclick = function () {
+      if (!modal.open || !this.isConnected) return;
+      audio.play('ui');
+      if (interrupted() || !backFn) return hide();
+      replyHistory2274 = history;
+      window.inDialogueReply2274 = !!history;
+      try { backFn(); } finally { replyHistory2274 = null; window.inDialogueReply2274 = false; }
+    };
     $('#b21-mode').onclick = () => {
       audio.play('tick');
       if (isAlly) {

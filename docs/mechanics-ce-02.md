@@ -8,6 +8,12 @@ CE `inventory.cc` 4673 and 5091 scale the merchant's whole tray. At equal Barter
 
 [The equipment check](../servants/mapper/qa_mech02_equipment.cjs) verifies hand-only shades, armor removal and Geiger counter charge per copy. Use the counter again to turn it off. Unused devices in old saves start at prototype capacity. A local run of `tools/check_ce_items.mjs` with `CE_ITEM_CATALOG` set to an unused external filename writes the item classification. The six .44, 5mm and 9mm ammunition records have no consumers among 39 campaign weapons. Existing ammunition, equipment classes and stock distribution are preserved.
 
+## Dialogue and consequences
+
+The [dialogue check](../servants/mapper/qa_mech02_dialogue.cjs) sends three explicit tones and an unmarked reply through each presenter. Empathy reads authored tone only. Existing field choices without that metadata remain neutral. Review retains the transcript across trade. A current detail stays open on return when it is still eligible, and a speaker who can no longer respond closes the exchange.
+
+[Personal exchanges](../servants/mapper/qa_mech02_pockets.cjs) settle against the actor's actual inventory on acceptance. [Services](../servants/mapper/qa_mech02_services.cjs) and [wagers](../servants/mapper/qa_mech02_games.cjs) recheck funds. No stake, payout, dialogue gate or plot reward changed. [Witness tests](../servants/mapper/test_mech02_witnesses.mjs) separate anonymous noise, identification, standing and karma. [Receipt checks](../servants/mapper/qa_mech02_quest.cjs) exercise refusal, payment, follow-up and completed work across area changes and reloads.
+
 ## Restoring a party and using field tools
 
 Older saves can contain a party with no training sheets. The [party checks](../servants/mapper/test_mech02_party.mjs) cover the active slot, other followers, returning reserves and a custom recruit. The engine restores missing skills and AP before a first action. It preserves trained ranks, wounds and ammunition on subsequent loads.

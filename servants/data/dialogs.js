@@ -130,6 +130,13 @@ window.initServantsModule = function initServantsModule() {
   function suitExposed() {
     return playerSkin() === 'Vault';
   }
+  // A displayed price is not a reservation. Check the purse again
+  // before any effect, debit, wager roll or one-time claim.
+  function canPay2274(cost,reason) {
+    if (Number.isSafeInteger(cost) && cost >= 0 && state.caps >= cost) return true;
+    warn(reason || ('Need ' + cost + ' caps.'));
+    return false;
+  }
   function hasSkill(id, minVal) {
     const bonus = (id === 'lockpick' || id === 'repair') && typeof toolSkillBonus2274 === 'function' ? toolSkillBonus2274(id) : 0;
     return (skillVal16(id) + bonus) >= minVal;
@@ -624,6 +631,9 @@ window.initServantsModule = function initServantsModule() {
     const empathy = hasPerk2274('empathy');
     const rxTarget = opts?.actor || (activeConv2274 ? (activeConv2274.zoneId + ':' + activeConv2274.id) : name);
     const replies = finalChoices.map(([label, action, reaction, role]) => {
+      // A voiced field line already carries its presentation. Styling
+      // alone must never affect the speaker's attitude.
+      if (opts?.narration && reaction?.startsWith?.('empathy-')) return [label, action, empathy ? reaction : '', role];
       const tone = reaction === 'good' || reaction === 'bad' ? reaction : 'neutral';
       const wrapped = (typeof action === 'function' && action !== hide && (tone === 'good' || tone === 'bad') && typeof modNpcReaction2274 === 'function')
         ? () => { modNpcReaction2274(rxTarget, tone === 'good' ? 10 : -15); return action(); }
@@ -646,7 +656,8 @@ window.initServantsModule = function initServantsModule() {
       const matched = opts?.fieldLine || matchTalkingHeadLine(thId, thMedia, npcText, opts);
       const voiced = !!(matched && matched.voice);
       const lineId = matched?.id || '';
-      show(eyebrow, name, '', replies, '', 'dialogue', null, {thId, thMedia, npcText, voiced, lineId});
+      const resume = () => speakAs(eyebrow, name, portraitSkin, lines, choices, opts);
+      show(eyebrow, name, '', replies, '', 'dialogue', null, {thId, thMedia, npcText, voiced, lineId, resume});
       const stage = pane.querySelector('.th-stage');
       const npcBox = stage.querySelector('.th-npc');
       audio.silenceScore(true);
@@ -2860,7 +2871,7 @@ window.initServantsModule = function initServantsModule() {
     if (state.caps>=35 && clinicStock().bag.antidote) {
       choices.push(['Buy a vial of Radscorpion Antidote (35 caps).',()=>{
         const stock=clinicStock();
-        if (!stock.bag.antidote || state.caps<35) return hide();
+        if (!stock.bag.antidote || !canPay2274(35)) return hide();
         if (!--stock.bag.antidote) delete stock.bag.antidote;
         stock.caps+=35;
         state.caps-=35;
@@ -3185,6 +3196,7 @@ window.initServantsModule = function initServantsModule() {
             }]);
           } else if (state.caps >= 25) {
             fOpts.push(['Pay 25 caps for medical treatment (full HP).', () => {
+              if (state.hp >= state.maxHP || !canPay2274(25)) return hide();
               state.caps -= 25;
               state.hp = state.maxHP;
               renderVitals();
@@ -5464,7 +5476,7 @@ window.initServantsModule = function initServantsModule() {
         }
         const remember=won=>{ s.redThrow=won?'won':'lost'; };
         const rollDice = (stake) => {
-          if (state.caps < stake) return warn('Need ' + stake + ' caps to wager.');
+          if (!canPay2274(stake, 'Need ' + stake + ' caps to wager.')) return;
           const effLk = typeof effectiveStat2274 === 'function' ? effectiveStat2274('luck') : (state.profile?.luck ?? 5);
           const luckBonus = (effLk - 5) * 0.04 + Math.min(0.18, skillVal16('gambling') / 350);
           const winChance = s.redCaught ? 0.56 + luckBonus : 0.36 + luckBonus; // Red's dice are weighted until caught!
@@ -5501,6 +5513,7 @@ window.initServantsModule = function initServantsModule() {
         if (state.caps >= 35) rOpts.push(['Wager 35 caps on High-Low Dice.', () => rollDice(35)]);
         if (!s.redHighStakes && state.caps >= 50 && hasSkill('gambling', 50)) {
           rOpts.push(['“Enough nickel-and-dime throws, Red. Fifty caps on the wood — clean cup, high-roller odds.”', () => {
+            if (s.redHighStakes || !hasSkill('gambling', 50) || !canPay2274(50)) return;
             s.redHighStakes = true;
             const effLk = typeof effectiveStat2274 === 'function' ? effectiveStat2274('luck') : (state.profile?.luck ?? 5);
             const odd = Math.min(0.88, 0.55 + (effLk - 5) * 0.04 + Math.min(0.22, (skillVal16('gambling') - 40) / 220));
@@ -5641,7 +5654,7 @@ window.initServantsModule = function initServantsModule() {
           { rank: 3, foe: '“Iron-Jaw” Garrick', hp: 62, dmg: [8, 14], hit: 72, wager: 100, prize: 225, xp: 120, desc: 'Undefeated Courtyard pit king. Put him down and every brawler in the Stacks will learn your name.' }
         ];
         const runPitBout = (b) => {
-          if (state.caps < b.wager) return warn('Need ' + b.wager + ' caps wager to step into the ring.');
+          if (!canPay2274(b.wager, 'Need ' + b.wager + ' caps wager to step into the ring.')) return;
           state.caps -= b.wager;
           audio.play('capClink');
           let fHP = b.hp, round = 1, fStun = false, log = 'The back-alley lanterns hiss. Knuckles rings a rusted skillet — ROUND 1 against ' + b.foe + '!';

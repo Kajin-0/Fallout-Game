@@ -30,9 +30,10 @@ export function field(session){
     })
   }
   const isExitChoice=c=>!(c.next||c.trade||c.follow||c.fight||c.apply||typeof c.exchange==='function')
+  const unavailable=t=>!t||t.dead||t.hostile||t.downed||t.ko>0||t.hp<=0||visit.away?.[t.id]
   function talk(id,source,node,conv){
     const d=root.dialogues[id],actor=source&&resident(source.id)?api.actor(source.id):null
-    if(actor&&(actor.dead||actor.hostile))return back()
+    if(source&&resident(source.id)&&unavailable(actor))return back()
     const isRoot=!node
     const returning=isRoot&&!!conv?.returning
     const key=node||entry(session,d)
@@ -49,8 +50,12 @@ export function field(session){
     const nextConv=isRoot
       ? {rootKey:key,lastHubText:line.text,forcedExit:false}
       : {rootKey:conv?.rootKey??entry(session,d),lastHubText:conv?.lastHubText??'',forcedExit:!!conv?.forcedExit}
+    const empathy=actor&&api.hasPerk?.('empathy')
+    const style=tone=>empathy?'empathy-'+(tone==='good'||tone==='bad'?tone:'neutral'):''
+    const interrupted=()=>actor&&(api.battle?.()||!resident(source.id)||unavailable(api.actor(source.id)))
     for(const c of visible){
       options.push([c.label,()=>{
+        if(interrupted())return back()
         if(!matches(session,c.when))return talk(id,source,undefined,{...nextConv,returning:true})
         if(!matches(session,c.test))return talk(id,source,c.fail,{...nextConv,forcedExit:!!(c.failForceExit||nextConv.forcedExit)})
         if(c.follow&&api.canJoin&&!api.canJoin(actor))return api.warn('No room in your party.')
@@ -58,7 +63,13 @@ export function field(session){
           api.hide();api.warn('No berth. Check the wagon at a safe stop.');return
         }
         if(typeof c.exchange==='function'?!c.exchange():!apply(session,c.apply))return
-        if(c.trade)return trade(source,()=>talk(id,source,undefined,{...nextConv,returning:true}))
+        if(c.trade)return trade(source,()=>{
+          if(interrupted())return back()
+          // Re-evaluate eligibility, but do not re-run the choice that led
+          // here. An updated opening (for example a completed task) wins.
+          const resume=!isRoot&&entry(session,d)===nextConv.rootKey?key:undefined
+          return talk(id,source,resume,{...nextConv,returning:true})
+        })
         if(c.next){
           const forced=!!(c.apply?.alarm||c.close||c.forceExit||(actor&&(actor.dead||actor.hostile))||api.battle?.())
           return talk(id,source,c.next,{...nextConv,forcedExit:forced})
@@ -69,9 +80,9 @@ export function field(session){
           if(api.state.companion?.id===actor.id)session.enlisted?.(actor.id)
         }
         if(c.fight&&actor&&!api.battle())api.fight(actor)
-      },'',c.trade?'barter':''])
+      },style(c.tone),c.trade?'barter':''])
     }
-    if(!options.length)options.push(['Leave.',back])
+    if(!options.length)options.push(['Leave.',back,style()])
     if(!isRoot&&actor&&!actor.dead&&!actor.hostile&&!api.battle?.()&&
        !nextConv.forcedExit&&!line.plate&&!line.pen&&!line.forceExit&&
        !visit.flags.signed&&!visit.away?.[actor.id]){
@@ -86,7 +97,7 @@ export function field(session){
         })
         if(hasMore){
           const low=typeof api.stat==='function'&&api.stat('intelligence')<=3
-          const askMore=[low?'More?':'Can I ask you something else?',()=>talk(id,source,undefined,{...nextConv,returning:true})]
+          const askMore=[low?'More?':'Can I ask you something else?',()=>talk(id,source,undefined,{...nextConv,returning:true}),style()]
           let at=visible.length
           while(at>0&&isExitChoice(visible[at-1]))at--
           options.splice(at,0,askMore)
