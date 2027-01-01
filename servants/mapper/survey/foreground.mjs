@@ -2,7 +2,7 @@ import {kitX,kitY} from './grid.mjs'
 
 const sx=2*kitX, sy=2*kitY
 // The two side tests operate in source tile-screen space. Keep the
-// continuous foot position for moving actors, independent of camera zoom.
+// object anchors independent of the sprite offsets and camera zoom.
 // See fallout2-ce object.cc (_obj_render_object) and tile.cc (tileIsToRightOf).
 export function facingPlayer(rule,origin,actor) {
   if(rule<0)return false
@@ -66,7 +66,7 @@ export function foreground(data={w:129,h:98,x:0,y:25}){
     buffers.set(key,g)
     return g
   }
-  return function maskPiece(e,img,paint,{actor,source,native=false,actorSide=false,compact=false}){
+  function maskPiece(e,img,paint,{actor,tile=actor,source,native=false,actorSide=false,compact=false}){
     // The authored two-times lattice has its own projected wall depth.
     // Only the survey has CE side flags and placement exceptions.
     const sx=native?2:2*kitX,sy=native?2:2*kitY
@@ -82,7 +82,7 @@ export function foreground(data={w:129,h:98,x:0,y:25}){
     if(e.rect.x>=x+w||e.rect.y>=y+h||e.rect.x+e.rect.w<=x||e.rect.y+e.rect.h<=y)return
     const rule=placed?.[e.o.id]??data.defaults?.[e.p.id]??
       (e.p.layer==='walls'?(e.p.axis==='u'?1:0):e.p.tags?.includes('scenery')?2:-1)
-    if(!native&&!actorSide&&!facingPlayer(rule,e.o,actor))return
+    if(!native&&!actorSide&&!facingPlayer(rule,e.o,tile))return
     const g=buffer(img.width,img.height)
     paint(g,0,0,img.width,img.height)
     const u=img.width/r.w,v=img.height/r.h
@@ -100,4 +100,9 @@ export function foreground(data={w:129,h:98,x:0,y:25}){
     g.globalCompositeOperation='source-over'
     return g.canvas
   }
+  // Roof drawing shares the decoded egg and its native bottom pivot.
+  // Imports without the intensity data retain their existing soft eave.
+  if(data.mask)maskPiece.egg={mask,dx:(data.x-Math.floor(data.w/2))*sx,
+    dy:(data.y-data.h+1)*sy,w:data.w*sx,h:data.h*sy}
+  return maskPiece
 }

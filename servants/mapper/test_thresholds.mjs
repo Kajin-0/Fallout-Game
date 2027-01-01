@@ -16,7 +16,7 @@ export function thresholds(){
     if(!groups.size)return
     // Reuse the queued surfaces, with no pixel copies needed in Node.
     const old={base:{},roofs:new Map([...groups].map(k=>[k,{}]))}
-    const view=R.artwork(z,{},old)
+    const view=R.artwork(z,new Map(),old)
     const {mapper:m}=zoneFor(z,view)
     const title=z.map.id
     const room=c=>z.roofCells.get(W.address(z.map,c))
