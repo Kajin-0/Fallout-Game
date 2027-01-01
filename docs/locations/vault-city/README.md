@@ -5,6 +5,10 @@
 
 The player has worked here for two winters. A stranger at the keyboard should be able to find the wash crew, get help for an injured man and find the way back by watching the street. Someone playing for the second time should know whose desk to try while the clerk is away.
 
+**[VC04–VC06 implementation plan](VC04-VC06-Plan.md)** · [Agent register](VC04-VC06-Register.tsv) · [Offline guide](VC04-VC06-Guide.html)
+
+Story 16.2 work is planned in 35 phases. Start with the VC03 baseline check when implementation is authorized.
+
 **[P13 optional expeditions await review](p13.md).** [P12](p12.md) covers Vault 8. [P11D](p11d.md) covers Lot 09. New M01 characters start at C06 with A and the single 04F cache. Walk through C05 into the Annex, into C03 for the Spittoon and west for the Stacks. The clinic, well and livestock gate remain. Prior characters keep their saved edition. The [wider proposal](p03.md) remains on hold.
 
 | Read in order | What to decide |

@@ -10,6 +10,10 @@
 
 [Approved story](story.md) · [Revision 16 books](../README.md) · [Assignments](tasks.tsv) · [Acceptance](validation.md) · [Record definitions](state.md)
 
+[Vault City implementation plan](../../locations/vault-city/VC04-VC06-Plan.md) · [Agent register](../../locations/vault-city/VC04-VC06-Register.tsv)
+
+The VC04–VC06 phases break down the city work. The R-task prerequisites and acceptance rules still apply.
+
 ## Baseline
 
 The independent review and pinned links use `e0a71951`. The working references were checked after MECH01 at `9e6676fa` and compared through the ENV01 integration at `426d6b25`. These are planning references. R00 must record the actual build used for implementation. Keep older progress notes as a history of work shipped under different rules.
