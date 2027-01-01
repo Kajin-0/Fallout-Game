@@ -1,10 +1,10 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
 
-**MECH02 · P01–P15** · the User · 2026-12-31 22:43:25 UTC to 2027-01-01 22:43:25 UTC at latest. Branch `feature/mech02-p01-p15` from b0e27d17a2c21dba069b7f709f577c1cf7c40ca8. Private evidence in `mech02-p01-p15`. M01 inventory verified. Start with movement, standing, guard and range across both engines. Keep Revision 16 placements, authored decisions and approved media unchanged.
+**MECH02 · [P01–P15 rules and perk coverage](docs/mechanics-ce-02.md)** · the User · branch `feature/mech02-p01-p15` from b0e27d1. All 15 implementation checkpoints reached. The 74 choices have 8,278 gate comparisons and 104 rank checks. Closing the integrated turn, persistence and field checks, then release verification and matched footage. Preserve Revision 16 placements, authored decisions and approved media.
 
 **Story · [Revision 16](docs/story/README.md) · Arrived Safely** · Approved manuscript and [agent work order](docs/story/r16/PLAN.md). Documentation and review tools only. Preserve the current city and all twelve dispositions. [R00](docs/story/r16/tasks.tsv) is first, followed by R01–R04 in parallel. The first playable checkpoint is R17, a direct return through Reno to a personal ending. [Revision 15](docs/story-r15/README.md) is frozen for old saves. The checker covers 44 playable sections, 103 exact text entries, 134 ordinary and low-IN pairs, 55 supplemental drafts and 62 location rows. Player build, save conversion and new routes remain pending.
 

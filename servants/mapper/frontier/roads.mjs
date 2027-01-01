@@ -108,10 +108,14 @@ export function watchCredit(from,to,mode,standing={}){
   },0)
   return Math.min(12,Math.max(-12,value))
 }
+export function pathfinder(s){
+  return Math.min(2,s.perks?.filter(id=>id==='pathfinder').length||0)
+}
 export function quote(routes,r,s,destination,mode='foot',standing){
   const edge=links(routes,r.at).find(l=>l.b===destination)
   ensure(edge&&['foot','freight'].includes(mode),'No direct road')
-  const factor=terrain[edge.kind],minutes=timeFor(edge,passes(s,r)),freight=mode==='freight'
+  const factor=terrain[edge.kind],scheduled=timeFor(edge,passes(s,r)),freight=mode==='freight'
+  const minutes=freight?scheduled:Math.ceil(scheduled*(1-pathfinder(s)/4))
   const night=s.clockMin%DAY>=19*60||s.clockMin%DAY<6*60
   const fare=freight?Math.ceil(factor.seat*minutes/DAY):0
   const pursued=status(s,r)==='Wanted'
@@ -119,7 +123,7 @@ export function quote(routes,r,s,destination,mode='foot',standing){
   const credit=watchCredit(r.at,destination,mode,standing)
   const risk=Math.max(9,Math.min(91,factor.risk+durationRisk(routes,edge.kind,minutes)+(night?9:0)+
     (pursued?17:0)+(r.events.rations?6:0)+(local?10:0)-(freight?17:0)-(r.events.scout?15:0)-credit))
-  return {from:r.at,to:destination,mode,minutes,fare,risk,credit,night,kind:edge.kind,pass:minutes<edge.minutes?edge.pass:'',
+  return {from:r.at,to:destination,mode,minutes,fare,risk,credit,night,kind:edge.kind,pass:scheduled<edge.minutes?edge.pass:'',
     arrival:s.clockMin+minutes,expires:calendar(r,s.clockMin)?.left<=minutes&&!r.events.dispatch}
 }
 export function discover(r,id,now,line){

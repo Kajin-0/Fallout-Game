@@ -69,6 +69,13 @@ export function cause(r,s){
   if(r.events.audit&&live('inspection'))return 'inspection'
   return ''
 }
+// worldmap.cc 3592. Move only the weighted selection within the eligible
+// pool. Keep the exposure, due minute and scripted summons independent.
+export function selectionDraw(s,n,draw){
+  const has=id=>s.perks?.includes(id)?1:0
+  const bonus=2*has('explorer')+has('ranger')+has('scout')
+  return bonus&&n?Math.min(n-1e-8,draw*n+bonus):draw*n
+}
 export function deal(deck,t,r,s,outdoorsman=0,repeat=false,root){
   const rng=mix(hash([r.seed,t.id,t.from,t.to].join('/')))
   const first=cause(r,s)
@@ -96,7 +103,7 @@ export function deal(deck,t,r,s,outdoorsman=0,repeat=false,root){
     n+=w
     pool.push([c,n])
   }
-  const draw=rng()*n
+  const draw=selectionDraw(s,n,rng())
   const row=pool.find(([,end])=>draw<end)
   if(repeat){
     const stop=ordinary(r,t.kind,t.id,t.from+'/'+t.to,!!row,t.mode,outdoorsman,s.sneak,s,root)

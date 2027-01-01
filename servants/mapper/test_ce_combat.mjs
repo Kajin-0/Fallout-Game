@@ -254,3 +254,41 @@ test('P11.07 first rear hit, front, prior attacker, alerted, failed sneak, repea
   assert(critical.critical&&!critical.silentDeath)
   s.sneak=false;assert.equal(hit().damage,critical.damage)
 })
+
+test('P06.07 exact and one-under unarmed gates, normal and aimed AP (combat.cc 6343–6506)',()=>{
+  const w=bench(),p=w.state.profile
+  let rejected=0
+  for(const [attack,expected] of Object.entries({
+    punch:[
+      ['Punch',1,1,1,0,3,0,0],['Strong Punch',1,1,6,55,3,3,0],
+      ['Hammer Punch',6,5,6,75,3,5,5],['Haymaker',9,5,7,100,3,7,15],
+      ['Jab',5,5,7,75,3,3,10],['Palm Strike',12,5,7,115,6,7,20],
+      ['Piercing Strike',16,5,7,130,8,10,40]
+    ],
+    kick:[
+      ['Kick',1,1,1,0,3,0,0],['Strong Kick',1,1,6,40,4,5,0],
+      ['Snap Kick',6,1,6,60,4,7,0],['Power Kick',9,6,6,80,4,9,5],
+      ['Hip Kick',6,6,7,60,7,7,0],['Hook Kick',12,6,7,100,7,9,10],
+      ['Piercing Kick',15,6,8,125,9,12,50]
+    ]
+  })){
+    for(const [name,level,strength,agility,unarmed,ap,bonus,critical] of expected){
+      const minimum={level,strength,agility,unarmed}
+      const matching=()=>{
+        p.skills.unarmed=p.unarmed
+        return w.Unarmed.modes(attack,p).filter(m=>m.name===name)
+      }
+      Object.assign(p,minimum)
+      const [basic,aim]=matching()
+      assert(basic&&aim,name)
+      assert.deepEqual([basic.ap,aim.ap,basic.bonus,basic.critical],[ap,ap+1,bonus,critical],name)
+      for(const [key,value] of Object.entries(minimum)){
+        if(value<2)continue
+        Object.assign(p,minimum,{[key]:value-1})
+        assert.equal(matching().length,0,name+' '+key)
+        rejected++
+      }
+    }
+  }
+  console.log('14 primary/secondary techniques, 28 AP cases, one-below refusals',rejected)
+})

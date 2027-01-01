@@ -2343,7 +2343,7 @@ function wear(s,id){
   s.baseStrength=rawSt;
   s._lastArmorStrength=strength;
   Object.assign(s,{armor:id,ac,dt,dr});
-  // Keep s.profile.strength at natural baseStrength so temporary Power Armor ST never unlocks permanent ST-gated perks;
+  // Keep s.profile.strength at natural baseStrength so removing armor restores the exact starting rating.
   // effectiveStat2274('strength') applies goods[s.armor].st dynamically everywhere.
   if(s.profile)s.profile={...s.profile,strength:rawSt};
   if(s.combat)s.combat.modes=[0,0];
@@ -2449,7 +2449,8 @@ const Unarmed = (() => {
       bonusHthAttacks = false, meleeDamage = Math.max(1, strength - 5) } = profile;
     const effSt = typeof effectiveStat2274 === 'function' ? effectiveStat2274('strength') : strength;
     const effAg = typeof effectiveStat2274 === 'function' ? effectiveStat2274('agility') : agility;
-    const effUnarmed = Math.max(unarmed || 0, profile.skills?.unarmed || 0);
+    const effUnarmed = typeof state!=='undefined' && profile===state.profile && typeof skillVal16==='function'
+      ? skillVal16('unarmed') : Math.max(unarmed || 0, profile.skills?.unarmed || 0);
     const hasHthPerk = bonusHthAttacks || (typeof hasPerk2274 === 'function' && hasPerk2274('bonusHth'));
     const eligible = ([,lv,st,ag,skill]) =>
       level >= lv && effSt >= st && effAg >= ag && effUnarmed >= skill;
@@ -2851,7 +2852,8 @@ const Rules = (() => {
     if (!['punch', 'kick'].includes(mode?.id) || !Object.hasOwn(penalty, part)) return 0;
     const armsCrip = typeof crippledArmCount2274 === 'function' ? crippledArmCount2274() : (state?.crippled === 'arm' ? 1 : 0);
     if (mode.id === 'punch' && armsCrip >= 2) return 0;
-    const skill=profile.unarmed??profile.skills?.unarmed??74;
+    const skill=typeof state!=='undefined' && profile===state.profile && typeof skillVal16==='function'
+      ? skillVal16('unarmed') : profile.unarmed??profile.skills?.unarmed??74;
     return attackOdds2274({mine:true,skill,ranged:false,
       ac:(tgt?.ac??foe.ac)+(tgt?.guard||0),size:tgt?.sizeBonus??(tgt?.multiHex||tgt?.skin==='Radscorpion'||tgt?.isFoe?15:0),
       aim:penalty[part],blind:isLimbCrippled2274('eye'),prone:tgt?.prone||tgt?.ko,light:targetLight2274(tgt)});
@@ -3345,6 +3347,11 @@ function getNpcSource(id,zoneId=window.ACTIVE_ZONE_ID){
     x:a.x,y:a.y,dir:a.dir??2,scale:a.scale||.90,buildingId:a.buildingId||null,actorRef:a
   };
 }
+// Rolled road families have a fresh purse on first materialization.
+// Loaded residents replace this initial amount with their saved balance.
+function encounterCaps2274(zoneId,amount,s=state){
+  return (amount||0)*(zoneId?.startsWith('mapper-trail-range-')&&s.perks?.includes('fortuneFinder')?2:1);
+}
 function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
   zoneId=deskZone2274(zoneId,id);
   if(id==='yardDog')return zoneId===ACTIVE_ZONE_ID?yardDog.here():null;
@@ -3374,7 +3381,7 @@ function getNpcCombatant(id,zoneId=window.ACTIVE_ZONE_ID){
       hostile:false,dead:false,stun:false,blind:false,slow:false,arms:false,
       x:src.x,y:src.y,dir:src.dir??2,scale:src.scale||.90,buildingId:src.buildingId||null,
       xp:sp.xp||50,xpGiven:false,fallT:null,hitT:0,attackPose:null,
-      loot,caps:sp.caps||0,moved:false
+      loot,caps:encounterCaps2274(zoneId,sp.caps),moved:false
     };
     if(roadFauna.has(src.skin)||window.sheetCast?.profile(src.skin)?.damage)Object.assign(rec,{kind:src.skin,isWild:true});
     if(src.skin==='Dog')Object.assign(rec,{kind:'dog',isDog:true,roadDog:true});
@@ -11519,6 +11526,10 @@ const CharacterStats = (() => {
     const startPoints = integer('skill points', p.skillPoints ?? 5 + 2 * p.intelligence, 0, 2147483647);
     const history = {...p.unarmedByLevel};
     const values = {}, undo = {};
+    // Never write a difficulty, perk or equipment adjustment into a training
+    // purchase. Prices use the current rating. Undo restores the exact cost.
+    const delta=Object.fromEntries(special.map(({id,code,value})=>[code,
+      typeof effectiveStat2274==='function'&&Number.isFinite(original?.[id])?effectiveStat2274(id,state)-value:0]));
     const meta = training.map(([id,name,bonus,multiplier,codes,description]) => {
       const base = bonus + multiplier * codes.reduce((sum,code) => sum + stats[code], 0);
       const tagged = tags.includes(id);
@@ -11527,7 +11538,9 @@ const CharacterStats = (() => {
       const initial = id === 'unarmed' ? p.unarmed ?? p.skills?.unarmed ?? levels.get(startLevel) : p.skills?.[id];
       values[id] = integer(id, initial ?? base + (tagged ? 20 : 0), 0, limit);
       undo[id] = [];
-      return {id,name,base,formula,description,tagged};
+      const modifier=multiplier*codes.reduce((sum,code)=>sum+delta[code],0)+
+        (typeof skillAdjustment2274==='function'?skillAdjustment2274(id,state):0);
+      return {id,name,base,formula,description,tagged,modifier};
     });
     const byId = new Map(meta.map(row => [row.id,row]));
     history[startLevel] = values.unarmed;
@@ -11536,9 +11549,10 @@ const CharacterStats = (() => {
     const dirty = () => level !== startLevel || points !== startPoints;
     const xp = () => level === startLevel && p.xp != null ? p.xp : xpForLevel(level);
     function row(skill) {
-      const {id, tagged} = skill, value = values[id], price = cost(value);
-      const step = Math.min(limit - value, tagged ? 2 : 1);
-      return {...skill, value, cost:price, step, canAdd:!locked() && step > 0 && points >= price,
+      const {id,tagged,modifier}=skill,permanent=values[id];
+      const value=Math.min(limit,permanent+modifier),price=cost(value);
+      const step=Math.min(limit-value,limit-permanent,tagged?2:1);
+      return {...skill, value, permanent, cost:price, step, canAdd:!locked() && step > 0 && points >= price,
         canRemove:!locked() && undo[id].length > 0};
     }
     function change(id, delta) {
@@ -11546,7 +11560,7 @@ const CharacterStats = (() => {
       const skill = row(byId.get(id));
       if (delta === 1) {
         if (!skill.canAdd) return false;
-        undo[id].push([skill.value,skill.cost]);
+        undo[id].push([skill.permanent,skill.cost]);
         values[id] += skill.step;
         points -= skill.cost;
       } else {
@@ -11725,7 +11739,11 @@ function character(back=null,pending=[]){
   const charName=(state.profile?.name||'Thirteen').trim()||'Thirteen';
   const charAge=Number.isInteger(state.profile?.age)?state.profile.age:25;
   const count=n=>n.toLocaleString('en-US');
-  const moves=()=>['punch','kick'].flatMap(id=>Unarmed.modes(id,d.profile).filter(m=>!m.aimed));
+  const moves=()=>{
+    const unarmed=d.skills.find(x=>x.id==='unarmed').value;
+    const p={...d.profile,unarmed,skills:{...d.profile.skills,unarmed}};
+    return ['punch','kick'].flatMap(id=>Unarmed.modes(id,p).filter(m=>!m.aimed));
+  };
   const kills=Number(state.combat.foe.hp<=0)+Object.values(state.npcCombat||{}).filter(v=>v.dead&&v.skin==='Radscorpion').length;
   const ratKills=Object.values(state.npcCombat||{}).filter(v=>v.dead&&v.isRat).length;
   const humanKills=Object.values(state.npcCombat||{}).filter(v=>v.dead&&!v.isRat&&v.faction!=='creature').length;

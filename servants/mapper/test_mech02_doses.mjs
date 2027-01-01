@@ -43,10 +43,17 @@ test('P14.04–05 two cumulative stages from ingestion. Exact ticks, actor, HP, 
 test('P14.05 existing low-intelligence dialogue and a high gate use current Mentats, never a permanent change',()=>{
   const script=readFileSync(new URL('../data/dialogs.js',import.meta.url),'utf8')
   const g=setup({profile:{intelligence:5,endurance:6},bag:{mentats:1}})
+  const core=readFileSync(new URL('../engine/core.js',import.meta.url),'utf8')
+  vm.runInContext(core.slice(core.indexOf('function dialogueStat2274('),core.indexOf('function hasPerk2274(')),g)
   vm.runInContext(script.slice(script.indexOf('  function hasStat('),script.indexOf('  const verdicts =')),g)
   const check=(high,low)=>assert.deepEqual([g.hasStat('IN',7),g.isLowInt(),g.state.profile.intelligence],[high,low,5])
   check(false,false);g.useChem2274('mentats',()=>.99);check(true,false)
-  g.advanceClock21(1440);check(false,true);g.advanceClock21(4320);check(false,false)
+  g.advanceClock21(1440);check(false,true)
+  g.state.perks=['smoothTalker']
+  check(false,false)
+  g.advanceClock21(4320);check(false,false)
+  g.state.perks.push('smoothTalker')
+  check(true,false)
 })
 test('P14.06 risk boundary, fractional rounding, delayed withdrawal effects and independent traits',()=>{
   for(const [id,risk,onset,penalty] of [['jet',50,2880,{ap:-1,st:-1,pe:-1}],['buffout',25,2880,{st:-2,ag:-3,en:-2}],

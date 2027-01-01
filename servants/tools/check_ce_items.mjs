@@ -79,6 +79,15 @@ for(const id of consumables){
     assert(!spec?.[key]&&!spec?.after?.[key],id+' unexpected '+key)
 }
 console.log('Matched '+consumables.length+' consumable records on selected fields. Campaign food HP and Gecko drink exposure reported separately.')
+// proto.cc 1560 and 1596. An intrinsic equipment bonus must have a
+// source in the effective record and must disappear on removal.
+for(const [id,pid,perk,strength,radiation] of [['power',3,62,3,30],['combat',17,63,0,20]]){
+  assert.equal(records.get(pid).readInt32BE(117),perk,id+' equipment perk')
+  assert.equal(ctx.items[id].st||0,strength,id+' ST')
+  assert.equal(ctx.items[id].radRes,radiation,id+' radiation resistance')
+}
+console.log('Matched both supported armor perks')
+const weaponPerks={58:'Long Range',59:'Accurate',60:'Penetrate'}
 const failed=new Set(),mapping={...ammo,...weapons}
 for(const [id,pid] of Object.entries(mapping)){
   const item=ctx.items[id],b=records.get(pid)
@@ -101,6 +110,7 @@ for(const [id,pid] of Object.entries(mapping)){
     continue
   }
   const w=item.weapon,flags=b.readUInt32BE(24)
+  check('weapon perk',w.perk||null,num(11)===-1?null:weaponPerks[num(11)])
   check('animation class',w.animationCode,num(0))
   check('failure class',w.failureClass,num(10))
   check('two hands',!!w.twoHanded,!!(flags&0x200))

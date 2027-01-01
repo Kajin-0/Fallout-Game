@@ -137,12 +137,7 @@ window.initServantsModule = function initServantsModule() {
   function hasStat(code, minVal) {
     const map = { ST: 'strength', PE: 'perception', EN: 'endurance', CH: 'charisma', IN: 'intelligence', AG: 'agility', LK: 'luck' };
     const key = map[code] || code.toLowerCase();
-    const perkBonus = (code === 'IN' && typeof perkRank2274 === 'function') ? perkRank2274('smoothTalker') * 2 : 0;
-    if (typeof effectiveStat2274 === 'function') {
-      return (effectiveStat2274(key, state) + perkBonus) >= minVal;
-    }
-    const chemBonus = typeof chemMod2274 === 'function' ? chemMod2274(code.toLowerCase()) : 0;
-    return ((state?.profile?.[key] ?? 5) + perkBonus + chemBonus) >= minVal;
+    return dialogueStat2274(key,state)>=minVal;
   }
   function isLowInt() { return !hasStat('IN', 4); }
   const verdicts = {
@@ -766,13 +761,13 @@ window.initServantsModule = function initServantsModule() {
   }
 
   const life = window.DistrictLife.bind({
-    player:()=>state, zone:()=>localSite()||window.ACTIVE_ZONE_ID, stat:k=>effectiveStat2274(k)+(k==='intelligence'?2*perkRank2274('smoothTalker'):0),
+    player:()=>state, zone:()=>localSite()||window.ACTIVE_ZONE_ID, stat:k=>dialogueStat2274(k),
     low:isLowInt, trait:k=>hasTrait21(k), skill:k=>skillVal16(k),
     // The sheet validates the entire profile. A partial record must neither
     // stop ordinary dialogue nor let an unknown skill qualify as a novice.
     practice(k) {
       try {
-        return CharacterStats.open(state).skills.find(row=>row.id===k)?.value;
+        return CharacterStats.open(state).skills.find(row=>row.id===k)?.permanent;
       } catch (err) {
         if (err instanceof RangeError) return undefined;
         throw err;
@@ -1003,7 +998,7 @@ window.initServantsModule = function initServantsModule() {
       const { skill, label } = goods[id].skillBook;
       // CE proto_instance.cc applies the raw skill increases one at a time.
       // Tagging doubles each one after Comprehension's integer adjustment.
-      const {value: cur, tagged} = CharacterStats.open(state).skills.find(row => row.id === skill);
+      const {value: cur, permanent, tagged} = CharacterStats.open(state).skills.find(row => row.id === skill);
       const hours = 11 - effectiveStat2274('intelligence');
       const base = Math.max(0, Math.floor((100 - cur) / 10));
       const hasComp = hasPerk2274('comprehension');
@@ -1012,7 +1007,7 @@ window.initServantsModule = function initServantsModule() {
       const fromPack = modal.open && modal.classList.contains('inventory');
       if (!fromPack && state.hands[state.active] === id) deduct16(state, id, state.active);
       if (gain) {
-        state.profile = {...state.profile, skills: {...state.profile?.skills, [skill]: nextVal}};
+        state.profile = {...state.profile, skills: {...state.profile?.skills, [skill]: Math.min(300,permanent+gain)}};
       }
       state.bag[id] -= 1;
       if (!state.bag[id]) delete state.bag[id];
@@ -6044,25 +6039,19 @@ window.initServantsModule = function initServantsModule() {
                 harmPlayer(15, 'Unsupervised Auto-Doc incision misfires (-15 HP)!');
                 return hide();
               }
-              state.caps -= cost;
-              s.vault8ImplantDone = true;
-              state.maxHP += 10;
-              state.hp = Math.min(state.maxHP, state.hp + 10);
-              if (state.profile) state.profile.endurance = Math.min(10, (state.profile.endurance || 5) + 1);
+              if (!recordVaultEnhancement2274('endurance',cost)) return hide();
               renderVitals();
               audio.play('skillOk');
               awardXP21(100, 'completing Vault 8 Sub-Dermal Conditioning');
               hide();
               update('Vault 8 Auto-Doc complete! Permanently gained +10 Max HP and +1 Endurance.');
             }]);
-            aOpts.push(['Run Optical Retinal Calibration (+1 Perception — ' + (cost ? cost + ' caps' : 'Free via Dr. Troy') + ').', () => {
+            if (naturalStat2274('perception')<10) aOpts.push(['Run Optical Retinal Calibration (+1 Perception — ' + (cost ? cost + ' caps' : 'Free via Dr. Troy') + ').', () => {
               if (!troyFriendly && !skillRoll16(hasSkill('doctor', 55) ? 'doctor' : 'science', -5).ok) {
                 harmPlayer(15, 'Unsupervised Auto-Doc laser misfires (-15 HP)!');
                 return hide();
               }
-              state.caps -= cost;
-              s.vault8ImplantDone = true;
-              if (state.profile) state.profile.perception = Math.min(10, (state.profile.perception || 5) + 1);
+              if (!recordVaultEnhancement2274('perception',cost)) return hide();
               audio.play('skillOk');
               awardXP21(100, 'completing Vault 8 Optical Retinal Calibration');
               hide();

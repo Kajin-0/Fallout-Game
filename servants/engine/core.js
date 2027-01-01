@@ -422,7 +422,7 @@ function shiftTalk(id){
  }else if(id==='fitter'){
    title='Pump fitter';
    line='Relay sticks. Two taps with a wrench and she sings. That’s how I got the name. Rain tank’s inside. Look up the pressure on the little green screen, then set the red wheel.';
-   if(!state.tag&&state.profile?.skills?.speech>=55)opts.push(['[Speech] Mercy can’t wait. Got a spare tag?',()=>{
+   if(!state.tag&&skillVal16('speech')>=55)opts.push(['[Speech] Mercy can’t wait. Got a spare tag?',()=>{
      state.tag=true;state.bag.tag=1;hide();audio.play('pickup');update('Two-Tap · Spare tag. Set 2 + 4 bar at the wheel.');
    },'gold']);
    opts.push(['Show me a punch.',()=>lesson('punch')],['Show me a kick.',()=>lesson('kick')]);
@@ -1747,15 +1747,27 @@ function generalSkillMod2274(id,s=state) {
   return ['firstAid','doctor','sneak','lockpick','steal','traps','science','repair','speech','barter','gambling','outdoorsman'].includes(id)?
     [20,0,-10][s.gameDifficulty??1]||0:0;
 }
-function skillVal16(id) {
+// skill.cc 235–267 and perk.cc 628–732. These are live additions,
+// separate from purchased points and the three starting tags.
+const skillPerks2274 = {
+  mrFixit:{repair:10,science:10}, medic:{firstAid:10,doctor:10},
+  masterThief:{steal:15,lockpick:15}, speaker:{speech:20}, gambler:{gambling:20},
+  harmless:{steal:20}, negotiator:{barter:10,speech:10}, salesman:{barter:20},
+  thief:{sneak:10,lockpick:10,steal:10,traps:10}, ranger:{outdoorsman:15}, survivalist:{outdoorsman:25}
+};
+function skillAdjustment2274(id,s=state) {
+  let bonus=generalSkillMod2274(id,s);
+  for(const perk of new Set(s.perks||[]))bonus+=skillPerks2274[perk]?.[id]||0;
+  // Ghost uses the raw tile before Night Vision.
+  if (id==='sneak' && s.perks?.includes('ghost') && typeof targetLight2274==='function' &&
+      targetLight2274(player,{ambient:true})>45875) bonus+=20;
+  return bonus;
+}
+function skillVal16(id,s=state) {
   try {
-    const row = CharacterStats.open(state).skills.find(s => s.id === id);
-    let val = (row?.value??0)+generalSkillMod2274(id);
-    // perk.cc checks the light on this tile, before Night Vision. The
-    // direction of the strict comparison in the supplied CE is unusual.
-    if (id==='sneak' && typeof hasPerk2274==='function' && hasPerk2274('ghost') &&
-        typeof targetLight2274==='function' && targetLight2274(player,{ambient:true})>45875) val+=20;
-    return Math.min(300,val);
+    const row=CharacterStats.open(s).skills.find(x=>x.id===id);
+    if(!row)return 0;
+    return row.permanent==null?Math.min(300,row.value+skillAdjustment2274(id,s)):row.value;
   } catch { return 0; }
 }
 function die16(faces = 100, rng = Math.random) {
@@ -1778,15 +1790,22 @@ function baseStrength2274(s = state) {
 }
 window.baseStrength2274 = baseStrength2274;
 
+// The profile holds creation SPECIAL with traits. Gain ranks are stored
+// once in perks. Armor, chems, health and the charter are transient.
+function naturalStat2274(stat,s=state) {
+  const base=stat==='strength'?baseStrength2274(s):s?.profile?.[stat]??5;
+  const gain='gain'+stat[0].toUpperCase()+stat.slice(1);
+  return Math.min(10,base+Number(!!s?.perks?.includes(gain)));
+}
 function effectiveStat2274(stat, s = state, raw = false) {
-  const p = s?.profile || {};
   const map = { strength: 'st', perception: 'pe', endurance: 'en', charisma: 'ch', intelligence: 'in', agility: 'ag', luck: 'lk' };
   const chemKey = map[stat] || stat;
   const chem = typeof chemMod2274 === 'function' ? chemMod2274(chemKey, s) : 0;
   const rad = typeof radMod2274 === 'function' ? radMod2274(chemKey, s) : 0;
   const armorSt = stat === 'strength' && typeof goods === 'object' ? (goods?.[s?.armor]?.st ?? 0) : 0;
   const shadesCh = stat === 'charisma' && (s?.bag?.mirroredShades > 0) ? 1 : 0;
-  const base = stat === 'strength' ? (baseStrength2274(s) + armorSt) : (p[stat] ?? 5);
+  const adrenaline=stat==='strength'&&s?.perks?.includes('adrenalineRush')&&s.hp<Math.floor(s.maxHP/2);
+  const base=naturalStat2274(stat,s)+armorSt+Number(!!adrenaline);
   const charter = stat === 'charisma' && s?.story?.reclamation_clamp === 'leg' ? -1 :
     stat === 'luck' && s?.story?.loadedDice ? 1 : 0;
   const total = base + chem + rad + shadesCh + charter;
@@ -3688,10 +3707,10 @@ function syncTraitsToProfile21() {
   renderVitals();
 }
 
-function awardXP21(amount, reason = '') {
+function awardXP21(amount, reason = '', {exact=false}={}) {
   if (!state || !amount) return;
   const swiftRanks = typeof perkRank2274 === 'function' ? perkRank2274('swiftLearner', state) : 0;
-  const awarded = amount + Math.trunc(amount * swiftRanks * 5 / 100);
+  const awarded = exact ? amount : amount + Math.trunc(amount * swiftRanks * 5 / 100);
   state.xpEarned = (state.xpEarned || 0) + awarded;
   spawnFloat16(player, '+' + awarded + ' XP', 'heal');
   if (reason) update('You gain ' + awarded + ' experience points' + (reason ? ' for ' + reason : '') + '.');
@@ -3771,7 +3790,7 @@ function rangedChance21(mode, part, profile, penaltyMap, target = null, trace = 
   const item = goods[mode.weapon], w = item.weapon;
   const scoped = w.perk === 'Scope Range' || mode.weapon === 'huntingRifle' && weaponState(mode.weapon).attachment;
   const stats = {
-    skill: profile.skills?.[mode.skill] ?? skillVal16(mode.skill),
+    skill: typeof state!=='undefined' && profile===state.profile && typeof skillVal16==='function' ? skillVal16(mode.skill) : profile.skills?.[mode.skill] ?? skillVal16(mode.skill),
     range: mode.range, maxRange: mode.maxRange, ranged: !mode.thrust,
     pe: effectiveStat2274('perception') + 2 * (typeof perkRank2274 === 'function' ? perkRank2274('sharpshooter') : 0),
     strength: effectiveStat2274('strength'), minST: item.minST,
@@ -5790,173 +5809,173 @@ function openTraits21(backFn = () => character()) {
 // === 10b. Authentic Fallout 2 Perks (20 Mechanically Wired Multi-Rank Perks), Faction Reputation & Karma Engine ===
 const PERKS2274 = [
   { id: 'awareness',       name: 'Awareness',          maxRank: 1, minLevel: 3, reqText: 'PE 5',
-    req: s => (s.profile?.perception ?? 5) >= 5,
+    req: s => effectiveStat2274('perception',s) >= 5,
     icon: 'art/vaultboy/perk_awareness.webp', artIdx: 19,
     effectShort: 'Exact enemy HP, weapon & AC on hover',
     desc: 'Hovering any enemy reveals exact hit points, equipped weapon, and Armor Class.' },
   { id: 'bonusMove',       name: 'Bonus Move',         maxRank: 2, minLevel: 6, reqText: 'AG 5',
-    req: s => (s.profile?.agility ?? 10) >= 5,
+    req: s => effectiveStat2274('agility',s) >= 5,
     icon: 'art/vaultboy/perk_bonus_move.webp', artIdx: 35,
     effectShort: '+2 free movement AP / rank each turn',
     desc: 'For each rank, gain +2 free movement-only Action Points at the start of every combat round.' },
   { id: 'toughness',       name: 'Toughness',          maxRank: 3, minLevel: 3, reqText: 'EN 6, LK 6',
-    req: s => (s.profile?.endurance ?? 5) >= 6 && (s.profile?.luck ?? 5) >= 6,
+    req: s => effectiveStat2274('endurance',s) >= 6 && effectiveStat2274('luck',s) >= 6,
     icon: 'art/vaultboy/perk_toughness.webp', artIdx: 31,
     effectShort: '+10% Normal DR per rank (up to +30%)',
     desc: 'Permanently adds +10% Normal Damage Resistance per rank, stacking cleanly with armor.' },
   { id: 'quickPockets',    name: 'Quick Pockets',      maxRank: 1, minLevel: 3, reqText: 'AG 5',
-    req: s => (s.profile?.agility ?? 10) >= 5,
+    req: s => effectiveStat2274('agility',s) >= 5,
     icon: 'art/vaultboy/perk_quick_pockets.webp', artIdx: 10,
     effectShort: 'Inventory in combat costs 2 AP (was 4)',
     desc: 'Opening Inventory during combat costs 2 Action Points instead of 4 Action Points.' },
   { id: 'ghost',           name: 'Ghost',              maxRank: 1, minLevel: 6, reqText: 'Sneak 60%',
-    req: () => skillVal16('sneak') >= 60,
+    req: s => skillVal16('sneak',s) >= 60,
     icon: 'art/vaultboy/perk_ghost.webp', artIdx: 8,
     effectShort: '+20% Sneak on bright tiles',
     desc: 'Gain 20 points of Sneak above 70% local light.' },
   { id: 'smoothTalker',    name: 'Smooth Talker',      maxRank: 3, minLevel: 3, reqText: 'IN 4',
-    req: s => (s.profile?.intelligence ?? 5) >= 4,
+    req: s => effectiveStat2274('intelligence',s) >= 4,
     icon: 'art/vaultboy/perk_smooth_talker.webp', artIdx: 14,
-    effectShort: '+2 dialogue IN per rank',
-    desc: 'Counts as +2 Intelligence per rank for dialogue checks and Vault City deduction options.' },
+    effectShort: '+1 dialogue IN per rank',
+    desc: 'Counts as +1 Intelligence per rank for dialogue checks and Vault City deduction options.' },
   { id: 'educated',        name: 'Educated',           maxRank: 3, minLevel: 6, reqText: 'IN 6',
-    req: s => (s.profile?.intelligence ?? 5) >= 6,
+    req: s => effectiveStat2274('intelligence',s) >= 6,
     icon: 'art/vaultboy/perk_educated.webp', artIdx: 22,
     effectShort: '+2 Skill Points / level per rank',
     desc: 'Gain two Skill Points now and two more per rank on every future level-up.' },
   { id: 'strongBack',      name: 'Strong Back',        maxRank: 3, minLevel: 3, reqText: 'ST 6, EN 6',
-    req: s => baseStrength2274(s) >= 6 && (s.profile?.endurance ?? 5) >= 6,
+    req: s => effectiveStat2274('strength',s) >= 6 && effectiveStat2274('endurance',s) >= 6,
     icon: 'art/vaultboy/perk_strong_back.webp', artIdx: 25,
     effectShort: '+50 lbs Carry Weight per rank',
     desc: 'Permanently increases Carry Weight by +50 lbs per rank (up to +150 lbs).' },
   { id: 'earlierSequence', name: 'Earlier Sequence',   maxRank: 3, minLevel: 3, reqText: 'PE 6',
-    req: s => (s.profile?.perception ?? 5) >= 6,
+    req: s => effectiveStat2274('perception',s) >= 6,
     icon: 'art/vaultboy/perk_earlier_sequence.webp', artIdx: 26,
     effectShort: '+2 Sequence per rank',
     desc: 'React faster when violence breaks out: permanently adds +2 Sequence per rank.' },
   { id: 'healer',          name: 'Healer',             maxRank: 2, minLevel: 3, reqText: 'PE 7, AG 6, IN 5, First Aid 40%',
-    req: s => (s.profile?.perception ?? 5) >= 7 && (s.profile?.agility ?? 5) >= 6 && (s.profile?.intelligence ?? 5) >= 5 && skillVal16('firstAid') >= 40,
+    req: s => effectiveStat2274('perception',s) >= 7 && effectiveStat2274('agility',s) >= 6 && effectiveStat2274('intelligence',s) >= 5 && skillVal16('firstAid',s) >= 40,
     icon: 'art/vaultboy/perk_healer.webp', artIdx: 6,
-    effectShort: '+6 HP healed with First Aid & Doctor / rank',
-    desc: 'Steady hands under pressure: restore +6 additional HP per rank whenever First Aid or Doctor succeeds.' },
+    effectShort: 'First Aid and Doctor heal more per rank',
+    desc: 'Each rank raises the minimum healing by 4 HP and the maximum by 10 HP on successful treatment.' },
   { id: 'empathy',         name: 'Empathy',            maxRank: 1, minLevel: 6, reqText: 'PE 7, IN 5',
-    req: s => (s.profile?.perception ?? 5) >= 7 && (s.profile?.intelligence ?? 5) >= 5,
+    req: s => effectiveStat2274('perception',s) >= 7 && effectiveStat2274('intelligence',s) >= 5,
     icon: 'art/vaultboy/perk_empathy.webp', artIdx: 21,
     effectShort: 'Highlights NPC dialogue reaction tones',
     desc: 'Read a listener’s reaction before speaking. Blue signals approval, green is neutral and red warns of anger.' },
   { id: 'actionBoy',       name: 'Action Boy',         maxRank: 2, minLevel: 12, reqText: 'AG 5',
-    req: s => (s.profile?.agility ?? 5) >= 5,
+    req: s => effectiveStat2274('agility',s) >= 5,
     icon: 'art/vaultboy/perk_action_boy.webp', artIdx: 20,
     effectShort: '+1 permanent Max AP per rank',
     desc: 'Permanently increases Maximum Action Points by +1 per rank for every combat turn.' },
   { id: 'lifegiver',       name: 'Lifegiver',          maxRank: 2, minLevel: 12, reqText: 'EN 4',
-    req: s => (s.profile?.endurance ?? 5) >= 4,
+    req: s => effectiveStat2274('endurance',s) >= 4,
     icon: 'art/vaultboy/perk_lifegiver.webp', artIdx: 29,
     effectShort: '+4 Max HP now & +4 HP / rank on level-up',
     desc: 'Gain +4 Max HP immediately and +4 additional Hit Points per rank every time you gain a level.' },
   { id: 'moreCriticals',   name: 'More Criticals',     maxRank: 3, minLevel: 6, reqText: 'LK 6',
-    req: s => (s.profile?.luck ?? 5) >= 6,
+    req: s => effectiveStat2274('luck',s) >= 6,
     icon: 'art/vaultboy/perk_more_criticals.webp', artIdx: 24,
     effectShort: '+5% Critical Chance per rank',
     desc: 'Permanently increases your base Critical Hit Chance by +5% per rank (up to +15%).' },
   { id: 'dodger',          name: 'Dodger',             maxRank: 1, minLevel: 9, reqText: 'AG 6',
-    req: s => (s.profile?.agility ?? 5) >= 6,
+    req: s => effectiveStat2274('agility',s) >= 6,
     icon: 'art/vaultboy/perk_dodger.webp', artIdx: 23,
     effectShort: '+5 permanent Armor Class',
     desc: 'Harder to pin down in a firefight: permanently adds +5 to your Armor Class.' },
   { id: 'sharpshooter',    name: 'Sharpshooter',       maxRank: 1, minLevel: 9, reqText: 'PE 7, IN 6',
-    req: s => (s.profile?.perception ?? 5) >= 7 && (s.profile?.intelligence ?? 5) >= 6,
+    req: s => effectiveStat2274('perception',s) >= 7 && effectiveStat2274('intelligence',s) >= 6,
     icon: 'art/vaultboy/perk_sharpshooter.webp', artIdx: 0,
     effectShort: '+2 effective PE for ranged accuracy',
     desc: 'Better distance sighting adds +2 effective Perception when computing ranged hit chance (+8% at range).' },
   { id: 'weaponHandling',  name: 'Weapon Handling',    maxRank: 1, minLevel: 12, reqText: 'AG 5, ST ≤ 6',
-    req: s => (s.profile?.agility ?? 5) >= 5 && baseStrength2274(s) <= 6,
+    req: s => effectiveStat2274('agility',s) >= 5 && effectiveStat2274('strength',s) <= 6,
     icon: 'art/vaultboy/perk_strong_back.webp', artIdx: 25,
     effectShort: '+3 effective ST for weapon Min ST checks',
     desc: 'You can handle heavier firearms and melee weapons with ease: +3 effective Strength when checking weapon minimum Strength requirements.' },
   { id: 'masterTrader',    name: 'Master Trader',      maxRank: 1, minLevel: 12, reqText: 'CH 7, Barter 75%',
-    req: s => (s.profile?.charisma ?? 5) >= 7 && skillVal16('barter') >= 75,
+    req: s => effectiveStat2274('charisma',s) >= 7 && skillVal16('barter',s) >= 75,
     icon: 'art/vaultboy/perk_master_trader.webp', artIdx: 15,
     effectShort: '25% discount when buying from merchants',
     desc: 'Sharp wasteland haggling slashes merchant asking prices by 25% across every barter table.' },
   { id: 'betterCriticals', name: 'Better Criticals',   maxRank: 1, minLevel: 9, reqText: 'PE 6, LK 6, AG 4',
-    req: s => (s.profile?.perception ?? 5) >= 6 && (s.profile?.luck ?? 5) >= 6 && (s.profile?.agility ?? 5) >= 4,
+    req: s => effectiveStat2274('perception',s) >= 6 && effectiveStat2274('luck',s) >= 6 && effectiveStat2274('agility',s) >= 4,
     icon: 'art/vaultboy/perk_better_criticals.webp', artIdx: 32,
     effectShort: '+20 bonus on critical hit severity table',
     desc: 'Your critical hits strike deadlier vitals: +20% shift on the Fallout 2 critical severity table.' },
   { id: 'bonusRof',        name: 'Bonus Rate of Fire', maxRank: 1, minLevel: 15, reqText: 'AG 7, IN 6, PE 6',
-    req: s => (s.profile?.agility ?? 5) >= 7 && (s.profile?.intelligence ?? 5) >= 6 && (s.profile?.perception ?? 5) >= 6,
+    req: s => effectiveStat2274('agility',s) >= 7 && effectiveStat2274('intelligence',s) >= 6 && effectiveStat2274('perception',s) >= 6,
     icon: 'art/vaultboy/perk_bonus_rof.webp', artIdx: 33,
     effectShort: '−1 AP cost on all ranged firearm/energy attacks',
     desc: 'Faster trigger discipline reduces the AP cost of all firearm and energy weapon attacks by 1 AP (min 2).' },
   { id: 'bonusHth',        name: 'Bonus HtH Attacks',  maxRank: 1, minLevel: 15, reqText: 'AG 6',
-    req: s => (s.profile?.agility ?? 5) >= 6,
+    req: s => effectiveStat2274('agility',s) >= 6,
     icon: 'art/vaultboy/perk_bonus_hth.webp', artIdx: 3,
     effectShort: '−1 AP cost on melee & unarmed attacks',
     desc: 'Mastered close-quarters cadence reduces the AP cost of all unarmed and melee weapon strikes by 1 AP (min 2).' },
   // === Tier 2 Classic Fallout 2 Perks (25 Mechanically Wired Perks) ===
   { id: 'bonusHthDmg',     name: 'Bonus HtH Damage',   maxRank: 3, minLevel: 3, reqText: 'AG 6, ST 6',
-    req: s => (s.profile?.agility ?? 5) >= 6 && baseStrength2274(s) >= 6,
+    req: s => effectiveStat2274('agility',s) >= 6 && effectiveStat2274('strength',s) >= 6,
     icon: 'art/vaultboy/unarmed.webp', artIdx: 3,
     effectShort: '+2 melee & unarmed damage per rank',
     desc: 'Years of hard scrabbling add +2 damage per rank to every unarmed and melee weapon attack.' },
   { id: 'bonusRangedDmg',  name: 'Bonus Ranged Damage',maxRank: 2, minLevel: 6, reqText: 'AG 6, LK 6',
-    req: s => (s.profile?.agility ?? 5) >= 6 && (s.profile?.luck ?? 5) >= 6,
+    req: s => effectiveStat2274('agility',s) >= 6 && effectiveStat2274('luck',s) >= 6,
     icon: 'art/vaultboy/small_guns.webp', artIdx: 0,
     effectShort: '+2 damage per shot on ranged weapons / rank',
     desc: 'Each rank adds 2 damage to every bullet or beam that hits.' },
   { id: 'fasterHealing',   name: 'Faster Healing',     maxRank: 3, minLevel: 3, reqText: 'EN 6',
-    req: s => (s.profile?.endurance ?? 5) >= 6,
+    req: s => effectiveStat2274('endurance',s) >= 6,
     icon: 'art/vaultboy/perk_healer.webp', artIdx: 29,
     effectShort: '+2 Healing Rate per rank when resting',
     desc: 'Your body mends wounds far more rapidly: +2 permanent Healing Rate per rank whenever you rest.' },
   { id: 'quickRecovery',   name: 'Quick Recovery',     maxRank: 1, minLevel: 6, reqText: 'AG 5',
-    req: s => (s.profile?.agility ?? 5) >= 5,
+    req: s => effectiveStat2274('agility',s) >= 5,
     icon: 'art/vaultboy/walking.webp', artIdx: 35,
     effectShort: 'Stand up from knockdown for 1 AP (was 3)',
     desc: 'You roll cleanly back onto your feet after being knocked prone, spending only 1 Action Point instead of 3.' },
   { id: 'stonewall',       name: 'Stonewall',          maxRank: 1, minLevel: 3, reqText: 'ST 6',
-    req: s => baseStrength2274(s) >= 6,
+    req: s => effectiveStat2274('strength',s) >= 6,
     icon: 'art/vaultboy/perk_toughness.webp', artIdx: 31,
-    effectShort: '50% resistance to knockdown & knockback',
-    desc: 'Planted low and steady: you resist half of all combat knockdowns and explosive or critical knockbacks.' },
+    effectShort: 'Resist knockback and halve the distance',
+    desc: 'You have about an even chance to hold your ground. If pushed, you travel half as far.' },
   { id: 'nightVision',     name: 'Night Vision',       maxRank: 1, minLevel: 3, reqText: 'PE 6',
-    req: s => (s.profile?.perception ?? 5) >= 6,
+    req: s => effectiveStat2274('perception',s) >= 6,
     icon: 'art/vaultboy/perception.webp', artIdx: 19,
-    effectShort: 'Halves night outdoor ranged accuracy penalty',
-    desc: 'Your eyes adapt quickly to wasteland gloom, cutting outdoor darkness ranged penalties in half.' },
+    effectShort: 'See better in low light',
+    desc: 'Your eyes adapt to gloom. You see up to 20 percentage points more light when aiming.' },
   { id: 'cautiousNature',  name: 'Cautious Nature',    maxRank: 1, minLevel: 3, reqText: 'PE 6',
-    req: s => (s.profile?.perception ?? 5) >= 6,
+    req: s => effectiveStat2274('perception',s) >= 6,
     icon: 'art/vaultboy/outdoorsman.webp', artIdx: 17,
     effectShort: '+3 effective PE for encounters & spotting traps',
     desc: 'You stay alert on open trails and in dark corridors: +3 effective Perception when spotting ambushes and floor traps.' },
   { id: 'comprehension',   name: 'Comprehension',      maxRank: 1, minLevel: 3, reqText: 'IN 6',
-    req: s => (s.profile?.intelligence ?? 5) >= 6,
+    req: s => effectiveStat2274('intelligence',s) >= 6,
     icon: 'art/vaultboy/perk_educated.webp', artIdx: 22,
     effectShort: '1.5× skill points gained from Skill Books',
     desc: 'You absorb technical manuals far more thoroughly, gaining 50% more skill points from every Skill Book you read.' },
   { id: 'swiftLearner',    name: 'Swift Learner',      maxRank: 3, minLevel: 3, reqText: 'IN 4',
-    req: s => (s.profile?.intelligence ?? 5) >= 4,
+    req: s => effectiveStat2274('intelligence',s) >= 4,
     icon: 'art/vaultboy/intelligence.webp', artIdx: 22,
     effectShort: '+5% Experience Points per rank',
     desc: 'You learn rapidly from every ordeal: permanently gain +5% bonus Experience Points per rank from all sources.' },
   { id: 'silentRunning',   name: 'Silent Running',     maxRank: 1, minLevel: 6, reqText: 'AG 6, Sneak 50%',
-    req: s => (s.profile?.agility ?? 5) >= 6 && skillVal16('sneak') >= 50,
+    req: s => effectiveStat2274('agility',s) >= 6 && skillVal16('sneak',s) >= 50,
     icon: 'art/vaultboy/perk_ghost.webp', artIdx: 8,
     effectShort: 'Running no longer breaks Sneak mode',
     desc: 'Move swiftly through shadowed corridors without giving yourself away: running keeps Sneak active.' },
   { id: 'radResistance',   name: 'Rad Resistance',     maxRank: 2, minLevel: 6, reqText: 'EN 6, IN 4',
-    req: s => (s.profile?.endurance ?? 5) >= 6 && (s.profile?.intelligence ?? 5) >= 4,
+    req: s => effectiveStat2274('endurance',s) >= 6 && effectiveStat2274('intelligence',s) >= 4,
     icon: 'art/vaultboy/endurance.webp', artIdx: 31,
     effectShort: '+15% permanent Radiation Res. per rank',
     desc: 'Better shielding habits and constitution add +15% permanent Radiation Resistance per rank.' },
   { id: 'snakeater',       name: 'Snakeater',          maxRank: 2, minLevel: 6, reqText: 'EN 3',
-    req: s => (s.profile?.endurance ?? 5) >= 3,
+    req: s => effectiveStat2274('endurance',s) >= 3,
     icon: 'art/vaultboy/medical.webp', artIdx: 29,
     effectShort: '+25% permanent Poison Res. per rank',
     desc: 'Hardened against wasteland venoms: permanently adds +25% Poison Resistance per rank.' },
   { id: 'magneticPersonality', name: 'Magnetic Personality', maxRank: 1, minLevel: 6, reqText: 'CH ≤ 9',
-    req: s => (s.profile?.charisma ?? 5) < 10,
+    req: s => effectiveStat2274('charisma',s) < 10,
     icon: 'art/vaultboy/charisma.webp', artIdx: 21,
     effectShort: '+1 active companion party slot (max 5)',
     desc: 'People naturally rally behind you: increases your maximum active companion limit by +1 (up to 5).' },
@@ -5966,17 +5985,17 @@ const PERKS2274 = [
     effectShort: '+50 lbs permanent Carry Weight',
     desc: 'Methodical packing lets you haul an extra +50 lbs of salvage, ammo, and rations without slowing down.' },
   { id: 'pyromaniac',      name: 'Pyromaniac',         maxRank: 1, minLevel: 9, reqText: 'Big Guns 75%',
-    req: () => skillVal16('bigGuns') >= 75,
+    req: s => skillVal16('bigGuns',s) >= 75,
     icon: 'art/vaultboy/big_guns.webp', artIdx: 1,
     effectShort: '+5 bonus damage with fire weapons',
     desc: 'You know exactly how to maximize incendiary fuel mixtures: +5 bonus damage on Flamer and Molotov attacks.' },
   { id: 'demolitionExpert',name: 'Demolition Expert',  maxRank: 1, minLevel: 9, reqText: 'AG 4, Traps 75%',
-    req: s => (s.profile?.agility ?? 5) >= 4 && skillVal16('traps') >= 75,
+    req: s => effectiveStat2274('agility',s) >= 4 && skillVal16('traps',s) >= 75,
     icon: 'art/vaultboy/traps.webp', artIdx: 11,
     effectShort: '+10 explosive damage & safe trap disarming',
     desc: 'Master of fuses and charges: +10 damage on all explosives and zero risk of premature detonation when disarming traps.' },
   { id: 'lightStep',       name: 'Light Step',         maxRank: 1, minLevel: 9, reqText: 'AG 5, LK 5',
-    req: s => (s.profile?.agility ?? 5) >= 5 && (s.profile?.luck ?? 5) >= 5,
+    req: s => effectiveStat2274('agility',s) >= 5 && effectiveStat2274('luck',s) >= 5,
     icon: 'art/vaultboy/walking.webp', artIdx: 35,
     effectShort: 'Halves chance of triggering floor traps',
     desc: 'Sure-footed awareness halves your chance of tripping concealed mines and floor traps as you walk.' },
@@ -5986,12 +6005,12 @@ const PERKS2274 = [
     effectShort: 'Replace one permanent Trait with another',
     desc: 'Wasteland radiation has altered your physiology: swap one of your optional Traits for a different Trait permanently.' },
   { id: 'livingAnatomy',   name: 'Living Anatomy',     maxRank: 1, minLevel: 12, reqText: 'Doctor 60%',
-    req: () => skillVal16('doctor') >= 60,
+    req: s => skillVal16('doctor',s) >= 60,
     icon: 'art/vaultboy/doctor.webp', artIdx: 7,
     effectShort: '+10% Doctor & +5 damage vs living targets',
     desc: 'Deep anatomical insight permanently raises Doctor by +10% and adds +5 damage against all living creatures and humans.' },
   { id: 'hthEvade',        name: 'HtH Evade',          maxRank: 1, minLevel: 12, reqText: 'Unarmed 75%',
-    req: () => skillVal16('unarmed') >= 75,
+    req: s => skillVal16('unarmed',s) >= 75,
     icon: 'art/vaultboy/perk_dodger.webp', artIdx: 31,
     effectShort: '+2 AC per unused AP plus Unarmed ÷ 12',
     desc: 'With both hands free of drawn weapons, gain 2 Armor Class per unused AP plus 1 per 12 points of Unarmed until your next turn. A power fist qualifies.' },
@@ -6001,28 +6020,105 @@ const PERKS2274 = [
     effectShort: 'Tag a fourth skill (2× training)',
     desc: 'Double past and future training in one more skill. Its starting rating stays the same.' },
   { id: 'pickpocket',      name: 'Pickpocket',         maxRank: 1, minLevel: 15, reqText: 'AG 8, Steal 80%',
-    req: s => (s.profile?.agility ?? 5) >= 8 && skillVal16('steal') >= 80,
+    req: s => effectiveStat2274('agility',s) >= 8 && skillVal16('steal',s) >= 80,
     icon: 'art/vaultboy/steal.webp', artIdx: 10,
-    effectShort: 'Ignores item size, weight & facing when stealing',
-    desc: 'Legerdemain perfected: ignore item weight, stack count, and facing penalties whenever you pick pockets.' },
+    effectShort: 'Ignore item size and facing when stealing',
+    desc: 'Item size and the direction the owner faces no longer penalize theft. Repeated attempts still get harder.' },
   { id: 'silentDeath',     name: 'Silent Death',       maxRank: 1, minLevel: 18, reqText: 'AG 10, Sneak 80%, Unarmed 80%',
-    req: s => (s.profile?.agility ?? 5) >= 10 && skillVal16('sneak') >= 80 && skillVal16('unarmed') >= 80,
+    req: s => effectiveStat2274('agility',s) >= 10 && skillVal16('sneak',s) >= 80 && skillVal16('unarmed',s) >= 80,
     icon: 'art/vaultboy/sneak.webp', artIdx: 8,
     effectShort: '2× melee/unarmed damage sneaking from behind',
     desc: 'An undetected first melee or unarmed strike from behind doubles normal damage. Critical hits use their own multiplier.' },
   { id: 'sniper',          name: 'Sniper',             maxRank: 1, minLevel: 24, reqText: 'AG 8, PE 8, Small Guns 80%',
-    req: s => (s.profile?.agility ?? 5) >= 8 && (s.profile?.perception ?? 5) >= 8 && skillVal16('smallGuns') >= 80,
+    req: s => effectiveStat2274('agility',s) >= 8 && effectiveStat2274('perception',s) >= 8 && skillVal16('smallGuns',s) >= 80,
     icon: 'art/vaultboy/perk_sharpshooter.webp', artIdx: 0,
     effectShort: 'Ranged hits upgrade to Criticals on Luck roll',
     desc: 'A hit with a firearm or energy weapon becomes a critical hit on a successful Luck check (d10 ≤ LK).' },
   { id: 'slayer',          name: 'Slayer',             maxRank: 1, minLevel: 24, reqText: 'AG 8, ST 8, Unarmed 80%',
-    req: s => (s.profile?.agility ?? 5) >= 8 && baseStrength2274(s) >= 8 && skillVal16('unarmed') >= 80,
+    req: s => effectiveStat2274('agility',s) >= 8 && effectiveStat2274('strength',s) >= 8 && skillVal16('unarmed',s) >= 80,
     icon: 'art/vaultboy/melee_weapons.webp', artIdx: 4,
     effectShort: 'Every unarmed & melee hit becomes a Critical Hit',
-    desc: 'Walk the path of the master fighter: every successful unarmed or melee hit automatically becomes a Critical Hit.' }
+    desc: 'Walk the path of the master fighter: every successful unarmed or melee hit automatically becomes a Critical Hit.' },
+  // These entries use the supplied table's positive ranks and the local
+  // campaign's live consumers. A perk without a consumer is not offered.
+  {id:'hereAndNow',name:'Here and Now',maxRank:1,minLevel:3,confirm:true,
+    reqText:'Below Level 99',req:s=>(s.profile?.level||1)<99&&experienceGap2274(s)>0,
+    icon:'art/vaultboy/thumbs_up.webp',effectShort:'Advance one level',
+    desc:'Receive exactly the experience needed for the next level. Normal training, health and companion advancement apply.'},
+  ...['strength','perception','endurance','charisma','intelligence','agility','luck'].map((stat,index)=>{
+    const label=stat[0].toUpperCase()+stat.slice(1),code=['ST','PE','EN','CH','IN','AG','LK'][index];
+    return {id:'gain'+label,name:'Gain '+label,maxRank:1,minLevel:12,confirm:true,stat,
+      reqText:code+' below 10',req:s=>naturalStat2274(stat,s)<10&&effectiveStat2274(stat,s)<10,
+      icon:'art/vaultboy/'+stat+'.webp',artIdx:index,effectShort:'+1 '+code,
+      desc:'Permanently add one point of '+label+'. The bonus follows you through equipment changes and illness. Previous level awards stay the same.'};
+  }),
+  {id:'mrFixit',name:'Mr. Fixit',maxRank:1,minLevel:12,reqText:'Repair or Science 40%',
+    req:s=>skillVal16('repair',s)>=40||skillVal16('science',s)>=40,
+    icon:'art/vaultboy/repair.webp',effectShort:'+10% Repair and Science',
+    desc:'You understand the machinery as well as the theory. Both technical skills improve.'},
+  {id:'medic',name:'Medic',maxRank:1,minLevel:12,reqText:'First Aid or Doctor 40%',
+    req:s=>skillVal16('firstAid',s)>=40||skillVal16('doctor',s)>=40,
+    icon:'art/vaultboy/medical.webp',effectShort:'+10% First Aid and Doctor',
+    desc:'A steady hand helps you patch up fresh wounds and treat serious injuries.'},
+  {id:'masterThief',name:'Master Thief',maxRank:1,minLevel:12,reqText:'Steal and Lockpick 50%',
+    req:s=>skillVal16('steal',s)>=50&&skillVal16('lockpick',s)>=50,
+    icon:'art/vaultboy/lockpick.webp',effectShort:'+15% Steal and Lockpick',
+    desc:'Locks and pockets both yield to a practiced touch.'},
+  {id:'speaker',name:'Speaker',maxRank:1,minLevel:9,reqText:'Speech 50%',req:s=>skillVal16('speech',s)>=50,
+    icon:'art/vaultboy/perk_smooth_talker.webp',effectShort:'+20% Speech',desc:'You can keep a crowd listening and win over a reluctant audience.'},
+  {id:'gambler',name:'Gambler',maxRank:1,minLevel:6,reqText:'Gambling 50%',req:s=>skillVal16('gambling',s)>=50,
+    icon:'art/vaultboy/gambling.webp',effectShort:'+20% Gambling',desc:'You know when to buy in and when to walk away.'},
+  {id:'harmless',name:'Harmless',maxRank:1,minLevel:6,reqText:'Steal 50%, Karma 50',
+    req:s=>skillVal16('steal',s)>=50&&(s.story?.karma??s.karma??0)>=50,
+    icon:'art/vaultboy/karma.webp',effectShort:'+20% Steal',desc:'Your good name helps you get close to an easy mark.'},
+  {id:'negotiator',name:'Negotiator',maxRank:1,minLevel:6,reqText:'Barter and Speech 50%',
+    req:s=>skillVal16('barter',s)>=50&&skillVal16('speech',s)>=50,
+    icon:'art/vaultboy/barter.webp',effectShort:'+10% Barter and Speech',desc:'You know what to offer and how to put it into words.'},
+  {id:'salesman',name:'Salesman',maxRank:1,minLevel:6,reqText:'Barter 50%',req:s=>skillVal16('barter',s)>=50,
+    icon:'art/vaultboy/barter.webp',effectShort:'+20% Barter',desc:'Even the last thing in your pack can fetch a fair price.'},
+  {id:'thief',name:'Thief',maxRank:1,minLevel:3,reqText:'No other requirements',req:()=>true,
+    icon:'art/vaultboy/lockpick.webp',effectShort:'+10% Sneak, Lockpick, Steal and Traps',
+    desc:'You move quietly, notice tripwires and keep your hands out of sight.'},
+  {id:'survivalist',name:'Survivalist',maxRank:1,minLevel:3,reqText:'EN 6, IN 6, Outdoorsman 40%',
+    req:s=>effectiveStat2274('endurance',s)>=6&&effectiveStat2274('intelligence',s)>=6&&skillVal16('outdoorsman',s)>=40,
+    icon:'art/vaultboy/outdoorsman.webp',effectShort:'+25% Outdoorsman',desc:'You read the weather and spot signs of trouble along the trail.'},
+  {id:'heaveHo',name:'Heave Ho!',maxRank:3,minLevel:6,reqText:'ST below 9',req:s=>effectiveStat2274('strength',s)<9,
+    icon:'art/vaultboy/throwing.webp',effectShort:'+2 ST per rank for throwing range',
+    desc:'Use up to 10 Strength for a throw, subject to the range of the object. Your other attacks are unchanged.'},
+  {id:'adrenalineRush',name:'Adrenaline Rush',maxRank:1,minLevel:6,reqText:'ST below 10',req:s=>effectiveStat2274('strength',s)<10,
+    icon:'art/vaultboy/strength.webp',effectShort:'+1 ST below half HP',desc:'The extra strength lasts until you recover to half your maximum hit points, rounded down.'},
+  {id:'presence',name:'Presence',maxRank:3,minLevel:3,reqText:'CH 6',req:s=>effectiveStat2274('charisma',s)>=6,
+    icon:'art/vaultboy/charisma.webp',effectShort:'+10 initial reaction per rank',desc:'You make a better first impression. People still remember what you do.'},
+  {id:'cultOfPersonality',name:'Cult of Personality',maxRank:1,minLevel:12,reqText:'CH 10',req:s=>effectiveStat2274('charisma',s)>=10,
+    icon:'art/vaultboy/charisma.webp',effectShort:'Favorable personal reputation',
+    desc:'People look kindly on your reputation, even when they would usually disapprove. Local disputes and personal grudges still count.'},
+  {id:'karmaBeacon',name:'Karma Beacon',maxRank:1,minLevel:9,reqText:'CH 6',req:s=>effectiveStat2274('charisma',s)>=6,
+    icon:'art/vaultboy/karma.webp',effectShort:'Karma counts twice for reactions',
+    desc:'Word of your good and bad deeds travels fast. Your recorded Karma stays the same.'},
+  {id:'ranger',name:'Ranger',maxRank:1,minLevel:6,reqText:'PE 6',req:s=>effectiveStat2274('perception',s)>=6,
+    icon:'art/vaultboy/outdoorsman.webp',effectShort:'+15% Outdoorsman and +1 encounter selection',
+    desc:'A trained eye helps you recognize signs of life on the road and pick up unusual trails.'},
+  {id:'fortuneFinder',name:'Fortune Finder',maxRank:1,minLevel:6,reqText:'LK 8',req:s=>effectiveStat2274('luck',s)>=8,
+    icon:'art/vaultboy/luck.webp',effectShort:'Double newly generated roadside cash',
+    desc:'Ordinary groups you meet on the road carry twice their usual caps. Stores and fixed rewards are unchanged.'},
+  {id:'pathfinder',name:'Pathfinder',maxRank:2,minLevel:6,reqText:'EN 6, Outdoorsman 40%',
+    req:s=>effectiveStat2274('endurance',s)>=6&&skillVal16('outdoorsman',s)>=40,
+    icon:'art/vaultboy/outdoorsman.webp',effectShort:'25% less walking time per rank',
+    desc:'Choose a faster path on your next overland walk. Freight schedules and trips underway keep their original time.'},
+  {id:'explorer',name:'Explorer',maxRank:1,minLevel:9,reqText:'No other requirements',req:()=>true,
+    icon:'art/vaultboy/wanderer.webp',effectShort:'+2 to encounter selection',
+    desc:'Find unusual company on the road. This changes the selection of a meeting only after a successful encounter roll.'},
+  {id:'scout',name:'Scout',maxRank:1,minLevel:3,reqText:'PE 7',req:s=>effectiveStat2274('perception',s)>=7,
+    icon:'art/vaultboy/perception.webp',effectShort:'See one square farther, +1 encounter selection',
+    desc:'See more terrain on the world map as you travel. You can spot landmarks from farther away.'}
 ];
 window.PERKS2274 = PERKS2274;
 
+// interpreter_extra.cc opGiqOption uses one extra point per rank.
+// This adjustment is local to dialogue and never affects training.
+function dialogueStat2274(key,s=state) {
+  return effectiveStat2274(key,s)+(key==='intelligence'?perkRank2274('smoothTalker',s):0);
+}
 function perkRank2274(id, s = state) {
   if (!Array.isArray(s?.perks)) return 0;
   let n = 0;
@@ -6052,6 +6148,12 @@ function canTakePerk2274(pkOrId, s = state) {
   if (availablePerks2274(s) <= 0) return { ok: false, reason: 'No perk points available.' };
   return { ok: true, reason: 'Requirements met.' };
 }
+function experienceGap2274(s=state) {
+  const level=s?.profile?.level||1;
+  if (level>=99) return 0;
+  const base=s.profile?.xp??CharacterStats.xpForLevel(level);
+  return Math.max(0,CharacterStats.xpForLevel(level+1)-base-(s.xpEarned||0));
+}
 function learnPerk2274(id) {
   // Spend before changing traits. Skilled changes future offers only.
   const pendingPerks = availablePerks2274() - 1;
@@ -6068,13 +6170,17 @@ function applyPerkSelection2274(id) {
   if (id === 'tagPerk' || id === 'mutatePerk') return false;
   learnPerk2274(id);
   const rank = perkRank2274(id, state);
-  if (id === 'educated') state.profile.skillPoints = (state.profile.skillPoints ?? 0) + 2;
+  if (id === 'hereAndNow') awardXP21(experienceGap2274(), 'Here and Now', {exact:true});
+  if (id === 'educated') {
+    const held=state.profile.skillPoints??0;
+    state.profile.skillPoints=Math.max(held,Math.min(99,held+2));
+  }
   if (id === 'lifegiver') {
     state.maxHP = (state.maxHP || 40) + 4;
     state.hp = Math.min(state.maxHP, (state.hp || 0) + 4);
   }
   if (id === 'livingAnatomy') {
-    const curDoc = skillVal16('doctor');
+    const curDoc = CharacterStats.open(state).skills.find(row=>row.id==='doctor').permanent;
     state.profile ||= { level: 5, strength: 5, agility: 10, unarmed: 75 };
     state.profile.skills = { ...(state.profile.skills || {}), doctor: Math.min(300, curDoc + 10) };
   }
@@ -6095,11 +6201,34 @@ function permanentSkillBases2274(profile, traits) {
   if (hasPerk2274('livingAnatomy')) base.doctor += 10;
   return base;
 }
+// The clinic awards one of two campaign enhancements at its existing
+// story gate. Rebase affected skills without baking live effects into them.
+function recordVaultEnhancement2274(stat,cost) {
+  if (!state.profile||state.story.vault8ImplantDone||state.caps<cost||
+      !['endurance','perception'].includes(stat)) return false;
+  const before=CharacterStats.open(state).profile;
+  const traits=state.traits||[];
+  const next={...before,[stat]:Math.min(10,before[stat]+1)};
+  const oldBase=permanentSkillBases2274(before,traits);
+  const newBase=permanentSkillBases2274(next,traits);
+  const skills={...before.skills};
+  for (const [id] of SKILL_META_2274) {
+    skills[id]=Math.max(0,Math.min(300,skills[id]+newBase[id]-oldBase[id]));
+  }
+  state.profile={...state.profile,[stat]:next[stat],skills};
+  state.story.vault8ImplantDone=true;
+  state.caps-=cost;
+  if (stat==='endurance') {
+    state.maxHP+=10;
+    state.hp=Math.min(state.maxHP,state.hp+10);
+  }
+  return true;
+}
 function tagPreview2274() {
   // CE skill.cc doubles trained increases for the fourth tag. Only the
   // original three get the +20 starting bonus.
   const base = permanentSkillBases2274(state.profile, state.traits);
-  return Object.fromEntries(CharacterStats.open(state).skills.map(({id, value}) => [
+  return Object.fromEntries(CharacterStats.open(state).skills.map(({id, permanent:value}) => [
     id, [value, Math.min(300, value + Math.max(0, value - base[id]))]
   ]));
 }
@@ -6298,20 +6427,24 @@ function getNpcReaction2274(npcOrKey, s = state) {
   else if (fac === 'followers') score += (rep.followers || 0) * 5;
   else if (fac === 'bos') score += (rep.bos || 0) * 5;
   else if (fac === 'caravan') score += (rep.caravan || 0) * 5;
-  const k = s?.story?.karma || 0;
+  // Initial disposition, reputation and personal history are distinct.
+  score+=10*perkRank2274('presence',s);
+  const k=(s?.story?.karma||0)*(hasPerk2274('karmaBeacon',s)?2:1);
+  const cult=hasPerk2274('cultOfPersonality',s);
+  const reputation=amount=>cult?Math.abs(amount):amount;
   if (k >= 50) score += 10;
-  else if (k <= -50) score -= 15;
+  else if (k <= -50) score += reputation(-15);
   if (hasTrait21('sexAppeal', s?.profile) && npc) {
     const pSex = femaleClaimant(s?.profile) ? 'female' : 'male';
     const nSex = npcSex2274(npc);
     score += (pSex !== nSex ? 15 : -15);
   }
   const ruthless = fac === 'slaver' || fac === 'enclave' || fac === 'scavenger';
-  if (hasKarmaBadge2274('champion', s)) score += ruthless ? -15 : 15;
+  if (hasKarmaBadge2274('champion', s)) score += reputation(ruthless ? -15 : 15);
   if (hasKarmaBadge2274('prizefighter', s) && (fac === 'stacks' || fac === 'stacksBell' || fac === 'caravan')) score += 10;
-  if (hasKarmaBadge2274('graveDigger', s) && !ruthless) score -= 10;
-  if (hasKarmaBadge2274('berserker', s) && !ruthless) score -= 15;
-  if (hasKarmaBadge2274('slaver', s) && !ruthless) score -= 20;
+  if (hasKarmaBadge2274('graveDigger', s) && !ruthless) score += reputation(-10);
+  if (hasKarmaBadge2274('berserker', s) && !ruthless) score += reputation(-15);
+  if (hasKarmaBadge2274('slaver', s) && !ruthless) score += reputation(-20);
   if (key && s?.npcReaction?.[key]) score += s.npcReaction[key];
   return Math.max(-100, Math.min(100, Math.round(score)));
 }
@@ -6407,7 +6540,7 @@ function openPerks2274(backFn = () => character()) {
               <div class="pk22-reqline ${activeMeets ? 'ok' : 'no'}">
                 ${activeMeets ? '✓' : '✗'} Req: Level ${activePk.minLevel}, ${activePk.reqText}
               </div>
-              <div class="pk22-hint">${activeChk.ok ? 'Click perk in list to learn immediately.' : activeChk.reason}</div>
+              <div class="pk22-hint">${activeChk.ok ? (activePk.confirm?'Select to review and confirm.':'Click perk in list to learn immediately.') : activeChk.reason}</div>
             </footer>
           </article>
         </div>
@@ -6436,7 +6569,7 @@ function openPerks2274(backFn = () => character()) {
       const rl = paper.querySelector('.pk22-reqline');
       rl.className = 'pk22-reqline ' + (m ? 'ok' : 'no');
       rl.textContent = (m ? '✓' : '✗') + ' Req: Level ' + pk.minLevel + ', ' + pk.reqText;
-      paper.querySelector('.pk22-hint').textContent = c.ok ? 'Click perk in list to learn immediately.' : c.reason;
+      paper.querySelector('.pk22-hint').textContent = c.ok ? (pk.confirm?'Select to review and confirm.':'Click perk in list to learn immediately.') : c.reason;
     };
 
     pane.querySelectorAll('[data-pkrow]').forEach(row => {
@@ -6453,8 +6586,18 @@ function openPerks2274(backFn = () => character()) {
         previewId = id;
         if (id === 'tagPerk') { openTagPerkModal2274(() => openPerks2274(backFn)); return; }
         if (id === 'mutatePerk') { openMutatePerkModal2274(() => openPerks2274(backFn)); return; }
-        if (!applyPerkSelection2274(id)) return;
-        render();
+        const selected=PERKS2274.find(pk=>pk.id===id);
+        const learn=()=>{if(applyPerkSelection2274(id))render()};
+        if (selected.confirm) {
+          scrollY=pane.querySelector('.pk22-list')?.scrollTop||0;
+          const stat=selected.stat;
+          const effect=stat?selected.name+' · '+naturalStat2274(stat)+' → '+(naturalStat2274(stat)+1):
+            '+'+experienceGap2274()+' XP · Level '+(state.profile.level+1);
+          return show('Character   /   Perks','Confirm perk',effect,[
+            ['Take '+selected.name+'.',learn,'gold'],['Cancel.',render]
+          ],'','system',render);
+        }
+        learn();
       };
     });
   }
@@ -6490,7 +6633,8 @@ function doseOwner2274(t,s) {
 function doseTarget2274(owner,s) {
   if (owner==='@player') return s;
   if (owner.startsWith('@party/')) return partyOwner2274(owner.slice(7),s);
-  return s.npcCombat?.[owner] || window.mapperSession?.visit?.regions?.[owner.split(':')[0]]?.actors?.[owner.split(':')[1]];
+  const [zone,id]=owner.split(':');
+  return s.npcCombat?.[owner] || window.mapperSession?.visit?.regions?.[zone.replace(/^mapper-/,'')]?.actors?.[id];
 }
 function doseModifiers2274(ch,stat,now) {
   if (!ch) return 0;
