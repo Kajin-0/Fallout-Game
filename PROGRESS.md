@@ -3,6 +3,7 @@
 Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**LOC01 · P08 locker check** · the User · Check generated LOCKER6 against REDMENT and DENBUS1. Preserve solid contacts, door swings and manual placements. Verify the left approach in reopened F5 shops.
 **LOC01 · P01–P08** · the User · from 1d21d12 · Detached Mapper presets only. Preserve classic FO2 ground-floor continuity, CE foreground reveal and native registration. Compare PLAN01 court and mixed street 271501 in both art paths. Prove preview isolation, CLI parity, browser history and reopened F5 travel.
 **PLAN01 · P01–P08** · the User · from ab009af · [Detached room networks and ladder registration](servants/tools/plan01/README.md).
 **VERT01 · P01–P08** · the User · from 7a4483a · [Detached vertical travel studies](servants/tools/vert01/README.md). No campaign binding.
