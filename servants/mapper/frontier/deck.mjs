@@ -3,7 +3,8 @@ import {ordinary} from './range.mjs'
 import {ensure,page} from '../project.mjs'
 import {validId} from '../world.mjs'
 import {integer,text} from '../content.mjs'
-import {landTypes} from './country.mjs'
+import {chart,landTypes} from './country.mjs'
+import {journey,locate} from './bearing.mjs'
 import {mix,hash} from './author.mjs'
 import {lay,biomes} from './wilds.mjs'
 import {prepareStory} from './trail-stories.mjs'
@@ -79,20 +80,26 @@ export function selectionDraw(s,n,draw,luck=s.profile?.luck??5){
   const difficulty=(1-(s.gameDifficulty??1))*5
   return Math.max(0,Math.min(n-1,Math.floor(draw*(n+1))+luck-5+bonus+difficulty))
 }
+// A ticket is quoted before r.trip exists. Resolve the watch on that
+// ticket's itinerary, including reverse journeys and later watches.
+function atMinute(root,t,due){
+  const routes=root?.routes
+  if(routes)return chart(routes).at(locate(journey(routes,t),due))
+}
 export function deal(deck,t,r,s,outdoorsman=0,repeat=false,root,luck){
   const rng=mix(hash([r.seed,t.id,t.from,t.to].join('/')))
   const first=cause(r,s)
   const pending=first&&deck.some(c=>first===c.id)
   const calls=[]
-  const add=(id,fraction,reason=false)=>{
+  const add=(id,due,reason=false)=>{
     const c=deck.find(k=>k.id===id)
     // Advance the old stream only where it used to consume the avoidance
     // draw. Approach, second slot and due minute must keep their exact keys.
     if(c.danger&&t.mode!=='freight'&&!r.events.scout&&outdoorsman<40&&!s.sneak)rng()
-    const call={id,state:'ahead',due:Math.floor(t.minutes*fraction),east:rng()>=.5,reason}
-    calls.push(reserve(call,r.seed+'/leg/'+t.id,trackingInputs(s,outdoorsman)))
+    const call={id,state:'ahead',due,east:rng()>=.5,reason}
+    calls.push(reserve(call,r.seed+'/leg/'+t.id,trackingInputs(s,outdoorsman),false,()=>atMinute(root,t,due)))
   }
-  if(pending)add(first,.26,true)
+  if(pending)add(first,Math.floor(t.minutes*.26),true)
   if(!frequencyTest(s,t.risk,rng()))return calls
   const badge=status(s,r)
   const pool=[]
@@ -108,10 +115,14 @@ export function deal(deck,t,r,s,outdoorsman=0,repeat=false,root,luck){
   }
   const draw=selectionDraw(s,n,rng(),luck)
   const row=pool.find(([,end])=>draw<end)
+  // Share a single minute draw between the reservation and its receipt.
+  let due
+  const firstDue=()=>due??=Math.floor(t.minutes*((pending?.63:.34)+rng()*.16))
   if(repeat){
-    const stop=ordinary(r,t.kind,t.id,t.from+'/'+t.to,!!row,t.mode,outdoorsman,s.sneak,s,root)
+    const stop=ordinary(r,t.kind,t.id,t.from+'/'+t.to,!!row,t.mode,outdoorsman,s.sneak,s,root,0,undefined,
+      ()=>atMinute(root,t,firstDue()))
     if(stop){
-      calls.push({...stop,state:'ahead',due:Math.floor(t.minutes*((pending?.63:.34)+rng()*.16))})
+      calls.push({...stop,state:'ahead',due:firstDue()})
       return onward(calls,r,t,s,outdoorsman,root)
     }
   }
@@ -119,7 +130,7 @@ export function deal(deck,t,r,s,outdoorsman=0,repeat=false,root,luck){
     // A second pending consequence can already be the local draw. Keep
     // its exact card and minute without turning it into a free refusal.
     const id=row[0].id
-    add(id,(pending ? .63 : .34)+rng()*.16,id==='poster'||id==='inspection'&&!!r.events.audit)
+    add(id,firstDue(),id==='poster'||id==='inspection'&&!!r.events.audit)
   }
   return repeat&&row?onward(calls,r,t,s,outdoorsman,root):calls
 }
@@ -140,7 +151,8 @@ function onward(calls,r,t,s,skill,root){
       (t.mode==='freight'?17:0)-(r.events.scout?15:0)-(t.credit||0)
     if(!frequencyTest(s,Math.max(2,chance),roll()))continue
     if(calls.at(-1).family)traffic.events.rangeLast=calls.at(-1).family
-    const stop=ordinary(traffic,t.kind,t.id,bearing,false,t.mode,skill,s.sneak,s,root,i)
+    const stop=ordinary(traffic,t.kind,t.id,bearing,false,t.mode,skill,s.sneak,s,root,i,undefined,
+      ()=>atMinute(root,t,due))
     if(stop&&!calls.some(c=>c.id===stop.id))calls.push({...stop,state:'ahead',due})
   }
   return calls

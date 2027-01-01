@@ -63,7 +63,7 @@ export function roadCard(root,c){
   const field=options.get(c.id).find(o=>o.company===c.company)
   return field&&resolve({...field,id:card.id})
 }
-export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root,watch=0,road){
+export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root,watch=0,road,cellAt){
   const stamp=r.seed+'/'+(leg?'leg':'mile')+'/'+(leg||r.survey.walked)+(watch?'/'+watch:'')
   const dice=mix(hash('traffic/'+stamp+'/'+bearing))
   // The existing exposure roll has already succeeded. Partition it instead
@@ -99,7 +99,7 @@ export function ordinary(r,kind,leg,bearing,hasStory,mode,skill,sneak,s={},root,
   const company=ore||bookCompany(options.get(card.id),bearing,stamp,road)
   if(company)ticket.company=company
   reserveApproach(ticket,s)
-  reserve(ticket,stamp,trackingInputs(s,skill))
+  reserve(ticket,stamp,trackingInputs(s,skill),false,cellAt)
   if(stampCoast(root,ticket,card,kind))return ticket
   stampDesert(root,ticket,card)
   stampHighland(root,ticket,card)

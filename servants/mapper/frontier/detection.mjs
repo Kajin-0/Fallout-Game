@@ -44,12 +44,21 @@ function draw(stamp,id){
   return 1+Math.floor(mix(hash('detection/1/'+stamp+'/'+id))()*100)
 }
 
-export function reserve(call,stamp,skill,escort=false){
+// A resolved chart cell may carry the CE TileInfo value. No correspondence
+// is known for the current charter. Never derive it from risk or land type.
+const validTile=n=>Number.isInteger(n)&&n>= -70&&n<=0
+export function reserve(call,stamp,skill,escort=false,cellAt){
   const kind=call.reason?'dispatch':escort?'escort':'roll'
   const d=call.detection={kind,stamp}
   if(kind==='roll'){
-    const inputs=typeof skill==='number'?{base:skill,sensor:false,tile:0}:skill
+    const inputs=typeof skill==='number'?{base:skill,sensor:false,tile:0}:{...skill}
     const roll=draw(stamp,call.id)
+    // The first ordinary call draws its due minute after the detection die.
+    // Look up its position only now, on the original booking stream.
+    if(cellAt){
+      const modifier=cellAt()?.encounterDifficultyModifier
+      inputs.tile=validTile(modifier)?modifier:0
+    }
     const {threshold,detected}=notice(inputs.base,roll,inputs)
     Object.assign(d,inputs,{roll,skill:threshold-inputs.tile,threshold})
     call.bypass=detected
@@ -63,7 +72,7 @@ const detailed=d=>['base','sensor','tile','threshold'].some(k=>Object.hasOwn(d,k
 function receipt(d){
   if(!detailed(d))return notice(d.skill,d.roll)
   if(!Number.isSafeInteger(d.base)||d.base<0||typeof d.sensor!=='boolean'||
-    !Number.isInteger(d.tile)||d.tile< -70||d.tile>0)return
+    !validTile(d.tile))return
   const result=notice(d.base,d.roll,d)
   if(d.threshold===result.threshold&&d.skill===result.threshold-d.tile)return result
 }
