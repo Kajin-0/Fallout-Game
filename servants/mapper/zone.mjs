@@ -8,6 +8,7 @@ import {actorHeight,nearestSurvey} from './survey/grid.mjs'
 import {cameraFence} from './survey/camera.mjs'
 import {curtains} from './steam.mjs'
 import * as W from './world.mjs'
+import {workSide} from './survey/furniture.mjs'
 import {activeLight,illuminate,nightCover,targetLight} from './lighting.mjs'
 import {diagnostic} from './viewport.mjs'
 import {channels} from './spatial.mjs'
@@ -15,6 +16,10 @@ import {artwork,orderDrawables,roofAt,depth} from './render.mjs'
 
 export function destination(e) {
   const {o,p,dx,dy}=e
+  // A directional action needs the same intrinsic face for path selection
+  // and the final reach check. Leave legacy all-side fittings alone.
+  if(p.survey&&o.action&&o.fitting?.base.faces.length===1)
+    return {x:o.x,y:o.y,id:o.id,fitting:o.fitting}
   // A supported survey fitting can present its working face toward one
   // of the two near hexes. The usual reach and obstruction tests still
   // apply. Do not offset artwork, firing geometry or passage controls.
@@ -221,7 +226,8 @@ export function zoneFor(scene,visual,art) {
     m.path=(a,b,blocked)=>W.route(a,b,{blocked,occupied:W.occupancy(scene,m.actors())})||[]
     m.talk=(actor,start)=>W.approach(scene,actor,start,W.occupancy(scene,m.actors()),null,true)
     m.approach=(item,start)=>item.exit?.vertical?faceOf(scene,item.exit,W.occupancy(scene,m.actors())):item.exit?scene.at(item.goal):W.approach(scene,item.goal,start,W.occupancy(scene,m.actors()))
-    m.closeTo=(item,p)=>item.exit?.vertical?p.cell===faceOf(scene,item.exit):item.exit?p.cell===scene.at(item.goal):Math.hypot(p.x-item.goal.x,(p.y-item.goal.y)*1.45)<138&&
+    m.closeTo=(item,p)=>item.exit?.vertical?p.cell===faceOf(scene,item.exit):item.exit?p.cell===scene.at(item.goal):
+      workSide(item.goal,p)&&Math.hypot(p.x-item.goal.x,(p.y-item.goal.y)*1.45)<138&&
       !scene.trace(p,item.goal,'interact',item.subject)
     m.hidden=(t)=>{
       if(!t||t.goal&&scene.ids.get(t.subject)?.o.door)return false

@@ -67,6 +67,8 @@ The preview envelope contains the spec, encoded project text, SHA-256 and audit.
 
 [PLAN01](../../servants/tools/plan01/README.md) presets cover A branching intake, B L wing, C work yard, D open court, home, shop, workshop, street, ladder and stairs. Try the front door and receiving desk in A, both court doors in D and all three entrances in street. For plan/ladder visit the workroom, descend, inspect the lower stores, try the barred hatch, release it, return and climb the main ladder. The older building and cellar presets remain available separately. Do not assume that independently drawn sites can be overlaid on an existing map.
 
+For a directional fitting, try `plan/shop 271501`. Enter the front door in F5 and click the rusted locker on the right. The player walks to its left-facing handle to inspect it. New trade and repair rooms prefer a matching wall and reserve the approach before placing more furniture. See the [furnishing rule and fallback](../../servants/tools/gen02/modular/README.md#loc01--left-facing-rusted-lockers). Reopening a previous draft preserves its placements.
+
 ## Choose a starting point
 
 Pass each example after `node "$L" build`, followed by a **new** output directory. The parent must exist outside Git and the inputs. Each row starts independently. A city seed does not automatically incorporate a separate building or cellar. Use only supported placement operations on a copy.

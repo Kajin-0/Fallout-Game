@@ -30,8 +30,9 @@ export function draw(brief,seed){
 const edge=['JCD1002/sv-s408-406/1/-1','sv-s408-406/JCD1003/1/1',
   'JDD1002/sv-s860-850/0/1','sv-s860-850/JDD1003/0/1','CNI2007/JAS1000/1/-1',
   'JAS1000/CNI2007/1/1','CNI2018/JCS1001/1/-1','JDS1000/CNI2018/0/0']
-export function stock(lib,name,bill){
-  const rec=lib.parts.get(name)?.[0]
+export function stock(lib,name,bill,accept){
+  const options=lib.parts.get(name)
+  const rec=accept?options?.find(({o})=>accept(o)):options?.[0]
   assert(rec,'Missing donor '+name)
   const {o,source,part,ref,i,j}=rec
   bill[name]??={source,part,ref,i,j,count:0}
