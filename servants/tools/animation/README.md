@@ -162,3 +162,37 @@ materials, procedural coefficients, manifests and rendered pages outside Git.
    map guards and reload. A gallery lookup alone cannot establish gameplay use.
    Repeat after integrating main. Roll back by launching the preserved starting
    installation on the same port with the same profile.
+
+### VF03 motion review and recovery through P11
+
+Keep the VF02 installation and its ledger together. Recreate the comparison
+from a verified copy. The only revised registrations are free/Run, free/Kick,
+free/Throw and free/Hit1. Survey with its shared rest, Walk, Punch, Use,
+Pickup, Dodge and the rear reaction retain their original VF02 takes. No
+additional registration, item rule, diagnostic clip or alternate rig is needed.
+
+* Verify sheet 133 against its own directional originals. Use the signed
+  offsets from each direction and accumulate per-frame deltas. Remove cyclic
+  translation for an in-place review and measure origin alignment separately
+  from centered overlap. Keep unobservable joints and ambiguous shadow ink
+  explicit. The landmarks in `female_audit.py` describe outlines only.
+* Restore the private pose arrays, frozen R05 stack and paired surface proofs.
+  Solve both meshes for each key. Compare an independent replay with the pose,
+  body, hair and surface digests. Check lengths, ground contact, bends, strain,
+  hand clearance and dense non-adjacent crossings at suspect keys. Retain
+  measurements separately from render output. Register decoded crops through
+  `vault_female.refinement` against the matching VF02 record. Rebuild only
+  the affected pages and index in a separate verified installation.
+* Supply the measured stride with the Run take. Project the planted sole in
+  each direction, keep flight entries empty and restart the tracker at stops.
+  Walking uses its own measurements. The Kick mark comes from the female
+  strip. Sample on each side of contact using the combat clock. Do not change
+  world travel, damage, AP or projectile events to align a presentation.
+  Earlier inventories lack these two fields and retain their prior cadence.
+* Run `python -m unittest test_female_audit test_vault_female` and the VF02
+  checks above. Verify the served page digests, rectangles, entry and exit
+  holds, movement and equipped selection. Compare fresh M01 sessions from
+  the same initial quicksave with the campaign review guard. Keep live
+  footage separate from controlled timing tests. Preserve the signed-off
+  environment overlays and test the complete cumulative archive on each
+  supported starting inventory before delivery.
