@@ -49,3 +49,19 @@ Run `python -m unittest vf01.test_surface` from the animation tools
 directory with NumPy and SciPy. Fixtures are synthetic. The caller owns all
 pose data, support masks, parameter choices and contact interpretation.
 The frozen replay path and game do not import this experiment.
+
+### Guided bending on a masked surface
+
+For offline comparisons, construct a `surface.Domain` in a common rest space.
+`bending.Extension(domain, bend, tether)` factors a screened thin plate
+system once. Both lengths use the rest mesh units and can be scalars or
+arrays in domain order. Increasing bend resists curvature changes.
+Decreasing tether keeps free vertices closer to their target positions.
+
+Pass a target position and a proper rotation for every domain vertex to
+`fit(anchors, rotations, steps)`. The first pass transports the rest
+gradient and curvature. Further steps estimate local rotations from the
+last solution. Assign the result only at `extension.ids`. The adjacent
+fixed ring supplies the boundary conditions. The caller owns the mask,
+pose controls, falloff and checks for contacts and material distortion.
+The solver makes no collision or injectivity guarantee.
