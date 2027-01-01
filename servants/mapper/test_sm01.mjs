@@ -84,7 +84,7 @@ for(const id of layouts){
   const [actor,b]=party
   const player=scene.start
   const api={player,state:{hp:29},partner:()=>null,present:()=>party,freeCell:()=>true,cover:()=>0,
-    distance:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)/W.HEX.dx,observe:()=>true}
+    distance:W.hexDistance,observe:()=>true}
   const sides=fieldSides({map:m,api,area:{flags:{}},zone:{mapper:{trace:scene.trace}}})
   assert.equal(sides.begin(),!!actor.weapon)
   if(!actor.weapon)continue
@@ -98,7 +98,13 @@ for(const id of layouts){
   if(plan.target)assert.equal(plan.cost,6)
   assert(!sides.choose(actor,w,5,0)?.target)
   assert(!sides.legal(actor,player,w))
-  assert.equal(expend(actor,w).shots,actor.load)
+  // A burst-capable gun now defaults to single. Exercise both choices
+  // against the same starting stock and retain the empty-magazine check.
+  const single={...actor}
+  assert.equal(expend(single,w).shots,1)
+  assert.equal(single.rounds,actor.load-1)
+  assert.equal(expend(actor,w,!rocket).shots,actor.load)
+  assert.equal(actor.rounds,0)
   assert.equal(refill(actor,w),0)
   if(rocket){
     const h=party[3]
