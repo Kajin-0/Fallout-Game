@@ -118,7 +118,12 @@ async function townTest(api,request,mark=async()=>{}){
   await page.setInputFiles('#locFile',{name:'town.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(request))})
   await page.waitForFunction(key=>document.getElementById('locPreset').value===key,request.recipe)
   const spec=JSON.parse(await download('#locSave'))
-  if(request.era){
+  if(request.stage){
+    assert.equal(await page.inputValue('#locStage'),request.stage)
+    assert.equal(await page.locator('#locEra').isVisible(),request.stage==='history')
+  }
+  if(request.era&&request.stage!=='history')assert.equal(spec.era,request.era)
+  if(request.era&&request.stage==='history'){
     assert.equal(await page.inputValue('#locEra'),request.era)
     for(const option of await page.locator('#locEra option').evaluateAll(aa=>aa.map(o=>o.value))){
       await page.selectOption('#locEra',option)

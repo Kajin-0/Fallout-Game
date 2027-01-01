@@ -1,3 +1,5 @@
+import {service} from './loc02/levels/service.mjs'
+import {pit} from './loc02/levels/town.mjs'
 import {developed} from './loc02/architecture/neighborhood.mjs'
 import {purposes} from '../mapper/loc02/programs.mjs'
 import {standalone} from './loc02/architecture/parcel.mjs'
@@ -145,6 +147,8 @@ export function generateLocation(input,cache){
   const spec=specification(input)
   if(spec.version===2){
     const ctx=cache||context(kitPath(),process.env.P10_MANIFEST)
+    if(spec.recipe==='facility/service')return service(ctx,spec)
+    if(spec.stage==='levels')return pit(ctx,spec)
     if(['architecture','interiors','history'].includes(spec.stage))return developed(ctx,spec)
     if(spec.recipe==='parcel/build')return standalone(ctx,spec)
     return spec.recipe.startsWith('town/')?town(ctx,spec):landscape(ctx,spec)

@@ -229,6 +229,16 @@ export function validate(map, reg) {
       'Invalid survey contact on '+obj.id)
     if(obj.onRoof)require(p.layer==='props' && obj.group && !obj.container && !obj.action && !obj.door && !obj.footprints,
       'Roof fittings need a room and no floor interaction on '+obj.id)
+    // A removable cover changes the drawing of a shaft only. Both states
+    // retain the same stop, working face, adjacent stops and fall clearance.
+    if('coveredBy' in obj){
+      const flag=obj.coveredBy
+      require(validId(flag)&&map.survey&&!map.survey.source&&obj.proto==='sv-s988-977-g'&&obj.solid&&
+        !obj.effectFlag&&!obj.effectUnless&&map.exits?.some(e=>e.vertical?.fixture===obj.id&&
+          e.vertical.method==='down'&&e.vertical.stack===2&&e.when?.flags?.[flag]===true)&&
+        map.objects.some(o=>o.effectUnless===flag&&o.x===obj.x&&o.y===obj.y),
+        'Missing paired cover or catch on '+obj.id)
+    }
     if('effectFlag' in obj||'effectUnless' in obj)require(('effectFlag' in obj)!==('effectUnless' in obj)&&
       validId(obj.effectFlag||obj.effectUnless)&&obj.solid===false&&obj.sight===false&&
       p.layer==='props'&&!obj.channels&&!obj.footprints&&!obj.onRoof&&!obj.door&&!obj.container&&!obj.action&&!obj.examine,
@@ -283,6 +293,7 @@ export function validate(map, reg) {
 }
 
 export function visiblePiece(o,flags){
+  if(o.coveredBy)return !!flags?.[o.coveredBy]
   if(o.effectUnless)return !flags?.[o.effectUnless]
   return !o.effectFlag||!!flags?.[o.effectFlag]
 }

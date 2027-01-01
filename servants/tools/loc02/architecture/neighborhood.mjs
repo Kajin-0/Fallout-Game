@@ -117,7 +117,8 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
   const library=supports(ctx),built=new Map()
   const resolve=(id,rng)=>{
     const seed=rng.get('partition/'+id)
-    const reservation=brief.cellars?.[id]&&below(library,rng.get('basement/'+id))
+    const reservation=brief.floors?.reserve(library,id,rng)||
+      (brief.cellars?.[id]&&below(library,rng.get('basement/'+id)))
     const b=parcel(library,brief.purpose[id],seed,{reservation})
     built.set(id,b)
     return formOf(id,b.unit)
@@ -155,7 +156,8 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
       present.push(p)
       units.push(unit)
       checks.push(approach(p,unit))
-      if(main)lower.push(basement(library,b.extra,t,{m,main},brief.cellars[p.id]))
+      if(main&&!brief.floors?.fit(library,b.extra,t,{m,main},p.id,batch,lower))
+        lower.push(basement(library,b.extra,t,{m,main},brief.cellars[p.id]))
     }
     if(era){
       frame.poleFaces=planned
@@ -203,7 +205,7 @@ export function developed(ctx,spec,brief=briefs[spec.recipe.split('/')[1]]){
   const graph=basin(spec,brief),batch=ctx.batch(),lower=[],tokens={}
   const all=graph.wards.map(w=>construct(ctx,batch,graph,spec,brief,w,lower,tokens))
   const districts=all.map(d=>d.report)
-  const generation=spec.era?'loc02/v2.5':spec.conditions?'loc02/v2.4':'loc02/v2.3'
+  const generation=brief.generation??(spec.era?'loc02/v2.5':spec.conditions?'loc02/v2.4':'loc02/v2.3')
   const root=X.create('loc02-'+spec.recipe.split('/')[1]+'-'+spec.stage+'-'+(spec.era?spec.era+'-':'')+spec.seed,
     graph.title+' · '+spec.seed,all[0].m)
   root.maps=all.map(a=>a.m).concat(lower.map(b=>b.m))
@@ -215,5 +217,9 @@ export function developed(ctx,spec,brief=briefs[spec.recipe.split('/')[1]]){
   const manifest={generation,spec,inputs,graph,districts,below:lower.map(b=>b.proof),
     roadHash:sha(districts.map(d=>d.lines)),seeds:Object.assign({},graph.seeds,...districts.map(d=>d.seeds))}
   for(const d of districts)d.proof=checkBuildings(X.page(root,d.map),ctx.reg,d)
+  if(brief.floors){
+    brief.floors.finish(ctx,root,manifest,batch)
+    Object.assign(inputs,batch.inputs())
+  }
   return finish(ctx,root,manifest)
 }
