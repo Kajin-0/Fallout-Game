@@ -18,12 +18,15 @@ test('P03.02,03,06,07 absolute deadlines retain owner, order and cancellation ov
   const g=setup({clockMin:1259,clockTick:599,story:{districtLife:true}})
   const a=g.schedule2274('fuse','old',1)
   g.cancelEvent2274(a)
-  g.schedule2274('fuse','north',1)
-  g.schedule2274('fuse','south',1)
+  g.state.traps=['north','south'].map(zoneId=>({
+    id:'dynamite',zoneId,x:42,y:42,armed:true,playerPlanted:true,min:30,max:50,
+    fuseId:g.schedule2274('fuse','@charge',1,{item:'dynamite',zoneId})
+  }))
+  assert(!validTreatmentTimers({...g.state,traps:[]}))
   g.schedule2274('recover','away',601)
   const h=setup(structuredClone(g.state)),events=[],times=[]
   h.window.notifyDistrictLife=()=>times.push(h.state.clockMin)
-  h.fireFuse2274=h.recoverActor2274=e=>events.push([h.gameTicks2274(),e.owner])
+  h.fireFuse2274=h.recoverActor2274=e=>events.push([h.gameTicks2274(),e.data.zoneId??e.owner])
   assert(validTreatmentTimers(h.state))
   h.advanceTicks2274(601)
   h.advanceTicks2274(1440*600)

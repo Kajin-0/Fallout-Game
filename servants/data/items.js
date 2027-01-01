@@ -2,6 +2,29 @@
 // === Servants of the Gate — Act I Items & Papers Data Module ===
 // Add new weapons, armor, documents, and quest items here without touching engine code.
 
+// Pocket bulk in prototype size units, independent of weight and stack count.
+// Local quest objects use one unit unless given a specific size.
+window.SERVANTS_SIZES = Object.freeze({
+  ammo:0, ammoAP:0, ammo44JHP:0, flamerFuel:0, ammo14mmAP:0, fmj223:0, ammo5mmJHP:0, ammo5mmAP:0,
+  rocketAP:0, smallCell:0, fusionCell:0, shells12:0, ammo44FMJ:0, ammo9mmBall:1, ammo45:0,
+  ammo2mmEC:0, ammo47mm:0, ammo9mm:0, needlerCartridge:0, ammo762:0, rocketExplosive:0, spear:4,
+  pistol:2, smg10:3, huntingRifle:4, flamer:6, rocketLauncher:6, plasmaRifle:5, crowbar:3,
+  pistol14mm:3, plasmaPistol:2, fragGrenade:1, plasmaGrenade:1, pulseGrenade:1, gatlingLaser:6,
+  flare:1, ripper:2, laserRifle:5, sniperRifle:5, molotov:1, pistol223:4, combatShotgun:5,
+  sharpenedSpear:4, tommyGun:5, hkP90c:4, bozar:6, hkG11:5, pancorJackhammer:5, lightSupportWeapon:6,
+  m60:6, needlerPistol:2, gaussRifle:5, gaussPistol:2, vindicatorMinigun:6, pulsePistol:2,
+  pulseRifle:5, laserRifleExt:5, megaPowerFist:2, greaseGun:3, caps:0, shot:0, super:1, soda:0, jet:1,
+  jetAntidote:1, mentats:0, psycho:0, buffout:0, radX:0, radAway:0, antidote:0, healingPowder:0,
+  dynamite:1, plasticExplosives:1, whiskey:1, beer:1, gammaGulpBeer:1, roentgenRum:1, rotGut:1,
+  leather:10, metal:10, power:15, combat:10, jacket:7, wrench:2, radio:1, rope:1, shovel:3,
+  firstAidKit:1, fieldMedicKit:1, doctorsBag:1, lockpicks:1, expandedLockpicks:1,
+  electronicLockpick:1, electronicLockpickMk2:1, tool:1, superToolKit:3, motionSensor:1,
+  geigerCounter:1, bookFirstAid:1, bookScience:0, bookGuns:1, bookOutdoorsman:1, bookElectronics:1,
+  mutatedFruit:0, meatJerky:0, iguanaOnAStick:0, boxOfNoodles:1, cheezyPoofs:1, rubberBoots:1,
+  redPassKey:1, bluePassKey:1, yellowPassKey:1, deckOfCards:1, dice:1, redCondom:1, mirroredShades:1,
+  lighter:1
+});
+
 window.SERVANTS_ITEMS = {
   bondReceipt: {
     name: 'Bond Plate & File (UNVERIFIED)',
@@ -499,7 +522,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 2,
     value: 160,
     equippable: false,
-    description: 'Bundled blasting sticks with a mechanical timer. Plant live into an unsuspecting target’s pocket via Skilldex (Steal — Shady Sands Shuffle) or drop armed on your hex for 35–55 blast damage.',
+    description: 'Bundled blasting sticks with a mechanical timer. Plant live into an unsuspecting target’s pocket via Skilldex (Steal — Shady Sands Shuffle) or drop armed on your hex for 30–50 blast damage.',
     art: 'art/items/dynamite.webp'
   },
   waterChipRelic: {
@@ -933,7 +956,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     targetUse: true,
     explosive: true,
     art: 'art/items/mine.webp',
-    description: 'Cordex military-grade C4 explosive block with digital timer (40–80 blast damage). Blows open locked doors and vaults — or slips cleanly into an enemy pocket.'
+    description: 'Cordex military-grade C4 explosive block with digital timer (40–80 blast damage). Can breach ordinary locks or be planted in a pocket after arming.'
   },
   lighter: {
     name: 'Lighter',

@@ -1722,7 +1722,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     plantTrap2274('mine');
     const sc = getNpcCombatant('cisternScorp1', 'vcOverflowCistern');
     const hpBeforeMine = sc.hp;
-    sc.x = player.x + 15; sc.y = player.y + 10;
+    sc.x = player.x; sc.y = player.y; sc.cell = player.cell;
     const mineTriggered = checkTrapTrigger2274(sc);
     const mineDamaged = sc.hp < hpBeforeMine && sc.slow === true;
 
@@ -1731,9 +1731,13 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const red = getNpcCombatant('redGambler', 'vcSpittoon');
     const redHp0 = red.hp;
     const origRand = Math.random; Math.random = () => 0.1;
-    const planted = plantDynamiteOnNpc2274(red);
+    const near=red.cell?.near.find(c=>!traceChannel(c,red,'interact'))||activeNearest(red.x-84,red.y);
+    Object.assign(player,{cell:near,x:near.x,y:near.y});
+    plantTrap2274('dynamite',10,true);
+    const charge=state.traps.at(-1);
+    const planted=attachFuse2274(charge,red);
     Math.random = origRand;
-    tickArmedDynamite2274();
+    advanceTicks2274(100);
     const redBlasted = red.hp < redHp0;
     return { mineTriggered, mineDamaged, planted, redBlasted, redDeadOrHurt: red.dead || red.hp < redHp0 };
   });
@@ -2307,28 +2311,33 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
     const behindMod = stealFacingMod22(bram);
     Object.assign(player, { x: bram.x + 70, y: bram.y - 45 }); // face-to-face NE (delta === 0!)
     const frontMod = stealFacingMod22(bram);
-    Object.assign(player, { x: bram.x - 70, y: bram.y + 45 });
+    const near=bram.cell?.near.find(c=>!traceChannel(c,bram,'interact'))||activeNearest(bram.x-84,bram.y);
+    Object.assign(player,{cell:near,x:near.x,y:near.y});
     state.bag.dynamite = 1;
+    const prevDice=combatDice2274;
+    combatDice2274=(k,rng)=>prevDice(k,k==='steal/move'||k==='skill/traps'?()=>0:k==='steal/notice'?()=>.99:rng);
+    plantTrap2274('dynamite',10,true);
+    const charge=state.traps.at(-1);
     pockets22(bram);
-    const stealModalOpen = modal.open && modal.classList.contains('loot22') && pane.textContent.includes('Behind target');
-    const prevRoll = skillRoll16;
-    skillRoll16 = () => ({ ok: true, val: 90, roll: 5 });
-    pane.querySelector('[data-side="0"][data-loot="dynamite"]')?.click();
+    const stealModalOpen = modal.open && modal.classList.contains('loot22') && !!pane.querySelector('.livePocket button');
+    pane.querySelector('.livePocket button')?.click();
     const hpBeforeDyn = bram.hp;
-    const plantedDyn = bram.armedDynamite === 1;
-    if (plantedDyn) tickArmedDynamite2274();
-    const dynDetonated = plantedDyn && bram.hp < hpBeforeDyn && bram.armedDynamite === 0;
+    const plantedDyn = charge.carrier===bram.key;
+    state.hp=state.maxHP=120;
+    if (plantedDyn) advanceTicks2274(100);
+    const dynDetonated = plantedDyn && bram.hp < hpBeforeDyn && !charge.armed;
+    restart();hide();travelToZone('outerCourtyard',[975,685]);
     // Caught stealing from unarmed civilian alerts nearby Vault City Security!
     const mira = getNpcCombatant('caravanMira', 'outerCourtyard');
     const guard1 = getNpcCombatant('yardGuard1', 'outerCourtyard');
-    Object.assign(guard1, { x: 1740, y: 515, moved: true });
-    Object.assign(mira, { x: 1720, y: 575, moved: true });
+    Object.assign(guard1, { x: 1740, y: 515, cell:activeNearest(1740,515), moved: true });
+    Object.assign(mira, { x: 1720, y: 575, cell:activeNearest(1720,575), faction:'vcCitizen', moved: true });
     Object.assign(player, { x: 1685, y: 595, cell: activeNearest(1685, 595) });
     mira.caps = 1;
     pockets22(mira);
-    skillRoll16 = () => ({ ok: false, val: 20, roll: 95 });
+    combatDice2274=(k,rng)=>prevDice(k,k==='steal/move'?()=>.99:k==='steal/notice'?()=>0:rng);
     pane.querySelector('[data-side="1"][data-loot="caps"]')?.click();
-    skillRoll16 = prevRoll;
+    combatDice2274=prevDice;
     const guardCaughtThief = !!guard1.hostile && inBattle();
     leaveBattle('done');
 
@@ -2391,7 +2400,7 @@ start(process.argv[2] || path.resolve(__dirname, '../index.html'), proofDir, asy
      combatAuthCheck.enemyStood && combatAuthCheck.enemyFumble === 'jam' && combatAuthCheck.brawlerStaysHostile &&
      combatAuthCheck.nightAcc < combatAuthCheck.dayAcc && combatAuthCheck.sneakAcc > combatAuthCheck.dayAcc &&
      combatAuthCheck.proneAcc > combatAuthCheck.dayAcc && combatAuthCheck.eyeAcc < combatAuthCheck.dayAcc &&
-     combatAuthCheck.behindMod === 15 && combatAuthCheck.frontMod === -20 && combatAuthCheck.stealModalOpen &&
+     combatAuthCheck.behindMod === 0 && combatAuthCheck.frontMod === -25 && combatAuthCheck.stealModalOpen &&
      combatAuthCheck.plantedDyn && combatAuthCheck.dynDetonated && combatAuthCheck.guardCaughtThief &&
      combatAuthCheck.hasAll8Skills && combatAuthCheck.hasAuthenticSkilldexUI && combatAuthCheck.npcMenuHasStealAndSkill && combatAuthCheck.propMenuHasSkill &&
      combatAuthCheck.dryLock && combatAuthCheck.dryTrap && combatAuthCheck.healedNpc && combatAuthCheck.corpseForensic,

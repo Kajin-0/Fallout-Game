@@ -214,7 +214,14 @@ window.initServantsModule = function initServantsModule() {
     return d >= 3 ? 'zero days' : d === 2 ? 'one day' : 'three days';
   }
   function jam(k) { st().jammed[k] = true; }
-  function isJammed(k) { return !!st().jammed[k]; }
+  function isJammed(k) {
+    const s=st();
+    if(k==='locker'&&s.jammed[k]){
+      s.lockerReset??=(Math.floor(state.clockMin/1440)+1)*1440;
+      if(state.clockMin>=s.lockerReset){delete s.jammed[k];delete s.lockerReset;}
+    }
+    return !!s.jammed[k];
+  }
   function burn(k) { st().burned[k] = true; }
   function isBurned(k) { return !!st().burned[k]; }
   function harmPlayer(dmg, msg) {
@@ -1230,7 +1237,8 @@ window.initServantsModule = function initServantsModule() {
   };
   function applyItemOnTarget(itemId, id, meta = null) {
     const s = st(), z = dutyZone(id?.replace?.(/^(zactor:|zprop:)/, ''));
-    if (inBattle() || modal.open || !(state.bag?.[itemId] > 0)) return;
+    if (inBattle() || modal.open) return;
+    if (!(state.bag?.[itemId] > 0))return warn('You no longer have that item.');
     const rawId = typeof id === 'string' ? id.replace(/^(zactor:|zprop:)/, '') : id;
     const npcTgt = meta?.actor || (typeof resolveStealTarget22 === 'function' ? resolveStealTarget22(id) : null);
     const item = goods[itemId];
@@ -1302,6 +1310,7 @@ window.initServantsModule = function initServantsModule() {
       if (z === 'maintenanceTunnels' && rawId === 'geckoManifold') return runZoneAction(z, rawId);
     }
     if (item?.repairBonus) {
+      if (npcTgt&&isMechanicalTarget2274(npcTgt))return applySkill('repair',rawId,{...meta,actor:npcTgt,toolBonus:item.repairBonus});
       if ((z === 'processingAnnex' && (rawId === 'pump'||rawId==='annexPump')) ||
           (z === 'outerCourtyard' && rawId === 'courtyardAutoDoc') ||
           (z === 'maintenanceTunnels' && rawId === 'geckoManifold') ||
@@ -1314,7 +1323,8 @@ window.initServantsModule = function initServantsModule() {
     if (item?.lockBonus || item?.elecLockBonus) {
       const electronicIds = new Set(['hatch', 'correctionsArmory', 'vault8WaterChips', 'forceFieldEmitter']);
       const isElec = electronicIds.has(rawId);
-      const tBonus = isElec ? Math.max(item.elecLockBonus || 0, item.lockBonus || 0) : (item.lockBonus || 0);
+      const tBonus = isElec ? (item.elecLockBonus || 0) : (item.lockBonus || 0);
+      if(!tBonus)return warn(isElec?'Use an electronic pick.':'That tool does not fit.');
       if ((z === 'processingGate' && (rawId === 'cache' || rawId === 'hatch')) ||
           (z === 'vcVault8' && rawId === 'vault8WaterChips') ||
           (z === 'outerCourtyard' && rawId === 'fieldPostDesk') ||
@@ -1407,6 +1417,11 @@ window.initServantsModule = function initServantsModule() {
     if (skill === 'lockpick' && ACTIVE_ZONE_ID === 'vcCouncil' && propInfo?.courtyard)
       return window.SERVANTS_ZONES.vcCouncil.mapper.pickCouncilLock(propInfo);
 
+    if (npcTgt&&isMechanicalTarget2274(npcTgt)&&['firstAid','doctor','repair'].includes(skill)){
+      if(skill!=='repair')return warn('That patient needs Repair.');
+      return repairPatient2274(npcTgt,meta?.toolBonus);
+    }
+
     // 1. Self & Companion medical shortcuts
     if (rawId === 'player') {
       if (skill === 'firstAid') return useFirstAid16('self');
@@ -1435,7 +1450,7 @@ window.initServantsModule = function initServantsModule() {
     // 2. Universal Steal (any living non-hostile human NPC in any zone!)
     if (skill === 'steal') {
       if (npcTgt && !npcTgt.dead && !npcTgt.hostile && !npcTgt.isDog && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
-        if (dist(player.x - npcTgt.x, player.y - npcTgt.y) <= 210) return pockets22(npcTgt);
+        if (withinReach(npcTgt)) return pockets22(npcTgt);
         return approach22(npcTgt);
       }
       if (npcTgt?.dead) { audio.play('tick'); return update(npcTgt.name + ' is dead — just search the body directly.'); }
@@ -1505,9 +1520,8 @@ window.initServantsModule = function initServantsModule() {
         return update('The lock is jammed.');
       }
       workMinutes(10);
-      const baseLockTool = typeof toolSkillBonus2274 === 'function' ? toolSkillBonus2274('lockpick') : 0;
-      const extraTool = Math.max(0, (meta?.toolBonus || 0) - baseLockTool);
-      const r = skillRoll16('lockpick', 10 + extraTool);
+      if(state.hp<=0||inBattle())return;
+      const r = skillRoll16('lockpick',10,Math.random,propInfo,{tool:meta?.toolBonus});
       if (r.ok) {
         s.lockerUnlocked = true;
         startAudio();
@@ -1515,9 +1529,9 @@ window.initServantsModule = function initServantsModule() {
         awardXP21(25, "picking Connar's locker");
         update('Lockpick (' + r.val + '%): You skillfully pick the lock.');
       } else {
-        jam('locker');
+        if(r.critical){jam('locker');s.lockerReset=(Math.floor(state.clockMin/1440)+1)*1440;}
         audio.play('locked');
-        update('Lockpick (' + r.val + '%): You fail to pick the lock and jam the mechanism.');
+        update('Lockpick ('+r.val+'%): '+(r.critical?'The mechanism jams until tomorrow.':'The pick slips. Still locked.'));
       }
       return;
     }

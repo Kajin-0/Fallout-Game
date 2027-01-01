@@ -57,7 +57,7 @@ function title(r){
     r.road.filed!=null?A.watch(r.road,minute):'Day '+(Math.floor(minute/1440)+1)+' · '+time].join('  /  ')
 }
 function free(){
-  return !!(active&&live&&!busy&&live.free()&&!live.state.traps?.some(t=>t.armed&&t.id==='dynamite'))
+  return !!(active&&live&&!busy&&live.free())
 }
 function canSave(){
   return !!(active&&live&&!busy&&live.canSave()&&!field?.busy)
@@ -116,7 +116,7 @@ function road(method){
 // F2 remains a survey command. Only a completed, paid grid order may
 // withdraw from combat. Validate the live stop, campaign and story first.
 function border(edge,withdraw){
-  if(busy||panel.open||chart.open||field?.busy||live.state.traps?.some(t=>t.armed&&t.id==='dynamite')){
+  if(busy||panel.open||chart.open||field?.busy){
     live.warn('Finish your current action first.')
     return false
   }

@@ -1453,7 +1453,7 @@ function toolSkillBonus2274(skill, explicitBonus = 0, s = state, opts = null) {
       const electronic = !!opts?.electronic;
       for (const [k, qty] of Object.entries(bag)) {
         if (qty <= 0 || !goods[k]) continue;
-        const b = electronic ? Math.max(goods[k].elecLockBonus || 0, goods[k].lockBonus || 0) : (goods[k].lockBonus || 0);
+        const b = electronic ? (goods[k].elecLockBonus || 0) : (goods[k].lockBonus || 0);
         if (b > best) best = b;
       }
     } else if (skill === 'repair') {
@@ -1917,6 +1917,8 @@ function renderStatus16() {
     const list = [m.eye && 'Eyes', m.rightArm && 'Right Arm', m.leftArm && 'Left Arm', m.rightLeg && 'Right Leg', m.leftLeg && 'Left Leg'].filter(Boolean).join(', ');
     pills.push('<button type="button" class="pill16 crippled21" data-status="crippled" title="Crippled: ' + list + '. Treat with Doctor skill, Doctor’s Bag, or Auto-Doc."><i></i>CRIPPLED</button>');
   }
+  if (state.traps?.some(t=>t.armed&&t.carrier==='@player'))
+    pills.push('<button type="button" class="pill16 over21" data-status="fuse" title="Drop or disarm a live explosive"><i></i>LIVE FUSE</button>');
   const addictedList = Object.keys(state.chems?.addicted || {});
   if (addictedList.length) {
     const names = addictedList.map(k => goods?.[k]?.name || k).join(', ');
@@ -1941,7 +1943,8 @@ function renderStatus16() {
       if (!ready || modal.open || gate18) return;
       startAudio();
       const s = btn.dataset.status;
-      if (s === 'sneak') toggleSneak16();
+      if (s === 'fuse') manageFuse2274();
+      else if (s === 'sneak') toggleSneak16();
       else if (s === 'run') { alwaysRun16 = !alwaysRun16; audio.play('tick'); renderStatus16(); update(alwaysRun16 ? 'Always Run enabled.' : 'Always Run disabled.'); }
       else if (s === 'poison' || s === 'crippled') skill16();
       else if (s === 'radiated' || s === 'level') character();
@@ -2874,6 +2877,57 @@ function updateCursorVisual16(e, hit) {
   }
 }
 
+// Medical and mechanical skill histories are independent. A slot opens
+// when the oldest use is more than 24 *completed* hours old.
+function treatmentSlots2274(id,s=state){
+  const now=gameTicks2274(s),history=s.treatmentHistory?.[id]||[];
+  return Math.max(0,3-history.filter(t=>now-t<25*36000).length);
+}
+function recordTreatment2274(id,s=state){
+  if(!treatmentSlots2274(id,s))return false;
+  const used=(s.treatmentHistory??={})[id]??=[];
+  used.push(gameTicks2274(s));
+  if(used.length>3)used.shift();
+  return true;
+}
+function patientDamage2274(t){
+  const flags=crippledMap2274(t);
+  if(t===state&&state.playerBlind||t.blind)flags.eye=true;
+  return ['eye','leftArm','rightArm','rightLeg','leftLeg'].filter(k=>flags[k]);
+}
+function mendPatient2274(t,key){
+  clearCrippled2274(key,t);
+  if(key==='eye'){
+    if(t===state)state.playerBlind=false;
+    else t.blind=false;
+  }
+  if(t!==state){
+    if(key.endsWith('Arm'))t.arms=crippledArmCount2274(t);
+    if(key.endsWith('Leg'))t.slow=!!crippledLegCount2274(t);
+  }
+}
+function repairPatient2274(t,tool,rng=Math.random){
+  if(!isMechanicalTarget2274(t)||inBattle()||t.dead||t.hp<=0||t.hostile||!withinReach(t)||
+    t.zoneId&&t.zoneId!==window.ACTIVE_ZONE_ID)return warn('No repairable machine in reach.');
+  const flags=patientDamage2274(t);
+  if(!flags.length&&!(t.hp<t.maxHP))return warn('Nothing to repair.');
+  if(!treatmentSlots2274('repair'))return warn('Rest before attempting another field repair.');
+  let fixed=0,hp=0;
+  const roll=()=>skillRoll16('repair',0,rng,t,{tool}).ok;
+  for(const key of flags)if(roll()){
+    mendPatient2274(t,key);
+    fixed++;recordTreatment2274('repair');
+  }
+  if(roll()&&t.hp<t.maxHP){
+    hp=Math.min(t.maxHP-t.hp,3+die16(7,rng));
+    t.hp+=hp;
+    if(!fixed)recordTreatment2274('repair');
+  }
+  update('Repair · '+fixed+' parts restored, +'+hp+' HP.');
+  advanceClock21(30*(1+flags.length));
+  return {fixed,hp};
+}
+
 // === 8. Real Skilldex Skill Actions ===
 function useFirstAid16(target='auto') {
   if (inBattle()) return warn('That skill is unavailable in combat. Use a medical item.');
@@ -3491,7 +3545,8 @@ function stackWeight(id, count, owner = null) {
 }
 function totalWeight21(s = state) {
   if (!s?.bag) return 0;
-  return order(s).reduce((n, k) => n + stackWeight(k, s.bag[k] || 0, s), 0);
+  const live=(s.traps||[]).reduce((n,t)=>n+(t.armed&&t.carrier==='@player'?stackWeight(t.id,1,s):0),0);
+  return order(s).reduce((n, k) => n + stackWeight(k, s.bag[k] || 0, s), live);
 }
 
 // CE trait.cc subtracts raw Strength, before traits, chems or armor.
@@ -5563,6 +5618,7 @@ function loadSlot21(slotIdx = 0) {
       weapons: cp.weapons ? Object.fromEntries(Object.entries(cp.weapons).map(([wk, wv]) => [wk, { ...wv }])) : undefined
     })) : [],
     chems: s.chems ? structuredClone(s.chems) : { active: {}, addicted: {} },
+    treatmentHistory: structuredClone(s.treatmentHistory||{}),
     traps: (s.traps || []).map(tr => ({ ...tr })),
     drops: (s.drops || []).map(d => ({ ...d })),
     npcCombat: Object.fromEntries(Object.entries(s.npcCombat || {}).map(([k, v]) => [k, { ...v, cell: null, attackPose: null, movingPose: 0, hitT: 0, loot: { ...(v.loot || {}) } }])),

@@ -2305,6 +2305,8 @@ body #deck.hud16:after{transform:scaleX(-1)}
 .loot22 .scroll{width:4%;height:5.45%;left:24%;top:10.5%}
 .loot22 .scroll.right{left:70.8%}
 .loot22 .scroll.down{top:16.35%}
+.loot22 .livePocket{position:absolute;left:72%;top:50%;width:24%;max-height:30%;overflow:auto;z-index:3}
+.loot22 .livePocket button{color:#ffce83;background:#2e221a;border:.17cqw solid #996636;font:1.6cqw/1.4 var(--readout);padding:.4cqw;cursor:pointer}
 .loot22 .take{left:80.36%;top:54.6%;width:7.45%;height:10.9%}
 .loot22 .done{left:72.9%;top:86.3%;width:21.7%;height:7.65%}
 .loot22 .stamp{position:absolute;left:72%;width:23%;top:39.8%;font:1.67cqw Panel,monospace;text-transform:uppercase;color:#d0bc81;text-shadow:0 .16cqw #100d09;text-align:center}

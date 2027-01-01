@@ -145,26 +145,66 @@ export function field(session){
   }
   function interact(o,skill,bonus=0){
     const a=o.action,k=o.lock,area=session.area
+    const point=session.zone.mapper.scene.ids.get(o.id)
+    const tool=typeof bonus==='object'?bonus:null
+    const valid=()=>session.area===area&&api.state.hp>0&&!api.battle()&&(!tool||api.state.bag[tool.id]>0)
+    if(!valid())return api.warn('That action is no longer available.')
     if(o.trap&&!area.disarmed[o.id]){
-      if(skill==='traps'){
-        if(api.skill(skill)<(o.trap.level??25))return api.warn(o.trap.hint||'Too delicate to risk.')
+      const trap=o.trap,known=area.discovered??={}
+      const trip=()=>{
+        if(!valid()||area.disarmed[o.id])return
         area.disarmed[o.id]=true
+        known[o.id]=true
+        api.note('The trap springs on '+name(o)+'!')
+        api.hurt(trap.damage,true)
+      }
+      if(!known[o.id]){
+        const detection=api.skillRoll('traps',25-(trap.level??25)+(skill==='traps'?20:0),Math.random,point)
+        if(detection.ok)known[o.id]=true
+        else if(skill==='traps'&&!detection.critical)return api.note('You find no sign of a trap.')
+        else if(api.hasPerk?.('lightStep')&&Math.random()<.5)return api.note('Light Step. You avoid the catch and pull back.')
+        else return trip()
+      }
+      if(skill==='traps'){
+        const roll=api.skillRoll('traps',25-(trap.level??25),Math.random,point)
+        api.time(1)
+        if(!valid())return
+        if(!roll.ok){
+          if(roll.critical)return trip()
+          return api.warn('The catch is still live.')
+        }
+        area.disarmed[o.id]=true
+        api.xp(25)
         return api.note('Disarmed the trap on '+name(o)+'.')
       }
-      if(skill)return api.warn(o.trap.hint||'You spot a wire under tension.')
-      api.show('A wire runs under the catch',name(o),o.trap.hint||'Opening this will spring the trap.',[
-        ['Pull it anyway.',()=>{area.disarmed[o.id]=true;back();api.hurt(o.trap.damage,true)}],['Back away.',back]])
+      if(skill)return api.warn(trap.hint||'You spot a wire under tension.')
+      api.show('A wire runs under the catch',name(o),trap.hint||'Opening this will spring the trap.',[
+        ['Pull it anyway.',()=>{back();trip()}],['Back away.',back]])
       return
     }
     if(o.door?.locked||(!o.door&&k&&!area.unlocked[o.id])){
       const isElec=!!k?.electronic
-      const lockMod=Math.max(bonus||0,typeof window!=='undefined'&&typeof window.toolSkillBonus2274==='function'?window.toolSkillBonus2274('lockpick',0,api.state,{electronic:isElec}):0)
-      const hasKey=!!(k?.key&&visit.tokens[k.key])
-      const picked=!!(skill==='lockpick'&&k?.level&&api.skill(skill)+lockMod>=k.level)
+      const hasKey=!!(!skill&&k?.key&&visit.tokens[k.key])
+      const explicit=tool?(isElec?tool.elecLockBonus:tool.lockBonus):bonus
+      const lockMod=explicit||(!tool&&api.toolBonus?.('lockpick',0,api.state,{electronic:isElec}))||0
+      let picked=false
+      if(skill==='lockpick'){
+        if(!k?.level||k.scripted)return api.warn(k?.hint||'This lock needs authorization.')
+        if(tool&&!explicit||isElec&&!lockMod)return api.warn(isElec?'Use an electronic pick.':'That tool does not fit.')
+        if(area.jammed?.[o.id]>api.state.clockMin)return api.warn('Jammed. Try again tomorrow.')
+        const roll=api.skillRoll(skill,25-k.level,Math.random,point,{electronic:isElec,tool:lockMod})
+        api.time(1)
+        if(!valid())return
+        if(!roll.ok){
+          if(roll.critical)(area.jammed??={})[o.id]=(Math.floor(api.state.clockMin/1440)+1)*1440
+          return api.warn(roll.critical?'The lock jams until tomorrow.':'The tumblers slip. Still locked.')
+        }
+        picked=true
+      }
       const bashST=k?.bashST??8
       const rawSt=typeof window!=='undefined'&&typeof window.effectiveStat2274==='function'?window.effectiveStat2274('strength',api.state):(api.state?.profile?.strength??5)
       const crowBonus=(api.state?.bag?.crowbar>0||bonus==='crowbar')?2:0
-      const canBash=!!(o.door?.locked&&!k?.unbreakable&&!isElec&&(rawSt+crowBonus)>=bashST)
+      const canBash=!!(o.door?.locked&&k?.level&&!k.scripted&&!k.unbreakable&&!isElec&&(rawSt+crowBonus)>=bashST)
       if(skill==='bash'){
         if(!canBash)return api.warn('It holds firm. Needs ST '+bashST+' (or a Crowbar for +2 ST).')
         o.door.locked=false
@@ -184,12 +224,25 @@ export function field(session){
       }
       if(o.door)o.door.locked=false
       else area.unlocked[o.id]=true
-      api.note('Unlocked '+name(o)+(lockMod?' (tools +'+lockMod+'%).':'.'))
+      if(area.jammed)delete area.jammed[o.id]
+      if(picked)api.xp(25)
+      api.note('Unlocked '+name(o)+(picked&&lockMod?' (tools +'+lockMod+'%).':'.'))
     }
+    else if(skill==='lockpick'||skill==='bash')return api.note('Already unlocked.')
     if(o.door)return door(o)
     if(o.container)return box(o)
     if(!a)return api.note(o.examine||name(o))
-    const skillMod=skill==='repair'?Math.max(bonus||0,typeof window!=='undefined'&&typeof window.toolSkillBonus2274==='function'?window.toolSkillBonus2274('repair'):0):(bonus||0)
+    const skillMod=skill==='repair'?(tool?tool.repairBonus:bonus||api.toolBonus?.('repair')||0):0
+    // Scripted tests retain their authored alternatives. Only unscripted devices roll here.
+    if(a.skill&&skill===a.skill&&!a.test&&!a.dialogue&&!a.regional&&['science','repair'].includes(skill)){
+      if(area.serviced?.[o.id])return api.note('Already serviced.')
+      if(a.dead||!a.apply&&!a.change&&!a.target)return api.warn(a.fail||'No response.')
+      const reason=preflight(session,a.apply)
+      if(reason)return api.warn(reason)
+      const roll=api.skillRoll(skill,0,Math.random,point,{tool:skillMod})
+      api.time(1)
+      if(!valid()||!roll.ok)return api.warn(a.fail||'No response.')
+    }
     const testOk=a.skill&&skill===a.skill&&skillMod>0&&a.test?.skill
       ? matches(session,{...a.test,skill:Object.fromEntries(Object.entries(a.test.skill).map(([sk,req])=>[sk,sk===skill?Math.max(0,req-skillMod):req]))})
       : matches(session,a.test)
@@ -206,6 +259,7 @@ export function field(session){
       api.note(a.change.after)
     }
     if(!apply(session,a.apply))return
+    if(a.skill&&!a.test&&!a.dialogue&&!a.regional&&['science','repair'].includes(a.skill))(area.serviced??={})[o.id]=true
     if(a.target)door(session.zone.mapper.scene.ids.get(a.target).o,true)
     if(a.dialogue)talk(a.dialogue,o)
   }

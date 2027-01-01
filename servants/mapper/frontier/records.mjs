@@ -126,7 +126,7 @@ function validateState(s,rules,root,location){
     check(!s[key]||Array.isArray(s[key])&&s[key].length<=2000,'Invalid '+key)
     for(const d of s[key]||[]){
       check(within(place(d.zoneId),d)&&items[d.id]&&(key==='drops'?integer(d.qty,1):
-        (d.id==='mine'||d.id==='dynamite'&&!d.armed)&&typeof d.armed==='boolean'),'Invalid ground item')
+        ['mine','dynamite','plasticExplosives'].includes(d.id)&&typeof d.armed==='boolean'),'Invalid ground item')
     }
   }
   for(const [k,t] of Object.entries(s.npcCombat||{})){

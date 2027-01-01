@@ -3767,7 +3767,11 @@ function alertNearbyGuards(victim,bark='Halt, thief!'){
   for(const w of getZoneHumanCombatants(zId)){
     if(w===victim||w.dead||w.hp<=0||w.ko||w.stun||w.faction!=='vcSecurity')continue;
     if(window.unseenActor(w))continue;
-    if(!seesIncident(w,victim,10)&&!seesIncident(w,player,10))continue;
+    if(localSide(w)!==localSide(victim))continue;
+    if(!seesIncident(w,player,10)||!seesIncident(w,victim,10)){
+      if(window.fo2Heard2274?.(w,victim))w.lastSeen={x:victim.x,y:victim.y};
+      continue;
+    }
     if(!w.hostile){
       w.hostile=true;w.watch=false;
       w.dir=toward(player.x-w.x,player.y-w.y);
@@ -3864,7 +3868,7 @@ function witnessImpact(targets,source,loud,shielded=null){
         if(ally&&wSide&&wSide!=='neutral')(factionCallers.get(wSide)||factionCallers.set(wSide,[]).get(wSide)).push(w);
       }
       w.quietAlarm=!w.quietAlarm;
-      seekCover(w,alarm?source:targets[0]);
+      seekCover(w,alarm?source:targets[0]||source);
     }else{
       const challenge=w.faction==='caravan'?'Get away from my stall!':guard?'Drop your weapon!':'Back off!';
       spawnFloat16(w,direct?challenge:murder?'Murder!':alarm?'Guards!':loud?'Shots nearby!':'Who’s there?','bark');
@@ -7803,94 +7807,131 @@ function scorpion(){
   ctx.restore();
 }
 const radShadows=new Map();
-// === Live Tactical Traps, Configurable Timed Dynamite, Explosive Door Breaching & "Shady Sands Shuffle" ===
-function plantTrap2274(id='mine',delayMs=null){
-  if(!ready||!player||(state.bag[id]||0)<=0)return false;
-  const fromPack=modal.open&&modal.classList.contains('inventory');
-  const isTimed=id==='dynamite'||id==='plasticExplosives';
-  const isC4=id==='plasticExplosives';
-  if(isTimed&&delayMs===null&&!inBattle()){
-    show('Explosives   /   '+(isC4?'Plastic Explosives (C4)':'Timed Dynamite'),'Set Fuse Timer',
-      'Set the timer before arming '+(isC4?'Plastic Explosives':'Timed Dynamite')+' on the ground (step clear before detonation — blasts nearby locked doors and enemies alike).',
-      [
-        ['3 seconds (quick fuse)',()=>{hide();plantTrap2274(id,3000);}],
-        ['10 seconds',()=>{hide();plantTrap2274(id,10000);}],
-        ['30 seconds',()=>{hide();plantTrap2274(id,30000);}],
-        ['60 seconds',()=>{hide();plantTrap2274(id,60000);}],
-        ['Cancel.',hide]
-      ],'','system');
+// Armed copies leave the stack. A single event follows the copy through
+// carrying, planting, dropping and death. All countdowns use game time.
+function fuseDelay2274(seconds,result){
+  if(!Number.isInteger(seconds)||seconds<10||seconds>180||seconds%10)throw Error('Invalid fuse setting');
+  return result.ok?seconds*10:result.critical?0:seconds*5;
+}
+function fusePosition2274(tr){
+  if(!tr.carrier)return;
+  const t=combatActor2274(tr.carrier);
+  if(!t||!Number.isFinite(t.x)||!Number.isFinite(t.y))return;
+  tr.x=Math.round(t.x);tr.y=Math.round(t.y);
+  tr.zoneId=t===player?window.ACTIVE_ZONE_ID:t.zoneId||tr.zoneId;
+  if(t!==player&&(t.dead||t.hp<=0))tr.carrier=null;
+}
+function attachFuse2274(tr,carrier){
+  if(!tr?.armed||tr.remote||!state.traps.includes(tr))return false;
+  if(!tr.fuseId||!state.events2274?.some(e=>e.id===tr.fuseId&&e.kind==='fuse'))return false;
+  const id=carrier?combatId2274(carrier):null;
+  if(carrier&&(!id||carrier!==player&&!canPickPocket2274(carrier)))return false;
+  fusePosition2274(tr);
+  tr.carrier=id;
+  fusePosition2274(tr);
+  return true;
+}
+function fireFuse2274(event,s){
+  const tr=s.traps?.find(t=>t.armed&&t.fuseId===event.id&&t.id===event.data.item);
+  if(!tr||s!==state)return false;
+  fusePosition2274(tr);
+  if(tr.zoneId!==window.ACTIVE_ZONE_ID){
+    // Inactive maps have no collision scene. Settle against their residents
+    // before the first step on return. Arriving players and party are exempt.
+    tr.remote=true;tr.carrier=null;
     return true;
   }
-  if(inBattle()&&!fromPack&&!spend(4))return false;
-  if(!fromPack&&state.hands[state.active]===id)deduct16(state,id,state.active);
-  state.bag[id]--;if(state.bag[id]<=0)delete state.bag[id];
-  for(let i=0;i<2;i++){
-    if(state.hands[i]===id){
-      const avail=state.bag[id]||0;
-      if(avail<=0){state.hands[i]=null;if(state.reserved)state.reserved[i]=0;}
-      else if(state.reserved)state.reserved[i]=Math.min(state.reserved[i]||1,avail);
-    }
+  return detonateTrapAt2274(tr);
+}
+function syncFuses2274(){
+  for(const tr of state.traps||[]){
+    if(!tr.armed||!tr.fuseId)continue;
+    fusePosition2274(tr);
+    if(tr.remote&&tr.zoneId===window.ACTIVE_ZONE_ID)detonateTrapAt2274(tr);
   }
-  state.traps||=[];
-  const owner=state,fuseMs=isTimed?Math.max(1200,Number(delayMs)||2600):0;
+}
+function fuseSeconds2274(tr){
+  const e=state.events2274?.find(e=>e.id===tr.fuseId);
+  return Math.max(0,Math.ceil(((e?.due||0)-gameTicks2274())/10));
+}
+function manageFuse2274(){
+  if(!canManage()||inBattle())return warn('Finish the turn before handling a live charge.');
+  const carried=state.traps?.filter(t=>t.armed&&t.carrier==='@player')||[];
+  if(!carried.length)return;
+  show('Inventory','Live charges','Select a charge to drop or disarm. Use Steal to plant a live charge.',[
+    ...carried.map(t=>[goods[t.id].name+' · '+fuseSeconds2274(t)+' s',()=>{
+      show('Traps',goods[t.id].name,'The clock is stopped while this panel is open.',[
+        ['Drop it here.',()=>{hide();if(attachFuse2274(t,null)){update('Live charge dropped.');renderStatus16();}}],
+        ['Disarm.',()=>{hide();inspectMine(t);}],
+        ['Back.',manageFuse2274]],'','system');
+    }]),['Keep carrying.',hide]],'','system');
+}
+function plantTrap2274(id='mine',seconds=null,carry=false,packPaid=false){
+  if(!ready||!player||!['mine','dynamite','plasticExplosives'].includes(id)||!(state.bag[id]>0))return false;
+  const pack=packPaid||modal.open&&modal.classList.contains('inventory');
+  const timed=id!=='mine',owner=state;
+  if(timed&&seconds==null){
+    const choose=n=>{
+      const arm=onPerson=>{hide();if(state===owner)plantTrap2274(id,n,onPerson,pack);};
+      show('Explosives',goods[id].name+' · '+n+' seconds','Choose 10–180 seconds of game time. A poor Traps roll may shorten the fuse.',[
+        ['−10 seconds',()=>choose(Math.max(10,n-10))],['+10 seconds',()=>choose(Math.min(180,n+10))],
+        ['Arm and drop here.',()=>arm(false)],
+        ...(!inBattle()?[['Arm and carry for planting.',()=>arm(true)]]:[]),['Cancel.',hide]],'','system');
+    };
+    choose(60);
+    return true;
+  }
+  if(timed&&(!Number.isInteger(seconds)||seconds<10||seconds>180||seconds%10))return false;
+  const hand=!pack&&state.hands[state.active]===id?state.active:loose16(state,id)?null:state.hands.indexOf(id);
+  if(hand===-1||inBattle()&&!pack&&!spend(4)||!takeCopies2274(state,id,1,hand))return false;
+  const plastic=id==='plasticExplosives';
   const tr={id,zoneId:window.ACTIVE_ZONE_ID,x:Math.round(player.x),y:Math.round(player.y),armed:true,playerPlanted:true,
-    min:isC4?40:isTimed?35:16,max:isC4?80:isTimed?55:28,fire:false};
-  state.traps.push(tr);
+    min:plastic?40:timed?30:16,max:plastic?80:timed?50:28,fire:false};
+  (state.traps??=[]).push(tr);
+  hide();
+  if(timed){
+    const r=hasPerk2274('demolitionExpert')?{ok:true}:skillRoll16('traps');
+    const delay=fuseDelay2274(seconds,r);
+    if(!delay){
+      update('The charge fires in your hands!');
+      detonateTrapAt2274(tr,player);
+      if(state.hp<=0)timedDefeat2274(state);
+      renderVitals();renderSlot();
+      return true;
+    }
+    tr.carrier=carry?'@player':null;
+    tr.fuseId=schedule2274('fuse','@charge',delay,{item:id});
+    update((r.ok?'Timer set. ':'The fuse is running fast! ')+(delay/10)+' seconds. '+(carry?'Carried. Use Steal to plant it.':'On the ground.'));
+  }else update('Trip-mine set. Step clear.');
   window.fieldMotion?.primeArea?.(tr);
   audio.play('skillOk');
-  spawnFloat16(player,isTimed?((isC4?'C4 ':'DYNAMITE ')+Math.round(fuseMs/1000)+'s!'):'MINE SET','heal');
-  update(isTimed?('Armed '+(isC4?'Plastic Explosives':'Timed Dynamite')+' ('+Math.round(fuseMs/1000)+'s fuse) on the ground — step clear!'):'Planted an Improvised Trip-Mine on your hex (16–28 blast + cripples legs).');
-  hide();renderVitals();renderSlot();
-  if(isTimed){
-    setTimeout(()=>{if(state===owner&&tr.armed)detonateTrapAt2274(tr);},fuseMs);
-  }
+  spawnFloat16(player,timed?fuseSeconds2274(tr)+'s!':'MINE SET','heal');
+  renderVitals();renderSlot();renderStatus16();
   return true;
 }
 function breachNearbyLocks2274(tr){
-  if(!tr||(tr.id!=='dynamite'&&tr.id!=='plasticExplosives'))return 0;
-  let breached=0;
-  const blastReach=2.4*HEX_DX;
-  // 1. Mapper / Frontier locked doors & containers
-  const m=window.SERVANTS_ZONES?.[tr.zoneId]?.mapper;
-  if(m?.scene){
-    for(const entry of m.scene.ids.values()){
-      const o=entry?.o;
-      if(!o||(!o.door?.locked&&!o.lock))continue;
-      const ox=entry.x??o.x,oy=entry.y??o.y;
-      if(!Number.isFinite(ox)||!Number.isFinite(oy)||dist(ox-tr.x,oy-tr.y)>blastReach)continue;
-      if(o.door?.locked){
-        o.door.locked=false;
-        try{window.mapperSession?.api?.door?.(o.id,true);}catch{}
-        breached++;
-      }else if(o.lock&&window.mapperSession?.area){
-        window.mapperSession.area.unlocked[o.id]=true;
-        breached++;
-      }
-    }
+  if(tr.id==='mine')return 0;
+  const session=window.mapperSession,scene=session?.zone?.mapper?.scene;
+  let count=0;
+  // Only generic mechanical locks. Access flags and script-only locks
+  // belong to their original interactions.
+  for(const entry of scene?.ids.values()||[]){
+    const o=entry.o,k=o?.lock;
+    if(!k?.level||k.key||k.electronic||k.scripted||k.unbreakable||!Number.isFinite(entry.x)||
+      localRange(tr,entry)>2||window.traceChannel(tr,entry,'damage'))continue;
+    if(o.door?.locked)o.door.locked=false;
+    else if(o.container&&!session.area.unlocked[o.id])session.area.unlocked[o.id]=true;
+    else continue;
+    count++;
   }
-  // 2. Vault City locked/jammed containers & latches
-  const s=state.story;
-  if(s){
-    if(tr.zoneId==='processingGate'&&!s.lockerUnlocked&&targets.cache&&dist(targets.cache.x-tr.x,targets.cache.y-tr.y)<=blastReach){
-      s.lockerUnlocked=true;if(s.jammed)delete s.jammed.locker;breached++;
-    }
-    if(tr.zoneId==='processingGate'&&!s.annexAccess&&targets.hatch&&dist(targets.hatch.x-tr.x,targets.hatch.y-tr.y)<=blastReach){
-      s.annexAccess=true;breached++;
-    }
-    const zProps=window.SERVANTS_ZONES?.[tr.zoneId]?.zoneProps||{};
-    for(const [pid,p] of Object.entries(zProps)){
-      if(!p||dist((p.x||0)-tr.x,(p.y||0)-tr.y)>blastReach)continue;
-      if(pid==='correctionsArmory'&&!s.correctionsArmoryOpen){s.correctionsArmoryOpen=true;if(s.jammed)delete s.jammed.armory;breached++;}
-      if(pid==='fieldPostDesk'&&!s.sealTaken&&s.jammed?.desk){delete s.jammed.desk;breached++;}
-      if(pid==='tunnelCache'&&!s.tunnelTrapDisarmed){s.tunnelTrapDisarmed=true;breached++;}
-    }
-  }
-  return breached;
+  return count;
 }
 function detonateTrapAt2274(tr,triggerActor=null){
   if(!tr||!tr.armed)return false;
   tr.armed=false;
-  if(state.sneak&&!tr.silentPocket)stopSneak2274();
+  if(tr.fuseId)cancelEvent2274(tr.fuseId);
+  if(state.sneak&&!tr.remote)stopSneak2274();
+  const hit=t=>localRange(tr,t)<=2&&!window.traceChannel(tr,t,'damage');
   const c=state.combat;
   if(c){
     c.blasts||=[];
@@ -7900,17 +7941,20 @@ function detonateTrapAt2274(tr,triggerActor=null){
   audio.play('explosion');
   const breached=breachNearbyLocks2274(tr);
   const victims=[];
-  if(foeAlive()&&dist(c.foe.x-tr.x,c.foe.y-tr.y)<=2*HEX_DX)victims.push(c.foe);
+  if(foeAlive()&&hit(c.foe))victims.push(c.foe);
   for(const nt of getZoneHumanCombatants(tr.zoneId)){
-    if(!nt.dead&&nt.hp>0&&dist(nt.x-tr.x,nt.y-tr.y)<=2*HEX_DX)victims.push(nt);
+    if(!nt.dead&&nt.hp>0&&hit(nt))victims.push(nt);
   }
   if(triggerActor&&triggerActor!==player&&!victims.includes(triggerActor)&&!triggerActor.dead&&triggerActor.hp>0)victims.push(triggerActor);
   const demoBonus=tr.playerPlanted&&typeof hasPerk2274==='function'&&hasPerk2274('demolitionExpert')?10:0;
   for(const v of victims){
     const raw=tr.min+Math.floor(Math.random()*(tr.max-tr.min+1))+demoBonus;
+    if(!tr.remote&&tr.playerPlanted&&v.isNpc&&seesIncident(v,player,9))engageTarget(v);
     const trapDef=typeof defenseForType2274==='function'?defenseForType2274(v,'explosive'):v;
     const dmg=Rules.normalDamage(raw,trapDef);
     v.hp=Math.max(0,v.hp-dmg);
+    noteWound2274(tr.playerPlanted?player:null,v,{hit:true,damage:dmg});
+    recordKill2274(v,tr.playerPlanted?player:null);
     if(v.isNpc)roadImpact.flash(v,tr,.32);
     if(tr.id==='mine'||dmg>=18)v.slow=true;
     spawnFloat16(v,'BOOM −'+dmg,'crit');
@@ -7933,9 +7977,9 @@ function detonateTrapAt2274(tr,triggerActor=null){
     }
   }
   // Blast danger to player & companions standing right inside a ground explosion
-  if(!tr.silentPocket&&tr.zoneId===window.ACTIVE_ZONE_ID){
-    if(player&&state.hp>0&&dist(player.x-tr.x,player.y-tr.y)<=2*HEX_DX){
-      const rawP=tr.min+Math.floor(Math.random()*(tr.max-tr.min+1));
+  if(!tr.remote&&tr.zoneId===window.ACTIVE_ZONE_ID){
+    if(player&&state.hp>0&&hit(player)){
+      const rawP=tr.min+demoBonus+Math.floor(Math.random()*(tr.max-tr.min+1));
       const pDef=typeof defenseForType2274==='function'?defenseForType2274(state,'explosive'):state;
       const pdmg=Rules.normalDamage(rawP,pDef);
       if(pdmg>0){
@@ -7947,15 +7991,16 @@ function detonateTrapAt2274(tr,triggerActor=null){
     }
     const party=typeof companionsPresentHere2274==='function'?companionsPresentHere2274():(companionPresentHere()?[companionPresentHere()]:[]);
     for(const cp of party){
-      if(!cp||cp.dead||cp.hp<=0||dist(cp.x-tr.x,cp.y-tr.y)>2*HEX_DX)continue;
-      const rawC=tr.min+Math.floor(Math.random()*(tr.max-tr.min+1));
+      if(!cp||cp.dead||cp.hp<=0||!hit(cp))continue;
+      const rawC=tr.min+demoBonus+Math.floor(Math.random()*(tr.max-tr.min+1));
       const cDef=typeof defenseForType2274==='function'?defenseForType2274(cp,'explosive'):cp;
       const cdmg=Rules.normalDamage(rawC,cDef);
       cp.hp=Math.max(0,cp.hp-cdmg);
       spawnFloat16(cp,'BOOM −'+cdmg,'enemy');
       if(cp.hp<=0){cp.downed=true;spawnFloat16(cp,'DOWNED!','fumble');}
     }
-    if(victims.length||breached)witnessImpact(victims.length?victims:[{x:tr.x,y:tr.y,name:'blast'}],player,true);
+    if(tr.playerPlanted&&victims.length)witnessImpact(victims,player,true);
+    else witnessImpact([tr],tr,true);
   }
   update('KABOOM! '+(goods[tr.id]?.name||'Explosive')+' detonates, hitting '+victims.length+' target'+(victims.length===1?'':'s')+(breached?(' and blowing '+breached+' lock'+(breached>1?'s':'')+' open!'):'!'));
   if(inBattle()&&!hasEngagedHostile())leaveBattle('Hostiles eliminated by trap!');
@@ -7964,11 +8009,11 @@ function detonateTrapAt2274(tr,triggerActor=null){
 function checkTrapTrigger2274(actor){
   if(!actor||actor.dead||(actor!==player&&actor.hp<=0)||(actor===player&&state.hp<=0)||!state?.traps?.length)return false;
   for(const tr of state.traps){
-    if(!tr.armed||tr.zoneId!==window.ACTIVE_ZONE_ID)continue;
-    const d=dist(actor.x-tr.x,actor.y-tr.y);
+    if(!tr.armed||tr.fuseId||tr.zoneId!==window.ACTIVE_ZONE_ID)continue;
+    const d=localRange(actor,tr);
     if(actor===player){
       // Passive Fallout 2 floor trap spotting (PE + Cautious Nature + Traps) before stepping on hidden/hostile floor traps
-      if(tr.hidden&&!tr.spotted&&d<=2.2*HEX_DX&&!tr._spotChecked){
+      if(tr.hidden&&!tr.spotted&&d<=2&&!tr._spotChecked){
         tr._spotChecked=true;
         const pe=(typeof effectiveStat2274==='function'?effectiveStat2274('perception'):(state.profile?.perception??5))
           +(typeof hasPerk2274==='function'&&hasPerk2274('cautiousNature')?3:0);
@@ -7984,7 +8029,7 @@ function checkTrapTrigger2274(actor){
       }
       // Player-planted mines don't immediately blow up under your own boots as you walk away unless triggerPlayer is set
       if(tr.playerPlanted&&!tr.triggerPlayer)continue;
-      if(d<=66){
+      if(d===0){
         if(typeof hasPerk2274==='function'&&hasPerk2274('lightStep')&&Math.random()<0.5){
           spawnFloat16(player,'LIGHT STEP!','heal');
           update('Light Step! You step cleanly over the floor trap without triggering it.');
@@ -7995,46 +8040,12 @@ function checkTrapTrigger2274(actor){
       }
       continue;
     }
-    if(d<=66){
+    if(d===0){
       tr.hidden=false;
       return detonateTrapAt2274(tr,actor);
     }
   }
   return false;
-}
-function plantDynamiteOnNpc2274(t){
-  if(!t||t.dead||(state.bag.dynamite||0)<=0)return false;
-  const r=skillRoll16('steal',-5);
-  hide();
-  if(r.ok){
-    state.bag.dynamite--;if(state.bag.dynamite<=0)delete state.bag.dynamite;
-    t.armedDynamite=1;
-    window.fieldMotion?.primeArea?.(t);
-    audio.play('skillOk');
-    spawnFloat16(player,'SHADY SANDS SHUFFLE!','heal');
-    update('Steal ('+r.val+'%): You slip lit Timed Dynamite cleanly into '+t.name+'’s pocket! Step back…');
-    awardXP21(45,'pulling the Shady Sands Shuffle on '+t.name);
-    setTimeout(()=>{if(!inBattle()&&t.armedDynamite>0)tickArmedDynamite2274();},2200);
-    return true;
-  }
-  audio.play('denied');
-  update('Steal ('+r.val+'%): '+t.name+' catches your hand reaching for their pocket!');
-  window.startHostileEncounter(t.zoneId,t.id,'Hey! What are you stuffing in my coat?!');
-  return false;
-}
-function tickArmedDynamite2274(){
-  for(const nt of Object.values(state?.npcCombat||{})){
-    if(nt.armedDynamite>0&&!nt.dead&&nt.hp>0){
-      nt.armedDynamite--;
-      if(nt.armedDynamite<=0){
-        const eid=nt.armedExplosiveId||'dynamite';
-        delete nt.armedExplosiveId;
-        const isC4=eid==='plasticExplosives';
-        const tr={id:eid,zoneId:nt.zoneId,x:nt.x,y:nt.y,armed:true,playerPlanted:true,min:isC4?45:38,max:isC4?80:58,silentPocket:true};
-        detonateTrapAt2274(tr,nt);
-      }
-    }
-  }
 }
 function drawTraps2274(){
   if(state?.flares?.length){
@@ -8056,7 +8067,7 @@ function drawTraps2274(){
   }
   if(!state?.traps?.length)return;
   for(const tr of state.traps){
-    if(!tr.armed||tr.hidden||tr.zoneId!==window.ACTIVE_ZONE_ID)continue;
+    if(!tr.armed||tr.carrier||tr.hidden||tr.zoneId!==window.ACTIVE_ZONE_ID)continue;
     ctx.save();
     ctx.fillStyle=tr.id==='dynamite'?'#a8281c':tr.id==='plasticExplosives'?'#b88c28':'#4c5446';
     ctx.strokeStyle='#141812';ctx.lineWidth=2;
@@ -8068,8 +8079,7 @@ function drawTraps2274(){
 }
 window.plantTrap2274=plantTrap2274;
 window.checkTrapTrigger2274=checkTrapTrigger2274;
-window.plantDynamiteOnNpc2274=plantDynamiteOnNpc2274;
-window.tickArmedDynamite2274=tickArmedDynamite2274;
+
 window.drawTraps2274=drawTraps2274;
 
 function drawBlasts2274(){
@@ -9198,6 +9208,7 @@ function frame(ms){
  const gateAnim=gateActive&&(walker19.pose||crew.some(t=>t.pose));
  const ambientAnim=followSteps.size>0||!!yardDog?.moving?.()||!!window._zoneAnimating2274?.();
  if(!window.rocketFlights.active&&!motion20&&!player.moving&&!state.combat.action&&!npcAnim&&!ambientAnim&&!floats16.length&&!gateAnim&&ms-previous<40){requestAnimationFrame(frame);return}
+ if(state.traps?.length)syncFuses2274();
  const visitClock=window.mapperSession;
  if(visitClock?.chamberTime&&(visitClock.visit.flags.purging||visitClock.visit.flags['rescue-pending'])&&!visitClock.busy)
    visitClock.chamberTime(Math.max(0,ms-previous));
@@ -9421,6 +9432,7 @@ function useActive(){
  const id=handAction(state);
  if(armed18()&&weaponState().gunMode===2)return reload18();
  if(!unarmed(id)&&!armed18()){
+  if(goods[id]?.kind==='Explosive')return plantTrap2274(id);
   if(goods[id]?.targetUse)return chooseFieldItem2274(id);
   return useItem(id);
  }
@@ -9665,7 +9677,7 @@ function skillMineAt(e){
   if(selectedSkill()!=='traps')return;
   const box=field.getBoundingClientRect();
   const x=(e.clientX-box.left-offsetX)/sceneScale,y=(e.clientY-box.top-offsetY)/sceneScale;
-  return state.traps?.find(t=>t.armed&&t.zoneId===ACTIVE_ZONE_ID&&dist(t.x-x,t.y-3-y)<24);
+  return state.traps?.find(t=>t.armed&&!t.carrier&&!t.remote&&t.zoneId===ACTIVE_ZONE_ID&&dist(t.x-x,t.y-3-y)<24);
 }
 function inspectMine(tr){
   const title=tr.id==='mine'?'Live trip-mine':tr.id==='plasticExplosives'?'Armed Plastic Explosives':'Armed dynamite';
@@ -9675,7 +9687,7 @@ function inspectMine(tr){
       if(!tr.armed||!state.traps.includes(tr)||tr.zoneId!==ACTIVE_ZONE_ID||!withinReach(tr))return;
       const r=skillRoll16('traps');
       if(!r.ok){
-        if(r.roll>=96&&!(typeof hasPerk2274==='function'&&hasPerk2274('demolitionExpert'))){
+        if(r.critical&&!(typeof hasPerk2274==='function'&&hasPerk2274('demolitionExpert'))){
           update('Critical failure! The release snaps and detonates right in your hands!');
           return detonateTrapAt2274(tr,player);
         }
@@ -9683,6 +9695,8 @@ function inspectMine(tr){
         return update('The release sticks. The charge is still live.');
       }
       tr.armed=false;
+      if(tr.fuseId)cancelEvent2274(tr.fuseId);
+      renderStatus16();
       state.bag[tr.id]=(state.bag[tr.id]||0)+1;
       audio.play('skillOk');update(title+' disarmed and recovered.');
     }],['Leave it alone.',hide]]);
@@ -9977,7 +9991,8 @@ function inventory(selection,opts=null){
   const id=src.dataset.loot,item=goods[id];
   const list=[];
   if(id==="caps")return list;
-  if(isSelfItem(item))list.push(action('Use on self',()=>self(src),'','use'));
+  if(item.kind==='Explosive'||id==='mine')list.push(action(item.verb,()=>exitPack(()=>plantTrap2274(id,null,false,true)),'','use'));
+  else if(isSelfItem(item))list.push(action('Use on self',()=>self(src),'','use'));
   else if(magazineCapacity18(item.weapon)){
     const slot=copyOf(src),loaded=weaponState(id,slot).rounds>0;
     if(loaded||reserve18(id,slot)){
@@ -10637,15 +10652,30 @@ function resolveStealTarget22(ref){
   return getNpcCombatant(s,window.ACTIVE_ZONE_ID);
 }
 function stealFacingMod22(actor){
-  if(!actor||!player)return {mod:0,label:''};
-  const angToPlayer=toward(player.x-actor.x,player.y-actor.y);
-  const face=Number.isFinite(actor.dir)?actor.dir:2;
-  const raw=Math.abs(angToPlayer-face);
-  const delta=Math.min(raw,6-raw); // 0=face-to-face, 1=front-side, 2=rear-flank, 3=directly behind
-  if(delta===3)return {mod:15,label:'Behind target (+15%)'};
-  if(delta===2)return {mod:5,label:'Flanking target (+5%)'};
-  if(delta===1)return {mod:-5,label:'Side view (−5%)'};
-  return {mod:-20,label:'Facing you (−20%)'};
+  if(!actor||!player||hasPerk2274('pickpocket'))return {mod:0,label:''};
+  const approach=toward(actor.x-player.x,actor.y-player.y);
+  const delta=(approach-(actor.dir??2)+6)%6;
+  return delta>=2&&delta<=4?{mod:-25,label:'In front (−25%)'}:{mod:0,label:'Out of view'};
+}
+function pocketRoll2274(actor,item,prior,rng=Math.random){
+  const ally=!!actor&&allCompanions2274().some(cp=>cp===actor||cp.id===actor.id);
+  if(ally)return {ally,transfer:true,caught:false,attempt:{ok:true,critical:true}};
+  const size=window.SERVANTS_SIZES[item]??goods[item]?.size??1;
+  const mod=-prior+(hasPerk2274('pickpocket')?0:stealFacingMod22(actor).mod-4*size)+
+    (actor?.prone||actor?.ko||actor?.knockedDown?20:0);
+  const attempt=percentRoll2274(Math.min(95,skillVal16('steal')+mod),skillCritical2274(),rng,state,'steal/move');
+  const observer=actor?actor.skills?.steal??actor.steal??3*(actor.agility??5):30;
+  const detection=attempt.critical?null:percentRoll2274(observer-mod,0,rng,state,'steal/notice');
+  // Inventory's move result depends on being caught. An ordinary miss can go unnoticed.
+  const caught=attempt.critical?!attempt.ok:detection.ok;
+  return {mod,attempt,detection,caught,transfer:!caught,ally};
+}
+function pocketReward2274(count,caught,skill){
+  return caught?0:Math.max(0,Math.min(300-skill,5*count*(count+1)));
+}
+function canPickPocket2274(t){
+  return !!t&&!t.dead&&t.hp>0&&!t.hostile&&!t.isDog&&!t.isRat&&!t.isWild&&
+    t.skin!=='Radscorpion'&&t.zoneId===window.ACTIVE_ZONE_ID&&withinReach(t);
 }
 function pick22(){
   if(inBattle()||!canManage())return;
@@ -10657,14 +10687,14 @@ function approach22(ref){
   if(!actor||actor.dead||actor.hostile||actor.isDog||actor.isRat||actor.isWild||actor.skin==='Radscorpion')return warn('You cannot steal from that target.');
   if(actor.zoneId!==window.ACTIVE_ZONE_ID)return;
   if(actor.id==='walker21'&&(state.companion?.id==='kess'||window.frontierExit?.held?.('kess')))return warn('Manage companion gear through Combat Control.');
-  if(dist(player.x-actor.x,player.y-actor.y)<=185){
+  if(withinReach(actor)){
     const view=toward(actor.x-player.x,actor.y-player.y);
     player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
     return pockets22(actor);
   }
   const grid=activeGrid();
   const spots=grid.map(cell=>({cell,d:dist(cell.x-actor.x,cell.y-actor.y)}))
-    .filter(({cell,d})=>d>=64&&d<=175&&(!hasHostile()||cell!==state.combat.foe.cell)&&!window.traceChannel(cell,actor,'interact'))
+    .filter(({cell,d})=>localRange(cell,actor)<=1&&(!hasHostile()||cell!==state.combat.foe.cell)&&!window.traceChannel(cell,actor,'interact'))
     .map(({cell,d})=>({cell,score:Math.abs(d-110)+Math.abs(cell.y-actor.y)*1.3+dist(player.x-cell.x,player.y-cell.y)*.3}));
   spots.sort((a,b)=>a.score-b.score);
   let match=spots.find(({cell})=>player.cell===cell||accessiblePath(player.cell,cell).length)?.cell;
@@ -10685,7 +10715,7 @@ function pockets22(ref){
   if(!actor||actor.dead||actor.hostile||actor.isDog||actor.isRat||actor.isWild||actor.skin==='Radscorpion')return;
   if(actor.zoneId!==window.ACTIVE_ZONE_ID)return;
   if(actor.id==='walker21'&&(state.companion?.id==='kess'||window.frontierExit?.held?.('kess')))return;
-  if(dist(player.x-actor.x,player.y-actor.y)>210)return warn('Move closer to '+actor.name+'.');
+  if(!canPickPocket2274(actor))return warn('Move closer to '+actor.name+'.');
   // Pockets and corpse share a single wallet. Equipped weapons & armor stay put (authentic Fallout 2).
   loot22('npc:'+actor.key,actor.name,actor.loot,true,actor);
 }
@@ -10806,7 +10836,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  const list=side=>receipt?receipt[side]:side===0
    ?playerPackList2274(state).filter(k=>eligible(k,0)&&count(0,k)>0)
    :Object.keys(catalog).filter(k=>eligible(k,1)&&count(1,k)>0);
- let page=[0,0],focus=1,tries=0,qty=null,closed=false;
+ let page=[0,0],focus=1,tries=0,moves=0,caught=false,qty=null,closed=false;
  const facingInfo=steal&&stealActor?stealFacingMod22(stealActor):{mod:0,label:''};
  const isLockerSound=!fitting&&!steal&&(id==='cache'||/locker|footlocker|armory|safe|cabinet/i.test(id+' '+name));
  hint('');startAudio();if(!fitting)audio.play(opts?.cycleFree?'tick':isLockerSound?'lockerOpen':'lootOpen');
@@ -10816,6 +10846,8 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   closed=true;pane.onkeydown=null;modal.removeAttribute('aria-label');
   if(isLockerSound)audio.play('lockerClose');
   hide();renderVitals();renderSlot();
+  const xp=steal&&pocketReward2274(moves,caught,skillVal16('steal'));
+  if(xp)awardXP21(xp,'a clean lift');
  };
  const cancel=()=>{if(qty){qty.remove();qty=null;base.inert=false;done.focus()}else close()};
  onExit=cancel;
@@ -10839,6 +10871,22 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  };
  if(base.querySelector('.cycPrev'))base.querySelector('.cycPrev').onclick=()=>cycleTarget(-1);
  if(base.querySelector('.cycNext'))base.querySelector('.cycNext').onclick=()=>cycleTarget(1);
+ if(steal&&stealActor){
+  const other=combatId2274(stealActor);
+  const live=state.traps?.filter(t=>t.armed&&(t.carrier==='@player'||other&&t.carrier===other))||[];
+  if(live.length){
+   const box=document.createElement('div');
+   box.className='livePocket';
+   for(const tr of live){
+    const take=tr.carrier===other;
+    const b=document.createElement('button');b.type='button';
+    b.textContent=(take?'Take ':'Plant ')+goods[tr.id].name+' · '+fuseSeconds2274(tr)+' s';
+    b.onclick=()=>transfer(Number(take),tr.id,1,tr);
+    box.append(b);
+   }
+   base.append(box);
+  }
+ }
  const faces=base.querySelectorAll('canvas');
  if(!window.castMotion?.inventory(faces[0].getContext('2d'),2,120,326,279,null))
   castFrame(faces[0].getContext('2d'),playerSkin(),2,0,120,326,279,state.appearance);
@@ -10880,7 +10928,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   line.textContent=steal?('Steal '+skillVal16('steal')+'%'+(facingInfo.label?' · '+facingInfo.label:'')):'Wt '+totalWeight21()+'/'+carryWeight21();
   notice.append(line,document.createElement('br'),text);
  }
- const start=()=>tell(takeOnly?'Click or drag from the right to take items.':steal?'Taking or planting larger stacks is riskier. Plant Timed Dynamite for a Shady Sands Shuffle.':nearby.list.length>1?'Drag or click items. Use ◀ / ▶ or Tab to cycle nearby bodies & containers.':'Drag between columns or click an item.');
+ const start=()=>tell(takeOnly?'Click or drag from the right to take items.':steal?'Bulky items and repeated attempts draw attention. Arm a charge before planting it.':nearby.list.length>1?'Drag or click items. Use ◀ / ▶ or Tab to cycle nearby bodies & containers.':'Drag between columns or click an item.');
  function redraw(){
   for(const s of [0,1]){
    const items=list(s),col=panels[s],max=Math.max(0,items.length-6);
@@ -10980,19 +11028,18 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
    if(id==='cache')state.searched=list(1).length===0;
   };
  }
- function transfer(s,k,n){
-  if(!valid(s,k,n))return;
-  const commit=storage?null:planMove(s,{[k]:n});
+ function transfer(s,k,n,live=null){
+  if(live){
+   if(!steal||closed||qty||!modal.open||!base.isConnected||!live.armed||!state.traps.includes(live)||
+     live.carrier!==(s?combatId2274(stealActor):'@player'))return;
+  }else if(!valid(s,k,n))return;
+  const commit=live?()=>attachFuse2274(live,s?player:stealActor):storage?null:planMove(s,{[k]:n});
   if(!storage&&!commit)return tell('Check the quantity and carry weight.');
   if(steal){
-   const hasPickpocket=typeof hasPerk2274==='function'&&hasPerk2274('pickpocket');
-   const pePen=((stealActor?.perception??5)-5)*4;
-   const wt=weights16[k]??goods[k]?.weight??0;
-   const sizePen=hasPickpocket?0:(Math.min(30,3*wt)+Math.min(25,Math.ceil(Math.log2(n))*4));
-   const faceMod=hasPickpocket?Math.max(0,facingInfo.mod):facingInfo.mod;
-   const penalty=tries++*7+sizePen+pePen;
-   const r=skillRoll16('steal',(state.sneak?15:0)+faceMod-penalty);
-   if(!r.ok){
+   if(!canPickPocket2274(stealActor))return tell('That pocket is out of reach.');
+   const r=pocketRoll2274(stealActor,k,tries++);
+   if(r.caught){
+    caught=true;
     const aid=stealActor?.id||id;
     state.story.caughtBy??={};state.story.caughtBy[aid]=true;
     if(typeof modNpcReaction2274==='function')modNpcReaction2274(stealActor||aid,-35);
@@ -11010,37 +11057,16 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
       state.story.heat=Math.min(10,(state.story.heat||0)+1);
       startHostileEncounter(stealActor?.zoneId||window.ACTIVE_ZONE_ID,aid,'Nobody picks my pocket!');
     }else{
+      if(!alertNearbyGuards(stealActor,'Halt, thief!'))return;
       state.story.heat=Math.min(10,(state.story.heat||0)+1);
-      const side=stealActor?localSide(stealActor):'vaultCity';
+      const side=localSide(stealActor);
       const repKey=['stacks','followers','ncr','bos'].includes(side)?side:'vaultCity';
       if(typeof addRep2274==='function')addRep2274(repKey,-1);
       if(side==='caravan'||aid==='caravanMira')addRep2274('caravan',-1);
-      if(stealActor)alertNearbyGuards(stealActor,'Halt, thief!');
     }
     return;
    }
-   // Authentic Fallout 2 Shady Sands Shuffle: planting Dynamite or Plastic Explosives into an NPC's pockets arms a live fuse!
-   if(s===0&&(k==='dynamite'||k==='plasticExplosives')&&stealActor){
-    state.bag[k]-=1;
-    if(state.bag[k]<=0)delete state.bag[k];
-    for(let i=0;i<2;i++){
-      if(state.hands[i]===k){
-        const avail=state.bag[k]||0;
-        if(avail<=0){state.hands[i]=null;if(state.reserved)state.reserved[i]=0;}
-        else if(state.reserved)state.reserved[i]=Math.min(state.reserved[i]||1,avail);
-      }
-    }
-    stealActor.armedDynamite=1;
-    stealActor.armedExplosiveId=k;
-    const owner=state;
-    audio.play('skillOk');
-    close();
-    spawnFloat16(stealActor,'TICK…','info');
-    update('Shady Sands Shuffle! You slipped live '+(goods[k]?.name||'explosive')+' into '+name+'’s pocket! Back away!');
-    awardXP21(30,'planting live explosives on '+name);
-    setTimeout(()=>{if(state===owner&&!inBattle()&&stealActor.armedDynamite>0)tickArmedDynamite2274();},2200);
-    return;
-   }
+   if(!r.ally)moves++;
   }
   if(storage){
     const apply=s?storage.take:storage.deposit;
@@ -11048,6 +11074,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   }else commit();
   audio.play('pickup');
   const message=(steal?(s?'Stole ':'Planted '):(s?'Took ':'Stored '))+catalog[k].name+(n>1?' ×'+n:'')+'.';
+  if(live){close();renderStatus16();update(message+' Live fuse · '+fuseSeconds2274(live)+' s.');return;}
   update(message);redraw();tell(message);
   if(steal&&stealActor&&s===1)window.Travellers?.witness('pocket');
   if(steal&&stealActor&&!window.mapperSession)window.notifyDistrictLife?.('pocket',{id:stealActor.id,item:k,taking:s===1});

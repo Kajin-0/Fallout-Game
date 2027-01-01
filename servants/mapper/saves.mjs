@@ -11,7 +11,7 @@ export const format='servants.journey',version=2,limit=2000000
 export const journals=['one','two','three']
 export const slots=['auto','quick',...journals]
 const fields=s=>s.split(' ')
-const playerKeys=fields('combatDifficulty gameDifficulty party playerProne playerStun playerKO loseTurn koUntil killCounts playerBlind lastDamage sneakSuccess sneakDue sneakCheck effects exposure loadVersion handLoad attachment extraLoads loadQuarantine containerLoads clockTick events2274 eventSerial flares bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison poisonSeconds antidoteSeconds rads radiationMinutes radFlush superBacklash firstAidUses doctorUses chems traps drops companion')
+const playerKeys=fields('treatmentHistory combatDifficulty gameDifficulty party playerProne playerStun playerKO loseTurn koUntil killCounts playerBlind lastDamage sneakSuccess sneakDue sneakCheck effects exposure loadVersion handLoad attachment extraLoads loadQuarantine containerLoads clockTick events2274 eventSerial flares bag hands active reserved weapons armor hp maxHP profile baseStrength _lastArmorStrength ac dt dr rounds ammoType gunMode caps traits perks levelUps xpEarned karma appearance sneak crippled poison poisonSeconds antidoteSeconds rads radiationMinutes radFlush superBacklash firstAidUses doctorUses chems traps drops companion')
 const actorKeys=fields('formerMember maxHP natural training partyDoses grudge accidents armor customArmor defaultSkin powerArmorTrained attackWho weaponPref burstPref runAway chemPref distance tactic skill skills apMax strength ac dt dr guard flee escape shaken investigate lostSince proneSince band side team lastAttacker lastDamage lastTarget damageBy effects koUntil killRecorded loseTurn tail claws armedDynamite armedExplosiveId weapons extraLoads attachment x y dir dead hp hostile watch moved xpGiven prone ko stun slow blind arms crippled disarmed weapon fieldAmmo loot caps rounds _roundsFor death faceDown downDir reported witnessedCrime witnessedSides assaulted reportedSides escapedIncident quietAlarm aided withdrawn breaking')
 // Old visits and stalls that haven't ticked yet have no restock cycle.
 const restockKeys=['_baseCaps','_baseBag','_lastRestockMin']
@@ -87,7 +87,7 @@ export function hydrate(s,save){
   const hero=structuredClone(save.hero)
   // A save from before timed effects cannot inherit a queue from the
   // playthrough it replaces.
-  if(hero)Object.assign(api.state,{party:[],sneakSuccess:false,sneakDue:undefined,sneakCheck:undefined,playerProne:false,playerStun:0,koUntil:0,killCounts:{},playerKO:false,weapons:{},extraLoads:{},handLoad:[0,0],attachment:false,loadVersion:0,loadQuarantine:[],containerLoads:{},clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
+  if(hero)Object.assign(api.state,{treatmentHistory:{},party:[],sneakSuccess:false,sneakDue:undefined,sneakCheck:undefined,playerProne:false,playerStun:0,koUntil:0,killCounts:{},playerKO:false,weapons:{},extraLoads:{},handLoad:[0,0],attachment:false,loadVersion:0,loadQuarantine:[],containerLoads:{},clockTick:0,events2274:[],eventSerial:0,flares:[],poisonSeconds:0,antidoteSeconds:[],radiationMinutes:0,radFlush:[],superBacklash:[]},hero,{clockMin:visit.minute})
   if(hero)globalThis.resumeSneak2274?.(api.state)
   for(const a of s.root.maps.flatMap(m=>m.actors||[])){
     const shop=save.shops[a.id]
@@ -124,11 +124,33 @@ export function upgrade(save,root){
 }
 // Optional for legacy saves. Check pending effects before the engine
 // can subtract elapsed time or apply a queued dose to a live actor.
+export function validFuses(s){
+  if(!Array.isArray(s.events2274??[])||!Array.isArray(s.traps??[]))return false
+  const outstanding=new Map((s.events2274||[]).filter(e=>e?.kind==='fuse').map(e=>[e.id,e]))
+  const seen=new Set()
+  for(const t of s.traps||[]){
+    if(!object(t))return false
+    if(!t.armed||t.id==='mine')continue
+    const plastic=t.id==='plasticExplosives'
+    if(!plastic&&t.id!=='dynamite'||!integer(t.fuseId,1,s.eventSerial)||seen.has(t.fuseId)||
+      t.min!==(plastic?40:30)||t.max!==(plastic?80:50)||!t.playerPlanted||
+      typeof t.zoneId!=='string'||!Number.isFinite(t.x)||!Number.isFinite(t.y))return false
+    if(t.carrier!=null&&t.carrier!=='@player'&&!(typeof t.carrier==='string'&&t.carrier.startsWith(t.zoneId+':')&&t.carrier.length<200))return false
+    seen.add(t.fuseId)
+    if(t.remote===true&&!t.carrier)continue
+    const e=outstanding.get(t.fuseId)
+    if(t.remote||e?.owner!=='@charge'||e.data?.item!==t.id)return false
+    outstanding.delete(t.fuseId)
+  }
+  return outstanding.size===0
+}
 export function validTreatmentTimers(s){
   const list=(v,fn)=>v===undefined||(array(v,4096)&&v.every(fn))
   const deadline=v=>integer(v,0,11000000)
   const ids=new Set()
-  return (s.sneakSuccess==null||typeof s.sneakSuccess==='boolean')&&
+  const validHistory=object(s.treatmentHistory??{})&&Object.entries(s.treatmentHistory??{}).every(([id,ts])=>
+    ['repair','doctor','firstAid'].includes(id)&&array(ts,3)&&ts.every((t,i)=>integer(t,0,7e9)&&(!i||ts[i-1]<=t)))
+  return validHistory&&validFuses(s)&&(s.sneakSuccess==null||typeof s.sneakSuccess==='boolean')&&
     (s.sneakDue==null||integer(s.sneakDue,0,7e9))&&
     (s.sneakCheck==null||object(s.sneakCheck)&&integer(s.sneakCheck.roll,1,100)&&integer(s.sneakCheck.skill,-500,300))&&
     integer(s.combatDifficulty??1,0,2)&&integer(s.gameDifficulty??1,0,2)&&integer(s.clockTick??0,0,599)&&integer(s.eventSerial??0,0,1e9)&&
@@ -200,7 +222,7 @@ function validateGear(hero,root){
     for(const d of hero[k]){
       const m=root.maps.find(m=>'mapper-'+m.id===d?.zoneId)
       check(m&&pointIn(m,d)&&(k==='drops'?supplies.includes(d.id)&&integer(d.qty,1):
-        (d.id==='mine'||d.id==='dynamite'&&!d.armed)&&typeof d.armed==='boolean'),'Invalid '+k)
+        ['mine','dynamite','plasticExplosives'].includes(d.id)&&typeof d.armed==='boolean'),'Invalid '+k)
     }
   }
 }
@@ -213,6 +235,9 @@ function checkedRegion(region,map,tokens,save,stock){
   check(validReports(region.reports,map,save.visit.minute),'Invalid witness account on '+id)
   check(region.lastActive===undefined||integer(region.lastActive,0,save.visit.minute),'Invalid shift clock on '+id)
   const truth=v=>v===true
+  check(values(region.discovered??{},map.objects.filter(o=>o.trap).map(o=>o.id),truth)&&
+    values(region.serviced??{},map.objects.filter(o=>o.action).map(o=>o.id),truth)&&
+    values(region.jammed??{},map.objects.filter(o=>o.lock).map(o=>o.id),v=>integer(v,1,11000000)),'Invalid device history')
   check(values(region.disarmed,map.objects.filter(o=>o.trap).map(o=>o.id),truth)&&
     values(region.unlocked,map.objects.filter(o=>o.lock).map(o=>o.id),truth)&&
     values(region.fired,(map.triggers||[]).map(t=>t.id),truth)&&validFlags(region.flags)&&

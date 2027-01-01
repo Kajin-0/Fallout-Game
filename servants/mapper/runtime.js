@@ -396,8 +396,10 @@
     window.applyFieldItem2274=(item,id,meta)=>{
       if(inBattle()||!state.bag[item])return warn('That item is unavailable.');
       const tool=goods[item];
-      if(tool?.lockBonus&&state.bag[item]>0&&s.useSkill('lockpick',id,tool.lockBonus))return;
-      if(tool?.repairBonus&&state.bag[item]>0&&s.useSkill('repair',id,tool.repairBonus))return;
+      const selected=tool&&{...tool,id:item};
+      if((tool?.lockBonus||tool?.elecLockBonus)&&s.useSkill('lockpick',id,selected))return;
+      if(item==='crowbar'&&s.useSkill('bash',id,'crowbar'))return;
+      if(tool?.repairBonus&&s.useSkill('repair',id,selected))return;
       return useItemOn(item,id,meta);
     };
     const originalSnapshot=duelSnapshot;
@@ -720,7 +722,7 @@
       },
       time:n=>{const damage=advanceClock21(n);session.visit.minute=state.clockMin;tickChems2274();session.shift?.();return damage},
       rest:n=>restElapsed2274(n,session.api.time),
-      karma:n=>addKarma2274(n),skill:skillVal16,skillRoll:skillRoll16,stat:k=>effectiveStat2274(k),
+      karma:n=>addKarma2274(n),skill:skillVal16,skillRoll:skillRoll16,toolBonus:toolSkillBonus2274,hasPerk:hasPerk2274,stat:k=>effectiveStat2274(k),
       observe:()=>startCombat(false,null,true),
       fight:t=>{t.hostile=true;t.watch=false;session.sides?.alert(t);return startCombat(true,t)},
       enter:enterRegion, note:update, warn, get state(){return state}, get player(){return player},

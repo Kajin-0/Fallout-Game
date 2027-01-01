@@ -18,8 +18,8 @@ boot(async ctx=>{
   try{
     await io.room('bay',11,22)
     await io.f.evaluate(()=>{
-      const roll=skillRoll16
-      skillRoll16=(key,mod)=>key==='steal'?roll(key,mod,()=>.997):roll(key,mod)
+      const dice=combatDice2274
+      combatDice2274=(key,rng)=>dice(key,key==='steal/move'?()=>.997:key==='steal/notice'?()=>0:rng)
     })
     const before=await facts()
     await io.press('3');await io.click('dw-socket')
