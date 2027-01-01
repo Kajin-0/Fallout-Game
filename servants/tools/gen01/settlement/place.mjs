@@ -172,7 +172,12 @@ export function verify(ctx,r,f,root,edits=false){
   assert.deepEqual({...root,maps:[]},{...X.create('gen01-'+r.place,fixed.title,fixed),maps:[]})
   assert.equal(root.maps.length,1)
   const input=fixed.landscapeInput
-  assert.deepEqual({...m.landscapeInput,lock:input.lock},input)
+  const {brushLocks=[],...current}=m.landscapeInput
+  assert.deepEqual({...current,lock:input.lock},input,'Reservation drift')
+  assert(brushLocks.every(k=>Object.hasOwn(fixed.terrain,k)),'Unknown brush lock')
+  for(const o of m.objects.slice(fixed.objects.length)){
+    assert(o.id.startsWith('ls-')&&o.bundle===o.prefab?.instance&&o.prefab?.source?.startsWith('env-'),'Unexpected addition '+o.id)
+  }
   for(const k of input.lock)assert(m.terrain[k]===fixed.terrain[k]&&m.landscapeInput.lock.includes(k),'Lock drift '+k)
   assert.deepEqual(m.objects.slice(0,fixed.objects.length),fixed.objects,'Assembly drift')
   const p=plan(fixed,reg,input)
@@ -181,6 +186,13 @@ export function verify(ctx,r,f,root,edits=false){
   for(const k of ['forbidden','unsupported','collision','missing','graph'])assert.deepEqual(checks[k],[],k)
   if(edits)assert.deepEqual(checks.edits.failed,[])
   const doors=inspect(ctx,m,units,people)
+  const unlocked=structuredClone(m)
+  for(const o of unlocked.objects)if(o.door)o.door.open=true
+  const full=W.compilePlay(unlocked,reg)
+  for(const c of full.islands){
+    const k=W.address(unlocked,c)
+    assert(input.zones[k]==='keep'&&!f.lots.some(l=>l.cells.includes(k)),'Isolated usable ground '+k)
+  }
   const sc=W.compilePlay(m,reg)
   const busy=new Set(people.map(h=>sc.byHex.get(String(h))))
   for(const h of [service,...doors.map(d=>d.exterior),...p.paths.map(path=>path.at(-1))]){
@@ -189,7 +201,7 @@ export function verify(ctx,r,f,root,edits=false){
   }
   const c=sc.byHex.get(String(service)),o=sc.ids.get('resource').o
   assert(W.hexDistance(o,c)<=1&&!W.blocker(sc.layers.interact,c,o,o.id),'Lost resource face')
-  return {doors,service,checks,party:people,public:sc.cells.length,paths:p.paths.map(path=>path.length),
+  return {doors,service,checks,backdrop:full.islands.length,party:people,public:sc.cells.length,paths:p.paths.map(path=>path.length),
     groups:m.landscape.groups.map(g=>g.design),lock:input.lock.length}
 }
 

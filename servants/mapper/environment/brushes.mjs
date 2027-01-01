@@ -128,8 +128,8 @@ export function preview(input,reg,make,recipe){
       const area=[...p.cells.values()].filter(c=>c.legal).length
       brush={budget:Math.max(2,Math.round(area*density/500)),weight:t=>
         1/(1+distance(points,t.u,t.v).d/size)**3}
-    }else soil(map,reg,p,config,seed)
-    const items=populate(map,reg,p,make,config,seed,stats,brush)
+    }else soil(map,reg,p,config,seed,old.context==='exposure-v1')
+    const items=populate(map,reg,p,make,config,seed,stats,brush,region&&old.context==='exposure-v1')
     added=bake(map,reg,p,items,opts,stats)
     old.groups.push(...structuredClone(added))
   }else if(!region)paint(map,reg,p,cfg)

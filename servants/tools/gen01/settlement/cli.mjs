@@ -3,7 +3,7 @@ import {resolve,join} from 'node:path'
 import assert from 'node:assert/strict'
 import {registry} from './native.mjs'
 import {trial,program,frame,bake,verify} from './place.mjs'
-import {hash} from '../stop.mjs'
+import {hash,delta} from '../stop.mjs'
 import * as X from '../../../mapper/project.mjs'
 
 const [kit,folder,value,one]=process.argv.slice(2)
@@ -30,6 +30,7 @@ for(const place of one?[one]:trial.places){
     save('prior',prior.bytes)
     save('project',run.bytes)
     save('fixed',X.encode(X.create('gen01-'+place,fixed.title,fixed),ctx.reg))
+    save('changes',JSON.stringify(delta(fixed,run.root.maps[0])))
     save('receipt',JSON.stringify(status))
     assert(!existsSync(join(out,place)))
     renameSync(folder,join(out,place))

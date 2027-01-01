@@ -343,7 +343,7 @@ export function propose(ctx,r,edits=false){
 
 // Audit the caller's actual edits, including a missing member. The source
 // ledger alone does not prove a subsequent bake left the edits untouched.
-function preserve(before,after,mask){
+export function preserve(before,after,mask){
   const opts=before.landscapeInput,ledger=before.landscape
   const {lock,clean}=owned(before,ledger,opts)
   for(const k of opts.brushLocks||[])lock.add(k)

@@ -20,3 +20,15 @@ for(const type of types){
     assert.deepEqual(m,before)
   }
 }
+const lot=lower(ctx,intent('counter',17),[33,47],'hall')
+const {map,units,checks:[door]}=construct(ctx,m,[lot])
+const blocked=structuredClone(map)
+blocked.survey.pins.push(door.mouth)
+assert.throws(()=>inspect(ctx,blocked,units),/Sealed threshold/)
+const denied=structuredClone(map)
+denied.survey.pins.push(door.exterior)
+assert.throws(()=>inspect(ctx,denied,units,[door.exterior]),/Companion landing/)
+assert.throws(()=>construct(ctx,m,[{...lot,cells:lot.cells.slice(1)}]),/Altered lot/)
+assert.throws(()=>lower(ctx,{...intent('farm',23),side:'back'},[33,47],'hall'),/family/)
+assert.throws(()=>construct(ctx,{...m,origin:[328,3589]},[lot]))
+console.log('Refused altered shell, blocked threshold, unavailable landing, wrong grid and unsupported entrance')
