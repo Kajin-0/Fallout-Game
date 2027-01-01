@@ -1007,9 +1007,9 @@ window.initServantsModule = function initServantsModule() {
         [['Put away.', hide]]);
     }
     if (id === 'motionSensor') {
+      if(!canManage())return;
       hide();
-      automap16();
-      return update('Motion Sensor sweep active — live signatures plotted on Automap (+20% World Map encounter detection while carried).');
+      return automap16({sensor:true,copy:slot==null?null:loadIndex2274(state,id,slot)});
     }
     if (id === 'mine' || id === 'dynamite' || id === 'plasticExplosives') {
       return plantTrap2274(id);
@@ -6961,7 +6961,11 @@ window.initServantsModule = function initServantsModule() {
 
     // Build unified Holodisk / Field Document catalog for both STATUS (DATA column) and ARCHIVES
     const docCatalog = [];
-    for (const k of ['bondReceipt', 'connarLedger', 'connarHolotape', 'raidLedger', 'patronCharter', 'citizenshipHash', 'waterChipRelic', 'reddingWaybill', 'enclaveFragment', 'enclaveHolodisk', 'probateBadge']) {
+    // Keep the existing shortcut order. The archive includes every
+    // carried item with a transcript, including new authored documents.
+    const files = new Set(['bondReceipt', 'connarLedger', 'connarHolotape', 'raidLedger', 'patronCharter', 'citizenshipHash', 'waterChipRelic', 'reddingWaybill', 'enclaveFragment', 'enclaveHolodisk', 'probateBadge']);
+    for(const id of Object.keys(state.bag))files.add(id);
+    for (const k of files) {
       if (state.bag[k] && goods[k]?.transcript) {
         docCatalog.push({ id: k, title: goods[k].name, text: goods[k].transcript, kind: 'HOLODISK / RECORD' });
       }
@@ -7121,7 +7125,7 @@ window.initServantsModule = function initServantsModule() {
           '<div class="pip21-automap-box">' +
             '<canvas class="pip21-automap-cv" width="540" height="304" aria-label="Vault City Green-Phosphor Automap"></canvas>' +
             '<div class="pip21-map-bar">' +
-              '<span>YEL: You · GRN: Exits/Sites · RED: Hostile/World' + ((state.bag?.motionSensor || 0) > 0 ? ' · CYN: Sensor' : '') + '</span>' +
+              '<span>YEL · You  GRN · Sites</span>'+scanControls2274(true)+
               '<button type="button" class="pip21-mini-btn" data-pip-grid="1">' + (gridOn ? 'Hide Grid' : 'Hex Grid') + '</button>' +
             '</div>' +
           '</div>' +
@@ -7204,9 +7208,9 @@ window.initServantsModule = function initServantsModule() {
     window.mountPipBoyShell2274(nextTab => openPipBoy21(nextTab));
 
     if (tab === 'map' && !subview) {
-      window.renderPipAutomap2274(pane.querySelector('.pip21-automap-cv'));
+      const paint=mountAutomap2274(pane.querySelector('.pip21-automap-cv'));
       const gridBtn = pane.querySelector('[data-pip-grid]');
-      if (gridBtn) gridBtn.onclick = () => { toggleGrid(); openPipBoy21('map'); };
+      if (gridBtn) gridBtn.onclick = () => { toggleGrid(); gridBtn.textContent=gridOn?'Hide Grid':'Hex Grid'; paint(); };
     }
     pane.querySelectorAll('[data-doc-open]').forEach(b => {
       b.onclick = () => openPipBoy21(tab, { kind: 'reader', docId: b.dataset.docOpen, page: 0, returnTab: tab });

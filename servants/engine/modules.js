@@ -9060,6 +9060,7 @@ function advance(dt){
    budget-=d;if(f<1)break;
    const previousCell=player.cell;
    player.cell=route.shift();player.x=dest.x;player.y=dest.y;
+   rememberMap2274();
    if(inBattle()){
      payWalkStep2274(state.combat,moveStepCost2274());
      renderVitals();
@@ -9561,50 +9562,15 @@ function scrollDir16(e){const b=$('#monitor').getBoundingClientRect();return e.c
 $('#monitor').onpointermove=e=>{$('#monitor').dataset.scrollDir=scrollDir16(e)>0?'up':'down'};$('#monitor').onpointerleave=()=>{delete $('#monitor').dataset.scrollDir};
 $('#monitor').onclick=e=>{if(!ready||modal.open)return;startAudio();history16(scrollDir16(e));audio.play('tick')};
 $('#monitor').onwheel=e=>{if(!ready||modal.open)return;e.preventDefault();startAudio();history16(-Math.sign(e.deltaY));audio.play('tick')};
-function automap16(){
+function automap16(request){
  if(!ready||modal.open)return;
  startAudio();audio.play('ui');
- const z=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]||window.SERVANTS_ZONES?.processingGate;
- const W=window.WORLD_W||1672,H=window.WORLD_H||941;
- const hasSensor=(state.bag?.motionSensor||0)>0;
- show('Automap   /   Vault City (2274)',(z?.title||(state.room?'Processing Annex':'Vault City'))+(hasSensor?'  ·  MOTION SENSOR':''),'',[
+ const z=window.SERVANTS_ZONES[window.ACTIVE_ZONE_ID];
+ show('Automap   /   Vault City (2274)',z.title,'',[
   [gridOn?'Hide hex grid.':'Show hex grid.',()=>{hide();toggleGrid()}],['Return.',hide,'gold']
- ],'<canvas class="auto16" width="836" height="470" aria-label="Current Vault City zone, player and local landmarks"></canvas><p class="sub">Gold · You &nbsp; Green · Landmarks &amp; Exits &nbsp; Red · Hostile / World Map'+(hasSensor?' &nbsp; Cyan · Live Signatures (Motion Sensor)':'')+'</p>','system');
- const g=$('.auto16').getContext('2d');
- g.filter='grayscale(1) contrast(1.3) brightness(.5)';g.drawImage($('#plate'),0,0,836,470);g.filter='none';
- const sx=836/W,sy=470/H;
- const mark=(x,y,c,name)=>{
-  const mx=Math.max(24,Math.min(812,x*sx)),my=Math.max(30,Math.min(454,y*sy));
-  g.fillStyle=c;g.strokeStyle='#0c120b';g.lineWidth=4;g.beginPath();g.arc(mx,my,8,0,7);g.stroke();g.fill();
-  g.font='bold 18px Panel, sans-serif';g.textAlign='center';g.strokeText(name,mx,my-13);g.fillText(name,mx,my-13);
- };
- if(window.ACTIVE_ZONE_ID==='processingGate'){
-  for(const [id,name] of Object.entries({dose:'Toma',cache:'Locker',hatch:'Annex Gate',console:'Terminal',keeper:'Vance'})){
-   const t=targets[id];if(t)mark(t.x,t.y,'#98ef6a',name);
-  }
-  if(foeAlive())mark(state.combat.foe.x,state.combat.foe.y,'#ff6145','Scorpion');
-  for(const nt of getLivingHostiles(window.ACTIVE_ZONE_ID))if(nt.isNpc)mark(nt.x,nt.y,'#ff6145',nt.name.split(' ')[0]);
- }else if(window.ACTIVE_ZONE_ID==='processingAnnex'){
-  for(const [id,name] of Object.entries({hatch:'Exit',console:'Intake',pump:'Conduit'})){
-   const t=fittings[id];if(t)mark(t.x,t.y,'#98ef6a',name);
-  }
- }else if(z){
-  for(const [pid,pr] of Object.entries(z.zoneProps||{}))mark(pr.x,pr.y,'#98ef6a',pr.name.split(' ')[0]);
- }
- if(hasSensor){
-  for(const nt of getZoneHumanCombatants(window.ACTIVE_ZONE_ID)){
-   if(!nt||nt.dead||nt.hp<=0)continue;
-   mark(nt.x,nt.y,nt.hostile?'#ff3b30':'#4ce0ff',nt.name.split(' ')[0]);
-  }
-  for(const cp of (typeof companionsPresentHere2274==='function'?companionsPresentHere2274():[])){
-   if(cp&&!cp.dead)mark(cp.x,cp.y,'#64ffda',cp.name.split(' ')[0]);
-  }
-  for(const tr of (state.traps||[])){
-   if(tr.armed&&!tr.hidden&&tr.zoneId===window.ACTIVE_ZONE_ID)mark(tr.x,tr.y,'#ffaa33','Trap');
-  }
- }
- for(const ex of (z?.exits||[]))mark(ex.x,ex.y,ex.kind==='world'?'#ff7848':'#68ff7c',ex.label||'EXIT');
- mark(player.x,player.y,'#ffcd51','You');
+ ],'<canvas class="auto16" width="836" height="470" aria-label="Explored area and local landmarks"></canvas>'+
+  '<p class="sub">Gold · You &nbsp; Green · Landmarks and exits &nbsp; '+scanControls2274()+'</p>','system');
+ mountAutomap2274($('.auto16'),request);
 }
 // Ephemeral targeting mode. A saved game, changed district, combat or
 // cancelled approach must never apply an old skill or equipped item to a new target.

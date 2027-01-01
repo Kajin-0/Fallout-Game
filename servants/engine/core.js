@@ -734,8 +734,8 @@ function menu(){
     ['Load game.',()=>openSaveLoad21('load',menu)],
     ['Character sheet.',()=>character(menu)],
     ['New Character / Character Selection.',()=>openCharSelect2274({isBoot:false,backFn:menu})],
-    [alwaysRun16?'Always Run · On':'Always Run · Off',()=>{alwaysRun16=!alwaysRun16;renderStatus16();menu()}],
-    [window.classicHUD32?'Floating damage · Off (Classic)':'Floating damage · On',()=>{window.classicHUD32=!window.classicHUD32;floats16=[];menu()}],
+    [alwaysRun16?'Always Run · On':'Always Run · Off',()=>{alwaysRun16=localOption2274('alwaysRun',!alwaysRun16);renderStatus16();menu()}],
+    [window.classicHUD32?'Floating damage · Off (Classic)':'Floating damage · On',()=>{window.classicHUD32=localOption2274('classicHUD',!window.classicHUD32);floats16=[];menu()}],
     [wantSound?'Mute audio.':'Enable audio.',()=>{toggleSound();menu()}],
     ['Music tracks.',()=>musicBank16.openMusic(audio,menu)],
     ['Sound effects.',()=>audio.openEffects(menu)],
@@ -794,6 +794,7 @@ window.addEventListener('keydown',e=>{
    if(k==='i'&&modal.classList.contains('inventory')){e.preventDefault();const done=modal.querySelector('.inv-done');if(done)done.click();else leave();return;}
    if(k==='c'&&modal.classList.contains('record')&&!modal.classList.contains('charcreate2274')){e.preventDefault();leave();return;}
    if((k==='p'||k==='l'||k==='z')&&modal.classList.contains('pip21')){e.preventDefault();leave();return;}
+   if(k==='s'&&pane.querySelector('[data-scan]')){e.preventDefault();pane.querySelector('[data-scan]').click();return;}
    if(k==='s'&&modal.classList.contains('skilldex')){e.preventDefault();audio.play('tick');leave();return;}
    if(k==='r'&&modal.classList.contains('talkhead2274')){e.preventDefault();modal.querySelector('.th-review')?.click();return;}
    if(modal.classList.contains('loot22'))return;
@@ -1327,7 +1328,17 @@ function syncMusicZone16() {
 // Build 18 10mm pistol + AC gate ticker & Build 19 Silver T-51b, Metal Armor & Peasant civilian).
 
 let yardMode16 = 'move';       // 'move' | 'command' | 'attack'
-let alwaysRun16 = false;
+// Presentation and movement preferences follow the local player, even
+// across district/field clients. Difficulty belongs to the saved character.
+function localOption2274(key,value) {
+  const name='lastdraw.option.'+key;
+  try{
+    if(value===undefined)return localStorage.getItem(name)==='1';
+    localStorage.setItem(name,value?'1':'0');
+  }catch{/* Storage may be disabled. Keep the choice for this session. */}
+  return !!value;
+}
+let alwaysRun16 = localOption2274('alwaysRun');
 let shiftPeek16 = false;
 let meterPrev16 = { hp: '', ac: '' };
 let meterArmed16 = false;
@@ -4175,89 +4186,186 @@ function mountPipBoyShell2274(onTab) {
 }
 window.mountPipBoyShell2274 = mountPipBoyShell2274;
 
-function renderPipAutomap2274(cv) {
-  if (!cv) return;
-  const g = cv.getContext('2d');
-  const CW = cv.width || 540, CH = cv.height || 304;
-  const z = window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID] || window.SERVANTS_ZONES?.processingGate;
-  const W = window.WORLD_W || 1672, H = window.WORLD_H || 941;
-  const hasSensor = (state?.bag?.motionSensor || 0) > 0;
-  g.fillStyle = '#031103';
-  g.fillRect(0, 0, CW, CH);
-  const plateEl = (typeof art !== 'undefined' && state?.room && !z && art.room) ? art.room : $('#plate');
-  if (plateEl && (plateEl.naturalWidth || plateEl.width)) {
-    g.save();
-    g.filter = 'grayscale(1) sepia(1) hue-rotate(68deg) saturate(3.2) contrast(1.38) brightness(.52)';
-    g.drawImage(plateEl, 0, 0, CW, CH);
-    g.restore();
-  }
-  // Phosphor tactical grid lines
-  g.strokeStyle = 'rgba(54, 212, 54, 0.14)';
-  g.lineWidth = 1;
-  for (let gx = 45; gx < CW; gx += 45) { g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, CH); g.stroke(); }
-  for (let gy = 38; gy < CH; gy += 38) { g.beginPath(); g.moveTo(0, gy); g.lineTo(CW, gy); g.stroke(); }
-  const sx = CW / W, sy = CH / H;
-  const mark = (x, y, c, name, r = 5.5) => {
-    const mx = Math.max(22, Math.min(CW - 22, x * sx));
-    const my = Math.max(20, Math.min(CH - 12, y * sy));
-    g.fillStyle = c; g.strokeStyle = '#041004'; g.lineWidth = 3;
-    g.beginPath(); g.arc(mx, my, r, 0, Math.PI * 2); g.stroke(); g.fill();
-    if (name) {
-      g.font = 'bold 12px monospace'; g.textAlign = 'center';
-      const tw = g.measureText(name).width;
-      const tx = Math.max(tw / 2 + 8, Math.min(CW - tw / 2 - 8, mx));
-      const ty = Math.max(15, my - 9);
-      g.strokeText(name, tx, ty); g.fillText(name, tx, ty);
-    }
-  };
-  if (z) {
-    if (window.ACTIVE_ZONE_ID === 'processingGate') {
-      for (const [id, name] of Object.entries({ dose: 'Toma', cache: 'Locker', hatch: 'Annex', console: 'Terminal', keeper: 'Vance' })) {
-        const t = targets?.[id]; if (t) mark(t.x, t.y, '#68ff5c', name);
-      }
-      if (typeof foeAlive === 'function' && foeAlive()) mark(state.combat.foe.x, state.combat.foe.y, '#ff5c42', 'Scorpion');
-      if (typeof getLivingHostiles === 'function') {
-        for (const nt of getLivingHostiles(window.ACTIVE_ZONE_ID)) if (nt.isNpc) mark(nt.x, nt.y, '#ff5c42', nt.name.split(' ')[0]);
-      }
-    } else if (window.ACTIVE_ZONE_ID === 'processingAnnex') {
-      for (const [id, name] of Object.entries({ hatch: 'Exit', console: 'Intake', pump: 'Conduit' })) {
-        const t = fittings?.[id]; if (t) mark(t.x, t.y, '#68ff5c', name);
-      }
-    } else {
-      for (const pr of Object.values(z.zoneProps || {})) mark(pr.x, pr.y, '#68ff5c', pr.name.split(' ')[0]);
-    }
-    if (hasSensor && typeof getZoneHumanCombatants === 'function') {
-      for (const nt of getZoneHumanCombatants(window.ACTIVE_ZONE_ID)) {
-        if (!nt || nt.dead || nt.hp <= 0) continue;
-        mark(nt.x, nt.y, nt.hostile ? '#ff3b30' : '#4ce0ff', nt.name.split(' ')[0], 4.5);
-      }
-      for (const cp of (typeof companionsPresentHere2274 === 'function' ? companionsPresentHere2274() : [])) {
-        if (cp && !cp.dead) mark(cp.x, cp.y, '#64ffda', cp.name.split(' ')[0], 5);
-      }
-      for (const tr of (state.traps || [])) {
-        if (tr.armed && !tr.hidden && tr.zoneId === window.ACTIVE_ZONE_ID) mark(tr.x, tr.y, '#ffaa33', 'Trap', 4.5);
-      }
-    }
-    for (const ex of (z.exits || [])) mark(ex.x, ex.y, ex.kind === 'world' ? '#ff7c48' : '#78ff88', ex.label || 'EXIT', 5);
-  } else {
-    for (const [id, name] of Object.entries({ pump: 'Wheel', cache: 'Drums', hatch: 'Doors', console: 'Terminal' })) {
-      if (state.room && !fittings?.[id]) continue;
-      const t = targets?.[id]; if (t) mark(t.x, t.y, '#68ff5c', name);
-    }
-    if (!state.room) {
-      for (const dr of (state.drops || [])) mark(dr.x, dr.y, '#64e6ff', '', 4);
-      if (typeof hasHostile === 'function' && hasHostile()) mark(state.combat.foe.x, state.combat.foe.y, '#ff5c42', 'Hostile');
-    }
-  }
-  if (typeof player !== 'undefined' && player) {
-    const px = Math.max(22, Math.min(CW - 22, player.x * sx));
-    const py = Math.max(20, Math.min(CH - 12, player.y * sy));
-    g.strokeStyle = '#fff066'; g.lineWidth = 1.6;
-    g.beginPath(); g.arc(px, py, 11, 0, Math.PI * 2); g.stroke();
-    mark(player.x, player.y, '#fff066', 'YOU', 5.5);
-  }
+// Local automaps share the player's discoveries. Store small horizontal
+// strips in world coordinates, independent of zoom, canvas size and camera.
+// A half-hex sample lets the mask follow the staggered floor at doorways.
+function automapRoom2274(z,p) {
+  return z.mapper?.roomAt?.(p) || window.districtRoom2274?.(z,p)?.id;
 }
-window.renderPipAutomap2274 = renderPipAutomap2274;
+function rememberMap2274() {
+  const z=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
+  if(!z||!player?.cell||!state)return;
+  const map=z.mapper?.scene?.map;
+  const key=window.ACTIVE_ZONE_ID+'@'+(map?.elevation??z.elevation??0);
+  const survey=(state.automap??={})[key]??={rows:{},rooms:[]};
+  const room=automapRoom2274(z,player.cell);
+  if(room&&!survey.rooms.includes(room))survey.rooms.push(room);
+  const col=Math.floor(player.cell.x/42),row=Math.floor(player.cell.y/16);
+  // This chart uses a local neighborhood, not the original 200x200 grid.
+  const cols=Math.ceil(z.width/42),rows=Math.ceil(z.height/16);
+  for(let y=Math.max(0,row-12);y<=Math.min(rows-1,row+12);y++){
+    const span=12-Math.ceil(Math.abs(y-row)/2);
+    const a=Math.max(0,col-span),b=Math.min(cols,col+span+1);
+    if(b<=a)continue;
+    const line=survey.rows[y]||'';
+    if(line.length>=b&&!line.slice(a,b).includes('0'))continue;
+    survey.rows[y]=line.slice(0,a).padEnd(a,'0')+'1'.repeat(b-a)+line.slice(b);
+  }
+  return survey;
+}
+function motionContacts2274(z) {
+  // The scanner can see living creatures under roofs. A hidden or retired
+  // actor, trap, item or corpse is not a live contact (automap.cc 524).
+  const party=companionsPresentHere2274();
+  const all=new Set([...getZoneHumanCombatants(z.id),...party]);
+  if(foeAlive())all.add(state.combat.foe);
+  const dog=yardDog.here();
+  if(dog)all.add(dog);
+  return [...all].filter(t=>t&&!t.dead&&!t.hidden&&!t.withdrawn&&!t.separated&&t.hp>0&&
+    Number.isFinite(t.x)&&Number.isFinite(t.y)&&(!t.zoneId||t.zoneId===z.id)&&
+    (!t.waitingZone||t.waitingZone===z.id)&&!t.hiddenWhen?.()&&(!t.showWhen||t.showWhen()));
+}
+function scanControls2274(pip=false) {
+  return '<button type="button" data-scan '+(pip?'class="pip21-mini-btn"':'')+
+    ' aria-keyshortcuts="S">S · Scan</button> <span data-sweep role="status"></span>';
+}
+function mountAutomap2274(cv,request) {
+  const button=pane.querySelector('[data-scan]'),status=pane.querySelector('[data-sweep]');
+  const owner=state,zone=window.ACTIVE_ZONE_ID;
+  let active=false;
+  const paint=()=>renderPipAutomap2274(cv,active);
+  function scan(copy){
+    if(active||!cv.isConnected||state!==owner||window.ACTIVE_ZONE_ID!==zone)return;
+    const id='motionSensor';
+    const hand=state.hands.findIndex((item,i)=>item===id&&(copy==null||loadIndex2274(state,id,i)===copy));
+    if(hand<0||!(state.bag[id]>0)){
+      status.textContent=state.bag[id]?'Equip the sensor in a hand.':'No motion sensor equipped.';
+      return;
+    }
+    const unit=useDevice2274(id,hand);
+    if(!unit){status.textContent='No charges left.';return;}
+    active=true;
+    button.disabled=true;
+    status.textContent='Sweep active · '+unit.charges+' charges left';
+    paint();
+  }
+  button.onclick=()=>scan();
+  paint();
+  if(request?.sensor)scan(request.copy);
+  return paint;
+}
+function renderPipAutomap2274(cv,scan=false) {
+  const z=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
+  if(!cv||!z)return;
+  const survey=rememberMap2274();
+  if(!survey)return;
+  const g=cv.getContext('2d'),w=cv.width,h=cv.height;
+  const m=z.mapper,map=m?.scene?.map;
+  const pip=cv.classList.contains('pip21-automap-cv');
+  const knownRoom=id=>!id||survey.rooms.includes(id)||!!state.story?.seenRooms?.[z.id+'/'+id];
+  const seen=p=>{
+    if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.hidden||
+      typeof p.hiddenWhen==='function'&&p.hiddenWhen()||typeof p.showWhen==='function'&&!p.showWhen())return false;
+    const room=automapRoom2274(z,p);
+    return knownRoom(room)&&(survey.rows[Math.floor(p.y/16)]?.[Math.floor(p.x/42)]==='1'||
+      !!room&&!!state.story?.seenRooms?.[z.id+'/'+room]);
+  };
+  // Fit the discovered part of a large district. A scan can show remote
+  // points without writing them or their surroundings to the saved map.
+  const contacts=scan?motionContacts2274(z):[];
+  const rows=Object.entries(survey.rows);
+  let left=player.x,right=left,top=player.y,bottom=top;
+  function include(x,y){
+    left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+  }
+  for(const [y,bits] of rows){
+    include(bits.indexOf('1')*42,y*16);
+    include(bits.length*42,y*16+16);
+  }
+  for(const t of contacts)include(t.x,t.y);
+  const width=Math.min(z.width,Math.max(1672,right-left+220));
+  const height=Math.min(z.height,Math.max(941,bottom-top+150));
+  const scale=Math.min((w-10)/width,(h-10)/height);
+  const ox=(w-width*scale)/2-scale*Math.max(0,Math.min(z.width-width,(left+right-width)/2));
+  const oy=(h-height*scale)/2-scale*Math.max(0,Math.min(z.height-height,(top+bottom-height)/2));
+  g.save();
+  g.fillStyle=pip?'#031103':'#0f1916';g.fillRect(0,0,w,h);
+  g.save();g.translate(ox,oy);g.scale(scale,scale);
+  // Clip before drawing the plate, including pre-rendered survey floors.
+  g.beginPath();
+  for(const [y,bits] of rows){
+    let start=-1;
+    for(let x=bits.indexOf('1');x<=bits.length;x++){
+      if(bits[x]==='1'&&knownRoom(automapRoom2274(z,{x:x*42+21,y:y*16+8}))){
+        if(start===-1)start=x;
+      }else if(start!==-1){
+        g.rect(start*42,y*16,(x-start)*42,16);start=-1;
+      }
+    }
+  }
+  for(const b of z.buildings||[]){
+    if(!window.knownRoom(z,b)||!b.interiorPoly?.length)continue;
+    const [start,...rest]=b.interiorPoly;
+    g.moveTo(...start);
+    for(const p of rest)g.lineTo(...p);
+    g.closePath();
+  }
+  g.clip();
+  g.fillStyle=pip?'#0d3814':'#263c34';g.fillRect(0,0,z.width,z.height);
+  g.filter=pip?'grayscale(1) sepia(1) hue-rotate(68deg) saturate(3.2) contrast(1.38) brightness(.52)':
+    'grayscale(1) contrast(1.3) brightness(.5)';
+  const plate=$('#plate');
+  if(m?.ground?.surveyFloor)m.ground.surveyFloor(g);
+  else if(plate?.naturalWidth||plate?.width&&!plate.src)g.drawImage(plate,0,0,z.width,z.height);
+  g.filter='none';
+  g.fillStyle=pip?'#68ff5c38':'#b0c1a057';g.strokeStyle=pip?'#68ff5c':'#dbd6b2';g.lineWidth=4;
+  for(const e of m?.scene?.groundObjects||[]){
+    if(!e.solid||!seen(e.o))continue;
+    for(const shape of e.shapes){
+      g.beginPath();for(const p of shape)g.lineTo(p.x,p.y);g.closePath();g.fill();
+      if(e.p.layer==='walls')g.stroke();
+    }
+  }
+  g.restore();
+  if(pip){
+    g.strokeStyle='rgba(54,212,54,.14)';
+    for(let x=45;x<w;x+=45){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
+    for(let y=38;y<h;y+=38){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+  }
+  function mark(p,label,color,live=false){
+    if(!live&&!seen(p))return;
+    const x=ox+p.x*scale,y=oy+p.y*scale;
+    if(x<0||x>w||y<0||y>h)return;
+    g.fillStyle=color;g.strokeStyle='#0c120b';g.lineWidth=pip?3:4;
+    g.beginPath();g.arc(x,y,pip?5:7,0,7);g.stroke();g.fill();
+    if(!label)return;
+    g.font=pip?'bold 12px monospace':'bold 16px Panel, sans-serif';g.textAlign='center';
+    const pad=g.measureText(label).width/2+5;
+    const tx=Math.max(pad,Math.min(w-pad,x)),ty=Math.max(16,y-12);
+    g.strokeText(label,tx,ty);g.fillText(label,tx,ty);
+  }
+  if(window.mapperSession&&map){
+    for(const e of map.exits||[]){
+      const door=z.zoneProps['way-'+e.id];
+      if(door&&!e.hidden&&!door.hidden&&!door.hiddenWhen?.()&&(!door.showWhen||door.showWhen()))
+        mark(door.goal,e.label,'#a7dc8d');
+    }
+    for(const o of map.objects)if(o.landmark)mark(o,o.landmark,'#dedabe');
+  }else{
+    if(z.id==='processingGate'&&!state.story?.workStreet){
+      for(const [id,label] of Object.entries({cache:'Locker',hatch:'Annex',console:'Terminal'}))
+        mark(targets[id],label,'#98ef6a');
+    }else if(z.id==='processingAnnex'){
+      for(const [id,label] of Object.entries({hatch:'Exit',console:'Intake',pump:'Conduit'}))
+        mark(fittings[id],label,'#98ef6a');
+    }else for(const p of Object.values(z.zoneProps||{}))mark(p,p.name?.split(' ')[0],'#98ef6a');
+    for(const e of z.exits||[])mark(e,e.label||'EXIT',e.kind==='world'?'#ff7848':'#68ff7c');
+  }
+  for(const t of contacts)mark(t,null,t.hostile||t===state.combat.foe?'#ff3b30':'#4ce0ff',true);
+  mark(player,'You','#ffcd51',true);
+  g.restore();
+}
+window.renderPipAutomap2274=renderPipAutomap2274;
 
 function syncSky21() {
   let el = $('#sky21');
@@ -4506,7 +4614,7 @@ function openPipBoy21(tab = pipTab21) {
   } else if (tab === 'map') {
     body = '<h4>Automap · ' + (state.room ? 'Pump House' : 'Station Yard') + '</h4>' +
       '<canvas class="auto16" width="836" height="470" aria-label="Pip-Boy Automap"></canvas>' +
-      '<p class="pip21-log">Gold: You &nbsp; Green: Stations &nbsp; Red: Hostile &nbsp; Cyan: Dropped Gear</p>';
+      '<p class="pip21-log">Gold · You &nbsp; Green · Sites &nbsp; '+scanControls2274(true)+'</p>';
   } else if (tab === 'archives') {
     body = '<h4>Archives &amp; Holodisks</h4>' +
       '<div class="pip21-archive"><b>05:40 · SHIFT TRANSFER NOTICE</b>At 05:40 a courier died wearing your number. At 06:00 you got the shift. Dry Lake paid in advance for Pump Station 07’s last tank. Mercy Clinic has twelve patients and a cracked cistern.</div>' +
@@ -4537,7 +4645,7 @@ function openPipBoy21(tab = pipTab21) {
     b.onclick = () => restPipBoy21(Number(b.dataset.rest), b.dataset.uh === '1');
   });
   if (tab === 'map') {
-    renderPipAutomap2274($('.auto16'));
+    mountAutomap2274($('.auto16'));
   }
 }
 
@@ -5633,6 +5741,15 @@ function validDevices2274(s){
  }
  return true;
 }
+function validAutomap2274(areas) {
+  if(areas===undefined)return true;
+  const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+  return record(areas)&&Object.entries(areas).every(([k,a])=>
+    /^[a-zA-Z0-9_-]+@-?\d{1,2}$/.test(k)&&record(a?.rows)&&Array.isArray(a.rooms)&&
+    a.rooms.every(id=>typeof id==='string'&&id.length<=160)&&
+    Object.entries(a.rows).every(([y,line])=>/^\d{1,4}$/.test(y)&&typeof line==='string'&&
+      line.length<=1024&&/^[01]*1$/.test(line)));
+}
 function validDistrictSlot2274(data) {
   const s = data?.state, c = s?.combat, p = data?.player;
   const zone = window.SERVANTS_ZONES[data?.zoneId || (s?.room ? 'processingAnnex' : 'processingGate')];
@@ -5640,7 +5757,7 @@ function validDistrictSlot2274(data) {
       !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x < 0 || p.y < 0 || p.x > zone.width || p.y > zone.height ||
       !s.bag || !Object.entries(s.bag).every(([k,n]) => Object.hasOwn(goods,k) && Number.isInteger(n) && n >= 0 && n <= 1000000) ||
       !Array.isArray(s.hands) || s.hands.length !== 2 || !s.hands.every(h => !h || s.bag[h] > 0) ||
-      !validDevices2274(s) ||
+      !validDevices2274(s) || !validAutomap2274(s.automap) ||
       s.party && !Array.isArray(s.party) || s.events2274 && !Array.isArray(s.events2274)) return false;
   const party = [s.companion, ...(s.party || [])].filter(Boolean);
   if (new Set(party.map(t => t.id)).size !== party.length) return false;
@@ -8865,7 +8982,7 @@ async function expandAudioInputs22(fileList) {
 
 // === Build 32: Classic Fallout 2 Sidecar WAVs (MASCRPZQ, MASCP2ZQ, HMXXXXAA idle, WIND2), Idle Fidget Scheduler & HUD Slot Helpers ===
 (function installBuild32Fallout2Authenticity() {
-  window.classicHUD32 = false;
+  window.classicHUD32 = localOption2274('classicHUD');
 
   const EXTRA_STEMS32 = {
     MASCRPZQ: 'clawHit',

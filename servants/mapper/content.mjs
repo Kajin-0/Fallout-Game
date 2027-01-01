@@ -22,7 +22,7 @@ export const supplies=[...weapons,...suits,'ammo','ammoAP','fmj223','shells12','
   'healingPowder','iguanaOnAStick','mutatedFruit','meatJerky','boxOfNoodles','cheezyPoofs','wrench','shot','super','soda','beer',
   'gammaGulpBeer','roentgenRum','rotGut','whiskey','jet','psycho','buffout','mentats','antidote','radX','radAway','jetAntidote',
   'bookScience','bookGuns','bookFirstAid','bookElectronics','bookOutdoorsman','firstAidKit','fieldMedicKit','doctorsBag',
-  'lockpicks','expandedLockpicks','tool','superToolKit','geigerCounter','shovel','rope','lighter','mirroredShades','rubberBoots',
+  'lockpicks','expandedLockpicks','tool','superToolKit','geigerCounter','motionSensor','shovel','rope','lighter','mirroredShades','rubberBoots',
   'deckOfCards','dice','molotov','fragGrenade','plasmaGrenade','pulseGrenade','flare','mine','dynamite']
 export const stages=['open','done','failed']
 export const integer=(v,a=0,b=99999)=>Number.isInteger(v)&&v>=a&&v<=b

@@ -917,12 +917,13 @@ Object.assign(window.SERVANTS_ITEMS, {
     name: 'Motion Sensor',
     kind: 'Electronics',
     verb: 'USE',
-    weight: 3,
+    weight: 7,
     value: 800,
-    equippable: false,
+    equippable: true,
+    deviceCharges: 150,
     motionSensor: true,
     art: 'art/items/Geiger_Counter.webp',
-    description: 'Wattz Electronics ultrasonic motion detector. Passively adds +20% Outdoorsman encounter detection on the World Map and reveals all live signatures on your Automap.'
+    description: 'Wattz ultrasonic motion detector. Carry it for +20 Outdoorsman when spotting encounters. Hold it to scan for live contacts on the automap. Each sweep uses one charge.'
   },
   electronicLockpick: {
     name: 'Electronic Lockpick',
