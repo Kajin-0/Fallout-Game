@@ -81,9 +81,9 @@ node "$X/qa_audio_identity.cjs" "$proof/pcm" "$prior" "$play/A01-Private.html" \
   "$unpacked/A01-Private.html" "$play/A01.html"
 ```
 
-## Approved Vault male unarmed baseline (UM07 P05 R03)
+## Approved Vault male unarmed baseline (UM07 P05 R04)
 
-The classic movement bank and game action clock stay unchanged. The R03
+The classic movement bank and game action clock stay unchanged. The R04
 bake decouples the rigid skull from the suit on the registered 76-frame
 driver. For the actual carrier, evaluate the existing private lower stack
 with the requested controls, then again with only the three cervical links
@@ -114,3 +114,16 @@ new assets. Source checkout alone cannot reproduce protected models.
 Run `python -m unittest test_vault_unarmed test_cervical_pair`. Private
 qualification also compares every posed surface with the frozen 881
 digests and exercises all 918 registered cells in the player build.
+
+The default binding includes the approved proximal sleeve support and
+welded collar treatment after the paired neck calculation. Shoulder support
+also runs with a neutral neck. Pass `revision="R03"` to bind to reproduce
+the previous approved bake for rollback. A page pack must use a single
+revision throughout. Rebuild the complete set with its matching index.
+The installed classic runtime clock still selects 153 unarmed keys.
+Private verification covers the 881 archived inputs and 238 additional
+probes. The diagnostic ranges never become gameplay actions.
+
+Include `test_vault_lift_review` and `test_sleeve_section` in the unarmed
+test run. Use the same source materials and lower stack for both revisions.
+The carrier and its neutral companion must agree outside the isolated chain.

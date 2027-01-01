@@ -12,6 +12,7 @@ from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation as Rot
 from gate_motion import forward
 from cervical_pair import isolate
+from vault_lift_review import bind as bind_support
 from skin76 import norm, smooth
 
 UNARMED = frozenset(
@@ -23,12 +24,14 @@ def ramp(a, b, x):
     return smooth((x - a) / (b - a))
 
 
-def bind(rig, centres, rest, rigid_head, red_channel):
+def bind(rig, centres, rest, rigid_head, red_channel, *, revision="R04"):
     """Bind one registered Vault mesh. Red values are incident face means (0..255).
     rigid_head is the inherited R16 head selection before suit isolation.
     The callback supplied to the returned function evaluates the lower stack,
     with the caller's motion, material panel and boot treatment held fixed.
     """
+    if revision not in ("R03", "R04"):
+        raise ValueError("Unknown unarmed bake revision")
     v3 = np.asarray(rest)
     r = np.asarray(centres)
     red = np.asarray(red_channel)
@@ -189,6 +192,10 @@ def bind(rig, centres, rest, rigid_head, red_channel):
             )[:, None] * R[7, :, 2]
         return v
 
+    # The support field is bound to this mesh and its original material
+    # neighborhoods. It must also run when the cervical chain is neutral.
+    support = bind_support(rig, r, v3, protected, affine_filter, join) if revision == "R04" else None
+
     def bake(actor, action, p, a, evaluate):
         """Pass action=None only for offline unarmed range checks."""
         if actor != "Vault" or (action is not None and action not in UNARMED):
@@ -210,14 +217,17 @@ def bind(rig, centres, rest, rigid_head, red_channel):
         u = sample(p, a)
         rotations = a @ rig.A.transpose(0, 2, 1)
         if np.max(abs(rotations[8:12] - rotations[7])) <= 1.0e-8:
-            return u.copy()
-        rotations[8:12] = rotations[7]
-        q, b, _ = forward(rig, rotations, p[0] - r[0])
-        n = sample(q, b)
-        isolate((u, p, a), (n, q, b), np.arange(8, 12))
-        carrier = u.copy()
-        carrier[upper] = n[upper]
-        result = compose(u, carrier, p, a)
+            result, carrier = u.copy(), None
+        else:
+            rotations[8:12] = rotations[7]
+            q, b, _ = forward(rig, rotations, p[0] - r[0])
+            n = sample(q, b)
+            isolate((u, p, a), (n, q, b), np.arange(8, 12))
+            carrier = u.copy()
+            carrier[upper] = n[upper]
+            result = compose(u, carrier, p, a)
+        if support is not None:
+            result = support(result, p, a, carrier)
         if (
             not np.array_equal(result[protected], u[protected])
             or not np.isfinite(result).all()
