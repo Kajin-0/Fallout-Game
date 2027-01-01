@@ -2558,67 +2558,107 @@ function openUseItemMenu2274(directTarget) {
 }
 window.openUseItemMenu2274 = openUseItemMenu2274;
 
-// actions.cc actionCheckPush uses an active critter and the talk gate.
-// An open menu may outlive a patrol step, so check again at execution.
+// CE actions.cc actionCheckPush / actionPush. The existing party order and
+// the two apron routines own this action. A generic NPC has no push script.
+// Recheck the binding, physical reach and turn when the player releases.
+function pushHandler2274(t) {
+  if (!t || t===player || !(t.hp>0) || t.dead || t.downed || t.ko || t.koUntil || t.loseTurn ||
+      t.prone || t.stun || t.hostile || t.separated || t.withdrawn || t.hidden || t.kb || t.nextCell ||
+      t.isWild || t.isRat || t.skin==='Radscorpion' || t.zoneId && t.zoneId!==ACTIVE_ZONE_ID ||
+      !canManage() || !player.cell?.near?.includes(t.cell) || activeNearest(t.x,t.y)!==t.cell ||
+      !isInMeleeReach(t) || window.traceChannel(player,t,'sight')) return null;
+
+  if (!companionsPresentHere2274().includes(t)) {
+    if (inBattle() || ACTIVE_ZONE_ID!=='processingGate' || state.room ||
+        state.npcCombat?.[npcKey(ACTIVE_ZONE_ID,t.id)]!==t) return null;
+    if (crew.some(w=>w.id===t.id)) return pushWorker16;
+    if (t.id==='walker21' && !window.frontierExit?.held?.('kess') &&
+        !allCompanions2274().some(cp=>cp.id==='kess')) return pushWalker21;
+    return null;
+  }
+  if (followSteps.has(t)) return null;
+  if (inBattle()) {
+    const c=state.combat, id=combatId2274(t);
+    if (!stableTurn2274() || !c.actorOrder?.includes(id)) return null;
+    // All supported combat handlers belong to the player's party.
+    const source=c.damageBy?.[id];
+    if (c.damageBy?.['@player']===id || source==='@player' ||
+        allCompanions2274().includes(combatActor2274(source))) return null;
+    const left=c.remaining?.includes(id) ? (t.apMax??8)-(c.pushSpent?.[id]||0) :
+      c.acted?.includes(id) ? t.guard||0 : 0;
+    if (left<moveStepCost2274(t)) return null;
+  }
+  return stepCompanion2274;
+}
 function canPush2274(t) {
-  if (!t || t===player || t.dead || t.hp<=0 || t.downed || t.ko || t.hostile || t.separated ||
-      t.withdrawn || t.hidden || inBattle() || t.zoneId && t.zoneId!==ACTIVE_ZONE_ID ||
-      t.waitingZone && t.waitingZone!==ACTIVE_ZONE_ID || localRange(player,t)>12) return false;
-  return !window.traceChannel(player,t,'sight') || meleePathToTarget(t)!==null;
+  return !!pushHandler2274(t);
 }
 function pushActor2274(target) {
-  if (!canPush2274(target)) return false;
-  if (ACTIVE_ZONE_ID==='processingGate' && crew.some(w=>w===target||w.id===target.id)) {
-    pushWorker16(target.id); return true;
-  }
-  if (typeof walker19 === 'object' && (target === walker19 || target.id === 'walker21')) {
-    if (typeof pushWalker21 === 'function') { pushWalker21(); return true; }
-  }
-  const curCell = target.cell || (typeof activeNearest === 'function' ? activeNearest(target.x, target.y) : null);
-  const pCell = player?.cell;
-  if (!curCell || !pCell) return false;
-  let dest = null;
-  if (typeof pushCell16 === 'function') {
-    const push = pushCell16(pCell, curCell, 1);
-    if (push.moved && push.cell && !window.traceChannel?.(curCell, push.cell, 'move') && (typeof freeGround !== 'function' || freeGround(push.cell, target))) {
-      dest = push.cell;
+  const handler=pushHandler2274(target);
+  return !!handler && !modal.open && handler(target);
+}
+window.pushActor2274 = pushActor2274;
+
+function clearPush2274(t,p) {
+  return !window.isPointOnExit2274(p) && !window.traceChannel(t,p,'move') && freeGround(p,t);
+}
+function stepCompanion2274(target) {
+  const here=target.cell, from=player.cell;
+  const dir=toward(here.x-from.x,here.y-from.y);
+  const occupied=window.SERVANTS_ZONES?.[ACTIVE_ZONE_ID]?.mapper?.stepOccupancy?.();
+  // A closed edge can remove a neighbor. Index by facing, not array slot.
+  const byDir=new Map(here.near.map(n=>[toward(n.x-here.x,n.y-here.y),n]));
+  let dest;
+  for (const offset of [0,1,5,2,4,3]) {
+    const p=byDir.get((dir+offset)%6);
+    if (p && p!==from && localRange(here,p)===1 && !occupied?.has(p) && clearPush2274(target,p)) {
+      dest=p;
+      break;
     }
-  }
-  if (!dest && curCell.near?.length) {
-    const cands = curCell.near
-      .filter(nc => nc !== pCell && nc !== curCell && !window.isPointOnExit2274?.(nc) && !window.traceChannel?.(curCell, nc, 'move') && (typeof freeGround !== 'function' || freeGround(nc, target)))
-      .sort((a, b) => dist(b.x - player.x, b.y - player.y) - dist(a.x - player.x, a.y - player.y));
-    dest = cands[0] || null;
   }
   if (!dest) {
     audio.play('denied');
     update((target.name || 'They') + ' has nowhere to step aside.');
     return false;
   }
-  startAudio(); audio.play('tick');
-  target.cell = dest;
-  target.x = dest.x;
-  target.y = dest.y;
-  target.dir = toward(player.x - target.x, player.y - target.y);
-  target.moved = true;
-  if (typeof syncNpcVisual === 'function' && target.isNpc) syncNpcVisual(target);
-  if (typeof syncCompanionMarker2274 === 'function' && (target === state.companion || (state.party || []).includes(target))) {
-    syncCompanionMarker2274();
+  if (inBattle()) {
+    // The moving critter pays. A later actor has no active AP counter
+    // yet. For an earlier actor, guard holds their remaining movement AP.
+    const c=state.combat, id=combatId2274(target), cost=moveStepCost2274(target);
+    if (c.remaining.includes(id)) {
+      c.pushSpent??={};
+      c.pushSpent[id]=(c.pushSpent[id]||0)+cost;
+    } else target.guard-=cost;
   }
-  if (typeof renderScene16 === 'function') renderScene16(0);
+  startAudio(); audio.play('tick');
+  target.cell=dest;
+  target.x=dest.x;
+  target.y=dest.y;
+  target.dir=toward(dest.x-here.x,dest.y-here.y);
+  target.moved=true;
+  syncCompanionMarker2274();
+  renderScene16(0);
   const barks = ['Excuse me.', 'Stepping aside.', 'Easy there.', 'Right behind you.'];
   spawnFloat16(target, barks[Math.floor(Math.random() * barks.length)], 'bark');
   update((target.name || 'Someone') + ' steps aside.');
   return true;
 }
-window.pushActor2274 = pushActor2274;
 
-function pushWorker16(id) {
-  const t = crew.find(w => w.id === id);
-  if (!t) return;
+// The legacy apron scripts use continuous positions on marked work lanes.
+// Preserve their own sidestep and veto. Never fall through to a grid move.
+function shiftPatrol2274(t,body,amount) {
+  if (!body || body.lesson || t.x!==body.x || t.y!==body.feet) return false;
+  const x=body.x+amount<=body.hi ? body.x+amount : body.x-amount;
+  const dest={x,y:body.feet};
+  if (x<body.lo || !clearPush2274(t,dest)) return false;
+  t.cell=activeNearest(x,dest.y);
+  body.x=t.x=x;
+  return true;
+}
+function pushWorker16(target) {
+  const t=crew.find(w=>w.id===target.id);
+  if (!shiftPatrol2274(target,t,28)) return false;
   startAudio(); audio.play('tick');
-  const shift = t.x + 28 <= t.hi ? 28 : -28;
-  t.x = limit(t.x + shift, t.lo, t.hi);
   t.wait = 2.4;
   placeWorker(t);
   const barks = {
@@ -2626,8 +2666,9 @@ function pushWorker16(id) {
     fitter: 'Easy there, Thirteen.',
     clerk: 'Mind your distance, servant!'
   };
-  spawnFloat16(t, barks[id] || 'Excuse me!', 'bark');
+  spawnFloat16(t, barks[t.id] || 'Excuse me!', 'bark');
   update(t.name + ' steps aside.');
+  return true;
 }
 
 function lookAtSurface(item,title){
@@ -2703,8 +2744,9 @@ function openYardMenu16(id, clientX, clientY, propMeta = null, fromHold = false)
     if (!ct?.dead) acts.push({ icon: 'item', label: 'Use Item…', fn: () => openUseItemMenu2274(tMeta) });
     acts.push({ icon: 'skill', label: 'Skilldex…', fn: () => skill16(tMeta) });
   }
-  if ((isCompTarget || isNPC) && canPush2274(ct) && !ct.isWild && !ct.isRat && ct.skin !== 'Radscorpion') {
-    acts.push({ icon: 'push', label: 'Push', fn: () => pushActor2274(ct) });
+  if ((isCompTarget || isNPC) && canPush2274(ct)) {
+    const here=ct.cell;
+    acts.push({ icon: 'push', label: 'Push', fn: () => ct.cell===here && pushActor2274(ct) });
   }
   acts.push({ icon: 'cancel', label: 'Cancel', cls: 'cancel16', fn: () => {} });
 
@@ -5646,15 +5688,14 @@ function talkWalker21() {
   ], '“' + line + '”', 'dialogue', null, {focus:walker19});
 }
 
-function pushWalker21() {
-  if (typeof walker19 !== 'object' || !walker19) return;
+function pushWalker21(target) {
+  if (!shiftPatrol2274(target,walker19,34)) return false;
   startAudio(); audio.play('tick');
-  const shift = walker19.x + 34 <= walker19.hi ? 34 : -34;
-  walker19.x = limit(walker19.x + shift, walker19.lo, walker19.hi);
   walker19.pause = 2.1;
   walker19.pose = 0;
   spawnFloat16(walker19, 'Watch where you shove, Thirteen.', 'bark');
   update('Roxy steps out of your way.');
+  return true;
 }
 
 // === 9. Classic Fallout 2 Save / Load Slots + F6 Quick Save / F7 Quick Load ===
@@ -5707,6 +5748,7 @@ function turnRecord2274(c = state.combat) {
   if (c.active) Object.assign(saved, {turnVersion: 1, targetId: combatId2274(c.target), initiative: c.initiative ?? null,
     actorOrder: [...(c.actorOrder || [])], remaining: [...(c.remaining || [])], acted: [...(c.acted || [])],
     openingPair: [...(c.openingPair || [])], damageBy: {...c.damageBy}, victims: [...(c.victims || [])]});
+  if (c.active && c.pushSpent && Object.keys(c.pushSpent).length) saved.pushSpent={...c.pushSpent};
   return saved;
 }
 function resumeTurn2274(saved, roster) {
@@ -5720,6 +5762,7 @@ function resumeTurn2274(saved, roster) {
   if (!saved?.active) return;
   const c = state.combat, cell = c.foe.cell;
   Object.assign(c, saved, {action: null, queue: null, target: null, enemyQueue: [], activeEnemy: null,
+    pushSpent: saved.pushSpent && {...saved.pushSpent},
     opening: false, bursts: [], blasts: [], notice: null, checkpoint: null, foe: {...saved.foe, cell, kb: null}});
   c.target = combatActor2274(saved.targetId);
   if (saved.targetId && !c.target) throw Error('Missing combat target.');
@@ -5771,6 +5814,10 @@ function validDistrictSlot2274(data) {
       s.party && !Array.isArray(s.party) || s.events2274 && !Array.isArray(s.events2274)) return false;
   const party = [s.companion, ...(s.party || [])].filter(Boolean);
   if (new Set(party.map(t => t.id)).size !== party.length) return false;
+  if (c.pushSpent!==undefined && (!c.active || !c.pushSpent || typeof c.pushSpent!=='object' ||
+      Array.isArray(c.pushSpent) || !Array.isArray(c.remaining) ||
+      !Object.entries(c.pushSpent).every(([id,n])=>c.remaining.includes(id) && Number.isInteger(n) && n>0 &&
+        party.some(t=>'@party/'+t.id===id && n<=(t.apMax??8))))) return false;
   if (!c.active) return true;
   const ref = id => typeof id === 'string' && (id === '@player' || id === '@foe' ||
     party.some(t => '@party/' + t.id === id) || Object.hasOwn(s.npcCombat || {}, id));
