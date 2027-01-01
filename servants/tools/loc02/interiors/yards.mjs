@@ -21,7 +21,7 @@ export function cargo(batch,kind,c,id){
 // Separate fixed pads from the condition-dependent pieces that use them.
 // The six controls may change goods, signs or fixtures but cannot move
 // door mouths, service routes, intended town topology or the gate.
-export function yards(frame,reg,batch,checks,spec,brief,tokens){
+export function yards(frame,reg,batch,checks,spec,brief,tokens,plan){
   const {m,nodes,plots,rng}=frame
   const c=spec.conditions
   const pens=[]
@@ -49,6 +49,7 @@ export function yards(frame,reg,batch,checks,spec,brief,tokens){
   })
   const near=(h,to)=>W.hexDistance(h,to)
   for(const p of plots){
+    const c=plan?.find(v=>v.id===p.id)?.conditions||spec.conditions
     const point=h=>W.hex(m,...pin(m,h))
     const indoor=p.form.type
     const target=point(p.service||p.yard)

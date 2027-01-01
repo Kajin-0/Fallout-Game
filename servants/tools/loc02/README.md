@@ -124,3 +124,31 @@ The first option is the default for each axis. The block controls cover surface 
 - `bearing(scene,id)` in Mapper's `loc02/working.mjs` returns native hex contacts, depth, working sides, usable approaches and physical channels. `refit(map,reg,{id,op:'move',cell:[col,row]})` validates a detached copy. Pick an actual approach with `use`, add a local stop with `extend`, or omit cell and call `reset` for the original bounds. Commit a successful command once in ordinary history. Revalidate any dependent routes and bindings after editing. In the 281500 jail study move `unit-watch-0` to 112,148 and choose 112,149. A move onto spawn must fail. Undo and compare the door path. Keep the locker's back on its supported right wall and walk up to the handle on its left.
 - Keep paired wall hardware registered. A sign has a required wall ID and offset. A missing span leaves a refusal in the unit report. A drafting cut omits both the wall and sign. Audit live roof changes on continuously rendered frames. The renderer advances its fade when drawing.
 - Test the clinic key against the freight gate before checking in at receiving. Enter the yard via the authorized second door. Gate proofs compile the open and shut meshes, then test six directed single-hex legs with occupied peer positions. These are path tests for a dog, companion and handler. They do not model a multi-hex vehicle.
+
+## P36–42 · Stages of a town
+
+In **Blackpit · four districts** choose **Settlement history**. Pick the era and compare the crossing, freight door and old pump before moving the camera. The time field controls the light independently. Reopening an old era creates a separate study. A calendar event in a running game never reconstructs a map.
+
+```sh
+L=servants/tools/locations.mjs
+for era in works collapse refuge boom decline
+do
+  printf '{"version":2,"recipe":"town/mine","stage":"history","seed":271101,"era":"%s"}\n' "$era" |
+    node "$L" author "$D/$era"
+done
+node --test servants/tools/loc02/history/history.test.mjs
+```
+
+The v2.5 projects reserve the same lots and crossings as the v2.4 control. Supply the kit and P10 manifest as before. The history owns its six operating conditions. Mixing a history with explicit condition overrides fails. The history uses the available weathered parts to tell a fictional sequence. Even the early stage shows age. The construction order follows this benchmark's business brief.
+
+| Era | Observable check |
+|---|---|
+| works | Five original lots, the wired junction and a working transfer pump. Future sites remain clear. |
+| collapse | No powered lamps. Approach the motor, enter the lost freight frontage, sort a case of parts and attempt the fused room. The rear leaves stay sealed. |
+| refuge | A fire in the cleared bay and a well by the occupied company row. Walk between sleeping positions and water with the other side of the bed occupied. |
+| boom | Restored loading slab, freight and western connections in use. A new saloon brings a fifth map. A gate separates stock from service traffic. |
+| decline | Duty check at the pen, worn premises and a breach at the western shed. The motor, damaged paving and water supply stay at their earlier positions. |
+
+Use `compare(ctx, results)` in `history/audit.mjs` on five results from `generateLocation` or five pairs of exact export text and manifest. Keep the raw text, including its final newline. This checks input and project pairing, the trunk, native floor samples, utility anchors, footprints and access. The lifetime key is map plus object ID or native floor address. `changes(before, after)` takes two decoded snapshots. It treats a refitted record as an edit and a missing key as a loss. An ID reused after dismantling denotes a rebuilt slot. The environment around later construction can be repopulated. Do not infer that each distant plant is permanent.
+
+The business graph is a plan for all eras. `economic(manifest)` distinguishes the available journeys. The route measurements concern physical access and demand, without a scheduled workforce. A dormant site can carry a street stub and a future reservation. The transit and service landings are never erased. Only the first room can be left open in a breach. The projected frame, occupied front span, lost movement pins, roof course and deep seals are checked separately. An accidental wall loss still fails. GECKSETL's well rim surrounds a zero-neighbor hex. A new well signs this void with the rim so a move cannot reveal a false walkable center. The extra shaft pin is an authoring decision. The sample's drink and salvage actions give feedback only.

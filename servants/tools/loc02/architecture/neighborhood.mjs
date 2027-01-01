@@ -14,6 +14,9 @@ import {dressRooms} from '../interiors/rooms.mjs'
 import {workProof} from '../interiors/staff.mjs'
 import {yards} from '../interiors/yards.mjs'
 import {provePen} from '../interiors/pen.mjs'
+import {timeline,record} from '../history/chronicle.mjs'
+import {breach,verifyBreach,wear} from '../history/breach.mjs'
+import {utilities,verifyWorks} from '../history/utilities.mjs'
 import {wholeFloor} from './contracts.mjs'
 
 const blackpit={
@@ -120,28 +123,74 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
     return formOf(id,b.unit)
   }
   const layout=streetPlan(g,spec,w,resolve)
+  const era=spec.era&&timeline(spec,brief.historyPolicy)
+  const plan=era&&layout.plots.map(era.plan)
+  const breaches=[]
+  let heritage
   const place=frame=>{
-    const m=frame.m,units=[],checks=[]
-    for(const p of frame.plots){
-      const b=built.get(p.id)
-      if(spec.conditions)dressRooms(b,ctx.reg,batch,spec.conditions)
+    const m=frame.m,units=[],checks=[],planned=[]
+    const present=[]
+    for(const [i,p]of frame.plots.entries()){
+      const b=built.get(p.id),plot=plan?.[i]
+      if(era){
+        // Reserve even the sites which will only be occupied later.
+        const t=translation(b.root.maps[0],m,p.origin.map((n,k)=>n-b.unit.origin[k]))
+        planned.push({exterior:t.hex(b.unit.links[0].exterior),joins:b.unit.links.map(e=>({mouth:t.hex(e.mouth)}))})
+      }
+      if(plot?.status==='reserved')continue
+      const c=plot?.conditions||spec.conditions
+      if(c)dressRooms(b,ctx.reg,batch,c)
+      const held=m.reservedWork?.length||0
       const {t,main,unit}=install(m,p,b,ctx.reg,tokens)
+      if(plot&&['caravan','salvage','shed'].includes(p.id)){
+        const affected=p.id!=='shed'||era.order===4
+        if(affected)plot.scars=wear(m,ctx.reg,unit,era.order,batch)
+      }
+      if(plot?.status==='breached'){
+        assert(!main,'Cannot remove an active landing')
+        breaches.push(breach(m,ctx.reg,unit,batch,tokens,era.order))
+        m.reservedWork.length=held
+        continue
+      }
+      present.push(p)
       units.push(unit)
       checks.push(approach(p,unit))
       if(main)lower.push(basement(library,b.extra,t,{m,main},brief.cellars[p.id]))
     }
-    const outdoor=spec.conditions?(f,c)=>yards(f,ctx.reg,batch,c,spec,brief,tokens):undefined
+    if(era){
+      frame.poleFaces=planned
+      frame.plots=present
+    }
+    const outdoor=spec.conditions||era?(f,c)=>{
+      if(era)heritage=utilities(f,ctx.reg,batch,plan,era)
+      return yards(f,ctx.reg,batch,c,era?{...spec,conditions:era.conditions}:spec,
+        era&&!era.pens?{...brief,pens:[]}:brief,tokens,plan)
+    }:undefined
     return {m,checks,units,outdoor}
   }
   const r=fitDistrict(layout,ctx.reg,batch,spec,place)
   r.report.units=r.units
   r.report.bounds=layout.bounds
+  if(era){
+    r.report.history=record(r.m,r.report,spec.era,plan)
+    r.report.utility=heritage
+    r.report.breaches=breaches
+    if(!era.power)for(const pole of r.report.lamps)if(pole.marker){
+      delete r.m.objects.find(o=>o.id===pole.id).lamp
+      pole.formerMarker=pole.marker
+      pole.marker=null
+    }
+  }
   return r
 }
 export function checkBuildings(m,reg,d){
-  const check=wholeFloor(m,reg,d.units,d.yard?.pens)
+  const check=wholeFloor(m,reg,d.units,d.yard?.pens,d.breaches)
   if(d.yard){
     const scene=W.compilePlay(m,reg)
+    if(d.history){
+      check.remnants=d.breaches.map(r=>verifyBreach(scene,r))
+      check.utilities=verifyWorks(scene,d)
+    }
     check.work=workProof(scene,d.units)
     check.pens=d.yard.pens.map(y=>provePen(scene,y))
   }
@@ -154,8 +203,8 @@ export function developed(ctx,spec,brief=briefs[spec.recipe.split('/')[1]]){
   const graph=basin(spec,brief),batch=ctx.batch(),lower=[],tokens={}
   const all=graph.wards.map(w=>construct(ctx,batch,graph,spec,brief,w,lower,tokens))
   const districts=all.map(d=>d.report)
-  const generation=spec.conditions?'loc02/v2.4':'loc02/v2.3'
-  const root=X.create('loc02-'+spec.recipe.split('/')[1]+'-'+spec.stage+'-'+spec.seed,
+  const generation=spec.era?'loc02/v2.5':spec.conditions?'loc02/v2.4':'loc02/v2.3'
+  const root=X.create('loc02-'+spec.recipe.split('/')[1]+'-'+spec.stage+'-'+(spec.era?spec.era+'-':'')+spec.seed,
     graph.title+' · '+spec.seed,all[0].m)
   root.maps=all.map(a=>a.m).concat(lower.map(b=>b.m))
   Object.assign(root.tokens,tokens)
