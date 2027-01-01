@@ -94,3 +94,39 @@ def material_neighbourhood(graph, faces, chain, radius=.04):
     """Freeze the strip on *original* material, including thin boundary cells."""
     d = dijkstra(graph, indices=chain, min_only=True)
     return d[faces].mean(axis=1) < radius
+
+
+def seat_return(rest, opened, chain, sign):
+    """Close the lower lip of the return in standing.
+
+    Hold the garment away from the underarm fixed. The two walls come
+    together at the entrance, then separate inside the pocket. Restrict
+    the raised ridge to the gap between the arm and the trunk.
+    """
+    x, y, z = rest.T
+    peak = rest[chain[np.argmax(rest[chain, 2])]]
+    lateral = sign*(x-peak[0])-.125*(y-peak[1])
+    cover = ease((.039-np.abs(lateral))/.024)
+    cover *= ease((y+.104)/.028)*ease((.019-y)/.031)
+    new = rest.copy()
+    new[:,2] += cover*(opened[:,2]-z)
+    lip = ease((new[:,2]-1.266)/.050)
+    new[:,0] += cover*lip*(opened[:,0]-x)
+    # Gather the two flanks towards the fold where it returns. Leave
+    # the weld and the end landmarks in place.
+    gather = ease((z-1.226)/.022)*(1.-lip)*cover
+    new[:,0] -= sign*gather*.54*lateral
+    return new
+
+
+def cut_texture_cells(shaped, charts):
+    """Cut the new pattern with the registered, face-varying UV chart.
+
+    The structural material vertices lead each index list. Interpolate
+    the inserted chart samples from their parent triangle. Independently
+    bending the nearly collinear subdivisions can fold a thin UV sliver.
+    """
+    result = shaped.copy()
+    for ids, bary in charts:
+        result[ids] = bary @ shaped[ids[:bary.shape[1]]]
+    return result
