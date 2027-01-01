@@ -67,3 +67,7 @@ Validation requires supported channels on opened and closed leaves, opposing wal
 Approved for detached placement studies with human visual review. The screen admitted 99 distinct wall plans across 77 roof masks, with 122 door leaves, 112 enclosed components and 210 fittings. Of these plans 25 have multiple rooms and nine have multiple exterior leaves. Inspect return walls, coarse square material boundaries, exposed door leaves during cutaway and any source whose use depends on context. A visual sibling, upper floor, cave lip, perimeter compound or partial canopy stays outside the callable set. Future work would need measured sockets, adjacency contracts, multi-lot collision and working-side tests and fresh held-out locations before combining structures. This version provides no modular construction or runtime generation.
 
 A reviewed `proof.links` entry with `exterior` and `overhead` set to true passed the walk test but intersects the projected eave. Prefer a clear exterior where available. The soft opening over a rear approach can read like standing on a roof. Inspect the view from both sides before choosing a public entrance. Roof occupancy uses the feet. The warning uses the separate shoulder and waist test in the renderer.
+
+## Connected construction
+
+See [the modular studies](modular/README.md) for the separate P11–P15 detached builder, CLI and validation boundaries. The reviewed whole-site registry remains unchanged.
