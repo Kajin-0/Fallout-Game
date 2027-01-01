@@ -48,7 +48,10 @@ export function reservation(session,t){
   const s=m.scene
   const taken=W.occupancy(s,m.actors(),t)
   for(const c of [...api.road(),api.player.cell,...m.reserved()])taken.add(c)
-  for(const e of map.exits||[])taken.add(s.at(W.hex(map,...e.cell)))
+  for(const e of map.exits||[]){
+    taken.add(s.at(W.hex(map,...e.cell)))
+    if(map.dutyDoors)for(const h of e.cells||[])taken.add(s.byHex.get(String(h)))
+  }
   taken.add(s.start)
   return taken
 }
@@ -98,4 +101,84 @@ export function offDuty(s,a,t,moving){
   t.resting=rest
   if(onSite&&shift.dir!=null)t.dir=shift.dir
   s.api.sync(t)
+}
+
+// Ordinary shifts may ask to open a listed, public leaf. A planning arc is
+// never a movement edge. Walk only on the current native mesh, one stride at
+// a time. A changed map, door, target or obstacle invalidates the next step.
+const caches=new WeakMap()
+const eligible=o=>!!o?.door&&!o.lock&&!o.door.open&&!o.door.locked&&!o.trap&&!o.action
+const contact=(s,c,o)=>c&&W.hexDistance(c,o)<=1&&!W.blocker(s.layers.interact,c,o,o.id)
+const at=(s,h)=>s.byHex.get(String(h))
+
+function plan(s){
+  let data=caches.get(s)
+  if(data)return data
+  const arcs=new Map()
+  for(const {id,a,b} of s.map.dutyDoors||[]){
+    const o=s.ids.get(id)?.o
+    // Lock flags can change in place without replacing the scene. Keep
+    // geometry only and check permission at search time and again on use.
+    if(!o?.door)continue
+    const l=at(s,a),r=at(s,b)
+    if(!contact(s,l,o)||!contact(s,r,o))continue
+    for(const [from,to] of [[l,r],[r,l]]){
+      if(!arcs.has(from))arcs.set(from,[])
+      arcs.get(from).push({to,o})
+    }
+  }
+  data={arcs,paths:new WeakMap()}
+  caches.set(s,data)
+  return data
+}
+
+// A queue position must be physically adjacent to the occupied station.
+// For an unavailable route wait on the current side and try again later.
+function search(from,target,taken,arcs){
+  const queue=[from],prior=new Map([[from,null]])
+  const available=taken.has(target)?new Set(target.near):new Set([target])
+  function add(a,b,o){
+    if(taken.has(b)||prior.has(b))return
+    queue.push(b)
+    prior.set(b,{from:a,to:b,o})
+  }
+  for(let i=0;i<queue.length;i++){
+    const c=queue[i]
+    if(available.has(c)){
+      const moves=[]
+      for(let link=prior.get(c);link;link=prior.get(link.from))moves.push(link)
+      return moves
+    }
+    for(const n of c.near)add(c,n)
+    for(const {to,o} of arcs.get(c)||[])if(eligible(o))add(c,to,o)
+  }
+  return []
+}
+
+export function dutyStep(session,t,from,target,taken){
+  if(!target||!from||from===target||t.hostile)return
+  const {api,zone:{mapper:{scene:s}}}=session
+  const {arcs,paths}=plan(s)
+  let trip=paths.get(t),step=trip?.moves.at(-1)
+  if(!step||trip.target!==target||step.from!==from||taken.has(step.to)||
+    trip.held!==taken.has(target)||step.o&&!eligible(step.o)){
+    trip={target,held:taken.has(target),moves:search(from,target,taken,arcs)}
+    paths.set(t,trip)
+  }
+  step=trip.moves.pop()
+  if(!step)return
+  if(!step.o)return from.near.includes(step.to)?step.to:undefined
+  // Even a forged arc can at most request a normal, unlocked door from its
+  // near side. Never grant a key, walk across a closed leaf or displace a body.
+  paths.delete(t)
+  const {o}=step
+  if(api.free()&&!api.battle()&&eligible(o)&&contact(s,from,o))api.door(o.id,true)
+}
+
+export function dutyStatus(a,t,shift,s){
+  if(!a?.workPlan?.service)return ''
+  if(shift?.kind!=='work')return 'Off duty. Ask again during the shift.'
+  if(!t||t.hostile||t.dead||t.resting||t.movingPose||t.ko||t.downed||
+    s.at(t)!==s.at(W.hex(s.map,...shift.cell)))return 'Wait until I reach my post.'
+  return ''
 }

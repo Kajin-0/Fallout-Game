@@ -1,3 +1,4 @@
+import {inhabit} from './loc02/people/inhabit.mjs'
 import {service} from './loc02/levels/service.mjs'
 import {pit} from './loc02/levels/town.mjs'
 import {developed} from './loc02/architecture/neighborhood.mjs'
@@ -148,6 +149,7 @@ export function generateLocation(input,cache){
   if(spec.version===2){
     const ctx=cache||context(kitPath(),process.env.P10_MANIFEST)
     if(spec.recipe==='facility/service')return service(ctx,spec)
+    if(spec.stage==='residents')return inhabit(ctx,spec)
     if(spec.stage==='levels')return pit(ctx,spec)
     if(['architecture','interiors','history'].includes(spec.stage))return developed(ctx,spec)
     if(spec.recipe==='parcel/build')return standalone(ctx,spec)

@@ -164,10 +164,12 @@ export function locationBuilder(api){
   }
   function describe(){
     const {report,map,index}=proposal
-    const r=report.maps[index]
+    const r=report.maps[index],crew=proposal.manifest?.labor?.wards.find(w=>w.id===map.id)
     reflect([map.title,r.reachable+' reachable · '+map.objects.length+' pieces',
       ...(isParcel()?[proposal.manifest.unit.d.form+' · '+proposal.manifest.check.rooms+
         ' closed regions · '+proposal.manifest.check.doors+' doors']:[]),
+      ...(crew?[crew.jobs.length+' people · '+crew.coverage.posts+' posts · '+crew.beds.length+' beds'+
+        (proposal.heat?' · Blue bed · Pink post':'')]:[]),
       ...(proposal.manifest?.flights&&proposal.heat?['Amber operator · White return · Mint companion · Pink work face']:[]),
       ...(isFacility()?[r.exits+' links · '+r.portals.length+' doors · depth '+map.elevation]:[]),
       ...(isField()?[proposal.heat?'Green fit · Red excluded · Ivory public · Amber freight · Mint lot':

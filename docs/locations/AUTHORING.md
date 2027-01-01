@@ -169,3 +169,9 @@ Use **Settlement history** under the Blackpit preset to compare the same road in
 In **Blackpit · four districts → Lodging, cellar and mine** use seed 271101. **Landings** shows the operating hex in amber and the two separate arrival hexes in white and mint. Try **Switch floor** before Apply. Check the public door, key, barrel catch and floor cover in the saloon. Visit the upstairs room in company row. On the mine page descend at the headworks, then return through the other shaft from the lower seam. Recruit the porter to exercise the second landing. Save on the lower level and reload before climbing.
 
 For a second exercise choose **Service lift · five levels**, 271201. Follow the stairs to the control bunker. Open the lift gate and try the secured stop, then register at the terminal and try again. The stairs obey the same seal. The [agent examples and coordinate contract](../../servants/tools/loc02/README.md#p4349--flights-and-underground-routes) cover the same presets.
+
+### Staff the working town
+
+Choose **Blackpit · four districts → Residents · 38 people** with seed 271101. Toggle **Landings** on the trade floor. Blue squares are bedside stops. Pink squares on the street floor mark duty positions. The 37 positions support 38 people because two guards cover a single watch. The porter and dog are separate.
+
+Apply to an empty project. Save, open it and press **F5**. Walk to the stock guard by the trading post. Try the key request before and after signing the waybill inside. At the clinic try treatment twice. In the workshop bring the broken tool from the returns locker. Save and reload to check costs and stock. Use **L → Rest here** to advance to the midday break. Follow the factor into the yard and back. Services resume only when the worker returns. Try the [day rehearsal and fault controls](../../servants/tools/loc02/README.md#people-at-work--p5056) before retaining a modified roster.

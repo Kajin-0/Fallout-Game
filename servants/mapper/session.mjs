@@ -321,7 +321,7 @@ export function createSession(root,kit,frame,options={}){
             return [dest.elevation+' · '+dest.title,()=>{api.hide();choose(link)}]
           })
           api.show('Service lift',session.map.title,'Select a landing.',
-            [...buttons,['Stay here.',api.hide]],'system',api.hide)
+            [...buttons,['Stay here.',api.hide]],'terminal',api.hide,m.scene.ids.get(e.vertical.fixture)?.o)
         }else choose(e)
         return true
       }

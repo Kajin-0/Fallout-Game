@@ -1,4 +1,4 @@
-import {currentShift,tradingHours,present} from './rotations.mjs'
+import {dutyStatus,currentShift,tradingHours,present} from './rotations.mjs'
 import {courierTake} from './buzzer.mjs'
 import {latchTake} from './latch.mjs'
 import {response} from './frontier/modoc/response.mjs'
@@ -22,8 +22,13 @@ export function field(session){
     if(!base)return null
     return actor&&isRoot&&session.sideLine?.(source,base,null,shut)||base
   }
+  function closure(a){
+    return session.closing?.(a)||tradingHours(a,api.state.clockMin,session)||
+      (a?.workPlan?.service&&dutyStatus(a,api.actor(a.id),currentShift(a,api.state.clockMin,session),session.zone.mapper.scene))
+  }
   function activeChoices(line,source,actor,shut){
     return (line?.choices||[]).filter(c=>{
+      if(source?.workPlan?.service&&shut&&!isExitChoice(c))return false
       if(!matches(session,c.when))return false
       if(c.trade&&(!source?.shop||shut)||c.follow&&(!actor||(api.canJoin?!api.canJoin(actor):api.state.companion)))return false
       return true
@@ -39,7 +44,7 @@ export function field(session){
     const key=node||entry(session,d)
     const title=source?.name||(source?name(source):session.map.title)
     const options=[]
-    const shut=actor&&(session.closing?.(source)||tradingHours(source,api.state.clockMin,session))
+    const shut=actor&&closure(source)
     const line=resolveLine(id,source,key,isRoot,shut,actor)
     if(!line)return back()
     if(actor){
@@ -56,6 +61,12 @@ export function field(session){
     for(const c of visible){
       options.push([c.label,()=>{
         if(interrupted())return back()
+        if(source?.workPlan?.service&&!isExitChoice(c)){
+          const reason=closure(source)
+          const refusal=reason||(c.apply?.heal&&api.state.hp>=api.state.maxHP?
+            'You are already at full health.':preflight(session,c.apply))
+          if(refusal)return talk(id,source,node,{...nextConv,returning:true,refusal})
+        }
         if(!matches(session,c.when))return talk(id,source,undefined,{...nextConv,returning:true})
         if(!matches(session,c.test))return talk(id,source,c.fail,{...nextConv,forcedExit:!!(c.failForceExit||nextConv.forcedExit)})
         if(c.follow&&api.canJoin&&!api.canJoin(actor))return api.warn('No room in your party.')
@@ -109,16 +120,16 @@ export function field(session){
     // Keep the speaker's first line in the classic dialogue window.
     // The work charge still shows on the response, with the watch in the transcript.
     const sameHub=returning&&conv.rootKey===key&&conv.lastHubText===line.text
-    const spoken=sameHub?'“What else?”':line.text
+    const spoken=conv?.refusal||(sameHub?'“What else?”':line.text)
     const notice=timed?'Clock before work · '+api.clock():''
     const words=timed?(session.root.charter?spoken+'\n\n'+notice:notice+'\n\n'+spoken):spoken
     const shift=actor&&currentShift(source,api.state.clockMin,session)
     const greeting=isRoot&&!returning&&actor&&(session.account?.(source)||(present(actor,shift,session.zone.mapper.scene)?shift?.line:''))
-    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,text(shut,greeting,words),options,'dialogue',undefined,actor,{id,node:key,quote:spoken,latch:latchTake(id,key,spoken),courier:courierTake(id,key,spoken)})
+    api.show(actor?session.map.title+'  /  '+(source.role||'Local'):session.map.title,title,source?.workPlan?.service&&shut?shut:text(shut,greeting,words),options,'dialogue',undefined,actor,{id,node:key,quote:spoken,latch:latchTake(id,key,spoken),courier:courierTake(id,key,spoken)})
     if(line.pen)api.pen?.()
   }
   function trade(a,done=back){
-    const shut=session.closing?.(a)||tradingHours(a,api.state.clockMin,session)
+    const shut=closure(a)
     if(shut)return api.warn(shut)
     api.barter('stall-'+a.id,api.actor(a.id),done)
   }
