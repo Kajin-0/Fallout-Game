@@ -612,9 +612,7 @@
           }else if(t<dwell){
             if(up){
               const [key,i,count]=clips[Math.floor(t/.095)];
-              const u=key==='LadderIn'?i/(count-1):1;
-              act.dx=-28*u;
-              act.dy=-18*u-armorSize*.46*(key==='LadderIn'?0:key==='Climb'?i/count:1);
+              Object.assign(act,item.register(player,skin,armorSize,key,i));
               act.pose=maleMotion.frame('body',key,i);
             }else act.pose=down?400+Math.floor(t*11):0;
           }else{
