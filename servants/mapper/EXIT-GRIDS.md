@@ -73,3 +73,9 @@ Courtyard. Never turn off the street and door flags to benchmark a
 separate district. The former address is read only during save import.
 Run qa_city_watches.cjs and qa_work_street.cjs alongside the crossing
 tests. The dormant door names in old journals still identify events.
+
+## Generated street-level surveys
+
+Use an area for every outdoor departure. The chevron on an isolated interaction hex is never a substitute. A detached north/south roadway uses `roadGrids:1` on both maps and one reciprocal project link. Save the 20 address pairs from `opening(map, link.cell, link.side)` as `link.cells` on each end. Set both off-grid arrivals. The hint is a member of the area, never a second trigger. The same cells drive ENV01 reservations, the local green stipple, hover, ordered movement and travel. Do not also draw a marker, grant campaign status or stretch this internal road strip to the survey edge. Refuse an obstructed or incomplete strip and an occupied arrival before committing travel.
+
+Green links connect real adjacent areas. Reserve brown grids for an actual world route with a real departure. An unused end, scenery trail or backdrop gets neither. These detached cities have no world connection. Indoor steps, stairs, legacy drafts and campaign permission rules keep their existing contracts. CE e97087b uses the destination-bearing misc range 0x5000010–17 on contact. Original GECKSETL and DENBUS1 have multiple such objects for a single destination. The contiguous dimensions and explicit order rule here are Mapper choices.
