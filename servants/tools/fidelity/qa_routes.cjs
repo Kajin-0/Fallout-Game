@@ -21,6 +21,10 @@ async function run(){
    if(online&&u.origin===root.origin)return r.continue();
    report.external.push(u.origin);return r.abort();
   });
+  if(process.env.M01_FIXTURE==='1'){
+   assert.equal(new URL(url).pathname,'/playtest.html');
+   await page.addInitScript(()=>window.__mapperFixture=true);
+  }
   await page.goto(url,{timeout:120000});
   await page.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:120000});
   await page.evaluate(()=>{
@@ -43,6 +47,16 @@ async function run(){
     if(window.audit)window.audit.cues.push([key,state.combat.action?.t]);
     return sound(key,...args);
    };
+   // Delayed rockets commit through release. Log that clock explicitly,
+   // not the later blast or a fumble delegated to makeImpact.
+   if(typeof rocketFire==='function'){
+    const launch=rocketFire;
+    rocketFire=(a,...args)=>{
+     const result=launch(a,...args);
+     if(window.audit)window.audit.events.push(['rocketRelease',a.t,a.wind,0,0]);
+     return result;
+    };
+   }
    makeImpact=a=>{
     const hp=state.hp,foe=state.combat.foe.hp;
     const answer=strike(a);
@@ -50,8 +64,12 @@ async function run(){
     return answer;
    };
   });
+  const selection=op==='primary'&&weapons==='all'
+   ?await page.evaluate(()=>Object.keys(goods).filter(id=>goods[id].weapon&&goods[id].equippable!==false))
+   :weapons.split(',');
+  assert(selection.length);
   for(const actor of acts.split(',')){
-   for(const id of weapons.split(',')){
+   for(const id of selection){
     await page.evaluate(async ({actor,id})=>{await window.actorTakes?.prepare(actor,id)},{actor,id});
     for(const d of [...dirs].map(Number))for(const hz of rates.split(',').map(Number)){
      const r=await page.evaluate(({op,actor,id,d,hz,look,trained})=>{
@@ -74,6 +92,20 @@ async function run(){
       const incoming=op==='hit2'?(d+3)%6:d;
       const opts=cells.filter(t=>norm(t)>1&&toward(dx(t),dy(t))===incoming).sort((a,b)=>norm(a)-norm(b));
       let dest=opts.find(t=>!window.traceChannel(player,t,'interact'));
+      // Use a clear lane beyond the blast radius. An adjacent grenade
+      // can legitimately interrupt the throw with the actor's own fall.
+      const area=goods[id].weapon.aoe;
+      if(op==='primary'&&area&&!goods[id].weapon.cone){
+       const next=u=>u?.near.find(t=>toward(t.x-u.x,t.y-u.y)===d&&!window.traceWall(u,t));
+       for(const from of [player.cell,...cells]){
+        let target=from;
+        for(let i=0;i<area+2;i++)target=next(target);
+        if(!target||window.traceChannel(from,target,'interact'))continue;
+        Object.assign(player,{cell:from,x:from.x,y:from.y});
+        dest=target;
+        break;
+       }
+      }
       if(op==='reach'||op==='reachAim'){
        must(['spear','sharpenedSpear'].includes(id),'unsupported reach');
        const next=u=>u?.near.find(t=>toward(t.x-u.x,t.y-u.y)===d&&!window.traceWall(u,t));
@@ -103,7 +135,7 @@ async function run(){
       state.bag[id]=1;state.active=0;
       must(equip(state,id,0),'equip');must(handAction(state)===id,'hand');
       const mag=weaponState(id);
-      mag.rounds=magazineCapacity18(goods[id].weapon);mag.gunMode=aimed?1:burst?3:0;
+      mag.rounds=magazineCapacity18(goods[id].weapon);mag.gunMode=op==='primary'?modes18(id)[0]:aimed?1:burst?3:0;
       must(startCombat(false,c.foe)&&c.turn==='player','engage '+c.turn);
       const r=window.audit={actor,id,d,hz,op,poses:[],cues:[],events:[],where:[player.x,player.y,dest.x,dest.y],
        before:[c.ap,state.hp,c.foe.hp,mag.rounds],appearance:state.appearance};
@@ -167,6 +199,15 @@ async function run(){
       return r;
      },{op,actor,id,d,hz,look,trained});
      report.trials.push(r);
+     if(op==='primary'){
+      // Cross-family smoke check. The named operations below additionally
+      // pin variant-specific release, exposure and ammunition behavior.
+      assert(r.poses.length);
+      assert.equal(r.events.length,1);
+      assert.equal(r.events[0][1],r.info[1]);
+      assert(r.after[0]<r.before[0]);
+      continue;
+     }
      if(op==='hit1'||op==='hit2'){
       assert.equal(r.info.at(-1),op);
       assert.equal(r.events.length,1);

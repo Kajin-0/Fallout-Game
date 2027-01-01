@@ -11,6 +11,7 @@ import shutil
 from PIL import Image
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'animation'))
+sys.path.append(str(HERE.parent/'male'))
 from pack_view import assemble,sha
 
 BLADE=('Equip','Unequip','Walk','Thrust','Dodge')

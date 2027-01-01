@@ -19,6 +19,10 @@ async function check(){
   page.on('pageerror',e=>errors.push(e.message.slice(0,150)));
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status())});
   await page.route(/^https?:/,r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
+  if(process.env.M01_FIXTURE==='1'){
+   assert.equal(new URL(url.href).pathname,'/playtest.html');
+   await page.addInitScript(()=>window.__mapperFixture=true);
+  }
   await page.goto(url.href,{timeout:120000});
   await page.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:120000});
   const result=await page.evaluate(async family=>{
