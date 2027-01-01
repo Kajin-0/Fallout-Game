@@ -233,3 +233,32 @@ def inner_thigh(v,r,regions,rest,basis,p,a):
         length=np.linalg.norm(delta,axis=1)
         v[use]+=delta*(mask[use]*.46/np.sqrt(1+(length/.044)**2))[:,None]
     return v
+
+
+def transfer_field(r, f, raw, head):
+    """Diffuse only the review offsets across the dense registered suit.
+
+    Transfer by connected edges. Keep the high-resolution posed surface as
+    the origin of motion, without smoothing its existing relief or normals.
+    """
+    from scipy.sparse import coo_matrix, diags
+    idx = np.flatnonzero(raw.max(0))
+    weights = raw[:, idx].copy()
+    i,j = np.vstack([f[:,[0,1]], f[:,[1,2]], f[:,[2,0]]]).T
+    graph = coo_matrix((np.ones(len(i)), (i,j)), shape=(len(r),len(r))).tocsr()
+    graph += graph.T
+    graph = diags(1 / np.maximum(1,graph.sum(1).A1)) @ graph
+    x,y,z = r.T
+    sleeve = ramp((np.abs(x)-.098)/.074) * ramp((1.515-z)/.092)
+    mix = ramp((z-.735)/.135) * ramp((1.518-z)/.064)
+    blend = (.82 * mix * (1.-sleeve*ramp((1.008-z)/.099)))[:, None]
+    blend[head]=0
+    for _ in range(105):
+        weights += blend * (graph @ weights - weights)
+    out = np.zeros_like(raw)
+    out[:, idx] = weights
+    out[out < .00001] = 0
+    out /= out.sum(1)[:,None]
+    sparse = csr_matrix(out)
+    sparse.dominant = out.argmax(1)
+    return sparse
