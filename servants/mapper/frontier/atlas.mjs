@@ -288,6 +288,7 @@ export function atlas(app,dev){
   }
   function wait(n){
     app.advance(n)
+    if(state().hp<=0)return dismiss()
     A.announce(ledger(),state().clockMin,n===60?'You watch the freight traffic for an hour to scout the road ahead.':'Waited '+A.span(n)+' at '+app.current()+'.')
     app.checkpoint();draw()
   }
@@ -343,6 +344,7 @@ export function atlas(app,dev){
     const r=ledger()
     const first=Object.keys(r.survey.lines||{}).length,known=r.survey.cuts
     const found=Walk.advance(app.root,r,state(),n,app.advance,app.live.skill('outdoorsman'),standing(),true)
+    if(state().hp<=0)return dismiss()
     head()
     if(R.currentCall(r))return encounter(R.currentCall(r))
     if(r.trip.done===r.trip.minutes){

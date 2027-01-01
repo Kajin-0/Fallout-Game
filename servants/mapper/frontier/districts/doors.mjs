@@ -205,3 +205,15 @@ export function shift(s,a){
   path.pop()
   return [pair(start),...path]
 }
+
+// Only the public work routes identify safe automatic thresholds. A door
+// strip alone is insufficient evidence of power or public access.
+export function sliderStep(entry,pads,cell,people,{powered,curfew,openedHere}){
+  const leaf=entry?.o,door=leaf?.door
+  if(!door||door.locked||leaf.lock||leaf.action||leaf.counter||!powered||curfew||
+      !entry.p?.tags?.some(k=>/^vcdoor0[1-6]$/.test(k)))return
+  const near=p=>p&&pads.some(q=>W.hexDistance(p,q)<=1)
+  if(!door.open){
+    if(pads.some(p=>p.x===cell.x&&p.y===cell.y))return true
+  }else if(openedHere&&!near(cell)&&!people.some(a=>near(a)||near(a.nextCell)||near(a.escape?.to)))return false
+}

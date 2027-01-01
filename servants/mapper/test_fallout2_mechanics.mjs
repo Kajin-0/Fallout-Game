@@ -22,6 +22,7 @@ function makeFieldHarness({skills={lockpick:30,repair:30,sneak:40},endurance=6,h
     actor:()=>null,
     stat:()=>5,
     skill:k=>skills[k]??25,
+    skillRoll:(k,mod,_rng,_target,{tool=0}={})=>({ok:skills[k]+mod+tool>=25,roll:25}),
     hide:()=>{current=null},
     show:(heading,title,copy,choices)=>{current={heading,title,copy,choices}},
     battle:()=>false,

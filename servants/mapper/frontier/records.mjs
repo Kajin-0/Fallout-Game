@@ -18,7 +18,7 @@ import {residentKey} from './districts/turnout.mjs'
 // trades. The original 21 serializer still owns district NPCs and stock.
 import {ensure as check,safeTree,page} from '../project.mjs'
 import {integer,object,counts} from '../content.mjs'
-import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers} from '../saves.mjs'
+import {validateSave,decodeSave,snapshot,slotStore,validTreatmentTimers,validCopies,validTurn,validSavedHealth} from '../saves.mjs'
 
 export const format='servants.frontier',version=1,limit=2400000
 export const stageNames={city:'Vault City',field:'Frontier',route:'On the road'}
@@ -74,16 +74,20 @@ function validateState(s,rules,root,location){
   const slots=Object.keys(items)
   const place=id=>districts[id]||id?.startsWith('mapper-')&&page(root,id.slice(7))
   const bag=x=>counts(x,slots)
-  check(s&&object(s.profile)&&integer(s.profile.level,1,99)&&integer(s.hp,1,s.maxHP)&&integer(s.maxHP,1,999),
+  check(s&&object(s.profile)&&integer(s.profile.level,1,99)&&validSavedHealth(s)&&integer(s.maxHP,1,999),
     'Missing character or invalid health')
-  check(!s.combat?.active&&object(s.combat?.foe)&&!s.ending,'Only settled games can transfer.')
+  check(object(s.combat?.foe)&&!s.ending,'Missing combat record or game over.')
+  const party=[s.companion,...(s.party||[])].filter(Boolean)
+  check((!s.party||Array.isArray(s.party))&&party.length<=24&&new Set(party.map(c=>c.id)).size===party.length&&
+    party.every(c=>typeof c.id==='string'&&c.id.length&&(!c.waitingZone||c.zoneId===c.waitingZone)&&
+      (!c.zoneId||within(place(c.zoneId),c))&&integer(c.hp,0,9999)&&bag(c.bag||{})),'Invalid or duplicate follower')
   checkDossier(s)
   check(!s.profile.sex||['male','female','M','F'].includes(s.profile.sex),'Invalid intake record')
   check(s.profile.name==null||typeof s.profile.name==='string'&&s.profile.name.length<=64,'Invalid character name')
   check(integer(s.clockMin,0,10000000)&&integer(s.caps,0,1000000)&&bag(s.bag),'Invalid clock, money or inventory')
   check(['','A','B','C','D'].includes(s.appearance??'')&&[0,1].includes(s.active)&&
     Array.isArray(s.hands)&&s.hands.length===2&&s.hands.every(id=>id===null||s.bag[id]>0)&&
-    (!s.hands[0]||s.hands[0]!==s.hands[1])&&(!s.armor||gear.includes(s.armor)&&s.bag[s.armor]>0),'Invalid equipment')
+    validCopies(s,items)&&(!s.armor||gear.includes(s.armor)&&s.bag[s.armor]>0),'Invalid equipment')
   check(integer(s.rads??0,0,10000000)&&integer(s.poison??0,0,10000000),'Invalid exposure')
   check(validTreatmentTimers(s),'Invalid treatment timers')
   if(s.chems)check(object(s.chems.active||{})&&Object.values(s.chems.active||{}).every(v=>integer(v,0,11000000))&&
@@ -113,11 +117,16 @@ function validateState(s,rules,root,location){
     }
   }
   magazines(s.weapons)
+  for(const owner of [s.companion,...(s.party||[]),...Object.values(s.merchants||{}),...Object.values(s.npcCombat||{}),
+      ...Object.values(s.story?.courtyardStorage||{})].filter(Boolean)){
+    check(validCopies(owner,items),'Invalid item copies')
+    magazines(owner.weapons)
+  }
   for(const key of ['drops','traps']){
     check(!s[key]||Array.isArray(s[key])&&s[key].length<=2000,'Invalid '+key)
     for(const d of s[key]||[]){
       check(within(place(d.zoneId),d)&&items[d.id]&&(key==='drops'?integer(d.qty,1):
-        (d.id==='mine'||d.id==='dynamite'&&!d.armed)&&typeof d.armed==='boolean'),'Invalid ground item')
+        ['mine','dynamite','plasticExplosives'].includes(d.id)&&typeof d.armed==='boolean'),'Invalid ground item')
     }
   }
   for(const [k,t] of Object.entries(s.npcCombat||{})){
@@ -162,6 +171,9 @@ export function validate(record,root,reg,rules){
   check(Number.isSafeInteger(r.updated)&&Object.hasOwn(stageNames,r.location)&&object(r.state),'Invalid campaign header')
   check(within(rules.districts[r.city?.zoneId],r.city?.player),'Missing Vault City return address')
   validateState(r.state,rules,root,r.location)
+  check(r.state.combat.active||r.state.combat.turnVersion===undefined,'Inactive record includes a live turn')
+  if(r.state.combat.active)check(r.location!=='route'&&validTurn(r.state.combat,r.state,
+    r.location==='field'?r.field:null,r.city.zoneId),'Invalid or orphaned combat turn')
   check(r.road?.version===1&&(!Object.hasOwn(r.road,'verges')||r.road.verges===1)&&integer(r.road.seed,0,4294967295)&&object(r.road.events)&&
     object(r.road.known)&&object(r.road.visits)&&Array.isArray(r.road.history),'Invalid route ledger')
   if(r.field){
@@ -263,6 +275,7 @@ export function capture(live,prior,field,now=Date.now()){
 }
 export function importField(text,dry,root,reg,seed,district){
   const saved=decodeSave(text,dry,reg)
+  check(!saved.hero.fight,'Finish the fight before importing a local journey.')
   const r=fromDistrict(district,root,seed)
   // A Dry Wells save never claims a district victory, adds a second
   // starter bag, or modifies the original four-site record.

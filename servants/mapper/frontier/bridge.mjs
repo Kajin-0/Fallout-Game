@@ -27,17 +27,20 @@ export async function connect(hooks,tell){
       window.castMotion?.resumeClaimant?.(raw.state)])
     // Slot -1 is private to this isolated frame and cannot be selected in
     // the district interface. Run the actual v21 upgrade and restore code.
+    // A live field turn is reattached only after its own occupants and
+    // doors are restored. Never run it against the staging district.
+    if(field&&raw.state.combat?.active)raw={...raw,state:{...raw.state,combat:{...raw.state.combat,active:false}}}
     const key=SAVE_PREFIX21+'-1'
     localStorage.setItem(key,JSON.stringify(raw))
     let release
     try{
       if(returning)release=window.leaveMapperField()
       if(!loadSlot21(-1))throw Error('The district save could not be restored.')
-      // The district staging grid has no authority over a companion
-      // who was saved beside the player in another region.
+      // District staging must not move a field party onto its own grid.
       if(!field)window.frontierExit?.news?.(window.ACTIVE_ZONE_ID)
-      if(field&&raw.state.companion){
-        state.companion=structuredClone(raw.state.companion)
+      if(field){
+        state.companion=structuredClone(raw.state.companion??null)
+        state.party=structuredClone(raw.state.party??[])
       }
     }finally{localStorage.removeItem(key);release?.()}
   }
@@ -54,8 +57,9 @@ export async function connect(hooks,tell){
   window.frontierExit=hooks.preview?null:{gateClosed:hooks.gateClosed,paused:hooks.paused,offer:hooks.offer,border:hooks.border,road:hooks.road,
     prepareRoad:hooks.prepareRoad,standing:hooks.standing}
   const passTime=advanceClock21
-  window.advanceClock21=minutes=>{
-    const damage=passTime(minutes)
+  window.openFieldRecords2274=()=>{hide();hooks.menu()}
+  window.advanceClock21=(minutes,options)=>{
+    const damage=passTime(minutes,options)
     hooks.clock(state.clockMin)
     return damage
   }
@@ -94,14 +98,14 @@ export async function connect(hooks,tell){
     if(options?.keepCharacter!==false&&ready){startStreet();hooks.started()}
   }
   const dismiss=dismissCompanion2274
-  window.dismissCompanion2274=()=>{
-    const former=state.companion
+  window.dismissCompanion2274=member=>{
+    const former=member||state.companion
     if(former&&hooks.homePost?.(former.id)){
       if(former.downed||former.hp<=0)return warn('Get your companion back on their feet first.')
       settleLoans(former)
     }
-    dismiss()
-    if(former&&!state.companion)hooks.dismissed(former)
+    dismiss(former)
+    if(former&&!allCompanions2274().includes(former))hooks.dismissed(former)
   }
   if(hooks.charter&&!hooks.preview)installWagon(tell)
   const travel=window.travelToZone
@@ -115,6 +119,8 @@ export async function connect(hooks,tell){
   }
   return {
     rules,serialize,restore,free,hide,show:tell,note:update,warn,
+    canSave:()=>stableTurn2274(),
+    resumeTurn:s=>resumeTurn2274(s.combat,[s.companion,...(s.party||[])].filter(Boolean)),
     spot:amount=>awardXP21(amount,'spotting a roadside encounter'),
     sound:cue=>audio.play(cue),skill:skillVal16,stat:effectiveStat2274,
     get state(){return state},get player(){return player},get location(){return window.ACTIVE_ZONE_ID},

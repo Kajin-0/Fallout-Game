@@ -7,7 +7,7 @@ import {actorHeight,nearestSurvey} from './survey/grid.mjs'
 import {cameraFence} from './survey/camera.mjs'
 import {curtains} from './steam.mjs'
 import * as W from './world.mjs'
-import {activeLight,illuminate,nightCover} from './lighting.mjs'
+import {activeLight,illuminate,nightCover,targetLight} from './lighting.mjs'
 import {diagnostic} from './viewport.mjs'
 import {channels} from './spatial.mjs'
 import {artwork,orderDrawables,roofAt,depth} from './render.mjs'
@@ -74,6 +74,8 @@ export function actorSource(a){
     scale:a.scale||.96,dir:a.dir??2,examine:a.examine||a.name,fieldSpec:{
       hp:a.hp??(15+3*(st.endurance??5)),ac:a.ac??(st.agility??6),dt:a.dt||0,dr:a.dr||0,
       perception:st.perception,agility:st.agility,endurance:st.endurance,apMax:5+Math.floor((st.agility??6)/2),
+      profile:a.profile,runAway:a.runAway,load:a.load,fieldAmmo:a.fieldAmmo,minToHit:a.minToHit,
+      minHP:a.minHP,calledFrequency:a.calledFrequency,preference:a.preference,reckless:a.reckless,
       stats:{...st},skills:{...skill},weapon:a.weapon||null,skill:skill[oreWeapons.includes(a.weapon)?'bigGuns':a.weapon==='spear'?'meleeWeapons':a.weapon?'smallGuns':'unarmed']??55,flee:a.ai==='flee',brawler:a.ai==='guard',
       hostile:a.ai==='hostile'||a.hostile||false,loot:{...a.bag},caps:a.caps||0,xp:a.xp??0,faction:a.faction||'neutral'
     }}
@@ -158,6 +160,7 @@ export function zoneFor(scene,visual,art) {
       return (e?.source&&data?.registered||data)?.image
     }
     m.lighting=activeLight(scene)
+    if(m.lighting)m.targetLight=t=>m.ambient?targetLight(scene,t,m.ambient()):undefined
     if(map.watch)m.nightCover=target=>nightCover(scene,target,m.ambient?.())
     if(visual.base?.underlay)m.underlay=visual.base.underlay
     m.enqueue=(list,ctx,hero,dt,frame)=>{
@@ -199,7 +202,7 @@ export function zoneFor(scene,visual,art) {
     m.animating=()=>visual.advanceDue?.()||mist?.live||[...m.reveal.values()].some(v=>v>0&&v<1)||[...visual.behind.values()].some(v=>v>0&&v<.98)
     m.actors=()=>[]
     m.path=(a,b,blocked)=>W.route(a,b,{blocked,occupied:W.occupancy(scene,m.actors())})||[]
-    m.talk=(actor,start)=>W.approach(scene,actor,start,W.occupancy(scene,m.actors()))
+    m.talk=(actor,start)=>W.approach(scene,actor,start,W.occupancy(scene,m.actors()),null,true)
     m.approach=(item,start)=>item.exit?scene.at(item.goal):W.approach(scene,item.goal,start,W.occupancy(scene,m.actors()))
     m.closeTo=(item,p)=>item.exit?p.cell===scene.at(item.goal):Math.hypot(p.x-item.goal.x,(p.y-item.goal.y)*1.45)<138&&
       !scene.trace(p,item.goal,'interact',item.subject)

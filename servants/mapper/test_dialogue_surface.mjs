@@ -12,8 +12,8 @@ const production=['engine','data','mapper'].flatMap(folder=>
 // A generic system prompt is an exception. Require review of the actual
 // operation when one is added, even inside an existing file.
 const tools={
-  'engine/core.js':[/Reserve regulator/,/Restart Act I\?/,/class="keys"/,/Restore defaults\?/,/Restore default score/],
-  'engine/modules.js':[/Restore defaults\?/,/Companion Gear/,/Companion Armor/,/Tactical Orders/,/Set Fuse Timer/,/class="auto16"/],
+  'engine/core.js':[/show\('Character   \/   Perks','Confirm perk'/,/show\('Servants of the Gate','Difficulty'/,/Reserve regulator/,/Restart Act I\?/,/class="keys"/,/Restore defaults\?/,/Restore default score/],
+  'engine/modules.js':[/Restore defaults\?/,/Companion Gear/,/Companion Armor/,/Tactical Orders/,/The clock is stopped while this panel is open/,/Keep carrying\./,/Choose 10–180 seconds of game time/,/class="auto16"/],
   'mapper/runtime.js':[/Area survey/,/Field notes/,/Field menu/],
   'mapper/field.mjs':[/Field log/,/Field log/,/Wait without leaving/]
 }

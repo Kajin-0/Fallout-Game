@@ -108,10 +108,14 @@ export function watchCredit(from,to,mode,standing={}){
   },0)
   return Math.min(12,Math.max(-12,value))
 }
+export function pathfinder(s){
+  return Math.min(2,s.perks?.filter(id=>id==='pathfinder').length||0)
+}
 export function quote(routes,r,s,destination,mode='foot',standing){
   const edge=links(routes,r.at).find(l=>l.b===destination)
   ensure(edge&&['foot','freight'].includes(mode),'No direct road')
-  const factor=terrain[edge.kind],minutes=timeFor(edge,passes(s,r)),freight=mode==='freight'
+  const factor=terrain[edge.kind],scheduled=timeFor(edge,passes(s,r)),freight=mode==='freight'
+  const minutes=freight?scheduled:Math.ceil(scheduled*(1-pathfinder(s)/4))
   const night=s.clockMin%DAY>=19*60||s.clockMin%DAY<6*60
   const fare=freight?Math.ceil(factor.seat*minutes/DAY):0
   const pursued=status(s,r)==='Wanted'
@@ -119,7 +123,7 @@ export function quote(routes,r,s,destination,mode='foot',standing){
   const credit=watchCredit(r.at,destination,mode,standing)
   const risk=Math.max(9,Math.min(91,factor.risk+durationRisk(routes,edge.kind,minutes)+(night?9:0)+
     (pursued?17:0)+(r.events.rations?6:0)+(local?10:0)-(freight?17:0)-(r.events.scout?15:0)-credit))
-  return {from:r.at,to:destination,mode,minutes,fare,risk,credit,night,kind:edge.kind,pass:minutes<edge.minutes?edge.pass:'',
+  return {from:r.at,to:destination,mode,minutes,fare,risk,credit,night,kind:edge.kind,pass:scheduled<edge.minutes?edge.pass:'',
     arrival:s.clockMin+minutes,expires:calendar(r,s.clockMin)?.left<=minutes&&!r.events.dispatch}
 }
 export function discover(r,id,now,line){
@@ -139,6 +143,7 @@ export function inspect(r,record,routes){
     'Invalid road crew')
   checkCalendar(r,record.state)
   const t=r.trip
+  if(t)ensure(integer(t.partialTicks??0,0,599),'Invalid interrupted journey')
   if(!t||t.walk)return // checkSurvey validates free walking paths
   const edge=links(routes,r.at).find(l=>l.b===t.to)
   ensure(t.from===r.at&&r.known[t.to]&&routes.sites[t.to]?.map&&edge&&['foot','freight'].includes(t.mode)&&
@@ -164,18 +169,30 @@ export function book(routes,r,s,to,mode,deal=()=>[],standing){
   return t
 }
 export const currentCall=r=>r.trip?.calls.find(c=>c.state==='at'||c.state==='warned')
+// A paid leg owns any partial minute. Leave the booked call and fare
+// in place when an event stops time in the middle of a proposed stride.
+export function travelTime(t,s,n,tick){
+  const stamp=()=>s.clockMin*600+(s.clockTick||0)
+  const start=stamp(),carry=t.partialTicks||0
+  tick((n*600-carry)/600)
+  const elapsed=Math.min(n*600,Math.max(0,stamp()-start)+carry)
+  if(elapsed%600)t.partialTicks=elapsed%600
+  else delete t.partialTicks
+  const paid=Math.floor(elapsed/600)
+  t.done+=paid
+  return paid
+}
 export function advance(r,s,minutes,tick){
   ensure(r.trip&&integer(minutes,0,20160),'Invalid road advance')
   const t=r.trip
   if(currentCall(r))return 0
   const next=t.calls.find(c=>c.state==='ahead')
-  const n=Math.min(minutes,(next?.due??t.minutes)-t.done)
+  let n=Math.min(minutes,(next?.due??t.minutes)-t.done)
   if(n>0){
-    tick(n)
-    t.done+=n
+    n=travelTime(t,s,n,tick)
     sync(r,s.clockMin)
   }
-  if(next&&next.due===t.done)next.state='warned'
+  if(!(s.hp<=0)&&next&&next.due===t.done)next.state='warned'
   return n
 }
 export function land(r,now,to,title){

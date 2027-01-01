@@ -1,8 +1,10 @@
 # Servants of the Gate | Active progress
 
-Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+
+**MECH02 · [P01–P15 rules and perk coverage](docs/mechanics-ce-02.md)** · the User · from b0e27d1 through 8da329c. Covers turn costs and order, field distance and doors, effect timing, loaded weapons, stable saves, combat, party decisions, skills, treatment and advancement. 74 available perks, 8,278 gate comparisons and 104 rank checks. Qualified against the supplied base data and pinned CE code. Official US 1.02d overrides remain unverified. Preserve Revision 16.2 placements and choices, approved media and the separate Mapper construction work.
 
 **ENV01 · P29** · the User · [Registered soil edges and connected woodland openings](servants/tools/env01/qualification/P29.md) for detached Mapper authoring. Gameplay-scale boundary contrast relative to interior fell from 1.50 to 1.08. The largest woodland opening grew from 6 to 65 hexes versus 44 in the reference. All eight density checks passed. Both adjacency targets remain unmet in most sites. See the private P29 material for manual review.
 

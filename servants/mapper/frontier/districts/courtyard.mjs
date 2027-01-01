@@ -419,7 +419,7 @@ export function searchCourtyard(z,m,item){
   }
   const deposits=(state.story.courtyardDeposits??={})
   const dep=deposits[key]??={bag:{},caps:0}
-  const pack={items:goods,loose:loose16,weight:totalWeight21,limit:carryWeight21}
+  const pack={exchange:globalThis.planGoods2274,items:goods,loose:loose16,weight:totalWeight21,limit:carryWeight21}
   const move=(selection,deposit)=>{
     if(!(canUse()&&state.story.courtyardStorage?.[key]===stock)){
       storage.error='You cannot reach that now.'

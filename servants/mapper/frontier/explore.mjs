@@ -13,7 +13,7 @@ import {findCut} from './saddles.mjs'
 import {traffic} from './traffic.mjs'
 import {checkLines,protection,jurisdiction,sightLine,localHazard} from './pickets.mjs'
 import {ordinary,enabled,roadCard} from './range.mjs'
-import {cause} from './deck.mjs'
+import {cause,selectionDraw} from './deck.mjs'
 
 export const fogStep=16,fogCols=58,fogRows=38
 export const discoverable=s=>!!s.map&&(!s.hidden||s.find)
@@ -57,12 +57,13 @@ export function adoptSurvey(road,root){
   sv.plate=current
 }
 
-function mark(fog,p){
+function mark(fog,p,extra=0){
   const x=Math.floor(p[0]/fogStep),y=Math.floor(p[1]/fogStep)
-  for(let j=Math.max(0,y-2);j<=Math.min(fogRows-1,y+2);j++){
-    for(let i=Math.max(0,x-2);i<=Math.min(fogCols-1,x+2);i++){
-      const a=(x-i)**2+(y-j)**2,k=i+j*fogCols
-      if(!a)fog[k]='2'
+  for(let j=Math.max(0,y-2-extra);j<=Math.min(fogRows-1,y+2+extra);j++){
+    for(let i=Math.max(0,x-2-extra);i<=Math.min(fogCols-1,x+2+extra);i++){
+      const dx=Math.abs(x-i),dy=Math.abs(y-j),k=i+j*fogCols
+      const a=Math.max(0,dx-extra)**2+Math.max(0,dy-extra)**2
+      if(!dx&&!dy)fog[k]='2'
       else if(a<=5&&fog[k]==='0')fog[k]='1'
     }
   }
@@ -113,6 +114,7 @@ export function checkSurvey(record,root){
   }
   if(t.walk.pricedOn!==undefined)ensure((t.walk.pricedOn===beforeMineRoad&&
     editions.indexOf(sv.plate)>0||t.walk.pricedOn===fourTowns&&industrial(sv.plate)),'Invalid departure chart')
+  ensure(integer(t.walk.pathfinder??0,0,R.pathfinder(s)),'Invalid walking rate')
   const {goal,origin}=t.walk
   ensure(typeof t.to==='string'&&object(t.walk),'Invalid overland destination')
   ensure(t.mode==='foot'&&t.fare===0&&t.from===r.at&&t.id===r.serial&&t.walk.version===1&&
@@ -137,7 +139,7 @@ export function preview(routes,r,s,goal,stop=''){
   ensure(!error,error)
   ensure(!stop||knownStop(routes,r,stop)&&distance(goal,xy(routes.sites[stop]))<1e-8,'Unknown destination')
   ensure(distance(goal,origin)>1e-6,'You are here.')
-  const path=course(routes,origin,goal,s.clockMin,r.survey?.cuts)
+  const path=course(routes,origin,goal,s.clockMin,r.survey?.cuts,R.pathfinder(s))
   ensure(path,'No crossing. Try the near bank.')
   const cell=chart(routes).at(goal)
   return {goal,origin,path,cell,stop,minutes:path.minutes,arrival:s.clockMin+path.minutes,
@@ -163,6 +165,7 @@ export function launchWalk(routes,r,s,goal,stop=''){
     from:r.at,to:stop,done:0,mode:'foot',fare:0,minutes:q.minutes,calls:[]}
   // Cost and geometry stay fixed until the next deliberate bearing.
   if(sv.cuts)t.walk.cuts=sv.cuts
+  if(R.pathfinder(s))t.walk.pathfinder=R.pathfinder(s)
   return t
 }
 export function ticket(routes,r,s,to,mode,deal,standing){
@@ -229,7 +232,7 @@ export function watchCall(root,r,s,p,skills,standing={}){
       weight+=c.weight*bias
       pool.push([c,weight])
     }
-    const draw=rng()*weight
+    const draw=selectionDraw(s,weight,rng())
     card=pool.find(([,end])=>end>draw)?.[0]
     if(enabled(root)&&(!local||card?.id!==local)){
       const stop=ordinary(r,kind,0,cell.id,!!card,'foot',skills,s.sneak,s,root,0,cell.road?.edge)
@@ -251,6 +254,7 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
   const {routes}=root
   const t=r.trip,sv=chartParty(routes,r)
   if(R.currentCall(r))return []
+  const extra=s.perks?.includes('scout')?1:0
   const path=journey(routes,t),fog=sv.fog.split(''),found=[],grid=chart(routes)
   let remaining=Math.min(minutes,t.minutes-t.done)
   const candidates=Object.entries(routes.sites).filter(([id,site])=>!sv.seen[id]&&(discoverable(site)||knownStop(routes,r,id)))
@@ -266,10 +270,8 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
     let boundary='',cut
     for(let step=1;step<=n;step++){
       const p=locate(path,t.done+step)
-      mark(fog,p)
       for(const [id,site] of candidates){
-        if(!sv.seen[id]&&distance(p,xy(site))<=radius(site)){
-          sv.seen[id]=true
+        if(!sv.seen[id]&&distance(p,xy(site))<=radius(site)+extra*fogStep){
           notices.push([id,site])
         }
       }
@@ -280,19 +282,20 @@ export function advance(root,r,s,minutes,tick,skill=0,standing,pauseAtSight=fals
       }
       if(notices.length||boundary||cut){n=step;break}
     }
-    if(t.walk){
-      tick(n)
-      t.done+=n
-      sync(r,s.clockMin)
-    }else R.advance(r,s,n,tick)
-    remaining-=n
+    const start=t.done
+    const paid=t.walk?R.travelTime(t,s,n,tick):R.advance(r,s,n,tick)
+    if(t.walk)sync(r,s.clockMin)
+    for(let i=1;i<=paid;i++)mark(fog,locate(path,start+i),extra)
+    if(t.mode==='foot')sv.walked+=paid
+    if(paid<n||s.hp<=0)break
+    remaining-=paid
     if(cut){
       sv.cuts=(sv.cuts||0)|cut.bit
       announce(r,s.clockMin,cut.title+' · '+cut.clue+' Faster crossing from your next route.')
     }
     if(boundary)sightLine(r,boundary,s.clockMin)
-    if(t.mode==='foot')sv.walked+=n
     for(const [id,site] of notices){
+      sv.seen[id]=true
       if(!r.known[id]){found.push(id);sv.beacon=id}
       R.discover(r,id,s.clockMin,'Sighted '+site.title+' · '+station(xy(site))+'.')
     }

@@ -232,23 +232,40 @@
     window.refreshZoneMarkers();renderScene16();
     audio.play('door');
   }
+  function canJoin(t,reserve=false){
+    if(!t||t.dead||t.hp<=0||t.hostile||t.ko||t.downed||mapperSession.visit.away[t.id])return false;
+    if(allCompanions2274().some(cp=>cp.id===t.id)||state.story?.train?.reserve?.[t.id])return false;
+    // Only the two authored brokers are contracted straight into reserve.
+    if(reserve)return t.id==='almonds'||t.id==='souvenir';
+    return (!state.companion||!window.frontierExit?.charter)&&
+      allCompanions2274().filter(cp=>!cp.dead&&!cp.partyException).length<partyLimit2274();
+  }
   function join(t,spec,reserve=false){
-    if(!t||state.companion&&!reserve||t.dead||t.hp<=0||t.hostile)return;
-    const bag={...t.loot},weapons={};
+    if(!canJoin(t,reserve))return warn('No room for another companion. Check your party first.');
+    const bag={...t.loot},weapons=structuredClone(t.weapons||{});
     if(t.weapon){
       bag[t.weapon]??=1;
       const w=goods[t.weapon].weapon;
-      if(magazineCapacity18(w))weapons[t.weapon]={rounds:t.rounds||0,ammoType:w.ammo.includes(t.fieldAmmo)?t.fieldAmmo:w.ammo[0]};
+      if(magazineCapacity18(w))weapons[t.weapon]={...(t.attachment?{attachment:true}:{}),rounds:t.rounds||0,ammoType:w.ammo.includes(t.fieldAmmo)?t.fieldAmmo:w.ammo[0]};
     }
     const recruit={
       id:t.id,name:t.name,skin:t.skin,appearance:t.appearance,portrait:t.skin,scale:t.scale,
       defaultSkin:t.skin,weapon:t.weapon,defaultWeapon:t.weapon,customWeapon:null,customArmor:null,armor:null,
       maxHP:t.maxHP,hp:t.hp,ac:t.ac,dt:t.dt,dr:t.dr,skill:t.skill,faction:t.faction,
-      bag,weapons,playerGiven:{},carryMax:110,caps:t.caps||0,preferredSkills:['smallGuns','unarmed'],
+      bag,weapons,extraLoads:structuredClone(t.extraLoads||{}),playerGiven:{},carryMax:110,caps:t.caps||0,preferredSkills:['smallGuns','unarmed'],
       distance:'medium',tactic:'defensive',waitingZone:null,dead:false,downed:false,x:t.x,y:t.y,dir:t.dir,
       zoneId:ACTIVE_ZONE_ID,movingPose:0,hitT:0,bark:'I’ve got your back!'
     };
-    if(!reserve)state.companion=recruit;
+    recruit.stats={...spec?.stats,...t.stats};recruit.skills={...spec?.skills,...t.skills};
+    for(const key of ['natural','training','partyDoses','effects','crippled','lastDamage','prone','koUntil','stun',
+      'grudge','accidents','armor','customArmor','defaultSkin','powerArmorTrained','attackWho','weaponPref','burstPref',
+      'runAway','chemPref','distance','tactic'])if(t[key]!=null)recruit[key]=structuredClone(t[key]);
+    if(reserve)recruit.partyException=true;
+    companionStats2274(recruit);
+    if(!reserve){
+      if(state.companion)(state.party??=[]).unshift(state.companion);
+      state.companion=recruit;
+    }
     mapperSession.visit.away[t.id]=true;
     delete state.npcCombat[t.key];
     window.refreshZoneMarkers();syncCompanionMarker2274();
@@ -373,32 +390,37 @@
       if(s.visit.walked>=5){s.visit.walked-=5;s.api.time(1)}
     };
     const use=window.applyFieldSkill;
-    window.applyFieldSkill=(skill,id,meta)=>s.useSkill(skill,id)||use(skill,id,meta);
+    window.applyFieldSkill=(skill,id,meta)=>inBattle()?warn('That skill is unavailable in combat.'):
+      s.useSkill(skill,id)||use(skill,id,meta);
     const useItemOn=window.applyFieldItem2274;
     window.applyFieldItem2274=(item,id,meta)=>{
+      if(inBattle()||!state.bag[item])return warn('That item is unavailable.');
       const tool=goods[item];
-      if(tool?.lockBonus&&state.bag[item]>0&&s.useSkill('lockpick',id,tool.lockBonus))return;
-      if(tool?.repairBonus&&state.bag[item]>0&&s.useSkill('repair',id,tool.repairBonus))return;
+      const selected=tool&&{...tool,id:item};
+      if((tool?.lockBonus||tool?.elecLockBonus)&&s.useSkill('lockpick',id,selected))return;
+      if(item==='crowbar'&&s.useSkill('bash',id,'crowbar'))return;
+      if(tool?.repairBonus&&s.useSkill('repair',id,selected))return;
       return useItemOn(item,id,meta);
     };
     const originalSnapshot=duelSnapshot;
     duelSnapshot=()=>{s.settle();s.remember();return originalSnapshot()};
     const dismiss=dismissCompanion2274;
-    dismissCompanion2274=()=>{
-      const cp=state.companion;
-      if(!cp||!s.visit.away[cp.id])return dismiss();
+    dismissCompanion2274=member=>{
+      const cp=member||state.companion;
+      if(!cp||!s.visit.away[cp.id])return dismiss(cp);
+      if(!companionsPresentHere2274().includes(cp))return warn('Meet your companion here first.');
       if(cp.hp<=0||cp.downed)return warn('Get your companion back on their feet first.');
       s.settleLoans(cp);
       const home=s.root.maps.find(m=>m.actors?.some(a=>a.id===cp.id));
       const actor=home?.actors.find(a=>a.id===cp.id);
-      dismiss();
-      if(!actor||cp.dead)return;
+      dismiss(cp);
+      if(!actor||cp.dead||allCompanions2274().includes(cp))return;
       delete s.visit.away[cp.id];
       const zone='mapper-'+home.id;
       const z=SERVANTS_ZONES[zone];
       if(z){
         const t=getNpcCombatant(cp.id,zone);
-        t.x=cp.x;t.y=cp.y;t.dir=cp.dir;t.moved=true;
+        if(cp.zoneId===zone){t.x=cp.x;t.y=cp.y;t.dir=cp.dir;t.moved=true;}
         syncNpcVisual(t);
       }
       s.visit.dismissed[actor.id]=s.formerCompanion(cp);
@@ -629,7 +651,7 @@
         audio.play(weaponSfx2274(id).fire);
         update('A round through the lens. The lane goes black.');
       },
-      warmCast,warmMotion,road,clock,door:changeDoor,join,map:survey,hide,storage,show:tell,facing:toward,distance:localRange,
+      warmCast,warmMotion,road,clock,door:changeDoor,join,canJoin,map:survey,hide,storage,show:tell,facing:toward,distance:localRange,
       party:()=>openCompanionControl2274(session.journal),battle:inBattle,canRest:()=>!inBattle()&&!hasEngagedHostile(),
       xp:n=>awardXP21(n,'field work'),sound:id=>audio.play(id),item:id=>goods[id]?.name||id,
       hurt:(n,trap=false)=>{
@@ -698,13 +720,16 @@
         if(inBattle())leaveBattle('The sled closes around you.');
         return true;
       },
-      time:n=>{const damage=advanceClock21(n);session.visit.minute=state.clockMin;tickChems2274();session.shift?.();return damage},
-      rest:n=>restElapsed2274(n,session.api.time),
-      karma:n=>addKarma2274(n),skill:skillVal16,skillRoll:skillRoll16,stat:k=>effectiveStat2274(k),
+      time:(n,options)=>{const damage=advanceClock21(n,options);session.visit.minute=state.clockMin;if(state.hp>0){tickChems2274();session.shift?.()}return damage},
+      rest:n=>restElapsed2274(n,m=>session.api.time(m,{rest:true})),
+      karma:n=>addKarma2274(n),skill:skillVal16,skillRoll:skillRoll16,toolBonus:toolSkillBonus2274,hasPerk:hasPerk2274,stat:k=>effectiveStat2274(k),
       observe:()=>startCombat(false,null,true),
       fight:t=>{t.hostile=true;t.watch=false;session.sides?.alert(t);return startCombat(true,t)},
       enter:enterRegion, note:update, warn, get state(){return state}, get player(){return player},
       live:()=>!!(ready&&player&&state.hp>0&&!state.ending&&!modal.open),
+      canSave:()=>stableTurn2274(),
+      saveTurn:()=>turnRecord2274(),
+      resumeTurn:(c,party)=>resumeTurn2274(c,party),
       free:()=>!!(player&&!player.moving&&!inBattle()&&!motion20&&!modal.open&&!gate18&&!state.ending&&state.hp>0),
       residents:z=>z.zoneActors.map(a=>state.npcCombat?.[npcKey(z.id,a.id)]||a),
       actor:(id,z)=>getNpcCombatant(id,z),
@@ -785,7 +810,7 @@
     if(m.scene.map.spatial)m.actors=()=>[
       ...Object.values(state.npcCombat||{}).filter(a=>a.zoneId===zone.id&&!appearances.get(a.id)?.()),
       ...(m.reserved?.()||[]),
-      companionPresentHere() && {...state.companion,nextCell:followSteps.get(state.companion)?.to}
+      ...companionsPresentHere2274().map(cp=>({...cp,nextCell:followSteps.get(cp)?.to}))
     ].filter(Boolean);
     m.use=(id,itemRef)=>{
       if(m.interact?.(id,itemRef))return;
@@ -821,7 +846,7 @@
         const key=JSON.stringify([zone.id,e.o.id]);
         const boxes=state.workshopStock??={};
         const stock=boxes[key]??={caps:0,bag:{}};
-        const pack={items:goods,loose:loose16,weight:totalWeight21,limit:carryWeight21};
+        const pack={exchange:globalThis.planGoods2274,items:goods,loose:loose16,weight:totalWeight21,limit:carryWeight21};
         const move=(selection,deposit)=>{
           storage.error=valid()&&boxes[key]===stock
             ?m.transfer(state,stock,selection,deposit,pack):'You cannot reach that now.';
@@ -864,6 +889,8 @@
     }
     if(initial&&!window.mapperSession?.options.restore&&!campaign)state.history=[];
     window.mapperSession?.arrive(zone);
+    const savedHero=initial&&window.mapperSession?.options.restore?.hero;
+    if(savedHero?.fight)resumeTurn2274(savedHero.fight,[savedHero.companion,...(savedHero.party||[])].filter(Boolean));
     landed?.();
     commitModels?.();
     commitRestored?.();

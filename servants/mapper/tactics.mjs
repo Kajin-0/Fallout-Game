@@ -1,10 +1,9 @@
-import {beltGuns} from './content.mjs'
 // Regional fire teams. No damage rolls or AP live here. The active engine
 // still pays for each step, reload and strike and tests contact again.
 import * as W from './world.mjs'
 
 const up=t=>t&&!t.dead&&t.hp>0
-const range=(p,q)=>Math.max(1,Math.round(Math.hypot(p.x-q.x,p.y-q.y)/W.HEX.dx))
+export const range=(p,q)=>Math.max(1,W.hexDistance(p,q))
 const mark=(p,q)=>p.x===q.x&&p.y===q.y
 // Use the projected actor line, just as the existing stray burst test does.
 export function inLane(a,b,p,radius=32,extra=0){
@@ -28,14 +27,14 @@ export function refill(e,w){
   if(!(e.loot[stock]-=n))delete e.loot[stock]
   return n
 }
-export function expend(e,w){
+export function expend(e,w,burst=!!w?.burstOnly){
   if(w?.chargeCapacity){
     if(!(e.rounds>0))throw Error('Empty power cell')
     e.rounds=Math.max(0,e.rounds-w.chargeCost)
     return {shots:1,ammoType:w.ammo[0]}
   }
   if(!w?.capacity)return
-  const shots=Math.min(e.rounds,e.weapon==='smg10'?3:(w.burstOnly||beltGuns.includes(e.weapon))?w.burst:1)
+  const shots=Math.min(e.rounds,burst||w.burstOnly?w.burst:1)
   if(!(shots>0))throw Error('Empty magazine')
   e.rounds-=shots
   return {shots,ammoType:e.fieldAmmo||w.ammo[0]}
@@ -78,7 +77,7 @@ export function formations(s){
   }
   function actorStep(e,target,w,ap,attacks){
     const c=api.state.combat
-    const z=here(),g=z.scene,h=g.at(e),price=e.slow?2:1
+    const z=here(),g=z.scene,h=g.at(e),price=globalThis.moveStepCost2274?.(e)??(e.slow?4:1)
     if(!h||!w?.capacity||ap<price)return null
     const token=order.get(e)
     // A queued flank is a plan for this turn only. An occupied step ends it.
@@ -97,7 +96,8 @@ export function formations(s){
     const threat=fire.get(e),underFire=threat?.round===c.round&&threat.fight===c.checkpoint
     const others=associates(e,target)
     const mates=others.filter(t=>t.isNpc&&t.hostile&&!t.watch&&t.weapon&&t.faction===e.faction)
-    const broad=e.weapon==='smg10'
+    const broad=!!(w.burstOnly||w.cone||w.burst&&ap>=(w.burstAp??6)&&range(e,target)<=(w.burstRange??w.range))
+    const cost=broad&&w.burst&&!w.burstOnly?w.burstAp??6:w.ap??5
     function lane(p){
       if(range(p,target)>w.range||z.trace(p,target,'shot')||z.trace(p,target,'sight'))return 0
       if(others.some(a=>inLane(p,target,a,broad?72:32,broad?96:0)))return -1
@@ -106,8 +106,8 @@ export function formations(s){
     const at=lane(e)
     if(at===-1)stats.screen++
     const danger=underFire||e.hp<=e.maxHP*.45
-    const after=ap<5
-    const limit=Math.min(3,Math.floor((ap-(after||at!==1||danger?0:5))/price))
+    const after=ap<cost
+    const limit=Math.min(3,Math.floor((ap-(after||at!==1||danger?0:cost))/price))
     if(limit<=0||!danger&&at===1&&!after&&!mates.length&&!api.cover(e,target))return null
     const blocked=W.occupancy(g,others)
     blocked.add(g.at(target))
@@ -117,7 +117,7 @@ export function formations(s){
       const shelter=hidden?50:Math.min(45,api.cover(target,p))
       const exposed=clear===1?api.cover(p,target):0
       let weight=shelter*(danger?1.9:after?1.35:.72)-exposed*.74
-      if(!after&&clear===1&&n*price<=ap-5)weight+=danger?52:96
+      if(!after&&clear===1&&n*price<=ap-cost)weight+=danger?52:96
       if(!after&&clear!==1&&at!==1)weight+=clear===-1?-16:0
       if(after&&at!==1&&clear===1)weight+=8
       // Do not box a rifle in behind its own partner. Leave a tile of
@@ -157,8 +157,9 @@ export function formations(s){
     for(const [actor,a] of replies)if((a.t+=dt)>=a.span||actor.dead||actor.downed||
       !api.state.combat.active||actor.weapon!==a.weapon||actor.movingPose)replies.delete(actor)
   }
-  function consume(e,w){
-    const volley=expend(e,w)
+  function consume(e,w,burst=!!w?.burstOnly){
+    const volley=expend(e,w,burst)
+    if(volley&&w.capacity)volley.burst=burst
     if(volley)stats.fired+=volley.shots
     return volley
   }

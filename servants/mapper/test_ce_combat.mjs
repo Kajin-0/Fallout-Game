@@ -22,8 +22,10 @@ const script=new vm.Script([
   section(engine,'function weaponState(','function unload18('),
   section(engine,'function modes18(','function energyShotLife2274('),
   section(engine,'function fire18(','const high18='),
+  section(engine,'function actorSkill2274(','function stowEnemyWeapon2274('),
   section(engine,'const Unarmed =','// === Build 37 Module 8'),
   section(engine,'function localRange(','function seesIncident('),
+  section(engine,'function cellRangeToTarget2274(','function weaponApproachPath2274('),
   section(engine,'function unarmed(','function accessiblePath('),
   section(engine,'function aimAttack(','function moveCombat('),
   section(engine,'function selectCompanionTarget2274(','function runCompanionCombatTurn2274('),
@@ -34,7 +36,7 @@ const script=new vm.Script([
 function bench(){
   const profile={strength:6,perception:5,agility:8,luck:5,level:6,skills:{unarmed:75,smallGuns:70,throwing:70,bigGuns:70}}
   const target={isNpc:true,x:12*84,y:0,hp:100,dt:0,dr:0,ac:0}
-  const state={profile,perks:[],traits:[],combat:{modes:[0,0],ap:8,active:true,target},active:0,gunMode:0,rounds:12}
+  const state={clockMin:1440,profile,perks:[],traits:[],combat:{modes:[0,0],ap:8,active:true,target},active:0,gunMode:0,rounds:12}
   const stub=()=>{},w=vm.createContext({
     state,player:{x:0,y:0},target,HEX_DX:84,modal:{open:false},audio:{play:stub},tracked:false,
     handAction:()=>w.id,armed18:()=>!!w.goods[w.id]?.weapon,id:'punch',activeTarget:()=>target,
@@ -176,16 +178,117 @@ test('post-armor bonuses apply once per burst; Sniper does not upgrade thrown at
 })
 test('companions honor single-only orders and expend a full or partial automatic-only burst when clear',()=>{
   const w=bench(),mag={rounds:30},cp={x:0,y:0,hp:45,weapon:'bozar',bag:{bozar:1,pistol:1},burstPref:'safe'}
+  const contacts=[],c=w.state.combat
   Object.assign(w,{ensureCompanionInventory2274:()=>{},getLivingHostiles:()=>[w.target],
     activeNearest:()=>null,dist:Math.hypot,districtLaneUnsafe2274:()=>false,toward:()=>0,
     companionWeaponState2274:()=>mag,companionBestWeapon2274:()=>'pistol',
-    resolveCompanionFire:(actor,target,recover,shots)=>shots})
-  assert.equal(w.runSingleCompanionTurn2274(cp),15)
-  assert.equal(mag.rounds,15)
-  mag.rounds=2
-  assert.equal(w.runSingleCompanionTurn2274(cp),2)
-  assert.equal(mag.rounds,0)
-  mag.rounds=10;cp.burstPref='never'
-  assert.equal(w.runSingleCompanionTurn2274(cp),1)
+    update:()=>{},nextAction:()=>{},resolveCompanionFire:(actor,target,recover,shots)=>{contacts.push(shots)}})
+  for(const n of [30,2]){
+    c.enemyAP=w.goods.bozar.weapon.ap
+    mag.rounds=n
+    assert(w.runSingleCompanionTurn2274(cp))
+    assert.equal(mag.rounds,n-Math.min(n,15))
+    assert.equal(c.enemyAP,0)
+  }
+  mag.rounds=10;cp.burstPref='never';c.enemyAP=7
+  assert(w.runSingleCompanionTurn2274(cp))
+  assert.equal(c.enemyAP,5)
+  assert(w.runSingleCompanionTurn2274(cp))
+  assert.deepEqual(contacts,[15,2,1])
+  assert.equal(c.enemyAP,0)
   assert.equal(cp.weapon,'pistol')
+})
+test('P08.04 standard and sharpened spears retain thrust and throw, weighted spear throws only',()=>{
+  const w=bench(),p=w.state.profile
+  for(const id of ['spear','sharpenedSpear']){
+    const mag=w.weaponState(id)
+    assert.deepEqual([...w.modes18(id)],[0,1,3,4])
+    for(const [sel,ap,maxRange] of [[0,4,2],[1,5,2],[3,6,8],[4,7,8]]){
+      mag.gunMode=sel
+      const m=w.mode18(id)
+      assert.deepEqual([m.ap,m.maxRange,m.throwing],[ap,maxRange,sel>=3])
+    }
+    mag.gunMode=3;p.strength=1;assert.equal(w.mode18(id).maxRange,3)
+    w.state.perks=['heaveHo'];assert.equal(w.mode18(id).maxRange,8)
+    p.strength=6;w.state.perks=[]
+  }
+  assert.deepEqual([...w.modes18('throwingSpear')],[3,4])
+})
+test('P06.06 damage channels, unarmored/armored/robot, caps and zero floor',()=>{
+  const w=bench()
+  for(const type of ['normal','laser','fire','plasma','electrical','emp','explode']){
+    const energy=type==='explode'?'explosive':type
+    const mode={id:'spear',energy:type,throwing:true}
+    for(const [armor,robot] of [[false,false],[true,false],[false,true]]){
+      const target={isNpc:true,robot,dt:armor?6:0,dr:armor?30:0}
+      if(armor&&type!=='emp')target.resist={[energy]:[6,30]}
+      const n=w.applyAmmoAndTraitsDamage21(mode,20,target.dt,false,w.state.profile,target)
+      assert.equal(n,type==='emp'&&!robot?0:armor?10:20,type)
+    }
+  }
+  assert.equal(w.Rules.normalDamage(4,{dt:5,dr:10}),0)
+  assert.equal(w.Rules.normalDamage(20,{dt:0,dr:90},{ammo:{drMod:200}}),0)
+})
+
+test('P11.07 first rear hit, front, prior attacker, alerted, failed sneak, repeat and original critical override',()=>{
+  const w=bench(),s=w.state,t=w.target
+  Object.assign(w,{toward:()=>2,combatId2274:()=>t.id})
+  Object.assign(s,{clockMin:360,sneak:true,sneakSuccess:true})
+  Object.assign(t,{dir:2,id:'post',hp:90,x:84})
+  const mode={id:'punch',minDamage:8,maxDamage:8}
+  const hit=()=>w.Rules.strike(mode,'torso',s.profile,()=>.15,t)
+  const plain=hit();assert(plain.hit&&!plain.critical)
+  s.perks=['silentDeath']
+  for(const d of [1,2,3,0,4,5]){
+    t.dir=d
+    const r=hit(),rear=[1,2,3].includes(d)
+    assert.equal(r.silentDeath,rear);assert.equal(r.damage,plain.damage*(rear?2:1))
+  }
+  t.dir=2
+  for(const [obj,k,v] of [[s,'sneakSuccess',false],[t,'lastDamage',{source:'@player'}],[t,'hostile',true],
+    [s.combat,'victims',[t.id]],[s.combat,'damageBy',{post:'@player'}]]){
+    const prior=obj[k];obj[k]=v;assert.equal(hit().silentDeath,false,k);obj[k]=prior
+  }
+  s.perks.push('slayer')
+  const critical=hit()
+  assert(critical.critical&&!critical.silentDeath)
+  s.sneak=false;assert.equal(hit().damage,critical.damage)
+})
+
+test('P06.07 exact and one-under unarmed gates, normal and aimed AP (combat.cc 6343–6506)',()=>{
+  const w=bench(),p=w.state.profile
+  let rejected=0
+  for(const [attack,expected] of Object.entries({
+    punch:[
+      ['Punch',1,1,1,0,3,0,0],['Strong Punch',1,1,6,55,3,3,0],
+      ['Hammer Punch',6,5,6,75,3,5,5],['Haymaker',9,5,7,100,3,7,15],
+      ['Jab',5,5,7,75,3,3,10],['Palm Strike',12,5,7,115,6,7,20],
+      ['Piercing Strike',16,5,7,130,8,10,40]
+    ],
+    kick:[
+      ['Kick',1,1,1,0,3,0,0],['Strong Kick',1,1,6,40,4,5,0],
+      ['Snap Kick',6,1,6,60,4,7,0],['Power Kick',9,6,6,80,4,9,5],
+      ['Hip Kick',6,6,7,60,7,7,0],['Hook Kick',12,6,7,100,7,9,10],
+      ['Piercing Kick',15,6,8,125,9,12,50]
+    ]
+  })){
+    for(const [name,level,strength,agility,unarmed,ap,bonus,critical] of expected){
+      const minimum={level,strength,agility,unarmed}
+      const matching=()=>{
+        p.skills.unarmed=p.unarmed
+        return w.Unarmed.modes(attack,p).filter(m=>m.name===name)
+      }
+      Object.assign(p,minimum)
+      const [basic,aim]=matching()
+      assert(basic&&aim,name)
+      assert.deepEqual([basic.ap,aim.ap,basic.bonus,basic.critical],[ap,ap+1,bonus,critical],name)
+      for(const [key,value] of Object.entries(minimum)){
+        if(value<2)continue
+        Object.assign(p,minimum,{[key]:value-1})
+        assert.equal(matching().length,0,name+' '+key)
+        rejected++
+      }
+    }
+  }
+  console.log('14 primary/secondary techniques, 28 AP cases, one-below refusals',rejected)
 })

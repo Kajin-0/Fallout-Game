@@ -59,7 +59,10 @@ export function park(s){
 
 export function deploy(s,id){
   const cp=s.story?.train?.reserve?.[id]
-  if(!ready(cp)||!aboard(s,id)||cp.id!==id||s.companion&&!park(s))return false
+  if(!ready(cp)||!aboard(s,id)||cp.id!==id)return false
+  if(!broker(id)&&globalThis.partyLimit2274&&
+    (s.party||[]).filter(t=>t&&!t.dead&&!t.partyException).length>=globalThis.partyLimit2274(s))return false
+  if(s.companion&&!park(s))return false
   delete s.story.train.reserve[id]
   s.companion=cp
   return true

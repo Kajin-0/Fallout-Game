@@ -123,7 +123,7 @@ function traverse(work,t){
   }
   return t
 }
-export function course(routes,a,b,minute,known=0){
+export function course(routes,a,b,minute,known=0,pathfinder=0){
   if(obstacle(routes,a)||obstacle(routes,b)||distance(a,b)<1e-6)return null
   const grid=trails(chart(routes),known)
   const points=navigate(grid,a,b)
@@ -135,7 +135,7 @@ export function course(routes,a,b,minute,known=0){
     const safe=trace(grid.cells,from,to,(id,u,v)=>{
       const cell=grid.cells[id],d=size*(v-u)
       if(d<1e-8)return
-      const duration=d*cost(cell)
+      const duration=d*cost(cell)*(1-pathfinder/4)
       const end=traverse(duration,elapsed)
       const danger=exposure(cell,elapsed)
       weighted+=danger*(end-elapsed)
@@ -182,7 +182,7 @@ export function journey(routes,t){
   let value
   if(t.walk){
     const {origin,goal}=t.walk
-    value=course(walkGround(routes,t.walk),origin,goal,t.began,t.walk.cuts)
+    value=course(walkGround(routes,t.walk),origin,goal,t.began,t.walk.cuts,t.walk.pathfinder)
     ensure(value&&value.minutes===t.minutes,'The terrain or journey time has changed.')
   }else{
     const l=routes.links.find(e=>e.a===t.from&&e.b===t.to||e.a===t.to&&e.b===t.from)
@@ -203,7 +203,7 @@ export function journey(routes,t){
   legs.set(t,{routes,key:basis(t),value})
   return value
 }
-function basis(t){return [t.from,t.to,t.began,t.minutes,t.walk?.origin,t.walk?.goal,t.walk?.cuts,t.walk?.pricedOn].join('/')}
+function basis(t){return [t.from,t.to,t.began,t.minutes,t.walk?.origin,t.walk?.goal,t.walk?.cuts,t.walk?.pathfinder,t.walk?.pricedOn].join('/')}
 export function locate(path,done){
   const {pieces,points,minutes}=path
   if(done<=0)return points[0]

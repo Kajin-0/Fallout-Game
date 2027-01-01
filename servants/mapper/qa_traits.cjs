@@ -69,11 +69,14 @@ boot(async ctx=>{
       const mag=weaponState('pistol');mag.gunMode=0
       const mode=mode18('pistol',target)
       const odds=weapon=>rangedChance21({...mode,weapon,range:8,skill:'smallGuns',ammoType:null},'body',state.profile,{},target)
-      const rolls=[0,0,.93,.4,.5]
+      // Day zero suppresses ordinary criticals. In the human torso table
+      // severity 44 bypasses armor, and Heavy Handed lowers it to 14.
+      state.clockMin=1440
+      const rolls=[0,0,.43,.4,.5]
       const crit=Rules.strike(harmless,'body',state.profile,()=>rolls.shift()??.5,target)
       const result={colt:odds('pistol'),rifle:odds('huntingRifle'),punch:applyAmmoAndTraitsDamage21(harmless,10,0,false,state.profile,target),
         gunAP:mode.ap,aim:modes18('pistol').includes(1),thrust:mode18('spear',target).ap,
-        bypass:!!crit.bypass,critical:crit.critical,death:humanDeathSfx2274(null,{}, {critical:true})}
+        bypass:!!crit.bypass,critical:crit.critical,tier:crit.tier,death:humanDeathSfx2274(null,{}, {critical:true})}
       awardXP21(1000)
       result.points=state.profile.skillPoints
       state.profile.level=3;result.perk3=availablePerks2274()
@@ -92,6 +95,7 @@ boot(async ctx=>{
   assert.equal(r.base.gunAP-r.fastShot.gunAP,1)
   assert(r.base.aim&&!r.fastShot.aim&&r.base.thrust===r.fastShot.thrust)
   assert.equal(r.heavyHanded.punch,r.base.punch+4)
+  assert.deepEqual([r.base.tier,r.heavyHanded.tier],[2,1])
   assert(r.base.critical&&r.base.bypass&&r.heavyHanded.critical&&!r.heavyHanded.bypass)
   assert.equal(r.finesse.punch,7)
   assert.equal(r.oneHander.colt-r.base.colt,20)

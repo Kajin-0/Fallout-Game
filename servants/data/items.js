@@ -2,6 +2,29 @@
 // === Servants of the Gate — Act I Items & Papers Data Module ===
 // Add new weapons, armor, documents, and quest items here without touching engine code.
 
+// Pocket bulk in prototype size units, independent of weight and stack count.
+// Local quest objects use one unit unless given a specific size.
+window.SERVANTS_SIZES = Object.freeze({
+  ammo:0, ammoAP:0, ammo44JHP:0, flamerFuel:0, ammo14mmAP:0, fmj223:0, ammo5mmJHP:0, ammo5mmAP:0,
+  rocketAP:0, smallCell:0, fusionCell:0, shells12:0, ammo44FMJ:0, ammo9mmBall:1, ammo45:0,
+  ammo2mmEC:0, ammo47mm:0, ammo9mm:0, needlerCartridge:0, ammo762:0, rocketExplosive:0, spear:4,
+  pistol:2, smg10:3, huntingRifle:4, flamer:6, rocketLauncher:6, plasmaRifle:5, crowbar:3,
+  pistol14mm:3, plasmaPistol:2, fragGrenade:1, plasmaGrenade:1, pulseGrenade:1, gatlingLaser:6,
+  flare:1, ripper:2, laserRifle:5, sniperRifle:5, molotov:1, pistol223:4, combatShotgun:5,
+  sharpenedSpear:4, tommyGun:5, hkP90c:4, bozar:6, hkG11:5, pancorJackhammer:5, lightSupportWeapon:6,
+  m60:6, needlerPistol:2, gaussRifle:5, gaussPistol:2, vindicatorMinigun:6, pulsePistol:2,
+  pulseRifle:5, laserRifleExt:5, megaPowerFist:2, greaseGun:3, caps:0, shot:0, super:1, soda:0, jet:1,
+  jetAntidote:1, mentats:0, psycho:0, buffout:0, radX:0, radAway:0, antidote:0, healingPowder:0,
+  dynamite:1, plasticExplosives:1, whiskey:1, beer:1, gammaGulpBeer:1, roentgenRum:1, rotGut:1,
+  leather:10, metal:10, power:15, combat:10, jacket:7, wrench:2, radio:1, rope:1, shovel:3,
+  firstAidKit:1, fieldMedicKit:1, doctorsBag:1, lockpicks:1, expandedLockpicks:1,
+  electronicLockpick:1, electronicLockpickMk2:1, tool:1, superToolKit:3, motionSensor:1,
+  geigerCounter:1, bookFirstAid:1, bookScience:0, bookGuns:1, bookOutdoorsman:1, bookElectronics:1,
+  mutatedFruit:0, meatJerky:0, iguanaOnAStick:0, boxOfNoodles:1, cheezyPoofs:1, rubberBoots:1,
+  redPassKey:1, bluePassKey:1, yellowPassKey:1, deckOfCards:1, dice:1, redCondom:1, mirroredShades:1,
+  lighter:1
+});
+
 window.SERVANTS_ITEMS = {
   bondReceipt: {
     name: 'Bond Plate & File (UNVERIFIED)',
@@ -74,7 +97,8 @@ window.SERVANTS_START_LOADOUT = {
   sneak: false,
   tookDose: false,
   firstAidUses: 3,
-  doctorUses: 2,
+  doctorUses: 3,
+  treatmentHistory: {},
   picked: false,
   persuaded: false,
   active: 0,
@@ -226,7 +250,7 @@ function weapon(name, art, weight, value, minST, min, max, range, capacity, ammo
       (options.perk?' '+options.perk+'.':'')+(options.note?' '+options.note:'')};
 }
 Object.assign(window.SERVANTS_ITEMS, {
-  spear: weapon('Spear','art/items/Spear.webp',4,80,4,3,10,2,0,[],{throwable:false}),
+  spear: weapon('Spear','art/items/Spear.webp',4,80,4,3,10,2,0,[],{throwable:true,throwRange:8,throwAp:6,recoverable:true,spearFlight:true}),
   throwingSpear: weapon('Throwing spear','art/items/Spear.webp',3,55,4,4,12,8,0,[],{throwOnly:true,ap:6,recoverable:true,spearFlight:true,note:'Balanced weighted throwing spear built for throwing. Recoverable after impact.'}),
   smg10: weapon('10mm SMG','art/items/10mm_SMG.webp',5,1000,4,5,12,25,30,['ammo','ammoAP'],{burst:10,burstRange:20}),
   huntingRifle: weapon('Hunting rifle','art/items/Hunting_Rifle.webp',9,1000,5,8,20,40,10,['fmj223'],{twoHanded:true,perk:'Long Range'}),
@@ -342,12 +366,13 @@ Object.assign(window.SERVANTS_ITEMS, {
   },
   whiskey: {
     name: "Cassidy's Brahmin Whiskey",
+    dose: {pid:125, group:'alcohol', duration:30, pe:-1},
     kind: 'Chem',
     verb: 'DRINK',
     weight: 1,
     value: 25,
     equippable: false,
-    description: 'Smooth amber wasteland whiskey poured at The Spittoon. Restores 8 HP and takes the edge off Vault City’s sterile corridors.',
+    description: 'Smooth amber wasteland whiskey poured at The Spittoon. Restores 8 HP and reduces PE by one for 30 minutes.',
     art: 'art/items/whiskey.webp'
   },
   bookScience: {
@@ -438,6 +463,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     description: 'Dmg 20–35 explosive (2-hex splash). Rng 15 / 4 AP. Pre-war fragmentation grenade with lethal shrapnel radius.',
     art: 'art/items/fragGrenade.webp'
   },
+  // MASTER drug effects use two delays measured from ingestion. 'after'
+  // is the cumulative modifier between change and duration. Repeated
+  // doses have separate queues. Campaign food benefits are indicated.
   jet: {
     name: 'Jet',
     kind: 'Chem',
@@ -445,8 +473,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 55,
     equippable: false,
-    chem: { id: 'jet', label: 'Jet', duration: 180, ap: 2, st: 1, crit: 10, addictChance: 0.35, withdraw: { ap: -1, st: -1 } },
-    description: 'New Reno meta-amphetamine inhaler. +2 Max AP, +1 ST, +10% Crit for 3 hours. Strictly contraband in Vault City; high addiction risk.',
+    chem: { id: 'jet', pid:259, change:5, duration:1440, ap:2, st:1, pe:1, after:{ap:-2,st:-3,pe:-3},
+      risk:50, onset:2880, withdraw:{ap:-1,st:-1,pe:-1}, limit:4 },
+    description: 'New Reno inhaler. +2 AP, +1 ST and PE for 5 min. Then −2 AP, −3 ST and PE until 24 hours after use. High addiction risk.',
     art: 'art/items/jet.webp'
   },
   buffout: {
@@ -456,8 +485,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 80,
     equippable: false,
-    chem: { id: 'buffout', label: 'Buffout', duration: 360, st: 2, ag: 2, en: 3, tempHP: 15, addictChance: 0.20, withdraw: { st: -1, ag: -1, en: -1 } },
-    description: 'Pre-war combat steroids. +2 ST, +2 AG, +3 EN, +15 HP for 6 hours. Moderate addiction risk.',
+    chem: { id: 'buffout', pid:87, change:360, duration:1080, st:2, ag:2, en:3, after:{st:-2,ag:-2,en:-1},
+      risk:25, onset:2880, withdraw:{st:-2,en:-2,ag:-3}, limit:4 },
+    description: 'Combat steroids. +2 ST and AG, +3 EN for 6 hours. Then −2 ST and AG, −1 EN through hour 18. Addiction risk 25%.',
     art: 'art/items/buffout.webp'
   },
   mentats: {
@@ -467,8 +497,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 75,
     equippable: false,
-    chem: { id: 'mentats', label: 'Mentats', duration: 360, in: 2, pe: 2, ch: 1, addictChance: 0.15, withdraw: { in: -1, pe: -1 } },
-    description: 'Chalky pre-war cognitive enhancers. +2 IN, +2 PE, +1 CH for 6 hours — ideal for tough Vault City deductions, hacking, and Speech checks.',
+    chem: { id: 'mentats', pid:53, change:1440, duration:5760, in:2, pe:2, ch:1, after:{in:-2,pe:-2,ch:-2},
+      risk:15, onset:10080, withdraw:{in:-3,ag:-2}, limit:4 },
+    description: 'Chalky tablets. +2 IN and PE, +1 CH for a day. Then −2 IN, PE and CH for three days. Addiction risk 15%.',
     art: 'art/items/mentats.webp'
   },
   antidote: {
@@ -499,7 +530,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 2,
     value: 160,
     equippable: false,
-    description: 'Bundled blasting sticks with a mechanical timer. Plant live into an unsuspecting target’s pocket via Skilldex (Steal — Shady Sands Shuffle) or drop armed on your hex for 35–55 blast damage.',
+    description: 'Bundled blasting sticks with a mechanical timer. Plant live into an unsuspecting target’s pocket via Skilldex (Steal — Shady Sands Shuffle) or drop armed on your hex for 30–50 blast damage.',
     art: 'art/items/dynamite.webp'
   },
   waterChipRelic: {
@@ -576,7 +607,7 @@ Object.assign(window.SERVANTS_ITEMS, {
   gatlingLaser: weapon('Gatling laser','art/items/Gatling_Laser.webp',24,7500,6,20,40,40,30,['fusionCell'],{twoHanded:true,ap:6,burstOnly:true,burst:10,burstRange:40,energy:'laser',perk:'Long Range'}),
   pulsePistol: weapon('YK32 pulse pistol','art/items/YK32_Pulse_Pistol.webp',5,12500,3,32,46,15,5,['smallCell'],{ap:4,energy:'electrical',perk:'Penetrate'}),
   pulseRifle: weapon('YK42B pulse rifle','art/items/YK42B_Pulse_Rifle.webp',9,17500,6,54,78,30,10,['fusionCell'],{twoHanded:true,energy:'electrical',perk:'Penetrate'}),
-  sharpenedSpear: weapon('Sharpened spear','art/items/Sharpened_Spear.webp',4,100,4,4,12,2,0,[],{throwable:false}),
+  sharpenedSpear: weapon('Sharpened spear','art/items/Sharpened_Spear.webp',4,100,4,4,12,2,0,[],{throwable:true,throwRange:8,throwAp:6,recoverable:true,spearFlight:true}),
   ripper: weapon('Ripper','art/items/Ripper.webp',2,900,4,15,32,1,0,['smallCell'],{chargeCapacity:30,chargeCost:1,throwable:false,perk:'Penetrate',note:'Motorized vibroblade. Holds 30 small energy cells and uses one per strike.'}),
   megaPowerFist: weapon('Mega power fist','art/items/Mega_Power_Fist.webp',7,2200,1,20,40,1,0,['smallCell'],{chargeCapacity:25,chargeCost:2,skill:'unarmed',ap:3,throwable:false,perk:'Penetrate',note:'BeatCo servo-gauntlet. Holds 25 small energy cells and uses two per punch, or the last cell if only one remains.'}),
   plasmaGrenade: weapon('Plasma grenade','art/items/Plasma_Grenade.webp',1,300,4,40,90,15,0,[],{throwOnly:true,ap:4,aoe:2,energy:'plasma'}),
@@ -591,9 +622,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
-    chem: { id: 'beer', label: 'Beer', tag: 'BEER', duration: 90, pe: -1, addictChance: 0 },
+    chem: { id: 'beer', pid:124, tag:'BEER', group:'alcohol', duration:30, pe:-1 },
     art: 'art/items/beer.webp',
-    description: 'Some type of home-brewed beer. Slight −1 PE buzz; banned past Vault City’s Inner Gate.'
+    description: 'Home-brewed beer. −1 PE for 30 minutes. Banned past Vault City’s Inner Gate.'
   },
   gammaGulpBeer: {
     name: 'Gamma Gulp Beer',
@@ -602,9 +633,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
-    chem: { id: 'gammaGulpBeer', label: 'Gamma Gulp', tag: 'GAMMA GULP', duration: 90, pe: -1, rads: 5, addictChance: 0 },
+    chem: { id: 'gammaGulpBeer', pid:310, tag:'GAMMA GULP', group:'alcohol', duration:30, pe:-1, localRads:5 },
     art: 'art/items/Gamma_Gulp_Beer.webp',
-    description: 'A bottle of glowing Gamma Gulp Beer brewed in Gecko. −1 PE, mild radiation (+5 rads); contraband in Vault City.'
+    description: 'Gecko beer. −1 PE for 30 minutes, +5 rads. Contraband in Vault City.'
   },
   roentgenRum: {
     name: 'Roentgen Rum',
@@ -613,9 +644,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 10,
     equippable: false,
-    chem: { id: 'roentgenRum', label: 'Roentgen Rum', tag: 'ROENTGEN RUM', duration: 120, pe: -2, rads: 10, addictChance: 0 },
+    chem: { id: 'roentgenRum', pid:311, tag:'ROENTGEN RUM', group:'alcohol', duration:30, pe:-2, localRads:10 },
     art: 'art/items/Roentgen_Rum.webp',
-    description: 'Glowing Gecko-distilled rum. −2 PE, +10 rads.'
+    description: 'Gecko-distilled rum. −2 PE for 30 minutes, +10 rads.'
   },
   rotGut: {
     name: 'Rot Gut',
@@ -624,9 +655,9 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
-    chem: { id: 'rotGut', label: 'Rot Gut', tag: 'ROT GUT', duration: 120, pe: -2, addictChance: 0 },
+    chem: { id: 'rotGut', pid:469, tag:'ROT GUT', group:'alcohol', duration:30, pe:-2 },
     art: 'art/items/Rot_Gut.webp',
-    description: 'Harsh wasteland moonshine strong enough to strip paint. −2 PE.'
+    description: 'Harsh moonshine. −2 PE for 30 minutes.'
   },
   psycho: {
     name: 'Psycho',
@@ -635,9 +666,10 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 400,
     equippable: false,
-    chem: { id: 'psycho', label: 'Psycho', tag: 'PSYCHO +50% DR!', duration: 240, ag: 3, in: -3, dr: 50, addictChance: 0.20, withdraw: { in: -2, ag: -1 } },
+    chem: { id: 'psycho', pid:110, tag:'PSYCHO +50% DR!', change:240, duration:480, ag:3, in:-3, dr:50, after:{in:-2,dr:25},
+      risk:20, onset:10080, withdraw:{in:-2}, limit:4 },
     art: 'art/items/Psycho.webp',
-    description: 'Pre-war combat stimulant injector. +3 AG, −3 IN, +50% Damage Resistance (20% addiction risk).'
+    description: 'Stimulant. +3 AG, −3 IN, +50 DR for 4 hours. Then −2 IN, +25 DR for 4 hours. Addiction risk 20%.'
   },
   radX: {
     name: 'Rad-X',
@@ -646,12 +678,13 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 300,
     equippable: false,
-    chem: { id: 'radX', label: 'Rad-X', tag: 'RAD-X +50%', duration: 2880, radRes: 50, addictChance: 0 },
+    chem: { id: 'radX', pid:109, tag:'RAD-X +50%', change:1440, duration:2880, radRes:50, after:{radRes:25} },
     art: 'art/items/Rad_X.webp',
-    description: 'Anti-radiation tablets. Adds 50 points to radiation resistance. Half the protection wears off after one day and the rest after two.'
+    description: 'Radiation resistance +50 for a day, then +25 for another day.'
   },
   radAway: {
     name: 'RadAway',
+    dose: {pid:48, risk:10, onset:14400, withdraw:{radRes:-20}},
     kind: 'Medical',
     verb: 'USE',
     weight: 0,
@@ -679,10 +712,10 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 20,
     equippable: false,
-    heal: 13,
-    haze: { id: 'healingPowder', label: 'Healing Powder Haze', duration: 120, pe: -1 },
+    healMin: 8, heal: 18,
+    dose: {pid:273, duration:360, pe:-1},
     art: 'art/items/Healing_Powder.webp',
-    description: 'Tribal poultice of broc flower and xander root. Restores 8–18 HP (avg. 13) with a temporary −1 PE haze.'
+    description: 'Tribal poultice of broc flower and xander root. Restores 8–18 HP (avg. 13) with −1 PE for six hours.'
   },
   iguanaOnAStick: {
     name: 'Iguana-on-a-stick',
@@ -702,9 +735,10 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 1,
     value: 10,
     equippable: false,
-    heal: 3,
+    healMin: 1, heal: 4,
+    dose: {pid:71, change:120, duration:480, after:{}, delayedRads:1},
     art: 'art/items/Mutated_Fruit.webp',
-    description: 'A strangely mutated wasteland fruit. Restores 1–4 HP.'
+    description: 'Mutated fruit. Restores 1–4 HP. Adds one rad after two hours and again after eight hours.'
   },
   meatJerky: {
     name: 'Meat Jerky',
@@ -772,7 +806,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 2,
     value: 200,
     equippable: false,
-    heal: 15,
+    targetUse: true, treatment: 'firstAid', skillBonus: 20,
     art: 'art/items/First_Aid_Kit.webp',
     description: 'A small kit containing bandages, wraps, and antiseptic spray (+20% First Aid in Fallout 2).'
   },
@@ -783,7 +817,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 2,
     value: 400,
     equippable: false,
-    heal: 25,
+    targetUse: true, treatment: 'firstAid', skillBonus: 40,
     art: 'art/items/Field_Medic_First_Aid_Kit.webp',
     description: 'Upgraded military triage kit stocked with field dressings and trauma packs (+40% First Aid in Fallout 2).'
   },
@@ -794,8 +828,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 5,
     value: 300,
     equippable: false,
-    heal: 20,
-    curesCrippled: true,
+    targetUse: true, treatment: 'doctor', skillBonus: 20,
     art: 'art/items/Doctors_Bag.webp',
     description: 'Brown leather satchel holding surgical instruments and splints for treating crippled limbs (+20% Doctor in Fallout 2).'
   },
@@ -933,7 +966,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     targetUse: true,
     explosive: true,
     art: 'art/items/mine.webp',
-    description: 'Cordex military-grade C4 explosive block with digital timer (40–80 blast damage). Blows open locked doors and vaults — or slips cleanly into an enemy pocket.'
+    description: 'Cordex military-grade C4 explosive block with digital timer (40–80 blast damage). Can breach ordinary locks or be planted in a pocket after arming.'
   },
   lighter: {
     name: 'Lighter',
@@ -1029,3 +1062,16 @@ Object.assign(window.SERVANTS_ITEMS, {
     description: 'An electronic security key, color-coded yellow.'
   }
 });
+
+// Gameplay classes from the supplied prototype fields. The held model
+// remains a separate, reviewed choice. Throwing spear uses the spear class.
+for (const [id, [animationCode, failureClass]] of Object.entries({
+  spear:[4,1], throwingSpear:[4,1], sharpenedSpear:[4,1], crowbar:[2,1], ripper:[1,1],
+  smg10:[6,2], huntingRifle:[7,2], pistol14mm:[6,2], pistol223:[6,2], sniperRifle:[7,2],
+  flamer:[8,6], rocketLauncher:[10,5], plasmaRifle:[8,3], plasmaPistol:[5,3],
+  fragGrenade:[0,4], plasmaGrenade:[0,4], pulseGrenade:[0,4], molotov:[0,4], flare:[0,0],
+  gatlingLaser:[9,3], laserRifle:[8,3], combatShotgun:[7,2], tommyGun:[7,2], hkP90c:[6,2],
+  bozar:[8,2], hkG11:[6,2], pancorJackhammer:[7,2], lightSupportWeapon:[8,2], m60:[8,2],
+  needlerPistol:[5,2], gaussRifle:[7,2], gaussPistol:[5,2], vindicatorMinigun:[9,2],
+  pulsePistol:[5,3], pulseRifle:[8,3], laserRifleExt:[8,3], megaPowerFist:[0,0], greaseGun:[6,2]
+})) Object.assign(window.SERVANTS_ITEMS[id].weapon, {animationCode, failureClass});

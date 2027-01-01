@@ -97,6 +97,13 @@ export function neighbors(session){
     if(!enabled()||!t||!spec(t.id))return false
     const last=get(t.id)?.account
     identify(t,t,'pocket')
+    for(const a of session.map.actors||[]){
+      const w=api.actor(a.id)
+      if(!w||w===t||!living(w)||!human(w)||!(watch(w)||w.faction===t.faction||a.friends?.includes(t.id)))continue
+      if(!w.blind&&close(w,t,10)&&close(w,api.player,10))identify(w,t,'pocket')
+      else if((watch(w)||a.ai==='investigate')&&api.distance(w,t)<=4)
+        observe(w,{direct:false,heard:true,loud:true,where:t,visible:[],seen:[]})
+    }
     if(last?.kind!=='pocket'||last.at!==now()){
       visit.standing[t.faction]=Math.max(-100,(visit.standing[t.faction]||0)-1)
       api.karma(-1)

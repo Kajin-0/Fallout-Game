@@ -78,6 +78,14 @@ export function roomAddress(map,p,altitude=0){
   return key(u,Math.floor((row+u)/2))
 }
 
+// The browser uses the district rule. A map opened without the engine
+// (editor, project validator) uses the equivalent axial coordinate form.
+export function hexDistance(a,b){
+  if(globalThis.localRange)return globalThis.localRange(a,b)
+  const p=a.cell?.x!=null?a.cell:a,q=b.cell?.x!=null?b.cell:b
+  const r=(q.y-p.y)/HEX.dy,x=(q.x-p.x)/HEX.dx-r/2
+  return Math.max(0,Math.round(Math.max(Math.abs(r),Math.abs(x),Math.abs(x+r)))-Number(!!a.multiHex)-Number(!!b.multiHex))
+}
 export function neighbors(map, c) {
   const {col, row} = c, e = col + (row & 1)
   return [[e,row-1],[col+1,row],[e,row+1],[e-1,row+1],[col-1,row],[e-1,row-1]]
@@ -504,7 +512,7 @@ export function takeSurvey(scene,doors){
 }
 
 // Both the preview and inspector must agree on which side of a box can be reached.
-export function approach(scene,o,start=scene.start,occupied,tree) {
+export function approach(scene,o,start=scene.start,occupied,tree,contact=false) {
   if(!start)return
   const dist=c=>Math.hypot(c.x-o.x,(c.y-o.y)*1.45)
   let local=scene.allCells
@@ -516,7 +524,7 @@ export function approach(scene,o,start=scene.start,occupied,tree) {
       if(c)local.push(c)
     }
   }
-  const targets=local.filter(c=>dist(c)<138&&!occupied?.has(c)&&
+  const targets=local.filter(c=>(contact?hexDistance(c,o)<=1:dist(c)<138)&&!occupied?.has(c)&&
     !blocker(scene.layers.interact,c,o,o.id)).sort((a,b)=>dist(a)-dist(b))
   if(!occupied && start===scene.start)return targets.find(c=>scene.cells.includes(c))
   const reach=tree||paths(start,{occupied})
@@ -531,7 +539,7 @@ export function occupancy(scene,actors,except) {
     for(const p of [actor,actor.escape?.to,actor.nextCell,stock&&actor.grazing?.next])if(p){
       const c=scene.at(p)
       if(c)taken.add(c)
-      if(stock&&c)for(const n of c.near)taken.add(n)
+      if((stock||actor.multiHex)&&c)for(const n of c.near)taken.add(n)
     }
   }
   return taken
@@ -547,7 +555,10 @@ export function changeDoor(scene,id,open,actors=[]) {
   if(!open) {
     const closed=describe({...e.o,door:{...e.o.door,open:false}},scene.reg,scene.map)
     const frame=layers([closed],scene.map).move
-    if(actors.some(a=>a&&!a.dead&&blocker(frame,a,a.nextCell||a)))throw Error('Someone is in the doorway.')
+    if(actors.some(a=>a&&(
+      blocker(frame,a,a.nextCell||a)||a.escape&&blocker(frame,a,a.escape.to)||
+      a.multiHex&&[a,a.nextCell].some(p=>p&&scene.at(p)?.near.some(c=>blocker(frame,c)))
+    )))throw Error('Someone is in the doorway.')
   }
   e.o.door.open=open
   const {map,reg,surveyFloor}=scene,o=e.o

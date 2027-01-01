@@ -15,7 +15,7 @@ export function loadPanel(app){
   }
   function menu(){
     if(!app.repo||panel.open||app.busy)return
-    const free=app.free()
+    const free=app.canSave()
     $('where').textContent=app.current()
     $('detail').textContent=free?'F6 saves. F7 opens travel records. Automatic entries follow crossings and quiet play.':
       'Finish the current action before saving. You can still return to an earlier entry.'

@@ -137,12 +137,7 @@ window.initServantsModule = function initServantsModule() {
   function hasStat(code, minVal) {
     const map = { ST: 'strength', PE: 'perception', EN: 'endurance', CH: 'charisma', IN: 'intelligence', AG: 'agility', LK: 'luck' };
     const key = map[code] || code.toLowerCase();
-    const perkBonus = (code === 'IN' && typeof perkRank2274 === 'function') ? perkRank2274('smoothTalker') * 2 : 0;
-    if (typeof effectiveStat2274 === 'function') {
-      return (effectiveStat2274(key, state) + perkBonus) >= minVal;
-    }
-    const chemBonus = typeof chemMod2274 === 'function' ? chemMod2274(code.toLowerCase()) : 0;
-    return ((state?.profile?.[key] ?? 5) + perkBonus + chemBonus) >= minVal;
+    return dialogueStat2274(key,state)>=minVal;
   }
   function isLowInt() { return !hasStat('IN', 4); }
   const verdicts = {
@@ -161,8 +156,7 @@ window.initServantsModule = function initServantsModule() {
   };
   function onDayAdvance2274(prevDay, newDay) {
     const s = st();
-    state.firstAidUses = 3;
-    state.doctorUses = 2;
+    if(typeof refreshTreatments2274==='function')refreshTreatments2274();
     if (newDay >= 2 && !s.bramRestockedDay2) {
       s.bramRestockedDay2 = true;
       if (state.merchants?.bram?.bag) {
@@ -214,7 +208,14 @@ window.initServantsModule = function initServantsModule() {
     return d >= 3 ? 'zero days' : d === 2 ? 'one day' : 'three days';
   }
   function jam(k) { st().jammed[k] = true; }
-  function isJammed(k) { return !!st().jammed[k]; }
+  function isJammed(k) {
+    const s=st();
+    if(k==='locker'&&s.jammed[k]){
+      s.lockerReset??=(Math.floor(state.clockMin/1440)+1)*1440;
+      if(state.clockMin>=s.lockerReset){delete s.jammed[k];delete s.lockerReset;}
+    }
+    return !!s.jammed[k];
+  }
   function burn(k) { st().burned[k] = true; }
   function isBurned(k) { return !!st().burned[k]; }
   function harmPlayer(dmg, msg) {
@@ -760,13 +761,13 @@ window.initServantsModule = function initServantsModule() {
   }
 
   const life = window.DistrictLife.bind({
-    player:()=>state, zone:()=>localSite()||window.ACTIVE_ZONE_ID, stat:k=>effectiveStat2274(k)+(k==='intelligence'?2*perkRank2274('smoothTalker'):0),
+    player:()=>state, zone:()=>localSite()||window.ACTIVE_ZONE_ID, stat:k=>dialogueStat2274(k),
     low:isLowInt, trait:k=>hasTrait21(k), skill:k=>skillVal16(k),
     // The sheet validates the entire profile. A partial record must neither
     // stop ordinary dialogue nor let an unknown skill qualify as a novice.
     practice(k) {
       try {
-        return CharacterStats.open(state).skills.find(row=>row.id===k)?.value;
+        return CharacterStats.open(state).skills.find(row=>row.id===k)?.permanent;
       } catch (err) {
         if (err instanceof RangeError) return undefined;
         throw err;
@@ -967,20 +968,10 @@ window.initServantsModule = function initServantsModule() {
     if (goods[id]?.chem || goods[id]?.antidoteChem || goods[id]?.jetCure || goods[id]?.radCure) {
       return useChem2274(id);
     }
-    if (id === 'doctorsBag' && (hasCrippledLimb2274() || state.poison > 0) && (state.bag[id] || 0) > 0) {
-      const fromPack = modal.open && modal.classList.contains('inventory');
-      if (inBattle() && !fromPack && !spend(2)) return;
-      state.bag[id] -= 1;
-      if (!state.bag[id]) delete state.bag[id];
-      const curedP = state.poison > 0, curedC = hasCrippledLimb2274();
-      state.poison = 0; clearCrippled2274();
-      const gain = Math.min(state.maxHP - state.hp, goods[id].heal || 20);
-      state.hp += gain;
-      audio.play('stimpak');
-      spawnFloat16(player, curedC ? 'MENDED' : 'CURED', 'heal');
-      renderVitals(); renderSlot(); renderStatus16();
+    if(goods[id]?.treatment){
+      if(inBattle())return warn('Use field kits outside combat.');
       hide();
-      return update("Used Doctor's Bag — " + [curedC && 'crippled limbs splinted', curedP && 'venom purged', gain && ('+' + gain + ' HP')].filter(Boolean).join(', ') + '.');
+      return chooseFieldItem2274(id);
     }
     if (id === 'geigerCounter') {
       startAudio(); audio.play('tick');
@@ -1007,7 +998,7 @@ window.initServantsModule = function initServantsModule() {
       const { skill, label } = goods[id].skillBook;
       // CE proto_instance.cc applies the raw skill increases one at a time.
       // Tagging doubles each one after Comprehension's integer adjustment.
-      const {value: cur, tagged} = CharacterStats.open(state).skills.find(row => row.id === skill);
+      const {value: cur, permanent, tagged} = CharacterStats.open(state).skills.find(row => row.id === skill);
       const hours = 11 - effectiveStat2274('intelligence');
       const base = Math.max(0, Math.floor((100 - cur) / 10));
       const hasComp = hasPerk2274('comprehension');
@@ -1016,7 +1007,7 @@ window.initServantsModule = function initServantsModule() {
       const fromPack = modal.open && modal.classList.contains('inventory');
       if (!fromPack && state.hands[state.active] === id) deduct16(state, id, state.active);
       if (gain) {
-        state.profile = {...state.profile, skills: {...state.profile?.skills, [skill]: nextVal}};
+        state.profile = {...state.profile, skills: {...state.profile?.skills, [skill]: Math.min(300,permanent+gain)}};
       }
       state.bag[id] -= 1;
       if (!state.bag[id]) delete state.bag[id];
@@ -1074,6 +1065,7 @@ window.initServantsModule = function initServantsModule() {
       state.bag.whiskey -= 1;
       if (!state.bag.whiskey) delete state.bag.whiskey;
       state.hp = Math.min(state.maxHP, state.hp + 8);
+      takeDose2274(id);
       renderVitals();
       audio.play('skillOk');
       hide();
@@ -1197,9 +1189,10 @@ window.initServantsModule = function initServantsModule() {
     workMinutes(1,true);
     if(typeof tickChems2274==='function')tickChems2274();
   };
-  function workMinutes(minutes,walking=false) {
+  function workMinutes(minutes,walking=false,options) {
     const s=st(), day=s.day, before=Math.floor(state.clockMin/1440);
-    advanceClock21(minutes);
+    advanceClock21(minutes,options);
+    if(state.hp<=0)return;
     if(Math.floor(state.clockMin/1440)>before){
       s.day=Math.min(3,day+1);
       if(s.day!==day)onDayAdvance2274(day,s.day);
@@ -1230,7 +1223,8 @@ window.initServantsModule = function initServantsModule() {
   };
   function applyItemOnTarget(itemId, id, meta = null) {
     const s = st(), z = dutyZone(id?.replace?.(/^(zactor:|zprop:)/, ''));
-    if (inBattle() || modal.open || !(state.bag?.[itemId] > 0)) return;
+    if (inBattle() || modal.open) return;
+    if (!(state.bag?.[itemId] > 0))return warn('You no longer have that item.');
     const rawId = typeof id === 'string' ? id.replace(/^(zactor:|zprop:)/, '') : id;
     const npcTgt = meta?.actor || (typeof resolveStealTarget22 === 'function' ? resolveStealTarget22(id) : null);
     const item = goods[itemId];
@@ -1245,36 +1239,12 @@ window.initServantsModule = function initServantsModule() {
       ]);
     }
 
-    // 1. Self healing or using medical items on wounded NPCs / companions / Toma (classic Fallout 2!)
-    if (item?.heal) {
-      if (rawId === 'player') return useItem(itemId);
-      if (z === 'processingGate' && rawId === 'dose') return talkToma();
-      if (rawId === 'companion' && state.companion && !state.companion.dead) {
-        const cp = meta?.actor || state.companion;
-        if (cp.hp >= cp.maxHP && itemId !== 'super') { audio.play('tick'); return update(cp.name + ' is already at full health.'); }
-        const gain = medicalGain2274(item, cp);
-        cp.hp += gain;
-        state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
-        if (!state.bag[itemId]) delete state.bag[itemId];
-        if (itemId === 'super' && typeof queueSuperStimpak2274 === 'function') queueSuperStimpak2274(cp);
-        audio.play((itemId === 'shot' || itemId === 'super' || itemId === 'antidote' || itemId === 'doctorsBag' || itemId === 'firstAidKit' || itemId === 'fieldMedicKit') ? 'stimpak' : 'pickup');
-        spawnFloat16(cp, gain ? ('+' + gain + ' HP') : 'INJECTED', 'heal');
-        return update('You use ' + item.name + ' on ' + cp.name + (gain ? ' (+' + gain + ' HP).' : '.'));
-      }
-      if (npcTgt && !npcTgt.dead && !npcTgt.hostile && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
-        if (npcTgt.hp >= npcTgt.maxHP && itemId !== 'super') { audio.play('tick'); return update(npcTgt.name + ' does not need healing.'); }
-        const gain = medicalGain2274(item, npcTgt);
-        npcTgt.hp += gain;
-        state.bag[itemId] = Math.max(0, (state.bag[itemId] || 1) - 1);
-        if (!state.bag[itemId]) delete state.bag[itemId];
-        if (itemId === 'super' && typeof queueSuperStimpak2274 === 'function') queueSuperStimpak2274(npcTgt);
-        audio.play((itemId === 'shot' || itemId === 'super' || itemId === 'antidote' || itemId === 'doctorsBag' || itemId === 'firstAidKit' || itemId === 'fieldMedicKit') ? 'stimpak' : 'pickup');
-        spawnFloat16(npcTgt, gain ? ('+' + gain + ' HP') : 'INJECTED', 'heal');
-        if (gain > 0 && typeof modNpcReaction2274 === 'function') modNpcReaction2274(npcTgt, 20);
-        return update('You use ' + item.name + ' on ' + npcTgt.name + (gain ? ' (+' + gain + ' HP — they look grateful).' : '.'));
-      }
-      audio.play('tick');
-      return update('That does nothing.');
+    if (item?.heal||item?.treatment) {
+      if(z==='processingGate'&&rawId==='dose')return talkToma();
+      const patient=rawId==='player'?state:meta?.actor||(rawId==='companion'?companionPresentHere():npcTgt);
+      if(item.treatment)return treatPatient2274(item.treatment,patient,itemId);
+      if(patient===state)return useItem(itemId);
+      return patientItem2274(itemId,patient,meta?.slot);
     }
 
     // 2. Keys & Access Cards on matching doors, lockers, emitters & kiosks
@@ -1302,6 +1272,7 @@ window.initServantsModule = function initServantsModule() {
       if (z === 'maintenanceTunnels' && rawId === 'geckoManifold') return runZoneAction(z, rawId);
     }
     if (item?.repairBonus) {
+      if (npcTgt&&isMechanicalTarget2274(npcTgt))return applySkill('repair',rawId,{...meta,actor:npcTgt,toolBonus:item.repairBonus});
       if ((z === 'processingAnnex' && (rawId === 'pump'||rawId==='annexPump')) ||
           (z === 'outerCourtyard' && rawId === 'courtyardAutoDoc') ||
           (z === 'maintenanceTunnels' && rawId === 'geckoManifold') ||
@@ -1314,7 +1285,8 @@ window.initServantsModule = function initServantsModule() {
     if (item?.lockBonus || item?.elecLockBonus) {
       const electronicIds = new Set(['hatch', 'correctionsArmory', 'vault8WaterChips', 'forceFieldEmitter']);
       const isElec = electronicIds.has(rawId);
-      const tBonus = isElec ? Math.max(item.elecLockBonus || 0, item.lockBonus || 0) : (item.lockBonus || 0);
+      const tBonus = isElec ? (item.elecLockBonus || 0) : (item.lockBonus || 0);
+      if(!tBonus)return warn(isElec?'Use an electronic pick.':'That tool does not fit.');
       if ((z === 'processingGate' && (rawId === 'cache' || rawId === 'hatch')) ||
           (z === 'vcVault8' && rawId === 'vault8WaterChips') ||
           (z === 'outerCourtyard' && rawId === 'fieldPostDesk') ||
@@ -1359,11 +1331,11 @@ window.initServantsModule = function initServantsModule() {
     }
 
     // 6. Classic Fallout 2 Rope on shafts, hatches, grates, culverts & vertical drops
-    if (itemId === 'rope') {
+    if (itemId === 'rope' && !npcTgt && !meta?.prop?.exit) {
       const propName = String(meta?.prop?.name || rawId || '');
       if ((z === 'stacksTenements' && rawId === 'cellarHatch') ||
           (z === 'maintenanceTunnels' && (rawId === 'geckoManifold' || rawId === 'tunnelCache')) ||
-          /shaft|hatch|well|pit|grate|culvert|manhole|cistern|riser/i.test(propName)) {
+          /\b(?:shaft|hatch|well|pit|grate|culvert|manhole|cistern|riser)\b/i.test(propName)) {
         audio.play('skillOk');
         if (z === 'stacksTenements' && rawId === 'cellarHatch') s.tunnelsDiscovered = true;
         update('You tie off your 45-foot Rope cleanly onto ' + (meta?.prop?.name || rawId) + ' for a safe descent.');
@@ -1372,10 +1344,11 @@ window.initServantsModule = function initServantsModule() {
       }
     }
 
-    // 7. Classic Fallout 2 Shovel on graves & buried earth mounds (grants Grave Digger reputation!)
+    // This authored grave is a look-only prop. Reward its stable address
+    // once. Labels like Wet gravel, Earth strap and Cold hearth are scenery.
     if (itemId === 'shovel') {
-      const propName = String(meta?.prop?.name || rawId || '');
-      if (/grave|mound|burial|tomb|earth|dirt/i.test(propName)) {
+      if (!npcTgt && z === 'mapper-trail-dogs' && rawId === 'part-story-stake-two' &&
+          meta?.prop?.subject === 'story-stake-two') {
         const gKey = z + ':' + rawId;
         s.dugGraves ||= {};
         if (s.dugGraves[gKey]) {
@@ -1407,6 +1380,11 @@ window.initServantsModule = function initServantsModule() {
     if (skill === 'lockpick' && ACTIVE_ZONE_ID === 'vcCouncil' && propInfo?.courtyard)
       return window.SERVANTS_ZONES.vcCouncil.mapper.pickCouncilLock(propInfo);
 
+    if (npcTgt&&isMechanicalTarget2274(npcTgt)&&['firstAid','doctor','repair'].includes(skill)){
+      if(skill!=='repair')return warn('That patient needs Repair.');
+      return repairPatient2274(npcTgt,meta?.toolBonus);
+    }
+
     // 1. Self & Companion medical shortcuts
     if (rawId === 'player') {
       if (skill === 'firstAid') return useFirstAid16('self');
@@ -1415,8 +1393,8 @@ window.initServantsModule = function initServantsModule() {
       return update('You can’t use ' + skill + ' on yourself.');
     }
     if (rawId === 'companion') {
-      if (skill === 'firstAid') return useFirstAid16('companion');
-      if (skill === 'doctor') return useDoctor16('companion');
+      if (skill === 'firstAid') return useFirstAid16(meta?.actor||'companion');
+      if (skill === 'doctor') return useDoctor16(meta?.actor||'companion');
       if (skill === 'steal') { audio.play('tick'); return update('Click ' + (state.companion?.name || 'your companion') + ' directly to manage their gear.'); }
       audio.play('tick');
       return update('That has no effect on ' + (state.companion?.name || 'your companion') + '.');
@@ -1435,7 +1413,7 @@ window.initServantsModule = function initServantsModule() {
     // 2. Universal Steal (any living non-hostile human NPC in any zone!)
     if (skill === 'steal') {
       if (npcTgt && !npcTgt.dead && !npcTgt.hostile && !npcTgt.isDog && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
-        if (dist(player.x - npcTgt.x, player.y - npcTgt.y) <= 210) return pockets22(npcTgt);
+        if (withinReach(npcTgt)) return pockets22(npcTgt);
         return approach22(npcTgt);
       }
       if (npcTgt?.dead) { audio.play('tick'); return update(npcTgt.name + ' is dead — just search the body directly.'); }
@@ -1449,33 +1427,11 @@ window.initServantsModule = function initServantsModule() {
       if (z === 'processingGate' && rawId === 'dose') return talkToma();
       if (npcTgt) {
         if (npcTgt.dead) { audio.play('tick'); return update(npcTgt.name + ' is dead — beyond ' + (skill === 'doctor' ? 'Doctor' : 'First Aid') + ' help.'); }
-        if (npcTgt.hp < npcTgt.maxHP && !npcTgt.hostile && !npcTgt.isRat && npcTgt.skin !== 'Radscorpion') {
-          const isDoc = skill === 'doctor';
-          const remKey = isDoc ? 'doctorUses' : 'firstAidUses';
-          const defRem = isDoc ? 2 : 3;
-          if ((state[remKey] ?? defRem) <= 0) {
-            return warn(isDoc ? 'Doctor skill exhausted for this shift — rest to recover.' : 'You are too fatigued for more First Aid this shift — rest to recover.');
-          }
-          state[remKey] = (state[remKey] ?? defRem) - 1;
-          if (!inBattle() && typeof advanceClock21 === 'function') advanceClock21(isDoc ? 60 : 30);
-          const kitBonus = isDoc
-            ? ((state.bag?.doctorsBag > 0) ? 20 : 0)
-            : ((state.bag?.fieldMedicKit > 0) ? 40 : (state.bag?.firstAidKit > 0) ? 20 : 0);
-          const r = skillRoll16(skill, 10 + kitBonus);
-          if (r.ok) {
-            const gain = Math.min(npcTgt.maxHP - npcTgt.hp, isDoc ? 14 : 8);
-            npcTgt.hp += gain;
-            audio.play('skillOk');
-            spawnFloat16(npcTgt, '+' + gain + ' HP', 'heal');
-            if (!npcTgt._healedOnce) { npcTgt._healedOnce = true; awardXP21(15, 'treating ' + npcTgt.name + '’s wounds'); addKarma2274(2); }
-            return update((isDoc ? 'Doctor' : 'First Aid') + ' (' + r.val + '%): You patch up ' + npcTgt.name + ' (+' + gain + ' HP).');
-          }
-          audio.play('denied');
-          return update((isDoc ? 'Doctor' : 'First Aid') + ' (' + r.val + '%): Your treatment fails to help ' + npcTgt.name + '.');
-        }
+        if(npcTgt.hp<npcTgt.maxHP||skill==='doctor'&&patientDamage2274(npcTgt).length)
+          return treatPatient2274(skill,npcTgt);
         const c=life.current(), visit=window.DistrictRounds.offer(c,npcTgt,skill);
         if (visit) {
-          if (visit.empty) return warn(skill==='doctor'?'Doctor skill exhausted for this shift.':'You are too fatigued for more First Aid this shift.');
+          if(visit.empty)return warn('Too tired. Wait until the oldest treatment reaches 25 hours.');
           const person={name:npcTgt.name,skin:npcTgt.skin};
           return c.api.say(person,visit.start,[life.choice(visit.row,person,c),['Leave it be.',hide]]);
         }
@@ -1505,9 +1461,8 @@ window.initServantsModule = function initServantsModule() {
         return update('The lock is jammed.');
       }
       workMinutes(10);
-      const baseLockTool = typeof toolSkillBonus2274 === 'function' ? toolSkillBonus2274('lockpick') : 0;
-      const extraTool = Math.max(0, (meta?.toolBonus || 0) - baseLockTool);
-      const r = skillRoll16('lockpick', 10 + extraTool);
+      if(state.hp<=0||inBattle())return;
+      const r = skillRoll16('lockpick',10,Math.random,propInfo,{tool:meta?.toolBonus});
       if (r.ok) {
         s.lockerUnlocked = true;
         startAudio();
@@ -1515,9 +1470,9 @@ window.initServantsModule = function initServantsModule() {
         awardXP21(25, "picking Connar's locker");
         update('Lockpick (' + r.val + '%): You skillfully pick the lock.');
       } else {
-        jam('locker');
+        if(r.critical){jam('locker');s.lockerReset=(Math.floor(state.clockMin/1440)+1)*1440;}
         audio.play('locked');
-        update('Lockpick (' + r.val + '%): You fail to pick the lock and jam the mechanism.');
+        update('Lockpick ('+r.val+'%): '+(r.critical?'The mechanism jams until tomorrow.':'The pick slips. Still locked.'));
       }
       return;
     }
@@ -3229,14 +3184,14 @@ window.initServantsModule = function initServantsModule() {
             }]);
           }
         }
-        if (Object.keys(state.chems?.addicted || {}).length > 0 && s.chemDilemma !== 'exposed') {
+        if (Object.keys(state.chems?.addicted || {}).some(id=>id!=='jet'&&state.chems.addicted[id]) && s.chemDilemma !== 'exposed') {
           const dCost = helpedHer ? 0 : 40;
           if (state.caps >= dCost) {
             fOpts.push(['“Dr. Lin, I’m hooked on wasteland chems — can you detox me?” (' + (dCost ? dCost + ' caps' : 'Free') + ')', () => {
               state.caps -= dCost;
               cureAddiction2274();
               audio.play('skillOk');
-              update('Dr. Lin purged your chem addictions!');
+              update(state.chems.addicted.jet?'Detox complete. Jet still requires Jet Antidote.':'Dr. Lin completed your detox.');
               speakAs('Outer Courtyard   /   Followers Clinic', 'Dr. Lin', 'Skirt',
                 'Flush it slow with saline and bitterroot tea… there. Your cravings should clear by dusk. Stay off New Reno’s Jet if you want to make it past your auction.',
                 [['“Appreciate it, Doctor.”', hide]]);
@@ -5898,6 +5853,7 @@ window.initServantsModule = function initServantsModule() {
           state.caps-=cost;
           if(credit){job.labourUsed=true;job.labour=0;}
           s.weaponMods[key]=true;
+          weaponState(key).attachment=true;
           return true;
         }
         if ((state.bag.pistol || state.hands.includes('pistol')) && !s.weaponMods.pistol) {
@@ -5973,10 +5929,11 @@ window.initServantsModule = function initServantsModule() {
       };
       if (id === 'intake') {
         const {attending,cost} = clinic();
-        const detox = Object.keys(state.chems?.addicted || {}).length > 0;
+        const detox = Object.keys(state.chems?.addicted || {}).some(id=>id!=='jet'&&state.chems.addicted[id]);
         return screen('Medical intake', 'PERSONAL CHART &nbsp; / &nbsp; CURRENT SCAN<br>' +
           'Condition ' + state.hp + ' / ' + state.maxHP + ' HP &nbsp; Radiation ' + (state.rads || 0) + ' rads<br>' +
           (state.hp < state.maxHP ? 'Wound care indicated. Use the pod outside reception.<br>' : 'No wound care indicated.<br>') +
+          (state.chems?.addicted?.jet?'Jet requires Jet Antidote.<br>':'') +
           (attending ? (detox ? 'Consult Dr. Troy for detox.<br>' : 'Attending physician &nbsp; Dr. Troy<br>') : 'No physician assigned.<br>') +
           (s.vault8ImplantDone ? 'Enhancement already recorded.' : !attending ? 'Surgery on manual control.' :
             'Elective surgery &nbsp; ' + (cost ? '$' + cost + ' for reagents' : 'Fee waived')));
@@ -6010,11 +5967,11 @@ window.initServantsModule = function initServantsModule() {
               'There. Try bending it now. Lin could have done that outside, if they’d let her keep a tray of sterile instruments.', [['“Thank you, Doctor.”', hide]]);
           }]);
         }
-        if (Object.keys(state.chems?.addicted || {}).length > 0) {
+        if (Object.keys(state.chems?.addicted || {}).some(id=>id!=='jet'&&state.chems.addicted[id])) {
           tOpts.push(['“Doctor, I need chem detox on the Auto-Doc — I’m hooked.” (Free)', () => {
             cureAddiction2274();
             audio.play('skillOk');
-            update('Dr. Troy purged all chem addictions cleanly!');
+            update(state.chems.addicted.jet?'Detox complete. Jet still requires Jet Antidote.':'Dr. Troy completed your detox.');
             speakAs('Vault 8   /   Medical Detox', 'Dr. Troy', 'Vault',
               'Hold still — flushing your bloodstream with clean Vault 8 dialysis serum. Years ago I synthesized the first Jet antidote right at this console. You’re clean now — stay off that New Reno poison.',
               [['“Thank you, Dr. Troy.”', hide]]);
@@ -6083,25 +6040,19 @@ window.initServantsModule = function initServantsModule() {
                 harmPlayer(15, 'Unsupervised Auto-Doc incision misfires (-15 HP)!');
                 return hide();
               }
-              state.caps -= cost;
-              s.vault8ImplantDone = true;
-              state.maxHP += 10;
-              state.hp = Math.min(state.maxHP, state.hp + 10);
-              if (state.profile) state.profile.endurance = Math.min(10, (state.profile.endurance || 5) + 1);
+              if (!recordVaultEnhancement2274('endurance',cost)) return hide();
               renderVitals();
               audio.play('skillOk');
               awardXP21(100, 'completing Vault 8 Sub-Dermal Conditioning');
               hide();
               update('Vault 8 Auto-Doc complete! Permanently gained +10 Max HP and +1 Endurance.');
             }]);
-            aOpts.push(['Run Optical Retinal Calibration (+1 Perception — ' + (cost ? cost + ' caps' : 'Free via Dr. Troy') + ').', () => {
+            if (naturalStat2274('perception')<10) aOpts.push(['Run Optical Retinal Calibration (+1 Perception — ' + (cost ? cost + ' caps' : 'Free via Dr. Troy') + ').', () => {
               if (!troyFriendly && !skillRoll16(hasSkill('doctor', 55) ? 'doctor' : 'science', -5).ok) {
                 harmPlayer(15, 'Unsupervised Auto-Doc laser misfires (-15 HP)!');
                 return hide();
               }
-              state.caps -= cost;
-              s.vault8ImplantDone = true;
-              if (state.profile) state.profile.perception = Math.min(10, (state.profile.perception || 5) + 1);
+              if (!recordVaultEnhancement2274('perception',cost)) return hide();
               audio.play('skillOk');
               awardXP21(100, 'completing Vault 8 Optical Retinal Calibration');
               hide();
@@ -7112,7 +7063,7 @@ window.initServantsModule = function initServantsModule() {
             const cs = typeof activeChemSummary2274 === 'function' ? activeChemSummary2274() : { active: [], addicted: [] };
             let out = '';
             if (cs.active.length) out += '<br>Active Chems: ' + cs.active.join(', ');
-            if (cs.addicted.length) out += '<br>Addicted: ' + cs.addicted.join(', ') + ' (see Dr. Lin or Dr. Troy)';
+            if (cs.addicted.length) out += '<br>Addicted: ' + cs.addicted.join(', ') + (state.chems?.addicted?.jet?' · Jet Antidote required':' · Clinic detox available');
             return out;
           })()) +
           (state.companion && !state.companion.dead ? '<br>Active Companion: ' + state.companion.name + ' (' + state.companion.hp + '/' + state.companion.maxHP + ' HP) <button type="button" data-compctl="1" style="margin-left:6px">Combat Control</button><button type="button" data-comptrade="1" style="margin-left:5px">Trade Gear</button>' : '') +
@@ -7281,7 +7232,8 @@ window.initServantsModule = function initServantsModule() {
       const prevDay = Math.floor(state.clockMin / 1440);
       const oldStoryDay = st().day;
       const until = code === 'party' ? 'party' : code === '0' ? 'self' : '';
-      const {elapsed, healed, poisonDmg, interrupted} = restAlarm2274(deltaMin, until);
+      const {elapsed, elapsedTicks, healed, poisonDmg, interrupted} = restAlarm2274(deltaMin, until);
+      if(state.hp<=0)return;
       if (!elapsed) return update('No one needs to rest.');
       deltaMin = elapsed;
       if (Math.floor(state.clockMin / 1440) > prevDay) {
@@ -7293,7 +7245,7 @@ window.initServantsModule = function initServantsModule() {
       if (typeof renderScene16 === 'function') renderScene16();
       audio.play(interrupted ? 'denied' : 'skillOk');
       const clkNow = formatClock21();
-      const spanLabel = deltaMin < 60 ? (deltaMin + 'm') : ((deltaMin % 60 === 0 ? (deltaMin / 60) : (deltaMin / 60).toFixed(1)) + 'h');
+      const spanLabel = elapsedTicks%600 ? elapsedTicks/10+'s' : deltaMin < 60 ? (deltaMin + 'm') : ((deltaMin % 60 === 0 ? (deltaMin / 60) : (deltaMin / 60).toFixed(1)) + 'h');
       update('Rested ' + spanLabel + '.' + (healed ? ' Recovered ' + healed + ' HP.' : '') + (poisonDmg ? ' Suffered ' + poisonDmg + ' poison dmg.' : '') + ' Clock: ' + (clkNow.time || clkNow) + ' (' + (window.isNight2274() ? 'Night shift' : 'Day shift') + ', Day ' + st().day + ' of 3).');
       if (interrupted) { hide(); return warn('Your injuries interrupt your rest.'); }
       if (checkDay3Summons2274()) return;

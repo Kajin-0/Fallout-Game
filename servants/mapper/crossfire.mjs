@@ -28,7 +28,8 @@ export function fieldSides(session){
     // approach in Sneak still applies individually to every observer.
     for(const u of roster()){
       if(u!==t&&u.hostile&&u.watch&&spec(u).side===spec(t).side&&
-        near(u,t,7)&&sees(u,api.player)&&!api.state.sneak)u.watch=false
+        near(u,t,7)&&sees(u,api.player)&&(!api.state.sneak||
+          globalThis.fo2WithinPerception2274?.(u,api.player)))u.watch=false
     }
   }
   function queue(){
@@ -83,7 +84,7 @@ export function fieldSides(session){
   function legal(a,b,w,from=a,party){
     if(!able(a)||!enemy(a,b)||!(b===api.player?api.state.hp>0:alive(b))||
        lane(from,b,w?.capacity?'shot':'interact')||lane(from,b,'sight'))return false
-    const dx=Math.hypot(from.x-b.x,from.y-b.y)
+    const gap=api.distance(from,b)
     if(!w){
       const reach=originalRoster[a.skin]?.range
       if(reach){
@@ -91,9 +92,10 @@ export function fieldSides(session){
         const other=party||[...roster(),api.player,api.partner()]
         return !other.some(t=>t&&t!==a&&t!==b&&!t.dead&&!t.downed&&inLane(from,b,t))
       }
-      return a.isRat||a.isDog||a.isWild?(from.cell||from).near.includes(b.cell):dx<=148
+      const cell=from.cell||from
+      return gap<=1&&(!cell.near||!b.cell||from.multiHex||b.multiHex||cell.near.includes(b.cell))
     }
-    if(Math.max(1,Math.round(dx/HEX.dx))>w.range)return false
+    if(gap>w.range)return false
     if(!w.capacity)return true
     const other=party||[...roster(),api.player,api.partner()]
     // The launcher uses the same odd-row rings as rocketHex. Reject
@@ -107,9 +109,12 @@ export function fieldSides(session){
         (threatened(t)||inLane(from,b,t,HEX.dx*1.5,HEX.dx*3))))return false
     }
     const wide=a.weapon==='smg10'||w.burstOnly||beltGuns.includes(a.weapon)
-    return !other.some(t=>t&&t!==a&&t!==b&&!t.dead&&!t.downed&&inLane(from,b,t,wide?72:32,wide?96:0))
+    return a.reckless||!other.some(t=>t&&t!==a&&t!==b&&!t.dead&&!t.downed&&inLane(from,b,t,wide?72:32,wide?96:0))
   }
-  const last=new WeakMap()
+  function canLocate(a){
+    return a.hostile&&!a.watch&&(sees(a,api.player)||alive(api.partner())&&sees(a,api.partner()))||
+      roster().some(t=>able(t)&&rivals(a,t)&&sees(a,t))
+  }
   function choose(a,w,ap,attacks){
     const all=roster(),partner=api.partner()
     const targets=all.filter(t=>able(t)&&rivals(a,t))
@@ -128,10 +133,10 @@ export function fieldSides(session){
     const c=api.state.combat
     if(c&&visible.length){
       const t=visible[0]
-      last.set(a,{x:t.x,y:t.y,round:c.round,fight:c.checkpoint})
+      a.investigate={x:t.x,y:t.y,round:c.round,who:t.id||'@player'}
     }else if(c&&!a.blind&&!a.breaking&&!spec(a).charge){
-      const p=last.get(a),price=a.slow?2:1
-      if(p&&p.fight===c.checkpoint&&p.round+1>=c.round&&ap>=price){
+      const p=a.investigate,price=globalThis.moveStepCost2274?.(a)??(a.slow?4:1)
+      if(p&&p.round<=c.round&&p.round+1>=c.round&&ap>=price){
         const gap=q=>api.distance(q,p)
         const step=a.cell.near.filter(q=>gap(q)<gap(a)&&api.freeCell(q,a)&&!lane(a,q,'move'))
           .sort((u,v)=>gap(u)-gap(v))[0]
@@ -148,5 +153,5 @@ export function fieldSides(session){
     api.sync(t)
     api.note(t.name+(spec(t).charge?' takes cover.':t.faction==='creature'?' breaks away.':' yields the road.'))
   }
-  return {spec,active,alert,queue,provoke,witness,begin,talk,legal,choose,withdraw}
+  return {spec,canLocate,active,alert,queue,provoke,witness,begin,talk,legal,choose,withdraw}
 }

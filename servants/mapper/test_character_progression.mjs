@@ -16,7 +16,7 @@ function block(first,last,src=core){
 const rules=new vm.Script([
   block('const CharacterStats =','// === Build 37 Module 16',read('modules.js')),
   block('const TRAITS21 =','const ITEM_VALUES21'),
-  block('function skillVal16','function playerSequence16'),
+  block('function generalSkillMod2274','function playerSequence16'),
   block('function hasTrait21','function examineCondition21'),
   block('const PERKS2274 =','function formatPerksList2274'),
   block('const SPECIAL_META_2274 =','function savedSlotCount21'),
@@ -188,16 +188,20 @@ if(process.env.FALLOUT2_CE_SRC)test('all implemented perk gates against CE perk.
   const stats=['strength','perception','endurance','charisma','intelligence','agility','luck']
   const skills=Object.keys(p.skills)
   const meets=(v,min)=>min<0?v< -min:v>=min
-  let trials=0
-  for(const pk of g.window.PERKS2274){
+  let trials=0,prior=0
+  g.state.story={karma:100}
+  for(const [index,pk] of g.window.PERKS2274.entries()){
     const r=byName.get(name(pk.name))
     assert(r&&r.length===17,pk.name)
     assert.equal(pk.maxRank,r[1],pk.name)
     const compare=()=>{
       p.unarmed=p.skills.unarmed
-      const expected=p.level>=r[2]&&stats.every((k,i)=>meets(p[k],r[i+10]))&&
-        (r[5]<0||meets(p.skills[skills[r[5]]],r[6]))&&(r[8]<0||meets(p.skills[skills[r[8]]],r[9]))
+      p.xp=g.sheet.xpForLevel(p.level)
+      const parameter=i=>r[i]<0||meets(r[i]===0x4000000?g.state.story.karma:p.skills[skills[r[i]]],r[i+1])
+      const allowed=r[7]===1?parameter(5)||parameter(8):r[7]===2?parameter(5)&&parameter(8):parameter(5)
+      const expected=p.level>=r[2]&&stats.every((k,i)=>meets(p[k],r[i+10]))&&allowed
       assert.equal(g.canTakePerk2274(pk).ok,expected,pk.name+' trial '+trials)
+      if(index<46)prior++
       trials++
     }
     for(const [i,k] of stats.entries())p[k]=Math.max(1,r[10+i])
@@ -209,11 +213,156 @@ if(process.env.FALLOUT2_CE_SRC)test('all implemented perk gates against CE perk.
       p[k]=old
     }
     for(const slot of [r[5],r[8]].filter(i=>i>=0)){
-      const k=skills[slot]
+      const k=slot===0x4000000?'karma':skills[slot]
       assert(k)
-      for(let v=0;v<=101;v++){p.skills[k]=v;compare()}
-      p.skills[k]=100
+      const source=k==='karma'?g.state.story:p.skills
+      for(let v=0;v<=101;v++){source[k]=v;compare()}
+      source[k]=100
+    }
+    // Exercise both sides together. Testing one slot with the other
+    // already satisfied cannot distinguish OR from an unconditional pass.
+    if(index>=46&&r[8]>=0){
+      for(const a of [r[6]-1,r[6]])for(const b of [r[9]-1,r[9]]){
+        p.skills[skills[r[5]]]=a
+        if(r[8]===0x4000000)g.state.story.karma=b
+        else p.skills[skills[r[8]]]=b
+        compare()
+      }
+      g.state.story.karma=100
     }
   }
+  assert.equal(prior,4684)
+  t.diagnostic('Original gate cases '+prior+' plus '+(trials-prior)+' new checks')
   t.diagnostic(g.window.PERKS2274.length+' perks, '+trials+' comparisons')
+})
+
+test('P11.02 every creation skill trains and gets exactly one applicable game difficulty modifier',()=>{
+  const combat=['smallGuns','bigGuns','energyWeapons','unarmed','meleeWeapons','throwing']
+  const noncombat=['firstAid','doctor','sneak','lockpick','steal','traps','science','repair','speech','barter','gambling','outdoorsman']
+  const g=game(5),s=g.state
+  assert.deepEqual([...g.sheet.open(s).skills].map(t=>t.id).sort(),[...combat,...noncombat].sort())
+  for(const id of [...combat,...noncombat]){
+    s.profile.skillPoints=20
+    const before=s.profile.skills[id],draft=g.sheet.open(s)
+    assert(draft.change(id,1)&&draft.commit(),id)
+    const trained=before+(s.profile.tags.includes(id)?2:1)
+    assert.equal(s.profile.skills[id],trained)
+    for(const [d,mod] of [20,0,-10].entries()){
+      s.gameDifficulty=d
+      assert.equal(g.skillVal16(id),trained+(combat.includes(id)?0:mod),id+' '+d)
+    }
+  }
+})
+
+test('P15.03/.05 Here and Now consumes one pending pick and fills only the current XP gap',()=>{
+  for(const [level,earned,swift,allowed] of [[2,1,0,false],[3,0,0,true],[3,1678,3,true],[98,97999,1,true],[99,0,1,false]]){
+    const g=game(level),s=g.state
+    s.profile.pendingPerks=1
+    s.perks=Array(swift).fill('swiftLearner')
+    s.xpEarned=earned
+    const start=structuredClone(s)
+    assert.equal(g.canTakePerk2274('hereAndNow').ok,allowed)
+    assert.deepEqual(structuredClone(s),start)
+    assert.equal(g.applyPerkSelection2274('hereAndNow'),allowed)
+    if(!allowed){assert.deepEqual(structuredClone(s),start);continue}
+    assert.equal(s.profile.level,level+1)
+    assert.equal(s.profile.xp,(level+1)*level*500)
+    assert.equal(s.xpEarned,0)
+    assert.equal(s.maxHP,70)
+    assert.equal(s.profile.skillPoints,17)
+    assert.equal(g.availablePerks2274(),level===98?1:0)
+    assert(!g.applyPerkSelection2274('hereAndNow'))
+    assert.equal(s.levelUps,1)
+  }
+  const g=game(6)
+  g.state.profile.skillPoints=98
+  assert(g.applyPerkSelection2274('educated'))
+  assert.equal(g.state.profile.skillPoints,99)
+})
+test('P15.02/.06 Gain checks natural and effective limits. Only one permanent rank enters live skills',()=>{
+  const probes={
+    strength:['st','meleeWeapons',2],perception:['pe','doctor',1],endurance:['en','outdoorsman',2],
+    charisma:['ch','speech',5],intelligence:['in','science',4],agility:['ag','smallGuns',4],luck:['lk','gambling',5]
+  }
+  for(const [stat,[code,skill,increase]] of Object.entries(probes)){
+    const id='gain'+stat[0].toUpperCase()+stat.slice(1)
+    for(const raw of [9,10])for(const boost of [-1,0,1]){
+      const g=game(),s=g.state,p=s.profile
+      s.profile[stat]=raw
+      if(stat==='strength')s.baseStrength=raw
+      g.chemMod2274=k=>k===code?boost:0
+      const start=g.skillVal16(skill)
+      const accepted=raw===9&&boost<=0
+      assert.equal(g.applyPerkSelection2274(id),accepted,id+' '+[raw,boost])
+      assert.equal(g.naturalStat2274(stat),raw+Number(accepted))
+      assert.equal(g.skillVal16(skill),start+(accepted?increase:0))
+      assert.equal(s.profile[stat],raw)
+      assert.equal(s.profile.skills[skill],p.skills[skill])
+      assert.equal(s.maxHP,65)
+      assert.equal(s.profile.skillPoints,0)
+      assert(!g.applyPerkSelection2274(id))
+      g.chemMod2274=()=>0
+      assert.equal(g.effectiveStat2274(stat),raw+Number(accepted))
+    }
+    const g=game(12,['gifted']),s=g.state
+    assert(g.applyPerkSelection2274(id))
+    assert(g.applyMutatePerkChoice2274('gifted','smallFrame'))
+    assert.equal(g.naturalStat2274(stat),s.profile[stat]+1)
+    assert.equal(g.skillVal16(skill),s.profile.skills[skill]+increase)
+  }
+})
+test('P15.07 Adrenaline Rush turns off exactly at half rounded down',()=>{
+  const g=game(),s=g.state
+  s.hp=31
+  assert.equal(g.carryWeight21(),175)
+  assert(g.applyPerkSelection2274('adrenalineRush'))
+  for(const [hp,weight] of [[31,200],[32,175],[33,175],[31,200],[65,175]]){
+    s.hp=hp
+    assert.equal(g.carryWeight21(),weight)
+    assert.equal(g.naturalStat2274('strength'),6)
+  }
+})
+test('P15.03/.07 Training charges by effective rating and commits permanent purchases only',()=>{
+  for(const [rating,price] of [[100,1],[101,2],[125,2],[126,3],[150,3],[151,4],[175,4],[176,5],[200,5],[201,6],[299,6],[300,0]]){
+    const g=game(),s=g.state,p=s.profile
+    p.skillPoints=10
+    p.skills.repair=rating-10
+    assert(g.applyPerkSelection2274('mrFixit'))
+    const d=g.sheet.open(s),read=()=>d.skills.find(row=>row.id==='repair')
+    assert.equal(read().cost,price)
+    assert.equal(read().value,rating)
+    assert.equal(d.change('repair',1),price!==0)
+    if(!price)continue
+    assert.equal(read().value,Math.min(300,rating+2))
+    assert(d.change('repair',-1))
+    assert.equal(read().value,rating)
+    assert(d.change('repair',1)&&d.commit())
+    assert.equal(s.profile.skillPoints,10-price)
+    assert.equal(s.profile.skills.repair,Math.min(300,rating+2)-10)
+    assert.equal(g.skillVal16('repair'),Math.min(300,rating+2))
+  }
+})
+test('P15.08 one paid clinic procedure preserves training, tags, perks and the saved award',()=>{
+  for(const [stat,skill,delta,hp] of [['endurance','outdoorsman',2,75],['perception','doctor',1,65]]){
+    const g=game(),s=g.state,p=s.profile
+    s.caps=149
+    s.story={}
+    s.perks=['medic','survivalist']
+    p.skills[skill]+=4
+    const old=g.skillVal16(skill)
+    assert(!g.recordVaultEnhancement2274(stat,150))
+    assert.equal(s.caps,149)
+    assert.equal(s.story.vault8ImplantDone,undefined)
+    s.caps++
+    assert(g.recordVaultEnhancement2274(stat,150))
+    assert.equal(s.maxHP,hp)
+    assert.equal(s.caps,0)
+    assert.equal(s.profile[stat],7)
+    assert.equal(s.profile.skills[skill],p.skills[skill]+delta)
+    assert.equal(g.skillVal16(skill),old+delta)
+    g.state=structuredClone(s)
+    assert(!g.recordVaultEnhancement2274('perception',0))
+    assert(!g.recordVaultEnhancement2274('endurance',0))
+    assert.deepEqual(g.state,structuredClone(s))
+  }
 })

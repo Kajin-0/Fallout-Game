@@ -493,7 +493,8 @@ const maleMotion = (() => {
   const cast=window.actorTakes?.projectile(a,playerSkin(),row,origin());
   const tip=window.castMotion?.point(a,row,origin())??cast?.tip??point(a,frame('spear','Throw',4));
   const f=a.target||activeTarget()||state.combat.foe,t=(a.t-a.motion.release)/(a.wind-a.motion.release);
-  const [tx,ty]=targetAimPoint(a.wall||window.traceWall(player,f)||f,a.high);
+  const wall=a.wall||window.traceWall(player,f);
+  const [tx,ty]=!wall&&a.landing&&!a.pending?.hit?[a.landing.x,a.landing.y-4]:targetAimPoint(wall||f,a.high);
   const [u,v,w,h,px,py]=cast?.cell??spearFlight[row];
   const s=cast?.scale??(armorSize*(playerSkin()==='T51b'?164/170:.94)/232.5);
   ctx.save();ctx.translate(tip[0]+(tx-tip[0])*t,tip[1]+(ty-tip[1])*t-armorSize*.18*Math.sin(t*Math.PI));

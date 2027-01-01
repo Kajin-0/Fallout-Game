@@ -32,7 +32,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   window.nearestExitCell2274 = function nearestExitCell2274(ex, pt) {
     if (!ex || !currentZone()?.exits?.includes(ex)) return null;
     const start = player.moving && route.length ? route[0] : player.cell;
-    const cost = typeof moveStepCost2274 === 'function' ? moveStepCost2274() : (state.crippled==='leg' ? 2 : 1);
+    const cost = typeof moveStepCost2274 === 'function' ? moveStepCost2274() : (state.crippled==='leg' ? 4 : 1);
     const steps = inBattle() ? Math.floor((state.combat.ap+(state.combat.freeMoveAP||0))/cost) : Infinity;
     const distance = c => (c.x-pt.x)**2+2.4*(c.y-pt.y)**2;
     const candidates = (ex.tiles || activeGrid().filter(c=>onExitPt(ex,c.x,c.y))).slice();
@@ -181,7 +181,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if(m?.scene.map.spatial)return m.trace(a,b,channel,ignore);
     return channel==='sound'||channel==='cover'?null:window.traceWall(a,b);
   };
-  window.coverAC2274=(a,b)=>a&&b?Math.round(60*(window.traceChannel(a,b,'cover')?.opacity||0))+(currentZone()?.mapper?.nightCover?.(b)||0):0;
+  window.coverAC2274=(a,b)=>a&&b?Math.round(60*(window.traceChannel(a,b,'cover')?.opacity||0)):0;
   window.traceWall = function traceWall(a,b,z=currentZone()) {
     if(z?.mapper?.scene.map.spatial)return z.mapper.trace(a,b,'shot');
     let nearest=null;
@@ -1762,7 +1762,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       player.row=view<3?view-1:4-view;
       delete z.mapper.inbound;
     }
-    if (typeof placeCompanionNearPlayer === 'function') placeCompanionNearPlayer(state?.companion, false);
+    // Each follower has an independent order. The lead may be waiting behind.
+    if (typeof placeCompanionNearPlayer === 'function') placeCompanionNearPlayer();
     if (typeof syncCompanionMarker2274 === 'function') syncCompanionMarker2274();
     route = []; particles = []; floats16 = []; plan = null; pointer = swipe = null;
     window.clearHexCursor2274?.();

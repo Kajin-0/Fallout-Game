@@ -23,7 +23,9 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
   for(const t of list){t.hostile=true;t.watch=false}
   const hours=state.clockMin
   const basic=duelSnapshot(),spares=structuredClone(S.visit)
-  const validCells=grid.cells.filter(c=>c.near.length>1&&list.every(e=>localRange(c,e)>1.1))
+  // Freeze the M01 *fixture* coordinates when the runtime range rule changes.
+  const placement=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.32)/84
+  const validCells=grid.cells.filter(c=>c.near.length>1&&list.every(e=>placement(c,e)>1.1))
   const starts=[],indices=new Set()
   // Keep candidates on connected free cells. Exercise a wall, a clear
   // close approach and longer approach angles, including low protection.
@@ -32,12 +34,18 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
     const center=list[0],goal={x:center.x+84*Math.cos(angle)*d,y:center.y+62*Math.sin(angle)*d}
     const score=c=>{
       const blocked=!!Z.trace(c,center,'shot'),shelter=!!Z.trace(c,center,'cover')
-      return localRange(c,goal)+(i===0?!blocked*14:i===4?(!shelter||blocked)*12:blocked*14)
+      return placement(c,goal)+(i===0?!blocked*14:i===4?(!shelter||blocked)*12:blocked*14)
     }
     const cell=validCells.map(c=>[score(c),c]).sort((a,b)=>a[0]-b[0]).find(([,c])=>!indices.has(c)&&W.route(c,player.cell))[1]
     indices.add(cell);starts.push(cell)
   }
-  const rows=[],before=Math.random,sound=audio.play
+  const rows=[],before=Math.random,sound=audio.play,oldTrace=window.mechanicsTrace2274
+  const ammoTypes=new Set(Object.values(goods).flatMap(g=>g.weapon?.ammo||[]))
+  const supply=people=>people.reduce((sum,t)=>sum+(t.rounds||0)+
+    Object.values(t.weapons||{}).reduce((n,m)=>n+(m.rounds||0),0)+
+    Object.entries(t.loot||{}).reduce((n,[k,v])=>n+(ammoTypes.has(k)?v:0),0),0)
+  const loose=()=>state.drops.flatMap(d=>d.loads||[]).reduce((v,l)=>v+(l.rounds||0),0)
+
   // Device-dependent audio synthesis uses pitch noise. Keep that draw
   // on the browser's original source so an audio unlock cannot change dice.
   audio.play=function(...args){
@@ -85,6 +93,14 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
     const startRange=Math.round(10*localRange(player,enemies[0]))/10
     const openingWall=!!Z.trace(player,enemies[0],'shot')
     const traced=S.tactics?.summary?.()
+    const issued=supply(all)+loose(),decisions={},draws={},trace=[],losses=[],balance=[]
+    let previousSupply=issued
+    window.mechanicsTrace2274=(name,event)=>{
+      if(name==='lostAmmo')losses.push(event)
+      if(name==='decision')decisions[event.action]=(decisions[event.action]||0)+1
+      if('draw' in event)draws[name]=(draws[name]||0)+1
+      if(!rows.length)trace.push([name,event])
+    }
     // Policy: shoot the closest open lane, otherwise seek one on foot.
     // If dry, reload from pack or punch. Bank unused AP as Guard.
     function act(){
@@ -132,7 +148,7 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
           const ranged=goods[a.weapon]?.weapon?.capacity>0
           if(ranged){
             enemyShots++
-            if(Z.trace(a.attacker,player,'shot'))badShots++
+            if(Z.trace(a.attacker,a.mark||player,'shot'))badShots++
             if(window.coverAC2274(a.attacker,player)>0)covered++
           }
         }
@@ -145,10 +161,18 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
       if(player.moving)advance(step)
       battleTick(step)
       sim+=step
+      if(a&&turn==='enemy'&&(a.contact&&!paid||a.t<=step)){
+        const now=supply(all)+loose()
+        if(now!==previousSupply){
+          balance.push({at:ticks,before:previousSupply,after:now,action:a.kind,actor:a.attacker?.id,
+            fumble:a.pending?.fumble||a.result?.fumble||null,rounds:a.attacker?.rounds})
+          previousSupply=now
+        }
+      }
       if(!paid&&a?.contact){
         paid=true
         if(a.result?.hit&&a.target?.isNpc)hits++
-        if(a.kind==='pistol'&&a.result?.fumble==='jam')jamLost+=Math.max(0,bullets-a.mode.shots)
+        if(a.kind==='pistol'&&a.result?.fumble==='jam'&&a.result.lostAmmo!=null)test(a.result.lostAmmo===Math.max(0,bullets-a.mode.shots))
       }
       if(player.cell!==last){
         test(last.near.includes(player.cell))
@@ -164,13 +188,21 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
     if(ticks>=4200)throw Error('Combat stalled · '+[map,pos,id,suit,salt,c.turn,c.round,!!gate18,c.action?.kind])
     const dead=enemies.filter(t=>t.dead).length
     const result=state.hp<=0?'down':dead===enemies.length?'cleared':!c.active?'escaped':'unresolved'
-    const ammoLeft=id?weaponState(id).rounds+(state.bag[stock]||0):0
+    const dropped=id?state.drops.filter(d=>d.id===id&&d.owner==='@player').flatMap(d=>d.loads||[])
+      .reduce((n,v)=>n+(v.rounds||0),0):0
+    const ammoLeft=id?(state.bag[id]?weaponState(id).rounds:0)+(state.bag[stock]||0)+dropped:0
+    jamLost=losses.filter(e=>e.actor==='@player').reduce((n,v)=>n+v.count,0)
     used=loaded+spare-ammoLeft
     test(used>=0&&used<=loaded+spare)
     if(used!==shots+jamLost)throw Error('Unaccounted rounds '+[map,pos,id,suit,salt,used,shots,jamLost])
     const actions=S.tactics?.summary?.()||{}
     for(const k of Object.keys(actions))actions[k]-=traced[k]||0
-    rows.push({map,pos,from:[cell.col,cell.row],seed:salt,id:id||'punch',suit:suit||'suit',startRange,openingWall,
+    const unspent=supply(all)+loose()-dropped,consumed=issued-unspent
+    const actorLoss=losses.filter(e=>e.actor!=='@player').reduce((n,v)=>n+v.count,0)
+    if(consumed!==actions.fired+actorLoss)throw Error('Actor supply mismatch '+JSON.stringify({map,pos,id,salt,hours,issued,unspent,consumed,actions,losses,balance,
+      all:all.map(t=>[t.id,t.weapon,t.rounds,t.weapons,t.loot])}))
+    rows.push({allocated:issued,unspent,consumed,losses,actorLoss,decisions,draws,...(trace.length?{trace}:{}),retreats:decisions.retreat||0,withdrawals:decisions.withdraw||0,retired:all.filter(t=>t.breaking||t.withdrawn).length,
+      map,pos,from:[cell.col,cell.row],seed:salt,id:id||'punch',suit:suit||'suit',startRange,openingWall,
       ...(loadout?{tier:loadout.tier,health:loadout.health,loaded,spare,
         opposition:enemies.map(t=>t.id)}:{}),result,hp:state.hp,enemies:enemies.length,dead,civilians:locals.length,collateral:locals.filter(t=>t.hp<t.maxHP).length,bystandersLost:locals.filter(t=>t.dead).length,rounds:Math.min(8,c.round),guard:guards,attackAP:ap,moveAP:spent,
       enemyAP:enemyCost,used,shots,jamLost,fills,tries,hits,enemyShots,moves,covered,badShots,
@@ -181,7 +213,7 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
     if(stage){
       for(let i=0;i<starts.length;i++)for(const load of stage)trial(i,load.id,load.suit,seeds[0],load)
     }else for(let i=0;i<starts.length;i++)for(const id of gears)for(const suit of suits)for(const index of seeds)trial(i,id,suit,index)
-  }finally{Math.random=before;audio.play=sound}
+  }finally{Math.random=before;audio.play=sound;window.mechanicsTrace2274=oldTrace}
   return rows
 }
 // Campaign gear checkpoints, independent of the historical F04 matrix.
@@ -239,7 +271,7 @@ boot(async ctx=>{
     assert.equal(new Set(series.map(r=>[r.from,r.seed,r.id,r.suit].join('/'))).size,series.length)
     pass('Field · '+map,{trials:series.length,cleared:series.filter(t=>t.result==='cleared').length,
       down:series.filter(t=>t.result==='down').length,dead:sum('dead'),turns:sum('rounds'),
-      ammo:sum('used'),enemyShots:sum('enemyShots'),batchMs:Math.round(sum('elapsedMs'))})
+      ammo:sum('used'),enemyShots:sum('enemyShots'),allocated:sum('allocated'),issued:sum('issued'),unspent:sum('unspent'),consumed:sum('consumed'),lost:sum('actorLoss'),retreats:sum('retreats'),badShots:sum('badShots'),batchMs:Math.round(sum('elapsedMs'))})
   }
   assert.equal(rows.length,full?600:72)
   assert(rows.some(r=>r.used&&r.dead)&&rows.some(r=>r.enemyShots)&&rows.some(r=>r.moveAP>0))

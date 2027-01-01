@@ -24,8 +24,10 @@ for(const channel of ['shot','interact','sight']){
 solid=null
 for(const skin of ['Dog','GiantAnt','Mantis','GoldenGecko','MoleRat','Brahmin']){
   Object.assign(actor,{skin,isDog:skin==='Dog',isWild:skin!=='Dog'})
+  actor.x=168
   actor.cell.near=[]
   assert(!sides.legal(actor,player))
+  actor.x=84
   actor.cell.near=[player.cell]
   assert(sides.legal(actor,player))
 }

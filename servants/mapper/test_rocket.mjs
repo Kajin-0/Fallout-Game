@@ -6,7 +6,8 @@ import {readFileSync} from 'node:fs'
 
 const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8')
 const engine=read('engine/modules.js')
-const presenter=engine.slice(engine.indexOf('const launcherSockets='),engine.indexOf('function flash18('))
+const presenter=engine.slice(engine.indexOf('function forceDistance2274('),engine.indexOf('function failureRoll2274('))+
+  engine.slice(engine.indexOf('const launcherSockets='),engine.indexOf('function flash18('))
 const contact=engine.slice(engine.indexOf('  if(a.wind&&!a.contact&&a.t>=a.wind){'),
   engine.indexOf('  if(a.mode?.burst&&a.contact&&!a.result.fumble'))
 const flight=.26*.68
@@ -28,13 +29,13 @@ function bench(){
       k:2,w:103,h:105,left:16,top:-184})},restoredCast:{active:()=>['SuperMutant/Rocket/Launch']}})
   const sounds=[],labels=[],noop=()=>{},mag={rounds:1}
   Object.assign(world,{Appearance:{clean:()=>""},HEX_DX:84,HEX_DY:32,goods:{rocketLauncher:{weapon:{aoe:3,min:35,max:100,range:40}}},
-    activeNearest:(x,y)=>({x,y,near:[]}),getZoneHumanCombatants:()=>[],companionPresentHere:()=>null,
+    activeNearest:(x,y)=>({x,y,near:[]}),getZoneHumanCombatants:()=>[],companionPresentHere:()=>null,allCompanions2274:()=>[world.state.companion].filter(Boolean),
     yardDog:{here:()=>null},foeAlive:()=>false,weaponState:()=>mag,weaponSfx2274:()=>({fire:'launch'}),
     audio:{play:k=>sounds.push(k)},traceChannel:()=>null,mapperSession:{sides:{legal:()=>true}},
     renderSlot:noop,renderVitals:noop,update:noop,engageTarget:noop,witnessImpact:noop,
     spawnFloat16:(t,text)=>labels.push(text),roadImpact:{flash:noop,settle:noop},syncNpcVisual:noop,
     toward:(x,y)=>(Math.round(Math.atan2(y*2.31,x)*3/Math.PI)+7)%6,freeGround:()=>true,
-    hasTrait21:()=>false,playerKillConsequences:noop,localRange:(a,b)=>Math.hypot((b.x-a.x)/84,(b.y-a.y)/64),
+    hasTrait21:()=>false,combatSettings2274:()=>({damage:100}),noteWound2274:noop,landStrays2274:noop,recordKill2274:noop,playerKillConsequences:noop,localRange:(a,b)=>Math.hypot((b.x-a.x)/84,(b.y-a.y)/64),
     applyAmmoAndTraitsDamage21:()=>55,playerSkin:()=>'Vault'})
   world.state.hp=200
   world.state.combat.active=true
@@ -155,12 +156,12 @@ test('direct companion fire and attacks on the companion share the arrival gate'
   await w.fieldMotion.prepare()
   const shooter={dir:1,x:25,y:180,skin:'FieldCombat'},recipient={x:646,y:215,hp:90}
   Object.assign(w,{cp:shooter,e:shooter,cpTarget:recipient,target:recipient,wId:'rocketLauncher',
-    ammoType:null,isRanged:true,shotsUsed:1,cpBurst:false,recover:false,team:null,w:{ammo:[]},c:w.state.combat,
+    choice:{part:"body"},partyVolley:null,ammoType:null,burst:false,isRanged:true,shotsUsed:1,cpBurst:false,recover:false,team:null,w:{ammo:[]},c:w.state.combat,
     Rules:{npcAttack:()=>({hit:true,damage:50})}})
   const next=engine.slice(engine.indexOf('function nextAction('),engine.indexOf('function endTurn('))
   vm.runInContext(next,w)
   for(const [start,end] of [['const res=Rules.npcAttack(cp,','if(!res.hit||res.damage<target.hp'],
-    ['const cpShots=cpBurst?','if(res.fumble===\'drop\')dropCombatWeapon(e,wId);\n      audio.play']]){
+    ['const cpShots=cpBurst?','landStrays2274(shot,e,res)']]){
     const from=engine.indexOf(start)
     assert.ok(from>0&&engine.indexOf(end,from)>from)
     const volley=engine.slice(from,engine.indexOf(end,from))

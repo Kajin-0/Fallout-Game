@@ -89,11 +89,11 @@ test('Chem Resistant halves treatment delays, not dose strength',()=>{
   g.advanceClock21(60)
   assert.equal(g.state.rads,100)
 })
-test('radiation injury accumulates across short clock operations',()=>{
+test('a high dose alone never causes passive hourly damage across short clock operations',()=>{
   const a=setup({hp:100,rads:1000}),b=setup({hp:100,rads:1000})
   for(let n=0;n<60;n++)a.advanceClock21(1)
   b.advanceClock21(60)
-  assert.equal(a.state.hp,90)
+  assert.equal(a.state.hp,100)
   assert.equal(a.state.hp,b.state.hp)
 })
 test('CE carrying weight rounds loose and loaded boxes separately and never duplicates one magazine',()=>{

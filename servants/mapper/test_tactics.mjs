@@ -14,13 +14,13 @@ for(const [dx,dy] of [[1,0],[.5,.5],[-.5,.5],[-1,0],[-.5,-.5],[.5,-.5]]){
   assert(!inLane(a,b,point(565,0)))
   assert(inLane(a,b,point(565,0),72,96))
 }
-const w={capacity:30,ammo:['ammo','ammoAP']}
+const w={capacity:30,burst:10,ammo:['ammo','ammoAP']}
 const shooter={weapon:'smg10',rounds:1,loot:{ammoAP:5,fmj223:3}}
 assert.deepEqual(expend(shooter,w),{shots:1,ammoType:'ammo'})
 assert.throws(()=>expend(shooter,w))
 assert.equal(refill(shooter,w),5)
-assert.deepEqual(expend(shooter,w),{shots:3,ammoType:'ammoAP'})
-assert.deepEqual(expend(shooter,w),{shots:2,ammoType:'ammoAP'})
+assert.deepEqual(expend(shooter,w),{shots:1,ammoType:'ammoAP'})
+assert.deepEqual(expend(shooter,w,true),{shots:4,ammoType:'ammoAP'})
 assert.equal(refill(shooter,w),0)
 assert.deepEqual(shooter.loot,{fmj223:3})
 console.log('PASS Six firing axes, safe area, burst, short magazine, compatible reload and no spare')
@@ -30,8 +30,8 @@ const hire={weapon:'smg10',defaultWeapon:'pistol',armor:'jacket',customArmor:'ja
   playerGiven:{smg10:1,ammoAP:11},hp:24,caps:9}
 settleLoans(hire)
 assert(!hire.customArmor&&!hire.armor)
-assert.equal(hire.bag.ammoAP,8)
-assert.equal(hire.weapons.smg10.rounds,0)
+assert.equal(hire.bag.ammoAP,undefined)
+assert.equal(hire.weapons.smg10.rounds,8) // the loaded loan, never a loose refund
 // Same deductions as dismissCompanion2274. qa_handover exercises the UI.
 for(const [k,n] of Object.entries(hire.playerGiven))hire.bag[k]=Math.max(hire.bag[k]-n,0)
 const personal=formerCompanion(hire)

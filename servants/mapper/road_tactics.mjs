@@ -1,4 +1,3 @@
-import {oreWeapons} from './content.mjs'
 // Costs and dice belong to the shared engine. A plan recommends at most
 // one legal action. No precomputed shot survives movement or a casualty.
 export const profiles={
@@ -24,22 +23,26 @@ export function decide(ctx){
   const leash=a.isWild?Math.max(p.leash,(home.reach||0)+1):p.leash
   const mates=all.filter(t=>t!==a&&spec(t)?.side===home.side)
   const lost=mates.filter(t=>t.dead&&distance(t,a)<=7&&!blocked(a,t,'sight')).length
-  const flee=a.hp/a.maxHP<=p.breakAt+Math.min(2,lost)*p.loss||home.charge||a.breaking
+  const explicit=a.runAway!=null||a.minHP!=null
+  const min=explicit&&globalThis.minimumHealth2274?globalThis.minimumHealth2274(a):a.minHP
+  const flee=(min!=null?a.hp<min:a.hp/a.maxHP<=p.breakAt+Math.min(2,lost)*p.loss)||home.charge||a.breaking
   if(!visible.length)return flee?{withdraw:true}:undefined
   const charge=p.protect&&mates.find(t=>spec(t).charge&&!t.dead)
   const score=t=>distance(a,t)+(charge?distance(charge,t)*2:0)+(p.focus?(t.weapon?-4:0)+
     (t.hp!=null&&t.hp<t.maxHP*.5?-3:0):0)
   const ranked=[...visible].sort((t,u)=>score(t)-score(u))
-  const cost=w?(oreWeapons.includes(a.weapon)?w.ap:5):3,move=a.slow?2:1
+  const move=globalThis.moveStepCost2274?.(a)??(a.slow?4:1)
   const shot=ranked.find(t=>legal(a,t))
   const target=shot||ranked[0],gap=distance(a,target)
+  const burst=!!(w?.burstOnly||w?.burst&&gap<=(w.burstRange??w.range)&&ap>=(w.burstAp??6))
+  const cost=w?(burst&&!w.burstOnly?w.burstAp??6:w.ap??(w.capacity?5:4)):3
   const range=w?.capacity?p.range:w?Math.min(w.range,2):1
   if(flee&&edge(a))return {withdraw:true}
   // A shotgun advances before firing when it can still pay for the shot.
   // A ranged guard backs out of point blank, a spear keeps its reach.
   const close=shot&&range>1&&gap<range*.62
   const approach=shot&&w?.capacity&&gap>range+1&&['shotgun','burst'].includes(home.profile)
-  const attack=!flee&&shot&&ap>=cost&&attacks<(a.isRat?1:2)?{target:shot,cost}:undefined
+  const attack=!flee&&shot&&ap>=cost&&attacks<(a.isRat?1:2)?{target:shot,cost,...(burst?{burst}: {})}:undefined
   if(attack&&(!close&&!approach||ap<cost+move))return attack
   if(ap<move||attacks&&(!w?.capacity||!p.cover&&!close)&&!flee)return attack
   if(!a.cell||!flee&&!shot&&distance(a,home)>=leash)return attack
