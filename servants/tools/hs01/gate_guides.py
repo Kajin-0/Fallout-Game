@@ -124,3 +124,76 @@ def anatomy(rest, p, turn, guides):
                             sh+.085*f+.029*lateral,sh+.152*f+.033*lateral],
                  [.016,.044,.058,.045,.009],[.013,.039,.042,.030,.008],ant,18,20)
     return out.mesh()
+
+
+PALETTE.update(pelvis='83abd5', glute='ae83df', quad='fa985d', ham='29b6b3',
+               calf='efa1bc', patella='ffe398', foot='adcadc')
+
+
+def lower(rest, p, turn):
+    """Articulated pelvic and lower-limb guide, separate from suit influences.
+
+    Femoral and tibial profiles run between shared, actual pivots. Material
+    directions come from the calibrated leg planes. Patella and heel landmarks
+    are proxies. Keep the observed toe even if the input animated its offset.
+    """
+    out = Diagram()
+    x, y, z = turn[1].T
+    c = p[1]
+    out.loft('pelvis', [c-.086*z, c-.042*z, c+.021*z, c+.091*z],
+             [.048,.103,.139,.15], [.06,.084,.079,.069], x)
+    for j in range(1, 7):
+        out.bone(p[j], p[j+1], .021)
+    for j, sign in [(37, 1), (69, -1)]:
+        hip, knee, ankle, toe = p[[j,j+3,j+5,j+6]]
+        u = normalized(knee-hip)
+        d = normalized(ankle-knee)
+        # Segment axes avoid discontinuity at a straight or almost straight knee.
+        def cross_section(index, direction):
+            across = turn[index][:,0]
+            front = normalized(np.cross(across,direction))
+            return normalized(np.cross(direction,front)),front
+        lat, f = cross_section(j+2,u)
+        lower_lat, t = cross_section(j+3,d)
+        hinge = normalized(t+f)
+        outer = sign*lat
+        medial = hip-sign*.028*x
+        origin = c+sign*.016*x-.073*y+.037*z
+        out.bone(hip,c,.021)
+        out.bone(hip,knee,.019)
+        out.bone(knee,ankle,.016)
+        out.bone(knee+.026*outer,ankle+sign*.025*lower_lat,.008)
+        # Sacrum to greater trochanter. Keep an outward sweep when the
+        # hip flexes. The distal attachment follows the proximal thigh.
+        tip = hip+.092*u+.059*outer-.035*f
+        rear = hip-.077*y-.025*f
+        out.loft('glute',[origin, .42*origin+.58*rear, rear,
+                          .65*rear+.35*tip, tip],
+                 [.039,.076,.081,.061,.012],[.016,.045,.053,.043,.012], z)
+        quad = [hip+.021*f, hip+.108*u+.04*f, hip+.224*u+.042*f,
+                knee-.091*u+.029*f, knee+.036*hinge]
+        out.loft('quad',quad,[.027,.074,.082,.06,.018],
+                 [.011,.044,.046,.030,.011],lat,20)
+        out.loft('ham',[medial-.052*y, hip+.122*u-.046*f, hip+.242*u-.05*f,
+                         knee-.074*u-.042*f,knee+.039*d-.023*t],
+                 [.019,.062,.067,.036,.012],[.014,.042,.045,.024,.009],lat,20)
+        center = knee+.044*hinge
+        path = normalized(u+d)
+        out.loft('patella',[center-.031*path,center,center+.034*path],
+                 [.01,.024,.009],[.006,.013,.004],lat)
+        out.bone(center,knee+.075*d+.025*t,.007)
+        for l in [-1,1]:
+            calf = [knee-.042*f-.015*u, knee+.091*d-.045*t,
+                    knee+.154*d-.049*t, ankle-.136*d-.029*t, ankle-.045*t]
+            depth = .033+.004*(l < 0)
+            out.loft('calf', [q+sign*l*b*lower_lat for q,b in zip(calf,
+                      [.024,.025,.021,.009,.003])], [.011,.032,.034,.014,.005],
+                     [.009,depth,depth,.015,.004], lower_lat,18)
+        heel = ankle+turn[j+5]@[0,-.039,-.059]
+        ball = ankle+turn[j+5]@(rest[j+6]-rest[j+5])
+        out.loft('foot',[heel, .57*ankle+.43*heel, .5*(ankle+ball),
+                         ball,ball+turn[j+5]@[sign*.009,.071,0]],
+                 [.023,.04,.039,.051,.028],[.015,.031,.032,.024,.01],
+                 turn[j+5][:,0],16)
+        out.bone(ankle,toe,.009)
+    return out.mesh()
