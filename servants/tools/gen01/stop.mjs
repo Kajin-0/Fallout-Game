@@ -7,9 +7,13 @@ import * as W from '../../mapper/world.mjs'
 import * as X from '../../mapper/project.mjs'
 import {example,contact} from '../../mapper/environment/layouts.mjs'
 import {pair,key,name,plan,detached} from '../../mapper/environment/plan.mjs'
-import {compiler,compose,sources,checkGraph,footprint} from '../../mapper/environment/compose.mjs'
+import {compiler,compose,sources,checkGraph} from '../../mapper/environment/compose.mjs'
 import {place} from '../../mapper/environment/library.mjs'
 import {palette} from '../../mapper/environment/soil.mjs'
+
+import {roofAt} from '../../mapper/render.mjs'
+import {preview} from '../../mapper/environment/brushes.mjs'
+import {audit} from '../env01/qualification/audit.mjs'
 
 const load=p=>JSON.parse(readFileSync(p))
 export const brief=load(new URL('brief.json',import.meta.url))
@@ -70,7 +74,7 @@ export function program(seed,id,changes={}){
   if(kind==='divided'){
     bay=[road+span+1,mid-sign*3]
     face=[bay[0]-2,bay[1]]
-    plot=[bay[0]+2,bay[1]+sign*2]
+    plot=[bay[0]+3,bay[1]+sign*2]
     streets.push([high(v),front],[high(face[1]),face])
   }else if(kind==='rear'){
     const back=u-7
@@ -116,6 +120,8 @@ export function scaffold(ctx,r){
   for(const k of reserved)assert(m.terrain[k]&&!lock.includes(k),'Incompatible foundation '+k)
   const people=[at(m,[g.axis-1,g.approach]),at(m,[g.axis+1,g.approach]),at(m,[u-2,v+1])]
   const sc=W.compilePlay(m,reg),routes=[],occupied=new Set(people.map(h=>cell(sc,h)))
+  // An unconstrained hex shortest path can cut a corner through a future roof.
+  for(const c of sc.cells)if(building.includes(W.address(m,c))||stock.includes(W.address(m,c)))occupied.add(c)
   const plot=at(m,r.plot)
   const streets=[...r.streets,[r.face,r.plot]]
   for(const [i,line] of streets.entries()){
@@ -190,10 +196,6 @@ export function build(ctx,r,frame){
   return {m,lineage,stockId:load.objects[0].id}
 }
 
-import {roofAt} from '../../mapper/render.mjs'
-import {preview} from '../../mapper/environment/brushes.mjs'
-import {audit} from '../env01/qualification/audit.mjs'
-
 export function access(ctx,input,frame,site,r){
   const m=structuredClone(input)
   const shut=W.compilePlay(m,ctx.reg)
@@ -219,7 +221,14 @@ export function access(ctx,input,frame,site,r){
   }
   for(const h of frame.people.slice(0,2))assert(shut.cells.includes(cell(shut,h)),'Companion landing')
   assert(!roofAt(shut,outside).has('store'),'Premature cutaway')
+  const flags=shut.ids.get(door.id).flags
   const open=W.changeDoor(shut,door.id,true),used=occupied(open)
+  const lifted=open.ids.get(door.id).flags
+  for(const k of ['move','sight','shot','interact','damage','sound','light']){
+    assert(flags[k]&&!lifted[k],'Door channel '+k)
+  }
+  assert.equal(flags.cover,lifted.cover)
+  for(const [id,e] of shut.ids)if(id!==door.id)assert.deepEqual(e.flags,open.ids.get(id).flags,'Channel drift '+id)
   assert(open.cells.includes(cell(open,frame.people[2])),'Isolated worker')
   const inside=W.approach(open,wood,open.start,used,null,true)
   assert(inside&&roofAt(open,inside).has('store'),'Missing receiver or roof')
@@ -231,7 +240,7 @@ export function access(ctx,input,frame,site,r){
   assert(!closed.cells.includes(cell(closed,pair(inside))),'Reclose bypass')
   door.door.locked=true
   assert.throws(()=>W.changeDoor(closed,door.id,true),/Locked/)
-  return {visits,inside:pair(inside),into,leave,public:shut.cells.length,interior:shut.islands.length,
+  return {channels:{shut:flags,open:lifted},visits,inside:pair(inside),into,leave,public:shut.cells.length,interior:shut.islands.length,
     pads:frame.people,door:pair(W.hexAt(m,door)),dispatch:site.stockId}
 }
 
@@ -280,11 +289,23 @@ export function inspect(ctx,root,frame,site,r,edits=false){
   }
   assert.deepEqual(objects.slice(0,fixed.objects.length),fixed.objects,'Incomplete assembly or changed anchor')
   assert(landscape?.version===1&&landscape.profile===brief.soil)
+  for(const o of objects.slice(fixed.objects.length)){
+    assert(o.id.startsWith('ls-')&&o.bundle===o.prefab?.instance&&o.prefab?.source?.startsWith('env-'),
+      'Unknown or detached member '+o.id)
+  }
   const p=plan(fixed,reg,fixed.landscapeInput)
   const paint=new Set([...p.tiles].filter(([,t])=>t.paint).map(([k])=>k))
   const {checks}=audit({m:fixed,path:p.paths[0]},root,p,true,paint,reg,edits)
   for(const k of ['forbidden','unsupported','collision','missing','graph'])assert.deepEqual(checks[k],[],k)
-  if(edits)assert.deepEqual(checks.edits.failed,[])
+  if(edits){
+    assert.deepEqual(checks.edits.failed,[])
+    for(const o of fixed.objects){
+      const copy=structuredClone(root)
+      copy.maps[0].objects.find(a=>a.id===o.id).label='Independent edit'
+      assert.equal(X.decode(X.encode(copy,reg),reg).maps[0].objects.find(a=>a.id===o.id).label,'Independent edit')
+    }
+    checks.edits.anchorLabels=fixed.objects.length
+  }
   const text=X.encode(root,reg)
   const copy=X.decode(text,reg)
   assert.equal(hash(X.encode(copy,reg)),hash(text))
