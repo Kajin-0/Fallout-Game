@@ -29,7 +29,7 @@ class Hands(unittest.TestCase):
         frames = [[]]
         digest = '1'*64
         previous = dict(weightDigest=digest, weightRevision='vf03-r02',
-                        standard='vf01-p06-r05', source=[133, 60], frames=frames,
+                        standard='vf01-p06-r05', source=[133, 61], frames=frames,
                         sha256='2'*64, order=[0], ending=True)
         prior = dict(body='3'*64, hair='4'*64, surface='5'*64, delta=digest, prop='6'*64)
         original = dict(key='pistol/Single', proof=[prior], frames=frames,
@@ -48,7 +48,7 @@ class Hands(unittest.TestCase):
         for field in row:
             with self.assertRaises(ValueError):
                 add(evidence=dict(row, **{field: '0'*64}))
-        for bad in (dict(source=[132, 60]), dict(unfinished=True), dict(weightDigest='')):
+        for bad in (dict(source=[132, 61]), dict(source=[133, 60]), dict(unfinished=True), dict(weightDigest='')):
             with self.assertRaises(ValueError):
                 add(dict(previous, **bad))
         for wrong in ('free/Walk', 'free/Throw', 'body/Back', 'hammer/Walk'):
@@ -62,3 +62,26 @@ class Hands(unittest.TestCase):
         prior['hair'] = 'c'*64
         with self.assertRaises(ValueError):
             add()
+
+    def test_catalog_and_unchanged_routes(self):
+        from copy import deepcopy
+        from female_hands import SLOTS, verify_catalog
+        self.assertEqual(len(SLOTS), 76)
+        self.assertEqual(len(set(SLOTS.values())), 76)
+        self.assertEqual(SLOTS['huntingRifle/Raise'], 74)
+        self.assertNotIn('pistol/Run', SLOTS)
+        self.assertNotIn('hammer/Walk', SLOTS)
+        old = {key: dict(source=[133, block], frames=[[0]*6 for _ in range(8)])
+               for key, block in SLOTS.items()}
+        for key in list(SLOTS)[:17]+['free/Punch']:
+            old[key]['frames'].append([0]*6)
+        old['free/Throw'] = dict(event=4)
+        new = deepcopy(old)
+        verify_catalog(old, new)
+        for key, field, bad in [('free/Punch', 'order', [2, 1]),
+                                ('pistol/Idle', 'frames', [[0]*5]*8),
+                                ('free/Throw', 'event', 3)]:
+            new = deepcopy(old)
+            new[key][field] = bad
+            with self.assertRaises(ValueError):
+                verify_catalog(old, new)

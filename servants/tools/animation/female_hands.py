@@ -4,6 +4,46 @@ import numpy as np
 from vault_female import STANDARD, decode, require
 
 
+
+# Sheet block order. The rifle's Raise precedes Unequip. Hammer has no live slot.
+_EQUIPMENT = {
+    'knife': (24, 'Idle Walk Equip Unequip Dodge Thrust Slash Throw'),
+    'stick': (32, 'Idle Walk Equip Unequip Dodge Thrust Slash'),
+    'spear': (46, 'Idle Walk Equip Unequip Dodge Thrust Swing Throw'),
+    'pistol': (54, 'Idle Walk Equip Unequip Dodge Raise Lower Single'),
+    'smg10': (62, 'Idle Walk Equip Unequip Dodge Raise Lower Single Burst'),
+    'huntingRifle': (71, 'Idle Walk Equip Raise Unequip Dodge Lower Single Burst'),
+    'heavy': (80, 'Idle Walk Equip Unequip Dodge Raise Lower Single Burst Flame'),
+    'minigun': (90, 'Idle Walk Equip Unequip Dodge Raise Lower Burst'),
+    'rocketLauncher': (98, 'Idle Walk Equip Unequip Dodge Raise Lower Launch'),
+}
+SLOTS = {f'{family}/{action}': start + index
+         for family, (start, actions) in _EQUIPMENT.items()
+         for index, action in enumerate(actions.split())}
+SLOTS['free/Punch'] = 8
+
+
+def verify_catalog(original, installed):
+    """Check the full registration change. Include keys with no independent art."""
+    require(original.keys() == installed.keys() and SLOTS.keys() <= installed.keys(),
+            'Changed inventory')
+    changed = {'src', 'size', 'frames', 'sha256'}
+    for key, old in original.items():
+        new = installed[key]
+        if key not in SLOTS:
+            require(new == old, 'Unrelated change')
+            continue
+        require(new['source'] == [133, SLOTS[key]] and not new.get('unfinished'),
+                'Wrong original')
+        require({k: v for k, v in new.items() if k not in changed} ==
+                {k: v for k, v in old.items() if k not in changed}, 'Changed selector')
+        require(len(new['frames']) == len(old['frames']) > 0
+                and all(len(row) == 6 for row in new['frames']), 'Exposure count')
+    require(len(installed['free/Punch']['frames']) == 9
+            and sum(len(installed[key]['frames']) for key in SLOTS) == 626,
+            'Incomplete motion bank')
+
+
 def articulate(surface, ids, local, gain, palm):
     """Transport hand targets in the posed palm frame with a fixed wrist boundary."""
     require(ids.ndim == 1 and ids.dtype.kind in 'iu' and len(ids)
@@ -23,10 +63,7 @@ def articulate(surface, ids, local, gain, palm):
 def register(previous, original, record, pages, replay, delta):
     """Only replace plate coordinates and identity. Keep the engine clocks and routes."""
     key = record['key']
-    family, action = key.split('/')
-    groups = ('stick', 'knife', 'spear', 'pistol', 'smg10', 'huntingRifle',
-              'heavy', 'minigun', 'rocketLauncher')
-    require((family in groups and action.isalnum()) or key == 'free/Punch', 'Wrong slot')
+    require(key in SLOTS and previous['source'] == [133, SLOTS[key]], 'Wrong slot')
     require(previous['standard'] == STANDARD and previous['weightRevision'] == 'vf03-r02'
             and previous['weightDigest'] == delta and not previous.get('unfinished')
             and previous['source'][0] == 133 and original['key'] == key
