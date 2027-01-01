@@ -1,3 +1,4 @@
+import {campaign,incompatible} from './current.mjs'
 import {bind} from './charter/story.mjs'
 import {toll} from './charter/yard.mjs'
 import {savedFrontier} from '../regional-store.mjs'
@@ -27,11 +28,11 @@ const params=new URL(location.href).searchParams
 const survey=params.get('m01')==='1'
 const charter=survey||params.get('f06')==='1'
 const rebuild=survey?'m01':charter?'f06':params.get('f05')==='1'
-const dev=params.has('dev')
+const dev=!!window.__mapperFixture&&params.has('dev')
 const storage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)}
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const host=$('host')
-let timing,alertTimer,root,dry,kit,repo,frame,live,field,active,baseCity,busy=false,queued=false,conflict=false
+let timing,alertTimer,root,kit,repo,frame,live,field,active,busy=false,queued=false,conflict=false
 const app={get repo(){return repo},get autoPaused(){return conflict},get busy(){return busy},get field(){return field},
   get live(){return live},get active(){return active},get root(){return root},
   get kit(){return kit},current,title,focus,flash,record,free,canSave,write,convert,resume,road,enter,home,checkpoint,auto}
@@ -66,22 +67,7 @@ function record(){
   X.ensure(canSave(),'Wait for an idle player turn before saving.')
   return Records.capture(live,active,field)
 }
-function convert(raw){
-  const v=Records.readCampaign(raw)
-  if(v?.v===21){
-    const game=Records.fromDistrict(v,root,seed())
-    // Old files may lack a zone identifier or character preset.
-    if(!game.state.profile)game.state.profile=structuredClone(baseCity.state.profile)
-    game.state.story??=structuredClone(baseCity.state.story)
-    for(const d of game.state.drops||[])d.zoneId??='processingGate'
-    game.city.zoneId??=v.state.room?'processingAnnex':'processingGate'
-    return repo.unpack(JSON.stringify(game))
-  }
-  if(v?.format==='servants.journey'){
-    return repo.unpack(JSON.stringify(Records.importField(raw,dry,root,kit.reg,seed(),baseCity)))
-  }
-  return repo.unpack(raw)
-}
+function convert(raw){return repo.unpack(raw)}
 function write(id,manual=false){
   const next=record()
   repo.write(id,next)
@@ -107,7 +93,7 @@ function road(method){
   if(active.road.filed==null){
     if(field)return flash(field.map.id==='chain'?'Break the chain and follow the white line east.':'This import is a local visit. Resume a district record to start a journey.')
     if(!live.state.story?.act1Outcome||live.state.story.imprisoned)return flash('Vault City’s north road is under watch — settle your bond at the Auction before leaving.')
-    if(!['vcCouncil','vcCouncilChamber','processingGate','outerCourtyard'].includes(live.location))return flash('Reach the Courtyard, gate or chamber first.')
+    if(!['vcCouncil','processingGate','outerCourtyard'].includes(live.location))return flash('Reach the Courtyard, gate or chamber first.')
     return app.offer()
   }
   if(field?.map?.inland)return flash('Walk back to '+root.routes.sites[field.map.site].title+' to take the road.')
@@ -236,7 +222,7 @@ async function land(node){
 function started(){
   if(busy||!live)return
   active=Records.fromDistrict(live.serialize(),root,seed())
-  if(survey)active.m01=1
+  if(survey)Object.assign(active,{m01:1,streetPlan:2})
   field=null
   checkpoint()
 }
@@ -277,7 +263,7 @@ function prepareRoad(id){
 const pilot=params.get('pilot')==='1'
 const hooks={charter,border,gateClosed:()=>C.gateClosed(active?.road),evacuated:(map,key)=>C.evacuated(active?.road,map,key),
   crossed(){if(!busy&&active){C.disposition(app);checkpoint()}},
-  pilot:rebuild?()=>({kit,drafts:root.maps.filter(m=>m.district),edition:5}):pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,
+  pilot:rebuild?()=>({kit,drafts:root.maps.filter(m=>m.district),edition:5,current:root.cityFittings}):pilot?()=>({kit}):null,paused:()=>busy||panel.open||chart.open||!!field?.busy,offer:app.offer,
   standing:()=>active?.road.filed!=null?R.status(live.state,active.road):null,
   prepareRoad,clock,watch:()=>active?.road.filed!=null&&A.watch(active.road,live.state.clockMin),started,menu:panel.menu,quick,road,dismissed,homePost:id=>!field&&!!active?.field?.visit?.away[id]}
 
@@ -357,20 +343,19 @@ async function resume(save,continueRuling=true){
   $('message').textContent='Opening the district…'
   const begin=performance.now()
   approach=null
-  const old={frame,live,field,active,baseCity}
+  const old={frame,live,field,active}
   let replacement,autoload=false,problem
   try{
     const [next,bridge]=await engine()
     timing?.mark('load engine',begin)
     replacement=next
     frame=next;live=bridge;field=null
-    baseCity=live.serialize()
-    let errors=[]
+    let errors=[],unsupported=false
     if(!repo){
       const scope=pilot?(dev?'trial-apron':'apron'):params.has('local')?'local':dev?'development':'release'
       repo=Records.slotsFor(root,kit.reg,live.rules,storage,survey?'m01-'+scope:charter?'f06-'+scope:root.edition===5?'f05-'+scope:scope)
       try{
-        ;({record:save,errors}=repo.latest())
+        ;({record:save,errors}=repo.latest(reason=>{if(reason===incompatible)unsupported=true}))
         autoload=!!save
       }
       catch{conflict=true;errors=['storage']}
@@ -390,11 +375,12 @@ async function resume(save,continueRuling=true){
     timing?.attach(frame,live)
     old.frame?.remove()
     timing?.mark(old.field&&!field?'return to city':save?'resume':'new game',begin,field?.map.id||live.location)
-    if(errors.length)flash('An unreadable record was kept. Use F7 to inspect prior saves.')
+    if(errors.length)flash(conflict?'Browser storage is unavailable. Use F7 to export a file.':
+      unsupported?incompatible:'An unreadable record was kept. Use F7 to inspect prior saves.')
     else if(!active){
       // The travel tip sits across the character editor's age and sex
       // controls at laptop sizes. Dismiss just this tip on first input.
-      flash('F7 opens travel records and imports earlier saves.')
+      flash('F7 opens travel records and imports M01 saves.')
       const tip=alertTimer
       const dismiss=()=>{if(tip===alertTimer)$('notice').hidden=true}
       for(const type of ['pointerdown','keydown'])
@@ -403,7 +389,7 @@ async function resume(save,continueRuling=true){
     queued=false
   }catch(e){
     replacement?.remove()
-    ;({frame,live,field,active,baseCity}=old)
+    ;({frame,live,field,active}=old)
     if(!autoload)throw e
     problem=e.message||'Restore interrupted'
   }finally{
@@ -419,7 +405,7 @@ async function resume(save,continueRuling=true){
     await resume(null)
     panel.menu()
     $('result').textContent='Could not reopen the last visit. Try Previous or another slot. '+problem
-  }else if(continueRuling&&save&&!field&&!live.battle()&&['vcCouncil','vcCouncilChamber','processingGate','outerCourtyard'].includes(live.location)){
+  }else if(continueRuling&&save&&!field&&!live.battle()&&['vcCouncil','processingGate','outerCourtyard'].includes(live.location)){
     // Older district saves can already hold a verdict without a road record.
     app.offer()
   }
@@ -505,7 +491,8 @@ async function start(){
   const local=params.has('local')&&await savedFrontier(rebuild)
   if(params.has('local'))X.ensure(local,'Save the frontier project in World Mapper first.')
   const base=await loadKit({lazy:true,survey,stream:true,limit:256,budget:144*1048576})
-  ;({root,dry}=await project(base.reg,local,rebuild))
+  ;({root}=await project(base.reg,local,rebuild))
+  if(survey&&!local)root=campaign(root)
   X.ensure((root.edition===5)===!!rebuild&&(root.charter===1)===charter&&(root.m01===1)===survey,'Open this project with the matching campaign launcher.')
   if(rebuild)document.title=charter?root.title:'Northern Frontier · F05'
   kit={...base,reg:X.registry(base.reg,root)}
@@ -521,7 +508,6 @@ async function start(){
     await Promise.all([loadDesert(root,read),loadHighlands(root,read),loadRuins(root,read),loadCoasts(root,read)])
   }
   outdoors(root,kit.reg)
-  if(survey)outdoors((await import('../survey/edition.mjs')).earlier(root),kit.reg)
   timing?.mark('catalog and regions',begin)
   chart.warm()
   if(survey){

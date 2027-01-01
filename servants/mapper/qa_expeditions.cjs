@@ -90,7 +90,10 @@ boot(async ctx=>{
   await d.wait(()=>inBattle()&&!modal.open)
   assert.equal(await d.ev(()=>getLivingHostiles().filter(t=>t.skin==='Radscorpion').length),3)
   await snap('brood')
-  if(await d.ev(()=>state.combat.turn==='player'))await d.key('Space')
+  // A scorpion can win initiative. Sampling once at the screenshot
+  // could leave the first player turn open indefinitely.
+  await d.wait(()=>state.story.bexServed||inBattle()&&state.combat.turn==='player'&&canManage()&&!modal.open)
+  if(!await d.ev(()=>state.story.bexServed))await d.f.locator('#next').click()
   await d.wait(()=>state.story.bexServed)
   assert(await d.ev(()=>!state.story.cisternCleared&&!state.story.act1Outcome))
   pass('Voluntary three-creature battle and actual Trix covering fire')

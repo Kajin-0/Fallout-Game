@@ -29,6 +29,10 @@ Within the requested work, contributors may add useful detail, fill gaps, repair
 
 Never force an early encounter to showcase a finished asset. Approval of a portrait, voice or talking head covers the asset only. If its scripted encounter is missing, keep the production package private and test it in isolation. Do not reveal a destination, add a temporary meeting, bypass a quest condition or rewrite the bible to accommodate the asset. When implementing the scripted encounter, verify that it stays unavailable before its prerequisites and becomes available at the intended point.
 
+### Current campaign geography
+
+Use the [M01 launch and recording gate](servants/mapper/LEGACY01.md) for player reviews. Require the actual loaded terrain, collision, edition, opening and starting record before accepting frames. A test adapter, Mapper study or matching district name cannot prove the campaign. Reject retired development layouts before restore or write and keep the original slots intact.
+
 ## Wasteland atmosphere
 
 Keep the loneliness and danger of Fallout 1 alongside Fallout 2’s unruly people, vice and black comedy. Let the dry, exposed roads beyond town feel indifferent to the player. Even a generous player should encounter a world that can be cruel without their help. Revision 16.2 governs who is there, what they know and what can happen. Use these directions within the assigned work.
@@ -157,7 +161,7 @@ At handoff, name the reference, the visible change, what stayed unchanged, the i
 
 Use the installed private SFX edition and the address printed by M01. Start a new campaign with normal player controls. Keep the initial F6 record unchanged. Record the source commit, verified installation inventory digest and route. Before filming, compare the opening, Downtown crossing and cold return with the approved [Vault City layouts](docs/locations/vault-city/delivery.md). Use [the review guard](servants/mapper/review_m01.cjs) in Playwright. Freeze an independently checked list of `inspect(page).layout` results outside Git, including each required door state. District names and kit hashes alone cannot identify a layout.
 
-Run `check(page, {manifest, commit, inventory, raw, route, step, side, before})` before collecting frames (`step: 'start'`), at map changes and before encoding. Save each receipt. Use the original quicksave string for `raw` and the matching before receipt for every after checkpoint. Compare the same inputs, seeds, camera and geography. Reject standalone, Dry Wells, developer entry and old-layout saves in negative controls before review. Stop filming on a leak or mismatch. Never use synthetic maps, scripted shortcuts or staged encounters for gameplay review. Keep compatibility tests separate and preserve legacy loading.
+On current main, use [campaign_review.cjs](servants/mapper/campaign_review.cjs) with the direct M01 entry. Begin collecting frames only inside its approved callback. This also runs `review_m01.check` on the starting record. Run `check(page, {manifest, commit, inventory, raw, route, step, side, before})` at map changes and before encoding. For an earlier supported M01 build without the wrapper, run this same check before collecting frames with `step: 'start'`. Save each receipt. Use the original quicksave string for `raw` and the matching before receipt for every after checkpoint. Compare the same inputs, seeds, camera and geography. Reject standalone, Dry Wells, developer entry and old-layout saves in negative controls before review. Stop filming on a leak or mismatch. Never use synthetic maps, scripted shortcuts or staged encounters for gameplay review. Keep compatibility tests separate and preserve legacy loading.
 
 ## Protected production inputs
 

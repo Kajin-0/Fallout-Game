@@ -1,5 +1,6 @@
 // Runs in Servants' own same-origin frame. No copy of the claimant, the
 // clock or an NPC record is stored in the editor document.
+import {currentDistrict,districts,keepHouseholds} from '../current.mjs'
 import {reviewPlacements} from '../../placement-review.mjs'
 import {cityEdges,sections,inside,localPath} from '../../borders.mjs'
 import {posts,reviewOccupations} from './occupations.mjs'
@@ -220,6 +221,9 @@ function configure(table,z,reg,art,regional){
       :!z.herd&&!street&&initial?.surveyFloor&&z.id==='outerCourtyard'
         ?W.takeSurvey(initial,new Map(objects.filter(o=>o.door).map(o=>[o.id,o.door])))
         :W.compilePlay({...plan,objects},reg)
+    if(court&&window.campaignDistrict)
+      ensure(block&&street&&[door,bunkDoor,'wash-bed','chain','intake','works-hatch','public-docket']
+        .every(id=>scene.ids.has(id)),'Wrong M01 opening layout')
     initial=null
     const visual=R.artwork(scene,art)
     const zone=zoneFor(scene,visual,art)
@@ -393,12 +397,12 @@ function configure(table,z,reg,art,regional){
   // be rebuilt from ordinary v21 door and work flags.
   z.activate=()=>{
     const old=z.mapper
-    const buildings=!!state?.story?.courtBuildings&&(court||z.id==='processingGate')
+    const buildings=!!(window.campaignDistrict||state?.story?.courtBuildings)&&(court||z.id==='processingGate')
     if(court)z.selectRoster?.(buildings)
     const bunkChanged=court&&buildings&&old?.buildings&&!!state.story.cityDoors?.[z.id+'/'+bunkDoor]!==old.scene.ids.get(bunkDoor).o.door.open
     const visitorsChanged=z.visitors&&!!state?.story?.courtBuildings!==!!old?.workday
     const altered=visitorsChanged||bunkChanged||old&&doors.some(o=>(state?.story?.cityDoors?.[z.id+'/'+o.id]??o.door.open)!==old.scene.ids.get(o.id).o.door.open)
-    const street=!!state?.story?.workStreet&&(court||z.id==='processingGate')
+    const street=!!(window.campaignDistrict||state?.story?.workStreet)&&(court||z.id==='processingGate')
     const live=!old||altered||old.workStreet!==street||old.buildings!==buildings?prepare(street,buildings):old
     live.reveal.clear()
     // Import only the four undisturbed legacy posts, once on load.
@@ -467,10 +471,7 @@ function configure(table,z,reg,art,regional){
     z.exits=sections(s,z.crossings)
     z.landingFrom=from=>{
       const live=z.activate()
-      // Old shop and allocation saves can still leave. Their former
-      // street mouths are arrival hints only, never new outward orders.
-      const edge=z.exits.find(e=>e.to===from)||
-        (z.continuous?.includes(from)&&table.gates.get(from))
+      const edge=z.exits.find(e=>e.to===from)
       if(!edge)return
       const busy=W.occupancy(live.scene,live.actors())
       for(const t of state.traps||[])if(t.armed&&t.zoneId===z.id)busy.add(live.scene.at(t))
@@ -501,13 +502,22 @@ function configure(table,z,reg,art,regional){
   if(m.district==='processingGate')clearance(s,z,0,SERVANTS_NPCS)
 }
 
-export async function installTown({kit,drafts}){
-  const index=surveyTown(drafts,kit.reg,SERVANTS_ZONES,DistrictDetails)
-  // Install only on the intact campaign survey. Other editions and old
-  // chamber saves retain the original controlled chamber and exits.
+export async function installTown({kit,drafts,current}){
+  const index=surveyTown(drafts,kit.reg,SERVANTS_ZONES,DistrictDetails,current?districts:undefined)
   const court=index.get('vcCouncil'),room=index.get('vcCouncilChamber')
-  if(court&&room&&plaza.matches(court.m)&&court.refs.has('auctionPodium')&&
-    court.s.ids.get('survey-87344')?.o.proto==='sv-s95-56'&&room.refs.has('chamberHatch')){
+  const gallery=court&&plaza.matches(court.m)&&court.refs.has('auctionPodium')&&
+    court.s.ids.get('survey-87344')?.o.proto==='sv-s95-56'&&(current||room?.refs.has('chamberHatch'))
+  if(current){
+    ensure(gallery&&city.downtown(index.get('vcDowntown').m),'Missing M01 street or west gallery')
+    window.campaignDistrict=currentDistrict
+    // District scripts still address the former households. Only bring
+    // their staff into the walk-in shops, without installing a room.
+    for(const {actors,district} of current)if(actors.length){
+      const z=SERVANTS_ZONES[district]={id:district}
+      cast(z,{m:{actors},posts:new Map()})
+    }
+  }
+  if(gallery){
     const z=SERVANTS_ZONES.vcCouncil
     const hatch={id:'gallery-grate',proto:'square-hatch',...xy(W.hex(court.m,104,165)),solid:false}
     court.m.objects.push(hatch)
@@ -522,19 +532,8 @@ export async function installTown({kit,drafts}){
   }
   const walk=index.get('vcDowntown')
   if(walk&&city.downtown(walk.m)){
-    city.furnish(walk.m,drafts,kit.reg)
+    city.furnish(walk.m,current?[...drafts,...current]:drafts,kit.reg)
     walk.s=W.compilePlay(unlocked(walk.m),kit.reg)
-    const service=index.get('vcMaintenance')
-    if(service){
-      const up=service.m.objects.find(o=>o.counter==='maintExitDoor')
-      Object.assign(up,{proto:'sv-s143-139',offset:[0,0],scale:1,castsShadow:false})
-      // Retain addressed tools, counter, diagnostic terminal and floor drain.
-      const loose=new Set(['exit-call','feed','runoff','vice','jigs','burner'])
-      service.m.objects=service.m.objects.filter(o=>!loose.has(o.id))
-      service.s=W.compilePlay(unlocked(service.m),kit.reg)
-      service.refs.set('maintExitDoor',service.s.ids.get(up.id))
-    }
-    // Keep the original service record for returning old saves only.
     const down=SERVANTS_ZONES.vcDowntown
     delete down.zoneProps.maintenanceDoor
     walk.refs.delete('maintenanceDoor')
@@ -542,7 +541,6 @@ export async function installTown({kit,drafts}){
       down.zoneProps[key]={...SERVANTS_ZONES.vcMaintenance.zoneProps[key]}
       walk.refs.set(key,walk.s.entries.find(e=>e.o.counter===key))
     }
-    walk.gates.set('vcMaintenance',walk.s.at(W.hex(walk.m,136,172)))
     walk.add=walk.add.filter(e=>!city.lanes.includes(e.to))
   }
   const ids=[...new Set([...index.values()].flatMap(({m})=>manifest(m,kit.reg).pieces))]
@@ -590,7 +588,11 @@ export async function installTown({kit,drafts}){
     if(orchard)installTurnout(yard,orchard,index.get(orchard.id).s)
     yard.workShaft=pair(W.hex(m,113,165))
   }
-  // The old character screen and restart both begin on the yard.
+  if(current){
+    ensure(yard.workStart&&yard.workShaft&&yard.workLadder,'Missing M01 work street')
+    keepHouseholds(SERVANTS_ZONES)
+  }
+  // The intake frame still owns the crew and the live perimeter hazard.
   SERVANTS_ZONES.processingGate.activate()
   resetField()
   initCombat()

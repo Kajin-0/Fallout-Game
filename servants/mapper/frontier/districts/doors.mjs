@@ -25,8 +25,8 @@ function available(scene,m,p){
   const taken=new Set(m.actors.map(a=>scene.at(a)))
   return free(scene.cells,p,c=>c.near.length>=3&&!taken.has(c)&&distance(c,p)>123)
 }
-export function surveyTown(drafts,reg,book,details){
-  const maps=checkTown(drafts),index=new Map()
+export function surveyTown(drafts,reg,book,details,required){
+  const maps=checkTown(drafts,required),index=new Map()
   for(const [id,src] of maps){
     const z=book[id]
     // A live hinge edits its own record. Keep the authored defaults
@@ -112,7 +112,7 @@ export function surveyTown(drafts,reg,book,details){
       here.add.push({to:b,id:'lane-'+there.m.id,kind:'town',label:there.m.title,
         x:at.x,y:at.y,radius:45,hexes:[pair(at)],spawn:pair(arrival)})
     }
-    lane(from,to);lane(to,from)
+    if(index.has(from)&&index.has(to)){lane(from,to);lane(to,from)}
   }
   return index
 }

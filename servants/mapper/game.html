@@ -6,7 +6,13 @@
 <title>Dry Wells · Servants of the Gate</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./game.css">
-<script type="module" src="./game.mjs"></script>
+<script type="module">
+  // Explicit Mapper projects and historical inspections have their own slots.
+  const q = new URLSearchParams(location.search)
+  if (q.get('local') || q.get('survey') || window.__mapperFixture) {
+    await import('./game.mjs')
+  } else location.replace('./frontier.html?m01=1')
+</script>
 </head>
 <body>
 <main id="host"></main>

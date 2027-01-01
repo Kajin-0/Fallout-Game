@@ -32,7 +32,7 @@ def fetch(port, name, tag=None):
 def trial(root, cmd, port):
     name = "servants/mapper/update.mjs"
     art = "kit/art/bit.png"
-    files = {k: b"{}" for k in ("kit/catalog.json", "servants/mapper/dry-wells.json",
+    files = {k: b"{}" for k in ("kit/catalog.json", "kit/survey/index.json", "kit/survey/bound.json", "servants/mapper/dry-wells.json",
                                  "servants/mapper/mile-nine-b.json", "servants/mapper/frontier/main.mjs")}
     for page in ("index", "mapper/index", "mapper/game", "mapper/frontier"):
         files["servants/" + page + ".html"] = b"<head></head>"
@@ -50,7 +50,7 @@ def trial(root, cmd, port):
         (root / "SHA256SUMS").write_text("".join(f"{tags[k]}  {k}\n" for k in sorted(tags)), encoding="utf8")
         with subprocess.Popen([*cmd, "--port", str(port)], cwd=root, stdout=subprocess.PIPE) as proc:
             try:
-                assert b"127.0.0.1" in proc.stdout.readline()
+                assert f"http://127.0.0.1:{port}/mapper/frontier.html?m01=1".encode() in proc.stdout.readline()
                 url = "/mapper/update.mjs"
                 tag = '"' + tags[name] + '"'
                 assert fetch(port, url, old) == (200, tag, files[name]), run

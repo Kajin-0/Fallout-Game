@@ -7,7 +7,13 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./game.css">
 <link rel="stylesheet" href="./frontier/north.css">
-<script type="module" src="./frontier/main.mjs"></script>
+<script type="module">
+  const q = new URLSearchParams(location.search)
+  if (window.__mapperFixture || q.get('local') === '1' ||
+      (q.get('m01') === '1' && !['dev','pilot','f05','f06'].some(k => q.has(k)))) {
+    await import('./frontier/main.mjs')
+  } else location.replace('./frontier.html?m01=1')
+</script>
 </head>
 <body>
 <main id="host"></main>

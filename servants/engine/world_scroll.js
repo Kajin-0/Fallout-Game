@@ -1674,6 +1674,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   };
 
   window.travelToZone = function travelToZone(zoneId, spawnXY, restoring = false, via, crossing) {
+    // Restore and scripted moves can skip permission checks, never geography.
+    if (window.campaignDistrict && !window.campaignDistrict(zoneId)) {
+      // Field sessions install their destination before arrive() updates
+      // visit.here. Require the registered field page, never a prefix alone.
+      const next = window.SERVANTS_ZONES?.[zoneId];
+      if (!restoring || !window.mapperSession?.entering?.(next)) return false;
+    }
     window.stopTalkingHead2274?.();
     if (typeof modal !== 'undefined' && modal?.open && modal.classList.contains('talkhead2274')) hide();
     clearFieldSkill();

@@ -41,16 +41,6 @@ export function loadPanel(app){
           (manual?'<button data-save="'+id+'"'+(free?'':' disabled')+'>Save</button>':'')+
           (manual&&r?'<button data-delete="'+id+'">Delete</button>':'')+'</article>'
       }).join('')
-      // District saves on this origin remain untouched. Offer explicit import
-      // only when the old envelope is present.
-      for(let i=0;i<6;i++){
-        const old=localStorage.getItem('lastdraw21.slot.'+i)
-        if(!old)continue
-        const button=document.createElement('button')
-        button.textContent='Bring in district slot '+i
-        button.onclick=async()=>{try{await confirmLoad(app.convert(old))}catch(e){error(e)}}
-        $('list').append(button)
-      }
       for(const button of panel.querySelectorAll('[data-load]'))button.onclick=async()=>{
         try{
           const {record,error:why}=repo.read(button.dataset.load)

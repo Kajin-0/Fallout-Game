@@ -1,6 +1,6 @@
 # Servants of the Gate — Modular Act I Vertical Slice (Vault City, 2274)
 
-Open [index.html](index.html) in a browser. Click to walk, Shift-click or double-click to run. Always Run is available in the options menu.
+Start [M01 on loopback](mapper/LEGACY01.md). Click to walk, Shift-click or double-click to run. Always Run is available in the options menu.
 
 ## Shared builds
 
@@ -28,7 +28,7 @@ The private edition is created only when the local sound archives are installed.
 
 ```text
 servants/
-├── index.html               # ~4 KB offline launcher (zero HUD changes)
+├── index.html               # engine frame and M01 redirect
 ├── data/                    # ← Edit these files to add story, maps, NPCs, and items!
 │   ├── items.js             # Papers (Bond Receipt, Work Pass, Connar's Key/Ledger, Raid Ledger, Annex Card) & loadout
 │   ├── zones.js             # Multi-zone plates (1672×941), walkable hex polygons, doors & hotspots
@@ -40,7 +40,9 @@ servants/
 └── tools/                   # unpack_build37.cjs, build_index.cjs, qa_servants.cjs
 ```
 
-## Act I Day 1 Content & Engine Upgrades Included
+## Historical Act I slice and engine notes
+
+The following screenshots, single-file tools and tests document earlier development. Use the M01 launch and review checks above for the campaign.
 - **Large Scrolling Map Engine (`engine/world_scroll.js`)**:
   - Supports arbitrary multi-screen Fallout 2 zones (`2600 × 1480+`) with smooth edge/arrow/drag/follow panning and `Home` recentering at classic character scale.
   - **Seamless Building Roof Cutaways**: Walking through a building doorway smoothly fades that building's roof (`220 ms`) to reveal the interior on the same map, with isometric depth-sorted foreground/background occlusion and `roofImg` hook for custom Blender/Nano Banana roofs.
