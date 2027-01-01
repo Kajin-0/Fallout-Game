@@ -12,7 +12,7 @@ const suits=[null,'jacket','combat']
 const speeds=[4,11]
 // Fix all dice including fumbles and critical hits inside the synchronous
 // fixture only. All RNG hooks and effects stay in this disposable tab.
-async function run({map,gears,suits,seeds,lines,stage,against}){
+async function run({map,gears,suits,seeds,lines,stage,against,capped}){
   const S=mapperSession,Z=S.zone.mapper,grid=Z.scene
   const W=await import('./mapper/world.mjs')
   const contacts=()=>getZoneHumanCombatants().filter(t=>!t.dead)
@@ -64,9 +64,11 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
     test(inBattle()&&canManage())
   }
   function trial(pos,id,suit,index,loadout){
-    const time=performance.now()
+    const time=performance.now(),limit=capped?32:8
     seed=(227404+index*139+pos*3271+map.length*99991)>>>0
     const salt=seed
+    const original=capped?.find(r=>r.seed===salt&&r.id===(id||'punch')&&r.suit===(suit||'suit')&&r.pos===pos)
+    if(capped&&!original)return
     ready()
     seed=salt
     const cell=starts[pos]
@@ -129,7 +131,56 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
       if(!player.moving&&!c.action&&!gate18&&old===c.ap){guards+=c.ap;endTurn()}
       else ap+=Math.max(0,old-c.ap)
     }
-    while(c.active&&state.hp>0&&c.round<=8&&ticks++<4200){
+    // At each settled player decision compare gameplay state, including the
+    // dice cursor. Round labels, elapsed test time and cosmetic poses must
+    // not prevent a match. Store actual round numbers alongside the key.
+    const history=[],seen=new Map(),positions=new Map()
+    let loop,prefix
+    const point=p=>[p.x,p.y]
+    function observe(){
+      const now=gameTicks2274()
+      const body=t=>[...point(t),t.hp,t.dead,t.ko,t.stun,t.prone,t.crippled,t.ap,t.weapon,
+        t.rounds,t.weapons,t.loot,t.withdrawn,t.breaking,t.hostile,t.koUntil>now?t.koUntil-now:0]
+      const legal=['guard']
+      const hand=handAction(state),gun=armed18(),mag=gun&&weaponState()
+      const step=moveStepCost2274()
+      if(c.ap+(c.freeMoveAP||0)>=step)for(const p of player.cell.near)
+        if(freeGround(p,player)&&!Z.trace(player,p,'move'))legal.push(['step',...point(p)])
+      if(gun&&!armLocked(hand)&&mag.rounds<magazineCapacity18(goods[hand].weapon)&&
+          c.ap>=2&&reserve18(hand))legal.push('reload')
+      if(state.hands?.length>1)legal.push('swap')
+      for(const t of getLivingHostiles()){
+        const m=currentMode(hand,t)
+        if(gun){
+          if(!armLocked(hand)&&mag.rounds&&m.range<=m.maxRange&&m.ap<=c.ap&&
+             !Z.trace(player,t,'shot'))legal.push(['shoot',t.id])
+        }else{
+          const path=meleePathToTarget(t)
+          if(path&&attackMoveAP2274(path.length)+m.ap<=c.ap)legal.push(['punch',t.id])
+        }
+      }
+      const timers=(state.events2274||[]).map(e=>[e.kind,e.owner,e.due-now,e.data])
+      const snapshot={player:[...point(player),state.hp,state.active,hand,state.hands,state.bag,
+          state.rounds,state.ammoType,state.gunMode,state.weapons,state.crippled,state.ko,state.stun,c.ap,c.freeMoveAP,c.guard],
+        actors:all.map(body),order:[c.turn,c.target?.id,c.actorOrder,c.remaining,c.acted],
+        pending:[c.action,!!gate18,player.moving,c.queue?.target?.id,timers,state.poisonSeconds],
+        legal}
+      const physical=JSON.stringify(snapshot)
+      const key=physical+'#'+seed
+      const earlier=positions.get(physical),same=seen.get(key)
+      const activity=tries+enemyShots+moves+spent+fills
+      if(same!=null&&same!==c.round)loop=[same,c.round]
+      if(!same)seen.set(key,c.round)
+      if(!earlier)positions.set(physical,c.round)
+      const data={round:c.round,tick:ticks,rng:seed,earlier,activity,...snapshot}
+      history.push(JSON.parse(JSON.stringify(data)))
+    }
+    const maxTicks=limit*525
+    while(c.active&&state.hp>0&&c.round<=limit&&ticks++<maxTicks){
+      if(capped&&!c.action&&!player.moving&&!gate18&&c.turn==='player'){
+        observe()
+        if(loop&&prefix)break
+      }
       if(modal.open)throw Error('Unplanned modal at '+map+' · '+modal.innerText.slice(0,120))
       if(!c.action&&!player.moving&&!gate18&&c.turn==='player')act()
       const a=c.action
@@ -184,29 +235,45 @@ async function run({map,gears,suits,seeds,lines,stage,against}){
       test(c.ap>=0&&(c.enemyAP>=0||c.turn!=='enemy'&&c.enemyAP===undefined))
       if(id)test(weaponState(id).rounds>=0)
       if(c.turn==='enemy'&&!c.action&&c.active)throw Error('Stuck enemy queue')
+      if(capped&&!prefix&&c.round>8)prefix=structuredClone(receipt(8))
     }
-    if(ticks>=4200)throw Error('Combat stalled · '+[map,pos,id,suit,salt,c.turn,c.round,!!gate18,c.action?.kind])
-    const dead=enemies.filter(t=>t.dead).length
-    const result=state.hp<=0?'down':dead===enemies.length?'cleared':!c.active?'escaped':'unresolved'
-    const dropped=id?state.drops.filter(d=>d.id===id&&d.owner==='@player').flatMap(d=>d.loads||[])
-      .reduce((n,v)=>n+(v.rounds||0),0):0
-    const ammoLeft=id?(state.bag[id]?weaponState(id).rounds:0)+(state.bag[stock]||0)+dropped:0
-    jamLost=losses.filter(e=>e.actor==='@player').reduce((n,v)=>n+v.count,0)
-    used=loaded+spare-ammoLeft
-    test(used>=0&&used<=loaded+spare)
-    if(used!==shots+jamLost)throw Error('Unaccounted rounds '+[map,pos,id,suit,salt,used,shots,jamLost])
-    const actions=S.tactics?.summary?.()||{}
-    for(const k of Object.keys(actions))actions[k]-=traced[k]||0
-    const unspent=supply(all)+loose()-dropped,consumed=issued-unspent
-    const actorLoss=losses.filter(e=>e.actor!=='@player').reduce((n,v)=>n+v.count,0)
-    if(consumed!==actions.fired+actorLoss)throw Error('Actor supply mismatch '+JSON.stringify({map,pos,id,salt,hours,issued,unspent,consumed,actions,losses,balance,
-      all:all.map(t=>[t.id,t.weapon,t.rounds,t.weapons,t.loot])}))
-    rows.push({allocated:issued,unspent,consumed,losses,actorLoss,decisions,draws,...(trace.length?{trace}:{}),retreats:decisions.retreat||0,withdrawals:decisions.withdraw||0,retired:all.filter(t=>t.breaking||t.withdrawn).length,
-      map,pos,from:[cell.col,cell.row],seed:salt,id:id||'punch',suit:suit||'suit',startRange,openingWall,
-      ...(loadout?{tier:loadout.tier,health:loadout.health,loaded,spare,
-        opposition:enemies.map(t=>t.id)}:{}),result,hp:state.hp,enemies:enemies.length,dead,civilians:locals.length,collateral:locals.filter(t=>t.hp<t.maxHP).length,bystandersLost:locals.filter(t=>t.dead).length,rounds:Math.min(8,c.round),guard:guards,attackAP:ap,moveAP:spent,
-      enemyAP:enemyCost,used,shots,jamLost,fills,tries,hits,enemyShots,moves,covered,badShots,
-      simulated:+sim.toFixed(2),elapsedMs:+(performance.now()-time).toFixed(2),...actions})
+    if(!capped&&ticks>=maxTicks)throw Error('Combat stalled · '+[map,pos,id,suit,salt,c.turn,c.round,!!gate18,c.action?.kind])
+    function receipt(cap){
+      const dead=enemies.filter(t=>t.dead).length
+      const result=state.hp<=0?'down':dead===enemies.length?'cleared':!c.active?'escaped':'unresolved'
+      const dropped=id?state.drops.filter(d=>d.id===id&&d.owner==='@player').flatMap(d=>d.loads||[])
+        .reduce((n,v)=>n+(v.rounds||0),0):0
+      const ammoLeft=id?(state.bag[id]?weaponState(id).rounds:0)+(state.bag[stock]||0)+dropped:0
+      jamLost=losses.filter(e=>e.actor==='@player').reduce((n,v)=>n+v.count,0)
+      used=loaded+spare-ammoLeft
+      test(used>=0&&used<=loaded+spare)
+      if(used!==shots+jamLost)throw Error('Unaccounted rounds '+[map,pos,id,suit,salt,used,shots,jamLost])
+      const actions=S.tactics?.summary?.()||{}
+      for(const k of Object.keys(actions))actions[k]-=traced[k]||0
+      const unspent=supply(all)+loose()-dropped,consumed=issued-unspent
+      const actorLoss=losses.filter(e=>e.actor!=='@player').reduce((n,v)=>n+v.count,0)
+      if(consumed!==actions.fired+actorLoss)throw Error('Actor supply mismatch '+JSON.stringify({map,pos,id,salt,hours,issued,unspent,consumed,actions,losses,balance,
+        all:all.map(t=>[t.id,t.weapon,t.rounds,t.weapons,t.loot])}))
+      return {allocated:issued,unspent,consumed,losses,actorLoss,decisions,draws,...(trace.length?{trace}:{}),retreats:decisions.retreat||0,withdrawals:decisions.withdraw||0,retired:all.filter(t=>t.breaking||t.withdrawn).length,
+        map,pos,from:[cell.col,cell.row],seed:salt,id:id||'punch',suit:suit||'suit',startRange,openingWall,
+        ...(loadout?{tier:loadout.tier,health:loadout.health,loaded,spare,
+          opposition:enemies.map(t=>t.id)}:{}),result,hp:state.hp,enemies:enemies.length,dead,civilians:locals.length,collateral:locals.filter(t=>t.hp<t.maxHP).length,bystandersLost:locals.filter(t=>t.dead).length,rounds:Math.min(cap,c.round),guard:guards,attackAP:ap,moveAP:spent,
+        enemyAP:enemyCost,used,shots,jamLost,fills,tries,hits,enemyShots,moves,covered,badShots,
+        simulated:+sim.toFixed(2),elapsedMs:+(performance.now()-time).toFixed(2),...actions}
+    }
+    const row=receipt(limit)
+    if(capped){
+      const finished=row.result!=='unresolved'
+      const last=history.at(-1),prior=history.find(t=>t.round>=28)
+      const progress=last&&prior&&last.round>prior.round&&
+        (last.activity>prior.activity||last.rng!==prior.rng||last.player[2]!==prior.player[2]||
+         JSON.stringify(last.actors)!==JSON.stringify(prior.actors))
+      const status=finished?'resolved':loop?'deterministic loop':
+        ticks<maxTicks&&c.round>limit&&progress?'progressing at cap':'blocked'
+      Object.assign(row,{prefix:prefix||structuredClone(row),status,loop,history,finalRng:seed,
+        pending:[c.action?.kind,c.action?.t,!!gate18,!!player.moving,state.events2274]})
+    }
+    rows.push(row)
   }
   Math.random=dice
   try{
@@ -255,17 +322,35 @@ boot(async ctx=>{
     pass('Six arenas, two lanes and five gear snapshots',rows.length)
     return
   }
-  const full=process.argv.includes('--full')
+  // --capped takes one of the paired eight-round ledgers. Match the entire
+  // historical prefix (including costs and draws) before accepting a result.
+  const index=process.argv.indexOf('--capped')
+  const full=index!==-1||process.argv.includes('--full')
+  let open
+  if(index!==-1){
+    const ledger=JSON.parse(fs.readFileSync(process.argv[index+1])).rows
+    assert.equal(ledger.length,600)
+    open=ledger.filter(r=>r.result==='unresolved')
+    assert.equal(open.length,235)
+    assert(open.every(r=>r.rounds===8))
+  }
   const rows=[],data={policy:'8 rounds · 50ms simulated steps · 38 HP · 7 rounds (16 SMG) or capacity plus 4 spare',rows}
+  if(open)data.policy=data.policy.replace('8 rounds','32 rounds maximum, original open cases')
   for(const map of full?places:['ambush','flour','rats']){
     const io=await site('trail-'+map,'city')
     await io.f.evaluate(async()=>{
       Object.assign(state.bag,{pistol:1,huntingRifle:1,jacket:1,combat:1,smg10:1})
       await mapperBanks.ensure(state,mapperSession.map.actors,false,true)
     })
-    const series=await io.f.evaluate(run,{map,gears,suits,seeds:full?speeds:[4],lines:full?5:2})
+    const capped=open?.filter(r=>r.map===map)
+    const series=await io.f.evaluate(run,{map,gears,suits,seeds:full?speeds:[4],lines:full?5:2,capped})
     rows.push(...series)
     fs.writeFileSync(file('engagements.json'),JSON.stringify(data))
+    if(capped){
+      const clean=({elapsedMs,trace,...row})=>row
+      assert.deepEqual(series.map(r=>clean(r.prefix)),capped.map(clean))
+      assert(series.every(r=>r.history.length&&r.rounds<=32))
+    }
     const sum=k=>series.reduce((a,r)=>a+r[k],0)
     assert(!sum('badShots'))
     assert.equal(new Set(series.map(r=>[r.from,r.seed,r.id,r.suit].join('/'))).size,series.length)
@@ -273,7 +358,7 @@ boot(async ctx=>{
       down:series.filter(t=>t.result==='down').length,dead:sum('dead'),turns:sum('rounds'),
       ammo:sum('used'),enemyShots:sum('enemyShots'),allocated:sum('allocated'),issued:sum('issued'),unspent:sum('unspent'),consumed:sum('consumed'),lost:sum('actorLoss'),retreats:sum('retreats'),badShots:sum('badShots'),batchMs:Math.round(sum('elapsedMs'))})
   }
-  assert.equal(rows.length,full?600:72)
-  assert(rows.some(r=>r.used&&r.dead)&&rows.some(r=>r.enemyShots)&&rows.some(r=>r.moveAP>0))
+  assert.equal(rows.length,open?235:full?600:72)
+  if(!open)assert(rows.some(r=>r.used&&r.dead)&&rows.some(r=>r.enemyShots)&&rows.some(r=>r.moveAP>0))
   pass('Controlled encounters',rows.length)
 },progression?entry+'&f06=1':entry)
