@@ -175,7 +175,7 @@ export function populate(map,reg,p,make,profile,seed,stats,brush,adaptive=false,
       // The low fringe favours gaps between crowns. Avoid concentrating
       // all undergrowth at the same high-mass anchors as the canopy.
       const fringe=type==='toe'&&stats.glade&&t.zone==='auto'
-      const w=brush?t.legal?brush.weight(t):0:weight(type,t)*(fringe?(1-t.mass)**2:1)
+      const w=brush?t.legal?brush.weight(t,type):0:weight(type,t)*(fringe?(1-t.mass)**2:1)
       if(!w)continue
       const access=face?1/(1+(steps(W.project(map,t.u,t.v),face)/8)**3):1
       candidates.push({t,rank:-Math.log(1-noise(seed,t.u,t.v,id))/(w*access)})
@@ -186,7 +186,7 @@ export function populate(map,reg,p,make,profile,seed,stats,brush,adaptive=false,
     // Utility and shoreline assemblies already contain accent plants.
     const accents=type==='open'?stamps.filter(a=>['house','shore','shoulder'].includes(a.type))
       .flatMap(a=>a.stamp.objects).filter(o=>/^weed(0[1-4]|2[456])$/.test(reg.get(o.proto)?.tags?.[2])).length:0
-    const budget=brush?.budget??(type==='open'?Math.max(0,(climate?.count??tufts(land))-accents):Math.round(scope*rate/100))
+    const budget=brush?.limit?.(type,rate,area)??brush?.budget??(type==='open'?Math.max(0,(climate?.count??tufts(land))-accents):Math.round(scope*rate/100))
     const row={type,budget,candidates:candidates.length,planned:0}
     stats.passes.push(row)
     const order=candidates.slice()

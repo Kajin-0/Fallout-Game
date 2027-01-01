@@ -1,5 +1,7 @@
 // Detached proposals never enter project history, autosave or F5 until Apply.
 import {capabilities,specification,version,defaults,siteOptions} from './location-spec.mjs'
+import {choices,profiles,landscape} from './location-brief.mjs'
+import {frameField,suitability} from './loc02/preview.mjs'
 import * as X from './project.mjs'
 import {compilePlay} from './world.mjs'
 import {artwork} from './render.mjs'
@@ -7,9 +9,10 @@ import {viewport} from './viewport.mjs'
 
 const $=id=>document.getElementById(id)
 const store='servants.mapper.v1.references.location'
-const selected=id=>capabilities.find(c=>c.recipe===id)
-const options=()=>[...new Set(capabilities.map(c=>c.group))].map(group=>
-  '<optgroup label="'+group+'">'+capabilities.filter(c=>c.group===group).map(c=>
+const presets=[...capabilities,...choices]
+const selected=id=>presets.find(c=>c.recipe===id)
+const options=()=>[...new Set(presets.map(c=>c.group))].map(group=>
+  '<optgroup label="'+group+'">'+presets.filter(c=>c.group===group).map(c=>
     '<option value="'+c.recipe+'">'+c.label+'</option>').join('')+'</optgroup>').join('')
 function audit(root,base,signal){
   return new Promise((resolve,reject)=>{
@@ -32,15 +35,25 @@ export function locationBuilder(api){
   const {state,render}=api
   let opened=false,cell,job,proposal,service,note='',drag
   let recipe='terrain/road',seed='227404',site=defaults()
+  let profile='rocky_valley',time='day',dressing='0',exclude=[]
+  const isField=()=>recipe===landscape.recipe
   function load(data){
     const spec=specification(JSON.parse(data))
     recipe=spec.recipe
+    profile=spec.profile||'rocky_valley'
+    time=spec.time||'day'
+    dressing=String(spec.dressing||0)
+    exclude=spec.exclude||[]
     site=spec.site||defaults()
     seed=String(spec.seed)
   }
   try{load(localStorage.getItem(store))}catch{}
   const current=()=>{
     if(!/^(0|[1-9]\d*)$/.test(seed))throw Error('Use whole decimal digits without leading zeroes.')
+    if(isField()){
+      if(!/^(0|[1-9]\d*)$/.test(dressing))throw Error('Use decimal digits for dressing.')
+      return specification({version:2,recipe,profile,seed:Number(seed),time,dressing:Number(dressing),exclude})
+    }
     return specification({version,recipe,seed:Number(seed),...(recipe.startsWith('site/')?{site}:{})})
   }
   function reflect(text=note){
@@ -58,9 +71,17 @@ export function locationBuilder(api){
     $('locReject').textContent=busy?'Cancel':'Reject'
     $('locPreview').disabled=!!problem
     $('locFloor').hidden=!ready||cap.maps===1
-    $('locCut').hidden=!ready
+    $('locCut').hidden=!ready||isField()
     $('locCut').setAttribute('aria-pressed',!!proposal?.cut)
     for(const node of cell.querySelectorAll('select,input,button[data-spec]'))node.disabled=busy
+    $('locLandscape').hidden=!isField()
+    $('locProfile').value=profile
+    $('locWeather').value=time
+    $('locDress').value=dressing
+    $('locPlan').hidden=!ready||!isField()
+    $('locPlan').setAttribute('aria-pressed',!!proposal?.heat)
+    $('locExclude').textContent=exclude.length+' protected areas · Clear'
+    $('locExclude').hidden=!isField()||!exclude.length
     $('locSite').hidden=!recipe.startsWith('site/')
     for(const k in siteOptions)$('loc-'+k).value=site[k]
     $('locPreset').value=recipe
@@ -87,17 +108,28 @@ export function locationBuilder(api){
     const {map,scene,visual,view,cut}=proposal
     const {canvas}=state()
     const size=canvas.clientWidth+'x'+canvas.clientHeight
-    if(size!==proposal.size){view.fit(map);proposal.size=size}
-    view.render({scene,visual,cut,selection:[]})
+    if(size!==proposal.size){
+      view.fit(map)
+      if(isField())frameField(view,canvas,map,proposal.manifest.bounds)
+      proposal.size=size
+    }
+    const overlay=proposal.heat?suitability(map,proposal.fields,proposal.manifest.roads):null
+    view.render({scene,visual,cut,selection:[],overlay,previewHour:isField()?proposal.root.hero.hour:undefined})
   }
   function show(index){
     const {root,registry,report}=proposal,{kit}=state()
     const map=root.maps[index],scene=compilePlay(map,registry)
     Object.assign(proposal,{index,map,scene,visual:artwork(scene,kit.art),size:null})
+    describe()
+    render()
+  }
+  function describe(){
+    const {report,map,index}=proposal
     const r=report.maps[index]
     reflect([map.title,r.reachable+' reachable · '+map.objects.length+' pieces',
+      ...(isField()?[proposal.heat?'Green fit · Red excluded · Ivory public · Amber freight · Mint lot':
+        proposal.manifest.stats.groups+' groups · '+proposal.manifest.roads.lot.choices+' viable lots']:[]),
       ...report.warnings].join('\n'))
-    render()
   }
   async function preview(){
     cancel()
@@ -110,7 +142,7 @@ export function locationBuilder(api){
       reflect('Generating '+selected(recipe).label+'…')
       const reply=await fetch('./location-preview',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(spec)})
       if(!reply.ok)throw Error(reply.status===429?'Editor busy. Try again after the other preview.':'Preset refused. Check kit, library and seed in the CLI.')
-      const {spec:echo,text,sha256}=await reply.json()
+      const {spec:echo,text,sha256,manifest,fields}=await reply.json()
       const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))
       if(signal.aborted)return
       if(JSON.stringify(specification(echo))!==JSON.stringify(spec)||
@@ -133,7 +165,7 @@ export function locationBuilder(api){
       if(state().root!==root||state().doc!==doc||api.dirty()||!cell?.isConnected||
          locks.size||hidden.size||!$('session').hidden)throw Error('Draft changed. Preview again.')
       job=null
-      proposal={root:next,origin:root,registry,report,view:viewport(canvas,kit.art),cut:false}
+      proposal={root:next,origin:root,registry,report,manifest,fields,view:viewport(canvas,kit.art),cut:false}
       isolate(true)
       show(next.maps.indexOf(X.page(next)))
     }catch(e){if(!signal.aborted)cancel(e.message)}
@@ -142,6 +174,12 @@ export function locationBuilder(api){
     cell=host
     cell.innerHTML='<details'+(opened?' open':'')+'><summary>Location Builder</summary>'+
       '<label>Preset<select id="locPreset">'+options()+'</select></label>'+
+      '<div id="locLandscape" hidden><label>Landform<select id="locProfile">'+
+        profiles.map(p=>'<option value="'+p.id+'">'+p.family+' · '+p.label+'</option>').join('')+
+      '</select></label><div class="row"><label>Start<select id="locWeather"><option value="day">Day</option>'+
+        '<option value="night">Night</option></select></label>'+
+        '<label>Dressing<input id="locDress" inputmode="numeric" maxlength="10"></label></div>'+
+        '<button id="locExclude" hidden></button></div>'+
       '<div id="locSite" hidden>'+Object.entries(siteOptions).map(([key,choices])=>
         '<label>'+({brief:'Building',upkeep:'Upkeep',time:'Start'})[key]+'<select id="loc-'+key+'">'+
         Object.entries(choices).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>'
@@ -150,7 +188,7 @@ export function locationBuilder(api){
       '<div class="row"><button id="locPreview" class="affirm">Preview</button>'+
       '<button id="locReroll">Reroll</button><button id="locApply" class="affirm">Apply</button>'+
       '<button id="locReject"></button></div>'+
-      '<div class="row"><button id="locCut">Cutaway</button><button id="locFloor">Switch floor</button></div>'+
+      '<div class="row"><button id="locPlan" hidden>Suitability</button><button id="locCut">Cutaway</button><button id="locFloor">Switch floor</button></div>'+
       '<p id="locStatus" role="status"></p>'+
       '<div class="row"><button data-spec id="locLoad">Load spec</button><button data-spec id="locSave">Save spec</button></div>'+
       '<input id="locFile" type="file" accept=".json" hidden></details>'
@@ -165,6 +203,11 @@ export function locationBuilder(api){
       cancel()
     }
     for(const k in siteOptions)$('loc-'+k).onchange=e=>{site[k]=e.target.value;cancel()}
+    $('locProfile').onchange=e=>{profile=e.target.value;cancel()}
+    $('locWeather').onchange=e=>{time=e.target.value;cancel()}
+    $('locDress').oninput=e=>{dressing=e.target.value;cancel()}
+    $('locExclude').onclick=()=>{exclude=[];cancel()}
+    $('locPlan').onclick=()=>{proposal.heat=!proposal.heat;describe();render()}
     $('locSeed').oninput=e=>{seed=e.target.value;cancel()}
     $('locPreview').onclick=preview
     $('locReject').onclick=()=>cancel('Draft unchanged.')

@@ -37,3 +37,26 @@ To reproduce the control matrix, use [locations.mjs](../locations.mjs) from a564
 - **Visual error check.** One district per area. Maximize nearby reachable candidates in a fixed projected window, tie by address. Check the nearest fitting by projected Manhattan distance. Twelve of twelve selected doors separate components, eleven are reachable. The Vault 15 threshold is outside the permissive start component. Four nearby fittings retain no ink after static overdraw. The plates omit actors, roofs, egg reveal, scripts and dynamic effects. Keep all of those uncertainties explicit. Use the original visible frame even for containers. These inspection results are separate from human approval.
 
 The SQLite file, palettes, native plates and records remain private. The game never queries the atlas.
+
+## P07–13 · Geography
+
+Use [the same builder from the CLI or Mapper](../../../docs/locations/AUTHORING.md#landform-and-approaches). For repeated generation in a single trusted Node process, use a context per immutable installation. The returned project is the exact JSON string that Mapper loads. Keep the context private.
+
+```js
+import {context} from './servants/tools/loc02/inputs.mjs'
+import {generateLocation} from './servants/tools/locations.mjs'
+const ctx = context(process.env.KIT)
+const brief = {version:2, recipe:'landscape/terrain', profile:'rocky_valley', seed:271101}
+const field = generateLocation(brief, ctx)
+const next = generateLocation({...brief, dressing:7}, ctx)
+if (next.manifest.roadHash !== field.manifest.roadHash) throw Error('Road drift')
+console.log(field.manifest.roads, field.manifest.metrics)
+```
+
+- Request keys are closed. Seed and dressing are unsigned 32-bit integers. The namespace, stable stream name and optional variation pick independent streams. The manifest signs the export, records inputs for the current draw and separates the field from both proposed paths. Compare matching generation revisions and kit digests. Keep exports if hand editing.
+- Profiles identify a substrate, landform, resource, constraints, native supports and representative survey. The generator samples elevation, drainage, rock, exposure and resource potential in world coordinates before selecting receiving ground. These are planning fields. The play surface is still the native lattice. A graded pass can be expensive without being blocked. No simulated erosion, damage from contaminants or excavated interiors.
+- Optional `exclude` holds at most four inclusive rectangles [left, top, right, bottom] in the 40 × 34 local field. Excluded ground remains printed. The route and scatter pass avoid it. Covering a pass must result in a detour or a refusal. A blocked diagonal cannot jump a corner. No automatic rerolls.
+- Manifest paths under roads use absolute floor U,V. Play proofs under routes use native col,row. The fields table contains U,V followed by rounded hundredths of elevation, drainage, rock, exposure, potential, suitability and cost, the substrate and a protection bit. The proposed lot records both a selected parcel and a failed alternative. Inspect the reason before loosening a constraint.
+- Ground edges are checked where native material contacts can be classified. Reject incompatible signatures, pure islands and excessive single mixed prints. A clean score leaves texture, unknown contacts and player-scale readability to check visually. The ENV01 groups remain ordinary individual objects with their original edit metadata. No generator runs in F5.
+
+Run `node --test servants/tools/loc02/landscape.test.mjs`. With KIT this also checks independent streams, publication safety and replay. Use `matrix(ctx)` from profiles.mjs to enumerate the three fixed terrain seeds per profile, one record per draw including failures. Use `qa_loc02.cjs` in Mapper against the source test server for UI parity. Terrain-only examples are deliberately more open than developed town references. Five underground profiles qualify floor materials and reservations only. Tunnel and bunker supports repeat across seeds. Normalized path geometry and ground material diversity are separate measurements.

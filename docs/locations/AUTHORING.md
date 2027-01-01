@@ -52,6 +52,19 @@ Open `http://127.0.0.1:8174/mapper/?references=1` in a disposable profile. Choos
 
 **Save spec** downloads a JSON recipe and remembers the last exported recipe in this browser. **Load spec** reads it back. The spec describes the initial draw. It carries no edits, art, map paths or output names. Save or export the actual project separately. A newer generator or different kit can change output. Keep the build receipt with the original project.
 
+### Landform and approaches
+
+Choose **Landscape & approaches**, then **Rocky valley** and seed 271101. In the preview select **Suitability** to see green buildable ground, red exclusions, ivory public way, amber service spur and the receiving plot. Change **Dressing** alone to keep both paths. Set **Start** for F5 lighting. Try 271102 and 271103 to compare new approaches.
+
+```sh
+node "$L" capabilities 2
+printf '%s\n' '{"version":2,"recipe":"landscape/terrain","profile":"rocky_valley","seed":271101}' > "$D/valley.json"
+node "$L" author "$D/terrain-271101" < "$D/valley.json"
+node "$L" check "$D/terrain-271101/project.json"
+```
+
+Use a new private output directory. Keep brief, manifest, fields and audit beside the project. [Geography rules and API](../../servants/tools/loc02/README.md#p0713--geography) describe units, exclusions, replay and the limits of floor studies. The version 1 presets remain available.
+
 ### Agent example
 
 ```sh
