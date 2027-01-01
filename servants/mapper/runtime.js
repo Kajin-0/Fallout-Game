@@ -839,7 +839,7 @@
     }
 
     const m=current=zone.mapper;
-    m.followCorners=window.mapperSession?.root.edition===5;
+    m.followCorners=window.mapperSession?.root.edition===5||!!m.scene.map.exits?.some(e=>e.vertical);
     window.mapperSession?.prepareResidents(zone);
     const appearances=new Map(zone.zoneActors.filter(a=>crew.some(t=>t.id===a.id&&(t.when||window.mapperSession?.evacuated))).map(a=>[a.id,a.hiddenWhen]));
     if(m.scene.map.spatial)m.actors=()=>[

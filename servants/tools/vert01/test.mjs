@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as W from '../../mapper/world.mjs'
 import * as X from '../../mapper/project.mjs'
+import {passingPlace} from '../../mapper/zone.mjs'
 import * as V from '../../mapper/vertical.mjs'
 import {measure} from '../gen02/modular/native.mjs'
 import {generate} from './workshop.mjs'
@@ -22,6 +23,12 @@ for(const seed of [271501,271502])for(const kind of ['ladder','stairs']){
       assert(face)
       assert.equal(V.approach(sc,e,new Set([face])),null)
       const {p,q}=V.landing(next,e,new Set())
+      // A follower that stopped in front of the ladder can yield a
+      // real neighbor. Until the step completes the face remains occupied.
+      const start=V.approach(next,next.map.exits.find(x=>x.id===e.target))
+      const other=passingPlace(next)(start,p,2,c=>c!==p,W.hexDistance,()=>[start])
+      assert(other&&start.near.includes(other)&&other!==p)
+      assert(!next.map.exits.some(x=>V.approach(next,x)===other))
       assert.equal(V.landing(next,e,new Set([p])),null)
       assert.equal(V.landing(next,e,new Set([q])),null)
       assert.equal(next.at(X.landing(root,e).point),p)
