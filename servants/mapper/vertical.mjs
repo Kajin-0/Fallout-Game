@@ -43,6 +43,14 @@ export function validateFloors(root,reg){
     const lower=v.method==='up'||v.method==='ascend'
     require(map.floorRole===(lower?'underground':'surface')&&
       dest.floorRole===(lower?'surface':'underground'),'Inverted floor role')
+    // Older projects may have intentionally displaced links. Only generated
+    // stacks opt into the world-space contract, in both directions.
+    if('stack'in v||'stack'in back.vertical){
+      const other=face(dest,back),stair=['ascend','descend'].includes(v.method)
+      const run=stair?(lower?-1:1):0
+      require(v.stack===1&&back.vertical.stack===1&&
+        other.x-o.x===-336*run&&other.y-o.y===128*run,'Misaligned vertical stack')
+    }
     const pins=new Set(map.survey.pins.map(h=>String(h)))
     const contacts=hardware[v.method][2]
     require(contacts.every(([dx,dy])=>{
