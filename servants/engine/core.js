@@ -1996,7 +1996,7 @@ function renderStatus16() {
       const s = btn.dataset.status;
       if (s === 'fuse') manageFuse2274();
       else if (s === 'sneak') toggleSneak16();
-      else if (s === 'run') { alwaysRun16 = !alwaysRun16; audio.play('tick'); renderStatus16(); update(alwaysRun16 ? 'Always Run enabled.' : 'Always Run disabled.'); }
+      else if (s === 'run') { alwaysRun16 = localOption2274('alwaysRun',!alwaysRun16); audio.play('tick'); renderStatus16(); update(alwaysRun16 ? 'Always Run enabled.' : 'Always Run disabled.'); }
       else if (s === 'poison' || s === 'crippled') skill16();
       else if (s === 'radiated' || s === 'level') character();
       else if (s === 'addicted') openPipBoy21('status');
@@ -2504,7 +2504,7 @@ function examineTarget16(id) {
     return update(ct.name+'. '+(ct.dead?'Dead.':examineCondition21(ct.hp,ct.maxHP)+awareTxt));
   }
   if(ct?.isRat)return rats.examine(ct);
-  if (ct && ct.isNpc) {
+  if (ct && (ct.isNpc || allCompanions2274().includes(ct))) {
     const cond = examineCondition21(ct.hp, ct.maxHP).replace(/^It /, 'They ').replace(/^They is /, 'They are ');
     if (ct.dead) { update('You see: Dead ' + ct.name + '.'); return; }
     const baseDesc = id.startsWith('zactor:')
@@ -2530,6 +2530,7 @@ function examineTarget16(id) {
     if (dr && goods[dr.id]) update('You see: ' + goods[dr.id].name + (dr.qty > 1 ? ' ×' + dr.qty : '') + ' lying in the dust.');
     return;
   }
+  if (!targets[id]) return;
   const text = state.room ? targets[id].examine :
     id === 'cache'
       ? (!state.story?.lockerUnlocked
@@ -2557,10 +2558,19 @@ function openUseItemMenu2274(directTarget) {
 }
 window.openUseItemMenu2274 = openUseItemMenu2274;
 
-// Authentic Fallout 2 universal Push in doorways (works for companions and ALL non-hostile NPCs!)
+// actions.cc actionCheckPush uses an active critter and the talk gate.
+// An open menu may outlive a patrol step, so check again at execution.
+function canPush2274(t) {
+  if (!t || t===player || t.dead || t.hp<=0 || t.downed || t.ko || t.hostile || t.separated ||
+      t.withdrawn || t.hidden || inBattle() || t.zoneId && t.zoneId!==ACTIVE_ZONE_ID ||
+      t.waitingZone && t.waitingZone!==ACTIVE_ZONE_ID || localRange(player,t)>12) return false;
+  return !window.traceChannel(player,t,'sight') || meleePathToTarget(t)!==null;
+}
 function pushActor2274(target) {
-  if (!target || target.dead || target.hostile || inBattle()) return false;
-  if (typeof crew === 'object' && crew.includes(target)) { pushWorker16(target.id); return true; }
+  if (!canPush2274(target)) return false;
+  if (ACTIVE_ZONE_ID==='processingGate' && crew.some(w=>w===target||w.id===target.id)) {
+    pushWorker16(target.id); return true;
+  }
   if (typeof walker19 === 'object' && (target === walker19 || target.id === 'walker21')) {
     if (typeof pushWalker21 === 'function') { pushWalker21(); return true; }
   }
@@ -2634,6 +2644,8 @@ function openYardMenu16(id, clientX, clientY, propMeta = null, fromHold = false)
   const cleanPropId = isZoneProp ? id.slice(6) : id;
   const isNPC = isZoneNpc || ['keeper', 'cook', 'fitter', 'clerk', 'walker21'].includes(id);
   const isEnemy = id === 'enemy';
+  const isCompTarget = !!ct && allCompanions2274().includes(ct);
+  if ((isZoneNpc || id.startsWith('companion:')) && !ct) return;
   const title = propMeta?.name || ct?.name || (id === 'walker21' ? 'Roxy' : id.startsWith('__drop:') ? (goods[state.drops?.[Number(id.slice(7))]?.id]?.name || 'Dropped item') : (NAMES16[id] || targets[id]?.name || targets[id]?.label || cleanPropId));
   const acts = [];
   if (isZoneProp && propMeta) {
@@ -2651,6 +2663,13 @@ function openYardMenu16(id, clientX, clientY, propMeta = null, fromHold = false)
       if (canAim) acts.push({ icon: 'aim', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, state.combat.foe) });
     } else {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
+    }
+  } else if (isCompTarget) {
+    if (ct.dead) {
+      if (!inBattle()) acts.push({icon:'use',label:'Loot',fn:()=>lootCompanion2274(ct)});
+    } else if (!inBattle() && !ct.hostile && companionsPresentHere2274().includes(ct)) {
+      acts.push({icon:'talk',label:'Combat Control',fn:()=>openCompanionControl2274(hide,ct)});
+      acts.push({icon:'use',label:'Trade Gear',fn:()=>openAllyTrade2274(hide,ct)});
     }
   } else if (isNPC && ct) {
     if((ct.isDog||ct.isRat||ct.isWild)&&ct.dead){ /* Look only. */ }
@@ -2680,20 +2699,11 @@ function openYardMenu16(id, clientX, clientY, propMeta = null, fromHold = false)
   }
   // Authentic Fallout 2: Hold-Click Action Menu exposes Backpack (Use Item) and Skilldex on EVERY interactive target!
   if (!inBattle() && !id.startsWith('__drop:')) {
-    const tMeta = { id: isZoneProp ? cleanPropId : id, label: title, kind: isNPC ? 'actor' : isEnemy ? 'enemy' : 'prop', actor: ct, prop: propMeta };
+    const tMeta = { id: isCompTarget ? 'companion' : isZoneProp ? cleanPropId : id, label: title, kind: isNPC || isCompTarget ? 'actor' : isEnemy ? 'enemy' : 'prop', actor: ct, prop: propMeta };
     if (!ct?.dead) acts.push({ icon: 'item', label: 'Use Item…', fn: () => openUseItemMenu2274(tMeta) });
     acts.push({ icon: 'skill', label: 'Skilldex…', fn: () => skill16(tMeta) });
   }
-  const isCompTarget = !!(ct && (ct === state.companion || (state.party || []).includes(ct)));
-  if (isCompTarget && !ct.dead && !inBattle()) {
-    acts.push({ icon: 'talk', label: 'Combat Control', fn: () => openCompanionControl2274(hide, ct) });
-    acts.push({ icon: 'use', label: 'Trade Gear', fn: () => openAllyTrade2274(hide, ct) });
-    acts.push({ icon: 'push', label: 'Push', fn: () => pushActor2274(ct) });
-  } else if (['cook', 'fitter', 'clerk'].includes(id) && !inBattle() && !ct?.dead && !ct?.hostile) {
-    acts.push({ icon: 'push', label: 'Push', fn: () => pushWorker16(id) });
-  } else if (id === 'walker21' && !inBattle() && !ct?.dead && !ct?.hostile) {
-    acts.push({ icon: 'push', label: 'Push', fn: () => pushWalker21() });
-  } else if (isNPC && ct && !inBattle() && !ct.dead && !ct.hostile && !ct.isWild && !ct.isRat && ct.skin !== 'Radscorpion') {
+  if ((isCompTarget || isNPC) && canPush2274(ct) && !ct.isWild && !ct.isRat && ct.skin !== 'Radscorpion') {
     acts.push({ icon: 'push', label: 'Push', fn: () => pushActor2274(ct) });
   }
   acts.push({ icon: 'cancel', label: 'Cancel', cls: 'cancel16', fn: () => {} });

@@ -738,6 +738,12 @@ window.initServantsModule = function initServantsModule() {
         };
         stage.querySelector('.th-review').onclick = () => {
           if (typeof wantSound === 'boolean' && wantSound) audio.play('tick');
+          // A refused trade temporarily replaces the caption. Replay the
+          // matching line together with the voice, preserving its markup.
+          if (stage.barterNotice) {
+            npcBox.replaceChildren(...stage.barterNotice);
+            stage.barterNotice = null;
+          }
           npcBox.scrollTop = 0;
           replay();
         };

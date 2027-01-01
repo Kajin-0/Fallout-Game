@@ -5510,6 +5510,11 @@ function placeCompanionNearPlayer(cp=null,force=false){
 }
 window.placeCompanionNearPlayer=placeCompanionNearPlayer;
 
+function lootCompanion2274(cp){
+  if(!cp?.dead||cp.zoneId!==ACTIVE_ZONE_ID||inBattle()||modal.open||!allCompanions2274().includes(cp))return;
+  ensureCompanionInventory2274(cp);
+  loot22('companion',cp.name,cp.bag,false,cp);
+}
 function syncCompanionMarker2274(){
   const host=$('#markers');
   if(!host)return;
@@ -5548,10 +5553,7 @@ function syncCompanionMarker2274(){
         if(heldMenu){heldMenu=false;return;}
         const cur=getCur();
         if(!cur)return;
-        if(cur.dead){
-          if(!inBattle()&&!modal.open){ensureCompanionInventory2274(cur);loot22('companion',cur.name,cur.bag,false,cur);}
-          return;
-        }
+        if(cur.dead)return lootCompanion2274(cur);
         if(tryFieldSkill('companion',{actor:cur}))return;
         if(!inBattle()&&!modal.open)openCompanionControl2274(hide,cur);
       };
@@ -5920,7 +5922,7 @@ function openCompanionControl2274(backFn=hide,targetCp=null){
     };
     openSub();
   }]);
-  if(!cp.downed&&!inBattle()){
+  if(canPush2274(cp)){
     opts.push(['“Step aside for a second.” (Push)',()=>{hide();pushActor2274(cp);}]);
   }
   if(cp.waitingZone){
