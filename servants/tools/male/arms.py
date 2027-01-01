@@ -3,9 +3,9 @@ Reconstruct out-of-plane turns with the front and rear views, constrain in 3D.""
 from rig import *
 pistols=['pistol','pistol223','plasmaPistol']
 weapons=pistols+['huntingRifle','smg10','spear']
-length={'huntingRifle':.803,'smg10':.357,'spear':1.014}
-back={'huntingRifle':.273,'smg10':.087,'spear':1.076}
-bore={'huntingRifle':.126,'smg10':.137,'spear':0}
+length={'huntingRifle':.75855,'smg10':.357,'spear':1.014}
+back={'huntingRifle':.3014289,'smg10':.087,'spear':1.076}
+bore={'huntingRifle':.055725,'smg10':.137,'spear':0}
 length.update(pistol=.311,pistol223=.352,plasmaPistol=.377)
 back.update(pistol=.06,pistol223=.07,plasmaPistol=.058)
 bore.update(pistol=.116,pistol223=.121,plasmaPistol=.13)

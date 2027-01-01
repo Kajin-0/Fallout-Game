@@ -99,7 +99,7 @@ def native(text, target, bank, out, family=FAMILY):
                         raise ValueError('Missing or added muzzle marker')
                     if marker:
                         ratio = 1.5 if actor == 'Vault' else 1
-                        if family in ('smg10', 'pistol'):
+                        if family in ('smg10', 'pistol', FAMILY):
                             cell[7:9] = [round(x/ratio, 3) for x in marker]
                         errors.append(math.dist(cell[7:9], [x/ratio for x in marker]))
                     for layer in ('light', 'shadow'):
@@ -176,7 +176,7 @@ def overlays(text, target, bank, residents, out, family=FAMILY):
         images = []
         for folder, actor, key, rec in batch:
             page, sample = plate(folder, actor, key)
-            if family in ('smg10', 'pistol') and 'point' in rec:
+            if family in ('smg10', 'pistol', FAMILY) and 'point' in rec:
                 cells = json.loads((folder/actor/(key.replace('/', '-')+'.json')).read_bytes())
                 points = cells['points']
                 for old, new in zip(rec['point'], points, strict=True):

@@ -86,9 +86,9 @@ def register(folder,out,actor,keys):
             if not all(c['joints'].get('tip') for row in rows for c in row):
                 raise ValueError('Missing spear tip')
         bank[key]=dict(src=str(rel),size=plate['size'],frames=frames,ms=ms,hit=hit)
-        if key=='heavy/Flame' and r['verification'].get('equipment'):
-            # The new forward pipe adds 120 mm after the sight.
-            bank[key]['ventLength']=1.197
+        if key=='heavy/Flame':
+            from support_props import LENGTH
+            bank[key]['ventLength']=LENGTH
         if key in ('spear/Cast','rocketLauncher/Launch'):
             expected=15 if key=='spear/Cast' else 7
             if len(frames)!=expected or len(r.get('projectile',[]))!=6:raise ValueError('Missing release')

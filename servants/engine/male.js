@@ -3,7 +3,7 @@
 // origin. The marker after the rectangle is either a muzzle or the spear tip.
 const maleMotion = (() => {
  const sheets=[],runPages=[], rifles=new Set(['huntingRifle','combatShotgun','laserRifle']);
- const sidearms=new Set(['pistol','pistol223','plasmaPistol']);
+ const sidearms=new Set(['pistol','pistol223','plasmaPistol','pulsePistol']);
  const spears=new Set(['spear','sharpenedSpear','throwingSpear']);
  const pistol=id=>sidearms.has(id);
  const authored=id=>pistol(id)||rifles.has(id)||id==='smg10'||spears.has(id);

@@ -26,7 +26,7 @@ async function check(){
    const must=(v,msg)=>{if(!v)throw Error(msg)};
    const native=Object.keys(goods).filter(k=>maleMotion.family(k)===family);
    const cast=Object.keys(goods).filter(k=>castMotion.family(k)===family);
-   const clips=sidearm?['Idle:0','Walk:2','High:3','Low:2','Stop1:2']:['Idle:0','Walk:2','FireHigh:0','Fire:0','Stop1:2'];
+   const clips=sidearm?['Idle:0','Walk:2','High:0','High:3','Low:2','Stop1:2']:['Idle:0','Walk:2','Raise:0','FireHigh:0','Fire:0','Stop1:2'];
    const troops=Object.keys(humanFrames);
    const residents=['PrimitiveMale','LongHairJacket','PrimitiveFemale','Vault13Female'];
    let guards=0,draws=0,locals=0;
@@ -77,7 +77,7 @@ async function check(){
   },family);
   const smg=family==='smg10',sidearm=family==='pistol';
   assert.deepEqual(errors,[]);
-  assert.deepEqual(result.native.sort(),sidearm?['pistol','pistol223','plasmaPistol']:smg?['smg10']:['combatShotgun','huntingRifle','laserRifle']);
+  assert.deepEqual(result.native.sort(),sidearm?['pistol','pistol223','plasmaPistol','pulsePistol']:smg?['smg10']:['combatShotgun','huntingRifle','laserRifle']);
   if(sidearm)assert.deepEqual(result.cast.sort(),
    ['gaussPistol','needlerPistol','pistol','pistol14mm','pistol223','plasmaPistol','pulsePistol']);
   if(smg)assert.deepEqual(result.cast.sort(),['greaseGun','hkP90c','smg10','tommyGun']);
