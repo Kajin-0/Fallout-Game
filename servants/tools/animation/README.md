@@ -253,3 +253,41 @@ sparse weight table. Do not change the R05 tag or bind export.
 
 Run `python -m unittest test_female_weights test_vault_female test_female_audit`
 from this directory with the animation tool dependencies available.
+
+### VF04 private equipment motion
+
+The annotated `vf03-r02` tag remains the approved control. VF04 changes
+the nine equipment families on VaultFemale sheet 133 and the nine-key
+unarmed Punch. Keep the private R02 derivative and independently solved R05
+hair. Do not substitute a model export for the procedural bake.
+
+1. Verify the protected control inventory, skin delta, bind, solver and prop
+   manifests. Replay the original body, hair and prop before fitting a key.
+   Use that female strip's six directional sources and signed origins.
+2. Fit a single pose against the held class socket and the original elbow
+   guide. Bound wrist deviation, share roll with the forearm and keep limb
+   lengths fixed. Restore the old arm if the hair guard changes. Evaluate
+   the local finger targets with `female_hands.articulate` in the posed
+   palm frame. Use the separate thumb branch and taper the motion to zero
+   at the wrist. The four fingers share proximal and distal controls.
+3. Independently replay each key. Verify both surface digests and the hand
+   controls. Keep the shared prop, firing effects and release windows.
+   Review occluded hands with local close-ups and distinguish grip contact
+   from body intersections. Compare penetration and wrist motion together.
+4. Use `female_hands.register` on the paired decoded layers. Run
+   `verify_catalog` on the full prior and candidate banks. It checks 75
+   armed registrations with 617 keys plus Punch, and equality elsewhere.
+   Preserve frame registration, selector order, holds and event routing.
+   The equipped run still uses the female free run. Hammer study strips
+   have no independent live family. Do not invent an equipped run or reload
+   strip. Test per-item dispatch and reload on the installed player.
+5. Reopen the cumulative private installation through M01. Check the
+   actual page digests, first draw, six headings, stops, free Throw and
+   Walk, combat readiness, impact and recovery. Keep controlled combat
+   dispatch separate from ordinary player input and guarded map captures.
+   Use a fresh destination for installation. Roll back by reopening the
+   retained prior installation.
+
+Run `python3 -m unittest test_female_hands test_female_weights` with the
+animation tools on the module path. Keep calibrated targets, archives,
+clip banks, actor pages, save records and delivery receipts private.
