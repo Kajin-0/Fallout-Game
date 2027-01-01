@@ -131,3 +131,39 @@ def authored(old, record, root, references, poses):
         require(len(rates)==1 and min(rates)>0, 'Missing gesture clock')
         page['gesture'] = dict(name=key,ms=[1000/min(rates)]*count)
     return page,path
+
+
+def refinement(previous, record, pages, baseline, replay, references, stride=None):
+    """Register a verified pose-only revision. Never fall back to a different rig."""
+    key = record['key']
+    name = key.removeprefix('free/')
+    require(key == 'free/'+name and name in ('Run', 'Kick', 'Throw', 'Hit1', 'Hit2',
+                                             'Dodge', 'Use', 'Pickup'), 'Protected take')
+    block, count = KEYS[name]
+    require(previous.get('standard') == STANDARD and previous.get('source') == [133, block]
+            and previous.get('sha256') == baseline['atlas']['sha256']
+            and previous['frames'] == baseline['frames'] and baseline['key'] == key
+            and previous['order'] == list(range(count)), 'Unexpected baseline')
+    headers = references['headers']
+    require(references['block'] == block and references['keys'] == [key]
+            and len(headers) == len(DIRECTIONS)
+            and all(h['count'] == count and h['fps'] == headers[0]['fps']
+                    and h['event'] == headers[0]['event'] for h in headers), 'Reference mismatch')
+    require(len(record['frames']) == len(replay) == len(previous['frames']) == count, key)
+    for i, (proof, verified) in enumerate(zip(record['proof'], replay, strict=True)):
+        for field in ('pose', 'body', 'hair', 'surface'):
+            require(proof[field] == verified[field] and len(proof[field]) == 64, (i, field))
+        require(len({proof['body'], proof['hair'], proof['surface']}) == 3, 'Missing surface')
+        require(abs(proof['floor']) <= .001 or name == 'Run' and proof['floor'] > 0, 'Floor')
+    path = decode(pages, record)
+    atlas = record['atlas']
+    src = 'art/takes/VaultFemale/issue-vf03-'+name.lower()+'-'+atlas['sha256'][:16]+'.webp'
+    take = dict(previous, src=src, frames=record['frames'], size=atlas['size'], sha256=atlas['sha256'])
+    if name == 'Kick':
+        require(headers[0]['event'] == 6 and headers[0]['fps'] == 10, 'Unexpected strike')
+        take['contact'] = headers[0]['event']
+    if name == 'Run':
+        require(headers[0]['fps'] == 22 and stride and len(stride[1]) == count
+                and stride[0] > 0 and any(stride[1]), 'Missing stride')
+        take['stride'] = stride
+    return take, path

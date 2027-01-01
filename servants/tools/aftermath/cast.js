@@ -32,6 +32,17 @@ function registeredCast(data){
    if(take.source?.[0]!==133||take.frames.some(row=>row.length!==6))
     throw Error('Invalid issue source '+name);
    if(take.unfinished&&name.startsWith('body/')&&take.views===6)continue;
+   if(take.contact!==undefined&&(name!=='free/Kick'||take.source[1]!==9||
+       take.frames.length!==16||take.contact!==6))throw Error('Invalid issue event');
+   if(take.stride){
+    const [pitch,marks]=take.stride;
+    if(name!=='free/Run'||take.source[1]!==11||take.frames.length!==10||
+       !Number.isFinite(pitch)||pitch<=0||marks.length!==10||
+       !marks.every((m,i)=>m===null||Number.isFinite(m[0])&&
+        marks[(i-Math.floor(m[0])+10)%10]&&m[1].length===6&&
+        m[1].every(p=>p.length===2&&p.every(Number.isFinite))))
+     throw Error('Invalid issue stride');
+   }
    if(take.standard!==data.issueStandard||!/^[a-f0-9]{64}$/.test(take.sha256)||
       !take.src.endsWith('-'+take.sha256.slice(0,16)+'.webp'))
     throw Error('Unverified issue page '+name);
@@ -390,15 +401,22 @@ function registeredCast(data){
  function advance(dx,dy){
   if(current()!==issue){endStride();return}
   const f=family(maleMotion.held());
-  if(player.running||f!=='free'||bank(issue)!==bodies[issue]){endStride();return}
-  const key='free/Walk';
-  const arc=contacts[key],length=dist(dx,dy);
+  if(bank(issue)!==bodies[issue]||(!player.running&&f!=='free')){endStride();return}
+  const key=player.running?'free/Run':'free/Walk';
+  const arc=player.running?bodies[issue][key]?.stride:contacts[key],length=dist(dx,dy);
   if(!arc||!length){endStride();return}
   const [pitch,rows]=arc,metres=ppm(issue,armorSize*.94);
   if(!step||step.player!==player||step.arc!==arc)
    step={player,arc,key,t:rows.length===20?2:0};
   step.t+=length/(metres*pitch);
   step.x=dx/length;step.y=dy/length;
+ }
+ // The measured stride belongs to this take. A resumed mid-edge draw
+ // can precede the first delta, in which case the phase still selects Run.
+ function issueRun(d){
+  if(step?.player===player&&step.key==='free/Run'&&bank(issue)===bodies[issue])
+   return strideFrame(d);
+  return phase(issue,'free/Run',player.phase%1,d);
  }
  function strideFrame(d){
   const [pitch,rows]=step.arc,n=rows.length;
@@ -488,10 +506,10 @@ function registeredCast(data){
    if(f==='knife')return marked(issue,'knife/Slash',a.t,a.wind,a.span,5,d);
    return marked(issue,'free/Punch',a.t,a.wind,a.span,3,d);
   }
-  if(a&&plain>=19&&plain<35)return marked(issue,'free/Kick',a.t,a.wind,a.span,7,d);
+  if(a&&plain>=19&&plain<35)return marked(issue,'free/Kick',a.t,a.wind,a.span,b['free/Kick']?.contact??7,d);
   if(player.moving){
-   if(f==='free'&&!player.running&&step?.player===player&&b===bodies[issue])return strideFrame(d);
-   if(player.running)return sample('free/Run',player.phase%1)||cellAt('free/Idle');
+   if(f==='free'&&!player.running&&step?.player===player&&step.key==='free/Walk'&&b===bodies[issue])return strideFrame(d);
+   if(player.running)return issueRun(d)||cellAt('free/Idle');
    return sample(f+'/Walk',(player.phase*(armorSize===96?2:1))%1);
   }
   if(typeof raw==='string'&&raw.startsWith('@'+f+'/Idle:')&&heldGesture()&&!c.active&&!a)
@@ -506,7 +524,7 @@ function registeredCast(data){
   // her plates with a male key or use a held fallback while streaming.
   if(typeof raw==='string'&&raw.includes('/Run:')){
    if(player.moving&&player.running){
-    if(s===issue)return phase(s,'free/Run',player.phase%1,d);
+    if(s===issue)return issueRun(d);
     return direction(s,'free/Run',Number(raw.split(':')[1]),d);
    }
    return cell(s,'free/Idle',0,d);

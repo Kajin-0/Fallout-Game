@@ -18,3 +18,13 @@ assert.equal(cast.current(),'VaultFemale')
 assert.equal(cast.family('crowbar'),'stick')
 assert.equal(cast.heldGesture().name,'stick/Idle')
 console.log('PASS issue rig, sheet, facing, digest, class and gesture')
+const run={...page,source:[133,11],frames:Array.from({length:10},()=>Array(6))}
+const kick={...page,source:[133,9],frames:Array.from({length:16},()=>Array(6))}
+const strides=(stride,contact)=>context.registeredCast({issueStandard:rig,cast:{VaultFemale:{
+ 'free/Run':{...run,stride},'free/Kick':{...kick,contact}
+}}})
+const marks=Array.from({length:10},()=>[.5,Array(6).fill([0,0])])
+strides([1,marks],6)
+assert.throws(()=>strides([1,marks],7),/event/)
+for(const invalid of [[0,marks],[1,marks.slice(1)],[1,[[.5,[]],...marks.slice(1)]]])
+ assert.throws(()=>strides(invalid,6),/stride/)

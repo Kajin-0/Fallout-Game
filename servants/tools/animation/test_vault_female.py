@@ -84,3 +84,27 @@ class Standard(unittest.TestCase):
         header['event'] = 1
         with self.assertRaises(ValueError):
             vf.authored(old,dict(key='stick/Idle'),None,ref,[pose])
+
+
+class Refine(unittest.TestCase):
+    def test_only_verified_revisions(self):
+        for key in ['free/Idle','free/Punch','free/Walk','free/Survey','body/Back','pistol/Fire']:
+            with self.assertRaisesRegex(ValueError, 'Protected'):
+                vf.refinement({}, dict(key=key), None, {}, [], {})
+
+    def test_replay_before_decode(self):
+        key = 'free/Hit1'
+        base = dict(key=key, frames=[[]]*5, atlas=dict(sha256='b'*64))
+        previous = dict(standard=vf.STANDARD, source=[133,6], sha256='b'*64,
+                        frames=base['frames'], order=list(range(5)))
+        headers = [dict(count=5, fps=10, event=0)]*6
+        ref = dict(block=6, keys=[key], headers=headers)
+        proof = dict(pose='p'*64, body='b'*64, hair='h'*64, surface='s'*64, floor=0)
+        record = dict(base, proof=[proof]*5)
+        for field in ('pose', 'body', 'hair', 'surface'):
+            with self.assertRaisesRegex(ValueError, field):
+                vf.refinement(previous, record, None, base, [dict(proof, **{field:'bad'})]*5, ref)
+        for old in (dict(previous, source=[132,6]), dict(previous, standard='old'),
+                    dict(previous, sha256='0'*64)):
+            with self.assertRaisesRegex(ValueError, 'baseline'):
+                vf.refinement(old, record, None, base, [proof]*5, ref)
