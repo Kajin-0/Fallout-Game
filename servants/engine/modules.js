@@ -439,6 +439,7 @@ class Soundscape {
     this.gustAt = 0;
   }
   _close() {
+    this._releasePreview();
     if (this.ctx) this.ctx.close().catch(() => {});
     this.ctx = this.noise = this.mix = this.dry = this.score = this.out = null;
     this._scuttleSrc = null;
@@ -451,6 +452,47 @@ class Soundscape {
     gain.cancelScheduledValues(t);
     gain.setValueAtTime(active ? 0 : gain.value, t);
     if (!active) gain.linearRampToValueAtTime(1, t + .25);
+  }
+  _releasePreview() {
+    const track = this.previewTrack;
+    if (!track) return;
+    this.previewTrack = null;
+    track.onerror = null;
+    track.pause();
+    URL.revokeObjectURL(track.src);
+    track.removeAttribute('src');
+    track.load();
+  }
+  _playPreview(track) {
+    track.play().catch(err => {
+      if (track !== this.previewTrack || err.name === 'AbortError' && track.paused) return;
+      this._releasePreview();
+      this.music = this.trackReady = false;
+      this.onTrackChange?.();
+    });
+  }
+  _streamPreview(c, bytes) {
+    // Large decoded PCM buffers arrive on the renderer thread all at
+    // once. Let the browser stream the existing embedded recording in
+    // district previews. Keep the score bus, dialogue gate and zone mix.
+    const track = this.previewTrack = new Audio();
+    const source = c.createMediaElementSource(track), level = c.createGain();
+    level.gain.value = .18;
+    source.connect(level).connect(this.score);
+    this._baseMusicGain = level;
+    track.loop = true;
+    track.onplaying = () => {
+      if (track !== this.previewTrack) return;
+      this.trackReady = true;
+      this.onTrackChange?.();
+    };
+    track.onerror = () => {
+      this._releasePreview();
+      this.music = this.trackReady = false;
+      this.onTrackChange?.();
+    };
+    track.src = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+    if (this.enabled && !document.hidden) this._playPreview(track);
   }
   async _startMusic(url) {
     // Private builds supply either a local file or an embedded data URI.
@@ -470,6 +512,12 @@ class Soundscape {
         const response=await fetch(url);
         if(!response.ok)throw new Error('Soundtrack unavailable');
         bytes=await response.arrayBuffer();
+      }
+      if (this.ctx !== c) return;
+      if (window.mapperSession?.map?.streetBounds && url.startsWith('data:audio/mpeg;base64,') &&
+          c.createMediaElementSource && typeof Audio === 'function') {
+        this._streamPreview(c, bytes);
+        return;
       }
       const buffer = await c.decodeAudioData(bytes);
       if (this.ctx !== c) return;
@@ -501,7 +549,10 @@ class Soundscape {
       this.trackReady = true;
     } catch (_) {
       // Missing or unsupported audio leaves the procedural score intact.
-      if (this.ctx === c) this.music = false;
+      if (this.ctx === c) {
+        this._releasePreview();
+        this.music = false;
+      }
     } finally {
       this.onTrackChange?.();
     }
@@ -512,6 +563,7 @@ class Soundscape {
     this.out.gain.setTargetAtTime(live ? 1 : 0, c.currentTime, .015);
     if (live) {
       c.resume?.()?.catch(() => {});
+      if (this.previewTrack?.paused) this._playPreview(this.previewTrack);
       if (window.LAST_DRAW_MUSIC && !this.triedMusic) {
         this.triedMusic = true;
         this._startMusic(window.LAST_DRAW_MUSIC);
@@ -525,6 +577,7 @@ class Soundscape {
         else this._yard();
       }
     } else {
+      this.previewTrack?.pause();
       clearTimeout(this.next);
       this.next = null;
       this.off = setTimeout(() => {
