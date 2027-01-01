@@ -14,6 +14,20 @@ The [dialogue check](../servants/mapper/qa_mech02_dialogue.cjs) sends three expl
 
 [Personal exchanges](../servants/mapper/qa_mech02_pockets.cjs) settle against the actor's actual inventory on acceptance. [Services](../servants/mapper/qa_mech02_services.cjs) and [wagers](../servants/mapper/qa_mech02_games.cjs) recheck funds. No stake, payout, dialogue gate or plot reward changed. [Witness tests](../servants/mapper/test_mech02_witnesses.mjs) separate anonymous noise, identification, standing and karma. [Receipt checks](../servants/mapper/qa_mech02_quest.cjs) exercise refusal, payment, follow-up and completed work across area changes and reloads.
 
+## On the road
+
+Compare a freight quote at 17:59 with the same route at 18:00. Night encounter rates start at 18:00. Movement, lighting and city access still use their own schedules. Walking benefits from Pathfinder. Freight keeps the quoted schedule. [Journey checks](../servants/mapper/test_mech02_journey.mjs) exercise the time boundaries, fractional travel, separate draws and spotting rewards. The [road notes](../servants/mapper/C02.md) give the matched sample and the limits of the comparison.
+
+The best available tracker contributes Outdoorsman. A sensor in the player's pack adds 20 once, even if someone else is the tracker. Cap this total at 95 before any verified tile adjustment. Campaign tiles currently have no assigned adjustment. The roll must be below the threshold. A sighting pays 100 minus the threshold in XP, once. A saved reservation keeps its original decision. [Return checks](../servants/mapper/qa_mech02_return.cjs) follow the fare, time and cargo through a stop, a retreat and a victory.
+
+## Automap and controls
+
+Check the player map before entering a room and again after leaving. The district, Pip-Boy and field views remember discovered ground by location and elevation. The editor keeps the full map. Older saves keep their recorded discoveries and start recording local observations where none exist.
+
+For a local scan, put a charged motion sensor in either hand, open the map and press **S**. A sweep uses one charge on that device. Redrawing the map costs nothing. [Sensor checks](../servants/mapper/qa_mech02_sensor.cjs) cover the last charge, both hands and transfer. [Field checks](../servants/mapper/qa_mech02_survey.cjs) cover departure, return and a browser restart.
+
+[Command checks](../servants/mapper/qa_mech02_commands.cjs) verify selection, eligibility and cancellation. [Options](../servants/mapper/qa_mech02_options.cjs) exercise difficulty, Always Run, keyboard focus and reload. [Voiced review](../servants/mapper/qa_mech02_replay.cjs) checks the caption when returning from barter and the end of speech on exit.
+
 ## Restoring a party and using field tools
 
 Older saves can contain a party with no training sheets. The [party checks](../servants/mapper/test_mech02_party.mjs) cover the active slot, other followers, returning reserves and a custom recruit. The engine restores missing skills and AP before a first action. It preserves trained ranks, wounds and ammunition on subsequent loads.
@@ -165,6 +179,10 @@ Use an isolated campaign and a private M01 install. Set `FALLOUT2_CE_SRC` to the
 ```sh
 node servants/tools/check_ce_items.mjs "$MASTER" "$INSTALL/servants"
 node --test servants/mapper/test_mech02*.mjs servants/mapper/test_character_progression.mjs servants/mapper/test_ce_combat.mjs
+node servants/mapper/qa_mech02_barter.cjs "$GAMEURL"
+node servants/mapper/qa_mech02_dialogue.cjs "$GAMEURL"
+node servants/mapper/qa_mech02_return.cjs "$GAMEURL" quiet
+node servants/mapper/qa_mech02_sensor.cjs "$GAMEURL"
 node servants/mapper/qa_mech02_perks.cjs "$GAMEURL"
 node servants/mapper/qa_character_progression.cjs "$GAMEURL"
 node servants/mapper/qa_traits.cjs "$GAMEURL"
