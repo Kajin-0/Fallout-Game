@@ -40,6 +40,14 @@ def stage(code,bank,strides):
         '''let budget=vaultClock.advance(dt,player,route,
    !inBattle()&&!state.appearance&&playerSkin()==='Vault'&&unarmed(handAction(state))&&
    !motion20&&!gate18?.gear&&!state.combat.action);''')
+    # A residual below a billionth of a cell can leave the old tile
+    # queued for one update, resetting the next measured stride.
+    code=replace(code,'const d=dist(dx,dy)/width,f=Math.min(1,budget/Math.max(d,.0001));',
+                 '''const d=dist(dx,dy)/width;
+   const f=vaultClock.active&&Math.abs(d-budget)<1e-9?1:Math.min(1,budget/Math.max(d,.0001));''')
+    code=replace(code,'budget-=d;if(f<1)break;',
+                 '''budget-=d;if(f<1)break;
+   if(vaultClock.active&&budget<1e-9)budget=0;''')
     code=replace(code,'const support=hero&&player.moving&&maleMotion.gait.adjust(skin,row,pose);',
         '''const measured=hero&&player.moving&&skin==='Vault'&&!identity&&vaultClock.support(player,pose);
   const support=measured||hero&&player.moving&&maleMotion.gait.adjust(skin,row,pose);''')
