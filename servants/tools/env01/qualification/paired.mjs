@@ -9,6 +9,7 @@ import {surveyCell} from '../../../mapper/frontier/desert.mjs'
 import {briefs,seed,setup,load,digest,save,prepare,after} from './field.mjs'
 import {neighbours,adjacent,tv,change,within} from './score.mjs'
 import {legs} from './legs.mjs'
+import {clusterStudy,patches} from './spatial.mjs'
 import {audit} from './audit.mjs'
 
 const [kit,old,folder,prior,mode='check']=process.argv.slice(2)
@@ -30,9 +31,12 @@ for(const [i,brief] of briefs.entries()){
   assert.deepEqual(log.path,path)
   const fixed=new Set([...cells].filter(k=>!paint.has(k)))
   for(const k of fixed)assert.equal(name(reg,m.terrain[k]),raw.floor[k])
-  const survey=(pts,floor)=>({...neighbours(core,pts),all:adjacent(cells,floor),paint:adjacent(paint,floor)})
+  const cluster=clusterStudy(core)
+  const survey=(pts,floor)=>({...neighbours(core,pts),all:adjacent(cells,floor),paint:adjacent(paint,floor),
+    pairs:cluster(pts),rim:patches(cells,paint,floor)})
+  const frozen=({pairs,rim,...v})=>v
   const original=survey(raw.nature.map(([h])=>surveyCell(h)).filter(x=>core.has(String(x))),raw.floor)
-  assert.deepEqual(original,reference[i].original)
+  assert.deepEqual(frozen(original),frozen(reference[i].original))
   const priorRoot=load(join(prior,'projects',id+'-after.json'))
   assert.equal(digest(priorRoot),log.hashes[1])
   function measure(doc,edits){
@@ -46,6 +50,7 @@ for(const [i,brief] of briefs.entries()){
     const values=survey(pts,floor)
     const delta={density:change(original.density,values.density),spacing:change(original.spacing,values.spacing),
       all:tv(original.all,values.all),paint:tv(original.paint,values.paint)}
+    delta.rim=tv(original.rim,values.rim)
     const designs=map.landscape.groups.map(g=>g.design)
     const shapes=map.landscape.groups.map(g=>{
       const a=g.objects[0]
@@ -56,7 +61,9 @@ for(const [i,brief] of briefs.entries()){
       pass:{density:within(delta.density,10),spacing:within(delta.spacing,10),all:within(delta.all,.10),paint:within(delta.paint,.10)}}
   }
   const previous=measure(priorRoot,false)
-  assert.deepEqual(previous.values,reference[i].after.values)
+  assert.deepEqual(frozen(previous.values),frozen(reference[i].after.values))
+  assert.deepEqual(priorRoot.maps[0].landscapeInput.paint,m.landscapeInput.paint)
+  assert.deepEqual(priorRoot.maps[0].landscapeInput.routes,m.landscapeInput.routes)
   const priorGraph=W.compilePlay(priorRoot.maps[0],reg)
   for(const s of seeds){
     const result=after(set,base,s),doc=save(result.map,reg)
@@ -70,6 +77,7 @@ for(const [i,brief] of briefs.entries()){
     }
     const waypoints=legs(path,[priorGraph,W.compilePlay(doc.maps[0],reg)])
     const spots=waypoints.map(c=>{const {x,y}=W.hex(m,...c);return [x,y]})
+    if(s===seed)assert.deepEqual(waypoints,log.waypoints)
     const trial={...log,waypoints,spots,seed:s,hashes:[digest(priorRoot),digest(doc)],stats:[log.stats[1],result.stats]}
     rows.push({name:id,seed:s,core:core.size,tiles:cells.size,paint:paint.size,fixed:fixed.size,
       fixedEdges:adjacent(fixed,raw.floor).n,anchors:m.objects.length,faces:p.faces.size,

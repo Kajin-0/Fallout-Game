@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {random} from './environment/shapes.mjs'
 import {joins,finish} from './environment/joins.mjs'
-import {tufts,habitat,rows} from './environment/habitat.mjs'
+import {tufts,habitat,rows,fold} from './environment/habitat.mjs'
 
 const tiles=new Map(),list=['edg5001','edg5002','edg6003','edg2003','edg4005','edg1002']
 for(let v=-6;v<6;v++)for(let u=-7;u<=6;u++){
@@ -55,3 +55,35 @@ const exposure={...land,earth:1024,plants:0}
 assert(tufts({...exposure,beach:1024})<tufts(exposure))
 assert(tufts(exposure)<tufts({...exposure,verge:1024}))
 console.log('PASS usable soil, beds, no bridging, protected margins and salt exposure')
+
+import {face,surface} from './environment/faces.mjs'
+assert.deepEqual([0,1,2,3].map(d=>face('edg1002',d)),[-1,0,1,0])
+assert.equal(face('gar2000',0),0)
+const line=Array.from({length:4},()=>({t:{paint:true},links:[]}))
+line[0].links[0]={t:{a:'edg1002'}}
+line[0].links[2]=line[1]
+line[1].links[0]=line[0]
+line[2].links[0]={t:{a:'edg5007'}}
+surface(line)
+assert(line[0].bias>line[1].bias&&line[1].bias>0)
+assert(line[2].bias<0)
+assert.equal(line[3].bias,0)
+console.log('PASS exposed side, decay, unknown print and disconnected soil')
+
+for(let seed=0;seed<64;seed++){
+  const runs=rows(p,seed,true)
+  assert.deepEqual(runs,rows(p,seed,true))
+  assert(runs.length)
+  for(const {cells} of runs){
+    assert(cells.every(c=>c.legal&&(c.row<9)===(cells[0].row<9)))
+    assert(cells.every((c,i)=>!i||c.row-cells[i-1].row<=3))
+  }
+  const objects=Array.from({length:6+seed%3},()=>({}))
+  fold(objects,[0,1,5],random(seed))
+  assert.equal(new Set(objects.map(o=>[o.x,o.y].join())).size,objects.length)
+  for(const {x,y} of objects){
+    const v=(y+5)/32
+    assert(Number.isInteger(v)&&Number.isInteger((x-84-42*v)/84))
+  }
+}
+console.log('PASS 64 seeded runs on split beds and compact windrow contacts')

@@ -1,6 +1,7 @@
 // Estimate a signed soil grammar from the surrounding *fixed* prints.
 // Mutable tiles do not vote, even on reapplication. Keep only frequencies
 // and directional pairs. There are no donor windows or reference coordinates.
+import {face,surface} from './faces.mjs'
 import {dirt} from './plan.mjs'
 
 const directions=[[1,0],[0,1],[-1,0],[0,-1]]
@@ -41,15 +42,16 @@ export function joins(tiles){
     totals[d][families[i]*9+families[j]]+=edges[d][i*n+j]
   // A uniform rough centre lacks the bevel to meet a flat print.
   // Keep the mixed prints eligible in each of the four signed directions.
-  const rough=names.map(x=>/^edg(2003|3000|400[0-3])$/.test(x))
+  const sides=names.map(a=>directions.map((_,d)=>face(a,d)))
   const plain=id.get('flat')
-  for(const edge of edges)for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+  for(const [d,edge] of edges.entries())for(let i=0;i<n;i++)for(let j=0;j<n;j++){
     // Shrink thin evidence towards independence. Four neighbouring
     // constraints share the same support, so temper their log likelihood.
     const expected=freq[i]*freq[j]/fixed.length
     const w=(edge[i*n+j]+.04*expected+.035)/(expected*1.04+.035)
-    const seam=i===plain&&rough[j]||j===plain&&rough[i]
-    edge[i*n+j]=Math.log(w)*.92-(seam?4:0)-(i===j&&i!==plain?2:0)
+    const contact=sides[i][d]*sides[j][d^2]
+    const seam=contact<0
+    edge[i*n+j]=Math.log(w)*.65+(seam?-2.8:contact*.26)-(i===j&&i!==plain?2:0)
   }
   for(const h of borders)for(const row of h.values()){
     const total=row.reduce((a,b)=>a+b)
@@ -61,7 +63,7 @@ export function joins(tiles){
   return {id,names,freq,edges,families,totals,borders,chipped:weathered/fixed.length}
 }
 
-export function finish(tiles,map,pick,random,cut){
+export function finish(tiles,map,pick,random,cut,canopy=0){
   const model=joins(tiles)
   if(!model)return
   const {id,names,freq,edges,families,totals}=model,n=names.length
@@ -82,6 +84,8 @@ export function finish(tiles,map,pick,random,cut){
     }).filter(Boolean)
   }
   if(!active.length||!boundary.size)return
+  surface(active)
+  const material=names.map(a=>directions.reduce((v,_,d)=>v+face(a,d),0)/4)
   const scores=new Float64Array(n),log=freq.map(Math.log)
   const counts=new Float64Array(162),target=new Float64Array(162)
   function bin(d,i,j){
@@ -99,12 +103,16 @@ export function finish(tiles,map,pick,random,cut){
   // Use odds at the perimeter with a weak background prior.
   const weather=[...boundary].filter(t=>chip(t.a)).length
   const amount=Math.log((weather+1)/(model.chipped*boundary.size+1))
+  // Deep-rooted cover exposes the rough substrate. Distinguish
+  // unconsolidated dry chips from compacted soil and crop boundaries.
+  const exposure=Math.max(0,cut-.55)
   const shift=5*(cut-.55)+clearing*.75
+  const shelter=Math.min(1,canopy*8)
   const wash=Math.max(0,shift)
   const weight=(a,b)=>{
-    if(a===5&&b===5)return 2*shift
-    if(a===4&&b===4)return amount*.5+Math.max(0,cut-.55)*8
-    if(a===6||b===6)return 1.5*wash+clearing*.5
+    if(a===5&&b===5)return 2*shift-.32*shelter
+    if(a===4&&b===4)return amount*.5+exposure*14+Math.min(0,shift)
+    if(a===6||b===6)return 1.5*wash+(a===6&&b===6?clearing:0)
     if((a===2||a===3||a===4)&&(b===2||b===3||b===4))return -3*shift
     return 0
   }
@@ -114,7 +122,39 @@ export function finish(tiles,map,pick,random,cut){
       sum+=target[d*81+k]=totals[d][k]*Math.exp(weight(Math.floor(k/9),k%9))
     for(let k=0;k<81;k++)target[d*81+k]*=number[d]/(sum||1)
   }
-  const scale=target.map(m=>Math.pow(m+1,.4))
+  for(const node of active){
+    const {mask}=node.t
+    const mass=mask==null?0:(mask&1)+(mask>>1&1)+(mask>>2&1)+(mask>>3&1)-2
+    node.field=1.5*node.bias+.2*mass
+  }
+  // A fixed neighbour already determines one end of its pair. Reserve
+  // some mass for its *conditional* continuations, instead of treating
+  // every border as if both ends were free to vary.
+  // Only add this correction in fragmented soil where an adjoining
+  // non-soil support also constrains the space. Uniform margins have
+  // already supplied the underlying directional prior.
+  const reserve=new Float64Array(target.length),fixed=[0,0]
+  for(const {links,limits} of active){
+    if(!limits.length)continue
+    for(let d=0;d<4;d++){
+      const peer=links[d]
+      if(!peer||peer.t.paint)continue
+      const j=peer.i
+      let sum=0
+      for(let i=0;i<n;i++){
+        let affinity=edges[d][i*n+j]
+        for(const side of limits)affinity+=side[i]
+        sum+=scores[i]=freq[i]*Math.exp(affinity)
+      }
+      fixed[d%2]++
+      for(let i=0;i<n;i++)reserve[bin(d,i,j)]+=scores[i]/sum
+    }
+  }
+  for(let d=0;d<2;d++){
+    const free=1-fixed[d]/(number[d]||1)
+    for(let k=d*81;k<(d+1)*81;k++)target[k]=target[k]*free+reserve[k]
+  }
+  const scale=target.map(m=>Math.pow(m+1,.3))
   // Paired edges are correlated. Penalise excess runs in whole-patch
   // counts while still allowing isolated joins at a complicated border.
   for(let step=0;step<20;step++){
@@ -129,7 +169,9 @@ export function finish(tiles,map,pick,random,cut){
         if(j!=null)counts[bin(d,node.i,j)]--
       }
       for(let i=0;i<n;i++){
-        let z=log[i]
+        // The broad vertex field sets patch interiors. Taper toward
+        // the exposed face at a fixed border. Keep the signs in U and V.
+        let z=log[i]+material[i]*node.field
         if(i===flat)z+=field
         for(const side of node.limits)z+=side[i]
         for(let d=0;d<4;d++){

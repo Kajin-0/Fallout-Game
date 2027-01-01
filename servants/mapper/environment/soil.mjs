@@ -65,7 +65,8 @@ export function soil(map,reg,plan,profile,seed){
     t.mask=mask
     map.terrain[k]=print(map,pick,u,v,mask,seed)
   }
-  finish(tiles,map,pick,random(seed),profile.cut)
+  const canopy=map.objects.filter(o=>/^tre/.test(name(reg,o.proto))).length
+  finish(tiles,map,pick,random(seed),profile.cut,canopy/Math.max(1,tiles.size))
   return hist
 }
 
