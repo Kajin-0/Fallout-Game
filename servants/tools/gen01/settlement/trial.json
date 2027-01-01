@@ -1,0 +1,10 @@
+{
+  "schema":"gen01-settlement/1",
+  "base":"4173d003fbc36832b023e54c5730c75d0a2c59cc",
+  "p10":"48c39993dc095de2a1e5c010141c9a93a2e1ca137ae18796378c8e91f52e5561",
+  "known":[["desert3","desert","courier","road"],["geckjunk","works","copper","yard"]],
+  "fresh":[["modinn","field","survey","yard"],["vctydwtn","service","traveler","yard"],["cave3","canyon","toll","rock"],["coast5","runoff","signal","bank"]],
+  "terrain":[221017,225503,228901],
+  "places":["hamlet","mine","caravan"],
+  "seeds":[271101,271102,271103]
+}

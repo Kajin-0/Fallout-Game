@@ -34,7 +34,7 @@ const sides=[flat,[6011,7001],[6008,7000],[1001,6009],[6000,6001],
   [3000,2003],[2000,6004],[6007,6009],[6003,6002],[1002,1003,6005],
   [3000,2003],[6010,7003],[2001,2002,3001],[6006,7002],[6004,6007],broken]
 
-export function soil(map,reg,plan,profile,seed){
+export function soil(map,reg,plan,profile,seed,adaptive=false){
   const pick=palette(reg),vertices=new Map(),hist=Array(16).fill(0)
   const {tiles}=plan
   function rough(u,v){
@@ -67,7 +67,7 @@ export function soil(map,reg,plan,profile,seed){
     map.terrain[k]=print(map,pick,u,v,mask,seed)
   }
   const canopy=map.objects.filter(o=>/^tre/.test(name(reg,o.proto))).length
-  finish(tiles,map,pick,random(seed),profile.cut,canopy/Math.max(1,tiles.size))
+  finish(tiles,map,pick,random(seed),profile.cut,canopy/Math.max(1,tiles.size),adaptive)
   for(const t of tiles.values())if(t.paint)t.a=name(reg,map.terrain[t.k])
   const bank=new Set()
   for(const p of reg.values())if(p.survey&&p.layer==='terrain'&&dirt(p.tags[2])&&

@@ -3,6 +3,7 @@
 Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+**GEN01 · P11–P22** · the User · from 4173d00 · [Native lot contracts and experimental settlements](servants/tools/gen01/settlement/README.md). Four supported intents, nine detached plans, three primary F5 walks. The editable terrain transfer gate remains open. Manual review only. No deployment or campaign changes.
 
 **GEN01 · P01–P10** · the User · from 0ae6bad · [Highway stores, generator audit and replay](servants/tools/gen01/README.md). Four detached survey plans, real thresholds and paired F5 checks. Geometry passed after eight initial refusals. The environmental holdouts missed density and editable adjacency. Keep the drafts under manual review. No campaign or deployment changes.
 
