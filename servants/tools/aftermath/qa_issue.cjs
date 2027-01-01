@@ -27,9 +27,43 @@ boot(async({p,assert,pass})=>{
  await d.f.locator('[data-ed-verb="Done"]').click()
  await d.still()
  const info=await d.ev(()=>issueProbe)
- assert.equal(info.preview[0][0],'issue-waist.webp')
- assert.deepEqual(info.field,[['issue-waist.webp','free/Idle',0]])
+ const rest=info.preview[0][0]
+ if(process.env.VF02)assert.match(rest,/^issue-vf02-survey-[0-9a-f]{16}\.webp$/)
+ else assert.equal(rest,'issue-waist.webp')
+ assert.deepEqual(info.field,[[rest,'free/Idle',0]])
  pass('First creation and live frames',info.field)
+ if(process.env.VF02){
+  const clips=await d.ev(async()=>{
+   const c=castMotion,g=document.createElement('canvas').getContext('2d')
+   await c.prepare('VaultFemale',null,true)
+   const pages=[],draw=g.drawImage.bind(g)
+   g.drawImage=(img,...args)=>{pages.push([img.src.split('/').pop(),...args.slice(0,4)]);draw(img,...args)}
+   const moving=player.moving,phase=player.phase,running=player.running
+   const result=[]
+   try{
+    for(let dir=0;dir<6;dir++){
+     const idle=c.lookup('VaultFemale','free/Idle',0,dir)
+     c.inventory(g,dir,0,0,227,null)
+     if(JSON.stringify(pages.at(-1))!==JSON.stringify([idle.page.src.split('/').pop(),...idle.layers[0].slice(0,4)]))
+      throw Error('Unexpected inventory source')
+     player.moving=true;player.running=false
+     for(let k=0;k<8;k++){
+      player.phase=(k+.01)/8
+      const step=c.hero(g,'Vault',dir,1,0,0,227,1)
+      if(step.key!==k||step.pose!=='free/Walk'||step.d!==dir||!step.page.src.includes('/issue-vf02-walk-'))throw Error('Stride')
+     }
+     player.moving=false
+     const stopped=c.hero(g,'Vault',dir,0,0,0,227,0)
+     if(stopped.page!==idle.page||stopped.pose!=='free/Idle'||stopped.key)throw Error('Stop')
+     const punch=c.lookup('VaultFemale','free/Punch',0,dir)
+     if(!punch.page.src.includes('/issue-vf02-punch-'))throw Error('Wrong punch')
+     result.push(dir)
+    }
+   }finally{Object.assign(player,{moving,running,phase})}
+   return result
+  })
+  pass('VF02 inventory, eight walk keys, stop and punch page',clips)
+ }
  const checks=await d.ev(async()=>{
   const cast=castMotion
   await cast.prepare('VaultFemale',null,true)
