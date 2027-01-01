@@ -85,6 +85,7 @@ async function district(p,shot=async()=>{},track=console.log){
   }
   async function workDetail(){
     const street=await ev(()=>!!state.story.workStreet)
+    const connected=await ev(()=>!!state.story.courtBuildings)
     const work=street?visit:click
     await work('dose');await pick(/patrol hit/i);await pick(/Inject Toma/);await pick(/cookfire safely/)
     await packUse('connarKey',/^Use$/i);await wait(()=>!player.moving&&!motion20&&state.story.lockerUnlocked)
@@ -156,11 +157,32 @@ async function district(p,shot=async()=>{},track=console.log){
       await visit('hatch');await pick(/Talk to Gate Guard/)
     }else await click('keeper')
     await pick(/return gauge/);await pick(/Head for the Annex/)
-    await work('hatch')
-    if(street)await pick(/Enter the Processing/)
-    await wait(()=>state.room&&!player.moving)
-    await click('pump');await pick(/Use the Wrench/);await pick(/Leave it ready/)
-    await click('console');await pick(/File the completed/);await shot('parcel',p)
+    if(connected){
+      // Vance grants access. Use the leaf and walk inside before trying
+      // the shaft. No detached room or off-map terminal in this edition.
+      await visit('hatch');await still()
+      const inside=await ev(async()=>{
+        const W=await import('./mapper/world.mjs')
+        const m=SERVANTS_ZONES.outerCourtyard.mapper,held=W.occupancy(m.scene,m.actors())
+        const {cost}=W.paths(player.cell,{occupied:held})
+        const c=m.scene.cells.filter(q=>cost.has(q)&&!held.has(q)&&m.siteAt(q)==='processingAnnex')
+          .sort((a,b)=>cost.get(a)-cost.get(b))[0]
+        if(!c)throw Error('No public approach to the authorised Annex')
+        return [c.x,c.y]
+      })
+      await click(inside);await still()
+      assert(await ev(()=>ACTIVE_ZONE_ID==='outerCourtyard'&&SERVANTS_ZONES.outerCourtyard.mapper.insideOffice()))
+      await visit('annexPump')
+    }else{
+      await work('hatch')
+      if(street)await pick(/Enter the Processing/)
+      await wait(()=>state.room&&!player.moving)
+      await click('pump')
+    }
+    await pick(/Use the Wrench/);await pick(/Leave it ready/)
+    if(connected)await visit('annexConsole')
+    else await click('console')
+    await pick(/File the completed/);await shot('parcel',p)
     await pick(/Sign for the parcel/);await take()
     await key('i');await drag('jacket','.inv-armor');await drag('pistol','[data-hand="0"]')
     await drag('ammo','[data-hand="0"]')

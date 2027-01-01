@@ -80,7 +80,7 @@ const boot=async (test,entry='',disk=false)=>{
       destination.searchParams.set('m01','1')
     }
     await page.goto(destination.href)
-    await test({p:page,url,launchURL:destination.href,open,snap,engine,pass,file,assert,errors})
+    await test({p:page,url,requestedURL:new URL(entry,url).href,launchURL:destination.href,open,snap,engine,pass,file,assert,errors})
     assert.deepEqual(errors,[])
     pass('Local requests only, no uncaught, console or HTTP errors')
   } catch(e){

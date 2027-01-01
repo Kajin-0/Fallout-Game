@@ -29,6 +29,10 @@ Within the requested work, contributors may add useful detail, fill gaps, repair
 
 Never force an early encounter to showcase a finished asset. Approval of a portrait, voice or talking head covers the asset only. If its scripted encounter is missing, keep the production package private and test it in isolation. Do not reveal a destination, add a temporary meeting, bypass a quest condition or rewrite the bible to accommodate the asset. When implementing the scripted encounter, verify that it stays unavailable before its prerequisites and becomes available at the intended point.
 
+### Current campaign geography
+
+Use the [M01 launch and recording gate](servants/mapper/LEGACY01.md) for player reviews. Require the actual loaded terrain, collision, edition, opening and starting record before accepting frames. A test adapter, Mapper study or matching district name cannot prove the campaign. Reject retired development layouts before restore or write and keep the original slots intact.
+
 ## Wasteland atmosphere
 
 Keep the loneliness and danger of Fallout 1 alongside Fallout 2’s unruly people, vice and black comedy. Let the dry, exposed roads beyond town feel indifferent to the player. Even a generous player should encounter a world that can be cruel without their help. Revision 16.2 governs who is there, what they know and what can happen. Use these directions within the assigned work.

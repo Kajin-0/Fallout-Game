@@ -1678,9 +1678,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     if (window.campaignDistrict && !window.campaignDistrict(zoneId)) {
       // Field sessions install their destination before arrive() updates
       // visit.here. Require the registered field page, never a prefix alone.
-      const page = window.SERVANTS_ZONES?.[zoneId]?.mapper?.scene?.map;
-      if (!restoring || !page || zoneId !== 'mapper-' + page.id ||
-          !window.mapperSession?.root.maps.some(m => !m.district && m.id === page.id)) return false;
+      const next = window.SERVANTS_ZONES?.[zoneId];
+      if (!restoring || !window.mapperSession?.entering?.(next)) return false;
     }
     window.stopTalkingHead2274?.();
     if (typeof modal !== 'undefined' && modal?.open && modal.classList.contains('talkhead2274')) hide();

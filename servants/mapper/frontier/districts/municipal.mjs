@@ -1,6 +1,6 @@
 // Runs in Servants' own same-origin frame. No copy of the claimant, the
 // clock or an NPC record is stored in the editor document.
-import {currentDistrict,districts} from '../current.mjs'
+import {currentDistrict,districts,keepHouseholds} from '../current.mjs'
 import {reviewPlacements} from '../../placement-review.mjs'
 import {cityEdges,sections,inside,localPath} from '../../borders.mjs'
 import {posts,reviewOccupations} from './occupations.mjs'
@@ -221,6 +221,9 @@ function configure(table,z,reg,art,regional){
       :!z.herd&&!street&&initial?.surveyFloor&&z.id==='outerCourtyard'
         ?W.takeSurvey(initial,new Map(objects.filter(o=>o.door).map(o=>[o.id,o.door])))
         :W.compilePlay({...plan,objects},reg)
+    if(court&&window.campaignDistrict)
+      ensure(block&&street&&[door,bunkDoor,'wash-bed','chain','intake','works-hatch','public-docket']
+        .every(id=>scene.ids.has(id)),'Wrong M01 opening layout')
     initial=null
     const visual=R.artwork(scene,art)
     const zone=zoneFor(scene,visual,art)
@@ -585,7 +588,10 @@ export async function installTown({kit,drafts,current}){
     if(orchard)installTurnout(yard,orchard,index.get(orchard.id).s)
     yard.workShaft=pair(W.hex(m,113,165))
   }
-  if(current)ensure(yard.workStart&&yard.workShaft&&yard.workLadder,'Missing M01 work street')
+  if(current){
+    ensure(yard.workStart&&yard.workShaft&&yard.workLadder,'Missing M01 work street')
+    keepHouseholds(SERVANTS_ZONES)
+  }
   // The intake frame still owns the crew and the live perimeter hazard.
   SERVANTS_ZONES.processingGate.activate()
   resetField()

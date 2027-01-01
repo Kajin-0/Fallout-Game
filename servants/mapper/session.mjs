@@ -148,12 +148,15 @@ export function createSession(root,kit,frame,options={}){
   const {plates,bitmaps}=pixels(frame,options)
   if(!options.shared&&frame)frame.firstRoom={map:X.page(root,visit.here),hero:options.restore?.hero||root.hero,bitmaps}
   const telemetry={trips:[],enters:[],errors:[],prefetch:[]}
-  let api,zone,busy=false
+  let api,zone,incoming,busy=false
   const optionsChanged=()=>options.change?.(visit,zone)
   const session={root,visit,telemetry,bitmaps,options,get api(){return api},get zone(){return zone},
     stats:()=>({...kit.stats?.(),plates:plates.stats(),actors:bitmaps.stats(),
       motion:frame.contentWindow?.mapperBanks?.stats(),combat:frame.contentWindow?.combatStats?.()}),get busy(){return busy},get area(){return localState(visit)},get map(){return zone.mapper.scene.map},
     attach,arrive,travel,settleLoans,formerCompanion,
+    // Approve the exact prepared destination. This includes generated road
+    // sectors resolved by X.page which are intentionally absent from maps[].
+    entering:z=>!!z&&incoming===z&&!z.mapper.scene.map.district,
     retire(){destination=provisional=null;busy=true},
     // Only the campaign controller can issue regional crossings. Local
     // exits above and below ground still require their approach hex.
@@ -193,6 +196,7 @@ export function createSession(root,kit,frame,options={}){
           draft.zone.start=[legal.x,legal.y]
         }
       }
+      incoming=draft.zone
       return draft
     }}
   function attach(runtime){
@@ -261,6 +265,7 @@ export function createSession(root,kit,frame,options={}){
     }
   }
   function arrive(z){
+    incoming=null
     provisional=destination=null
     zone=z
     const m=z.mapper
@@ -359,7 +364,8 @@ export function createSession(root,kit,frame,options={}){
       // A suspended half-step would reappear frozen on the next visit.
       session.settle()
       const entering=performance.now()
-      await api.enter(record.zone,record.blob,false,escape)
+      incoming=record.zone
+      try{await api.enter(record.zone,record.blob,false,escape)}finally{incoming=null}
       record.timing.enter=performance.now()-entering
       api.time(exit.minutes??2)
       telemetry.trips.push({from,to:visit.here,returning,timing:record.timing,ms:Math.round(performance.now()-now)})

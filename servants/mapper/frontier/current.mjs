@@ -6,6 +6,14 @@ import {ensure} from '../project.mjs'
 const absorbed=new Set(['processingAnnex','vcSpittoon','vcMaintenance','vcAmenities','vcAllocation','vcCouncilChamber'])
 export const districts=Object.freeze(Object.fromEntries(Object.entries(streets).filter(([z])=>!absorbed.has(z))))
 export const currentDistrict=id=>Object.hasOwn(districts,id)
+// The actor and household keys are also used by witness, death and trade
+// logic. Drop the physical shell, including any grid built at engine boot.
+export function keepHouseholds(zones){
+  for(const key of absorbed){
+    const {id,title,zoneActors,zoneProps}=zones[key]
+    zones[key]={id,title,zoneActors,zoneProps}
+  }
+}
 const sources={outerCourtyard:'vctyctyd',vcDowntown:'vctydwtn',vcCouncil:'vctycocl',vcVault8:'vctyvlt'}
 const levels={maintenanceTunnels:-1,vcOverflowCistern:-2,vcPerimeterRidge:1,vcVault8:-1,vcLaboratory:-1}
 export const opening=Object.freeze([121,155])
