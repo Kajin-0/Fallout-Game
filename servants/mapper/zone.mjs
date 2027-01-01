@@ -23,6 +23,15 @@ export function destination(e) {
   const k=(p.opening[0]+p.opening[1])/2
   return {x:o.x+dx*k,y:o.y+dy*k,id:o.id}
 }
+// An ordinary, inspectable burial site may be dug. A marker reused
+// for a different purpose and an authored action keep their own meaning.
+// Requiring both the catalog class and the object noun excludes incidental
+// matches in descriptions, such as a door near a grave or a bank of gravel.
+export function burialSite({o,p}){
+  return !!(o.examine&&!o.action&&!o.container&&!o.door&&!o.lock&&!o.trap&&
+    p.tags?.includes('grave')&&p.tags.includes('cemetery')&&
+    /\b(?:grave|graves|burial site|tomb)\b/i.test(o.label||p.label||''))
+}
 function props(scene){
   const items=Object.create(null)
   for(const e of scene.groundObjects) {
@@ -39,7 +48,7 @@ function props(scene){
       name,label:v+name,examine:o.examine||doorNote||'A clasp holds the lid shut.',
       x:o.door?goal.x:r.x+r.w/2,y:o.door?goal.y-74:r.y+r.h/2,
       hit:[w,h],anchor:dest?[dest.x,dest.y]:[goal.x,goal.y],
-      accessible:!!dest,subject:o.id,goal,look:!o.door&&!o.action&&!o.container
+      accessible:!!dest,subject:o.id,goal,look:!o.door&&!o.action&&!o.container,grave:burialSite(e)
     }
   }
   for(const e of scene.map.exits||[]){

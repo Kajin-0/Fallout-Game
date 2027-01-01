@@ -208,13 +208,20 @@ window.initServantsModule = function initServantsModule() {
     return d >= 3 ? 'zero days' : d === 2 ? 'one day' : 'three days';
   }
   function jam(k) { st().jammed[k] = true; }
-  function isJammed(k) {
-    const s=st();
-    if(k==='locker'&&s.jammed[k]){
-      s.lockerReset??=(Math.floor(state.clockMin/1440)+1)*1440;
-      if(state.clockMin>=s.lockerReset){delete s.jammed[k];delete s.lockerReset;}
-    }
-    return !!s.jammed[k];
+  function isJammed(k) { return !!st().jammed[k]; }
+  // A failed physical pick clears at midnight. Scripted failures keep
+  // their authored consequences. Retain v21's <key>Reset save addresses.
+  function jamLock(k) {
+    jam(k);
+    st()[k+'Reset']=(Math.floor(state.clockMin/1440)+1)*1440;
+  }
+  function lockJammed(k) {
+    if(!isJammed(k))return false;
+    const s=st(), deadline=k+'Reset';
+    if(!Number.isFinite(s[deadline]))jamLock(k);
+    if(state.clockMin<s[deadline])return true;
+    delete s.jammed[k];delete s[deadline];
+    return false;
   }
   function burn(k) { st().burned[k] = true; }
   function isBurned(k) { return !!st().burned[k]; }
@@ -1170,7 +1177,7 @@ window.initServantsModule = function initServantsModule() {
     if (!s.lockerUnlocked) {
       startAudio();
       audio.play('locked');
-      update(isJammed('locker') ? 'It is locked — the lock is jammed.' : 'It is locked.');
+      update(lockJammed('locker') ? 'It is locked — the lock is jammed.' : 'It is locked.');
       return;
     }
     openCacheLoot();
@@ -1344,11 +1351,10 @@ window.initServantsModule = function initServantsModule() {
       }
     }
 
-    // This authored grave is a look-only prop. Reward its stable address
-    // once. Labels like Wet gravel, Earth strap and Cold hearth are scenery.
+    // Only the current, reachable fitting can grant its one-use reward.
     if (itemId === 'shovel') {
-      if (!npcTgt && z === 'mapper-trail-dogs' && rawId === 'part-story-stake-two' &&
-          meta?.prop?.subject === 'story-stake-two') {
+      const prop=window.SERVANTS_ZONES?.[z]?.zoneProps?.[rawId];
+      if (!npcTgt && prop?.grave && prop===meta?.prop && prop.accessible && !prop.exit) {
         const gKey = z + ':' + rawId;
         s.dugGraves ||= {};
         if (s.dugGraves[gKey]) {
@@ -1456,7 +1462,7 @@ window.initServantsModule = function initServantsModule() {
         update('It is already unlocked.');
         return openCacheLoot();
       }
-      if(isJammed('locker')){
+      if(lockJammed('locker')){
         audio.play('locked');
         return update('The lock is jammed.');
       }
@@ -1470,7 +1476,7 @@ window.initServantsModule = function initServantsModule() {
         awardXP21(25, "picking Connar's locker");
         update('Lockpick (' + r.val + '%): You skillfully pick the lock.');
       } else {
-        if(r.critical){jam('locker');s.lockerReset=(Math.floor(state.clockMin/1440)+1)*1440;}
+        if(r.critical)jamLock('locker');
         audio.play('locked');
         update('Lockpick ('+r.val+'%): '+(r.critical?'The mechanism jams until tomorrow.':'The pick slips. Still locked.'));
       }

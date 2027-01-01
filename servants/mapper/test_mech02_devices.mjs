@@ -4,6 +4,7 @@ import vm from 'node:vm'
 import {readFileSync} from 'node:fs'
 import {validFuses,validTreatmentTimers} from './saves.mjs'
 import {field} from './field.mjs'
+import {burialSite} from './zone.mjs'
 import {neighbors} from './social.mjs'
 const read=k=>readFileSync(new URL('../engine/'+k+'.js',import.meta.url),'utf8')
 const [c,m]=['core','modules'].map(read)
@@ -164,4 +165,29 @@ test('P12.07 only a visible ally identifies a caught theft, noise raises an anon
   assert.equal(r.target.account.kind,'pocket');assert(r.guard.alarm&&!r.guard.account)
   assert.equal(r.friend.account.id,'target');assert(!r.sleeping&&!r.outsider)
   assert.equal(session.visit.standing.local,-1)
+})
+test('P12.08 excavation follows the current object class, independent of name fragments and map IDs',()=>{
+  const p={label:'Unmarked grave',tags:['grave','cemetery']}
+  const o={id:'ordinary',examine:'Loose soil.'}
+  assert(burialSite({o,p}))
+  assert(burialSite({o:{...o,id:'elsewhere',label:'Shallow grave'},p}))
+  for(const label of ['Wet gravel','Cold hearth','Earth strap','Bronze plaque','Graveyard gate'])
+    assert(!burialSite({o:{...o,label},p}))
+  assert(!burialSite({o:{...o,label:'Shallow grave'},p:{tags:['soil']}}))
+  assert(!burialSite({o:{id:'decoration'},p}))
+  for(const k of ['action','container','door','lock','trap'])assert(!burialSite({o:{...o,[k]:{}},p}))
+})
+test('P12.03 ordinary jams expire independently while scripted failures persist',()=>{
+  const dialogs=readFileSync(new URL('../data/dialogs.js',import.meta.url),'utf8')
+  const record={jammed:{}},g=vm.createContext({state:{clockMin:1439},st:()=>record})
+  vm.runInContext(cut(dialogs,'jam','burn'),g)
+  g.jam('script');g.jamLock('east')
+  assert(g.lockJammed('east'))
+  g.state.clockMin=1440;g.jamLock('west')
+  assert(!g.lockJammed('east'));assert(g.lockJammed('west'))
+  assert(g.isJammed('script'));assert(!('eastReset' in record))
+  g.state.clockMin=2880
+  assert(!g.lockJammed('west'));assert(g.isJammed('script'))
+  record.jammed.legacy=true
+  assert(g.lockJammed('legacy'));assert.equal(record.legacyReset,4320)
 })
