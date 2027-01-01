@@ -55,3 +55,17 @@ const exposure={...land,earth:1024,plants:0}
 assert(tufts({...exposure,beach:1024})<tufts(exposure))
 assert(tufts(exposure)<tufts({...exposure,verge:1024}))
 console.log('PASS usable soil, beds, no bridging, protected margins and salt exposure')
+
+import {face,surface} from './environment/faces.mjs'
+assert.deepEqual([0,1,2,3].map(d=>face('edg1002',d)),[-1,0,1,0])
+assert.equal(face('gar2000',0),0)
+const line=Array.from({length:4},()=>({t:{paint:true},links:[]}))
+line[0].links[0]={t:{a:'edg1002'}}
+line[0].links[2]=line[1]
+line[1].links[0]=line[0]
+line[2].links[0]={t:{a:'edg5007'}}
+surface(line)
+assert(line[0].bias>line[1].bias&&line[1].bias>0)
+assert(line[2].bias<0)
+assert.equal(line[3].bias,0)
+console.log('PASS exposed side, decay, unknown print and disconnected soil')

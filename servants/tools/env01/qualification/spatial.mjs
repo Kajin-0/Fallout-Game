@@ -1,6 +1,9 @@
 // Supplementary diagnostics. The paired P26/P27 scorer stays unchanged.
 import {separation,family} from './score.mjs'
 
+import {face} from '../../../mapper/environment/faces.mjs'
+import {dirt} from '../../../mapper/environment/plan.mjs'
+
 export const radii=[2,4,8]
 function pairs(points){
   const counts=radii.map(()=>0)
@@ -30,11 +33,16 @@ export function clusterStudy(core){
 export function patches(cells,paint,floor){
   const free=new Set(paint),sizes=[]
   const hist={}
-  let n=0
+  let n=0,opposed=0,soilEdges=0
   for(const from of cells){
     const [u,v]=from.split(',').map(Number)
-    for(const [axis,to] of [['U',String([u+1,v])],['V',String([u,v+1])]]){
-      if(!cells.has(to)||paint.has(from)===paint.has(to))continue
+    for(const [d,[axis,to]] of [['U',String([u+1,v])],['V',String([u,v+1])]].entries()){
+      if(!cells.has(to))continue
+      if((paint.has(from)||paint.has(to))&&dirt(floor[from])&&dirt(floor[to])){
+        soilEdges++
+        if(face(floor[from],d)*face(floor[to],d^2)<0)opposed++
+      }
+      if(paint.has(from)===paint.has(to))continue
       const k=axis+'/'+family(floor[from])+'/'+family(floor[to])
       hist[k]=(hist[k]||0)+1
       n++
@@ -48,6 +56,6 @@ export function patches(cells,paint,floor){
     }
     sizes.push(queue.length)
   }
-  return {n,hist,components:sizes.length,single:sizes.filter(x=>x===1).length,
+  return {n,opposed,soilEdges,hist,components:sizes.length,single:sizes.filter(x=>x===1).length,
     largest:sizes.reduce((a,b)=>Math.max(a,b),0)}
 }

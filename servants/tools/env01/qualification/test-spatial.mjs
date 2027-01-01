@@ -12,5 +12,5 @@ const tiles=Object.fromEntries([...cells].map(k=>[k,'edg5000']))
 tiles['1,0']='edg5001'
 tiles['2,0']='edg2003'
 const p=patches(cells,new Set(['0,0','1,0','3,0']),tiles)
-assert.deepEqual(p,{n:2,hist:{'U/edg5/edg2':1,'U/edg2/edg5':1},components:2,single:1,largest:2})
+assert.deepEqual(p,{n:2,opposed:2,soilEdges:3,hist:{'U/edg5/edg2':1,'U/edg2/edg5':1},components:2,single:1,largest:2})
 console.log('PASS finite core, coincidence, singleton, disconnected patches and signed borders')
