@@ -26,7 +26,9 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
   }
   window.exitAtPoint2274 = function exitAtPoint2274(pt) {
     if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return null;
-    return currentZone()?.exits?.find(ex => onExitPt(ex,pt.x,pt.y)) || null;
+    const exits = currentZone()?.exits;
+    return exits?.find(ex => onExitPt(ex,pt.x,pt.y)) ||
+      exits?.find(ex => ex.margin?.hit?.(pt)) || null;
   };
   window.isPointOnExit2274 = pt => !!window.exitAtPoint2274(pt);
   window.nearestExitCell2274 = function nearestExitCell2274(ex, pt) {
