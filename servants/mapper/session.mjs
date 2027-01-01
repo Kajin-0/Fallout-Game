@@ -1,3 +1,4 @@
+import {approach as verticalFace,landing as verticalLanding,refusal} from './vertical.mjs'
 // Region changes keep one Servants instance. Only visit state is mutable.
 // The same session controller runs in a disposable F5 preview and in direct play.
 import {inside,fieldEdges} from './borders.mjs'
@@ -148,6 +149,7 @@ export function createSession(root,kit,frame,options={}){
   const {plates,bitmaps}=pixels(frame,options)
   if(!options.shared&&frame)frame.firstRoom={map:X.page(root,visit.here),hero:options.restore?.hero||root.hero,bitmaps}
   const telemetry={trips:[],enters:[],errors:[],prefetch:[]}
+  const operated=Symbol()
   let api,zone,incoming,busy=false
   const optionsChanged=()=>options.change?.(visit,zone)
   const session={root,visit,telemetry,bitmaps,options,get api(){return api},get zone(){return zone},
@@ -300,6 +302,16 @@ export function createSession(root,kit,frame,options={}){
     if(shelter)underRoof()
     m.interact=(id,item)=>{
       if(busy)return true
+      if(item.exit?.vertical){
+        const e=item.exit,reason=refusal(api.state.combat)
+        if(reason){api.warn(reason);return true}
+        if(!api.free()||!m.closeTo(item,api.player)||!session.checkExit(e))return true
+        const source=zone
+        api.useVertical(item,()=>{
+          if(zone===source&&api.free()&&m.closeTo(item,api.player))return travel(e,undefined,operated)
+        })
+        return true
+      }
       if(item.exit){travel(item.exit);return true}
       return session.use?.(id,item)
     }
@@ -321,9 +333,11 @@ export function createSession(root,kit,frame,options={}){
     if(telemetry.enters.length>64)telemetry.enters.shift()
     kit.retain?.(X.manifest(session.map,kit.reg).pieces)
   }
-  async function travel(exit,escape){
+  async function travel(exit,escape,item){
     if(busy||(!api.free()&&!(escape&&api.state.combat.active)))return false
     if(!session.map.exits?.includes(exit))return false
+    if(exit.vertical&&(item!==operated||
+      verticalFace(zone.mapper.scene,exit,zone.mapper.stepOccupancy())!==api.player.cell))return false
     const grid=zone.exits.find(e=>e.link===exit)
     if(grid?!grid.tiles.includes(api.player.cell):api.player.cell!==zone.mapper.scene.at(W.hex(session.map,...exit.cell))){
       api.warn('Stand on the crossing first.');return false
@@ -354,7 +368,13 @@ export function createSession(root,kit,frame,options={}){
       for(const trap of api.state.traps||[])if(trap.armed&&trap.zoneId===record.zone.id)taken.add(target.at(trap))
       const back=record.zone.exits.find(e=>e.link&&e.id===exit.target)
       if(back?.street)X.ensure(cell&&!taken.has(cell),'The landing is occupied.')
-      if(back&&!exit.arrival)cell=inside(target,record.zone.exits,back,taken)
+      if(exit.vertical){
+        const pads=verticalLanding(target,exit,taken)
+        if(!pads){api.warn('The landing is occupied.');return false}
+        if(!api.free()||api.player.cell!==verticalFace(zone.mapper.scene,exit,zone.mapper.stepOccupancy())||!session.checkExit(exit))return false
+        cell=pads.p
+        record.zone.mapper.partyPad=pads.q
+      }else if(back&&!exit.arrival)cell=inside(target,record.zone.exits,back,taken)
       else if(record.zone.exits.length)cell=inside(target,record.zone.exits,null,taken,cell)
       else if(taken.has(cell))cell=[...W.paths(landing,{limit:3}).cost.keys()].find(p=>!taken.has(p))
       X.ensure(cell,'The landing is occupied.')

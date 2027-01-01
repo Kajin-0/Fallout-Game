@@ -1,3 +1,4 @@
+import {verticalItem,approach as faceOf} from './vertical.mjs'
 import {oreWeapons} from './content.mjs'
 // The adapter provides the game's ordinary zone, grid, combatants and markers.
 // It never simulates walking, attack timing or damage in the editor.
@@ -52,6 +53,7 @@ function props(scene){
     }
   }
   for(const e of scene.map.exits||[]){
+    if(e.vertical){items['way-'+e.id]=verticalItem(scene,e);continue}
     const goal=W.hex(scene.map,...e.cell)
     items['way-'+e.id]={name:e.label,label:'Travel · '+e.label,examine:e.examine||e.label,exit:e,
       x:goal.x,y:goal.y-5,hit:[78,53],anchor:[goal.x,goal.y],goal,subject:e.id}
@@ -178,7 +180,7 @@ export function zoneFor(scene,visual,art) {
       m.frame=frame
       visual.enqueue(list,ctx,hero,dt,false,frame,m.ambient?.().flags||null)
       mist?.draw(list,ctx)
-      if(map.roadGrids===undefined)for(const exit of map.exits||[])if(!zone.exits.some(e=>e.link===exit))list.push({y:-.1,draw:()=>crossing(ctx,map,exit)})
+      if(map.roadGrids===undefined)for(const exit of map.exits||[])if(!exit.vertical&&!zone.exits.some(e=>e.link===exit))list.push({y:-.1,draw:()=>crossing(ctx,map,exit)})
     }
     m.trace=mist?((a,b,k,o)=>mist.trace(a,b,k,scene.trace(a,b,k,o))):scene.trace
     m.cellAt=(x,y)=>{
@@ -218,8 +220,8 @@ export function zoneFor(scene,visual,art) {
     m.stepOccupancy=()=>W.occupancy(scene,m.actors().map(a=>m.workday?.moving(a)||a))
     m.path=(a,b,blocked)=>W.route(a,b,{blocked,occupied:W.occupancy(scene,m.actors())})||[]
     m.talk=(actor,start)=>W.approach(scene,actor,start,W.occupancy(scene,m.actors()),null,true)
-    m.approach=(item,start)=>item.exit?scene.at(item.goal):W.approach(scene,item.goal,start,W.occupancy(scene,m.actors()))
-    m.closeTo=(item,p)=>item.exit?p.cell===scene.at(item.goal):Math.hypot(p.x-item.goal.x,(p.y-item.goal.y)*1.45)<138&&
+    m.approach=(item,start)=>item.exit?.vertical?faceOf(scene,item.exit,W.occupancy(scene,m.actors())):item.exit?scene.at(item.goal):W.approach(scene,item.goal,start,W.occupancy(scene,m.actors()))
+    m.closeTo=(item,p)=>item.exit?.vertical?p.cell===faceOf(scene,item.exit):item.exit?p.cell===scene.at(item.goal):Math.hypot(p.x-item.goal.x,(p.y-item.goal.y)*1.45)<138&&
       !scene.trace(p,item.goal,'interact',item.subject)
     m.hidden=(t)=>{
       if(!t||t.goal&&scene.ids.get(t.subject)?.o.door)return false

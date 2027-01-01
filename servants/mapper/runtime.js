@@ -123,6 +123,11 @@
   }
   window.addEventListener('keydown', e => {
     const s=window.mapperSession;
+    if(s?.options.studySlot&&(e.key==='F6'||e.shiftKey&&e.key==='F7')){
+      e.preventDefault();e.stopImmediatePropagation();
+      if(!e.repeat&&ready&&!s.busy&&s.api.free())s.options.studySlot(s,e.key==='F6');
+      return;
+    }
     if(campaign?.preview&&e.key==='F5'){
       e.preventDefault();e.stopImmediatePropagation();
       if(!e.repeat)campaign.preview();
@@ -575,6 +580,58 @@
     window.mapperSession=session||null;
     connectWind();
     session?.attach({
+      useVertical(item,commit){
+        const method=item.exit.vertical.method,up=method==='up',down=method==='down';
+        const skin=playerSkin(),weapon=maleMotion.held();
+        const clips=[];
+        if(up){
+          for(const key of ['LadderIn','Climb','LadderOut']){
+            const bank=humanFrames[skin]?.['body/'+key];
+            if(!bank?.length)return warn('No ladder motion for this outfit.');
+            bank.forEach((_,i)=>clips.push([key,i,bank.length]));
+          }
+        }
+        const view=toward(item.goal.x-player.x,item.goal.y-player.y);
+        player.dir=view<3?1:-1;
+        player.row=view<3?view-1:4-view;
+        const lead=(up||down)&&weapon?maleMotion.duration(weapon)/1000:0;
+        const dwell=up?clips.length*.095:down?9/11:.26;
+        const start=player.cell,owner=state,source=ACTIVE_ZONE_ID;
+        // Only the drawing offset moves. Neither root nor collision crosses
+        // the hardware. A cancelled motion never dispatches a transfer.
+        const act={owner,clock:0,dx:0,dy:0,pose:0,offset:1,verticalStep(dt){
+          if(owner!==state||source!==ACTIVE_ZONE_ID||start!==player.cell||
+             modal.open||player.moving||state.hp<=0||state.ending){
+            motion20=null;
+            return;
+          }
+          act.clock+=dt;
+          const t=act.clock-lead;
+          if(t<0){
+            act.pose=maleMotion.equip(weapon,Math.max(0,Math.round(lead/.08)-1-Math.floor(act.clock/.08)));
+          }else if(t<dwell){
+            if(up){
+              const [key,i,count]=clips[Math.floor(t/.095)];
+              const u=key==='LadderIn'?i/(count-1):1;
+              act.dx=-28*u;
+              act.dy=-18*u-armorSize*.46*(key==='LadderIn'?0:key==='Climb'?i/count:1);
+              act.pose=maleMotion.frame('body',key,i);
+            }else act.pose=down?400+Math.floor(t*11):0;
+          }else{
+            motion20=null;
+            Promise.resolve(commit()).then(()=>{
+              if(!lead||owner!==state||!session.api.free()||maleMotion.held()!==weapon)return;
+              const draw={owner,clock:0,dx:0,dy:0,offset:0,pose:maleMotion.equip(weapon,0),verticalStep(dt){
+                draw.clock+=dt;
+                if(draw.clock>=lead)motion20=null;
+                else draw.pose=maleMotion.equip(weapon,Math.floor(draw.clock/.08));
+              }};
+              motion20=draw;
+            });
+          }
+        }};
+        motion20=act;
+      },
       syncWind:()=>Ambient21.sync(),
       partWays:()=>dismissCompanion2274(),
       hire:id=>join(getNpcCombatant(id,ACTIVE_ZONE_ID),null,true),
@@ -782,7 +839,7 @@
     }
 
     const m=current=zone.mapper;
-    m.followCorners=window.mapperSession?.root.edition===5;
+    m.followCorners=window.mapperSession?.root.edition===5||!!m.scene.map.exits?.some(e=>e.vertical);
     window.mapperSession?.prepareResidents(zone);
     const appearances=new Map(zone.zoneActors.filter(a=>crew.some(t=>t.id===a.id&&(t.when||window.mapperSession?.evacuated))).map(a=>[a.id,a.hiddenWhen]));
     if(m.scene.map.spatial)m.actors=()=>[
@@ -867,6 +924,12 @@
     }
     if(initial&&!window.mapperSession?.options.restore&&!campaign)state.history=[];
     window.mapperSession?.arrive(zone);
+    if(!initial&&m.partyPad&&companionPresentHere()){
+      const cp=state.companion,q=m.partyPad;
+      followSteps.delete(cp);
+      Object.assign(cp,{x:q.x,y:q.y,cell:q,movingPose:0});
+      syncCompanionMarker2274();
+    }
     const savedHero=initial&&window.mapperSession?.options.restore?.hero;
     if(savedHero?.fight)resumeTurn2274(savedHero.fight,[savedHero.companion,...(savedHero.party||[])].filter(Boolean));
     landed?.();

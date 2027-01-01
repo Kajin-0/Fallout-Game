@@ -987,22 +987,48 @@ async function play() {
     $('playing').textContent=doc.title+'  ·  Playtest'
     const {mount}=await import('./play.mjs')
     const setup=regional(root)?(await import('./frontier/rehearsal.mjs')).rehearsal:undefined
-    if (!$('session').hidden) await mount($('host'),structuredClone(root),kit,back,doc.id,{setup,
-      change:(s,z)=>{$('playing').textContent=z.title+'  ·  Playtest'}
-    })
-    const frame=$('host').querySelector('iframe')
-    if (frame) {
-      const menu=$('gait')
-      let previous=menu.value
-      const change=()=>{
-        if (frame.contentWindow.setPreviewGait(menu.value)) previous=menu.value
-        else {menu.value=previous;toast('Change gait while standing still.')}
-        frame.contentWindow.focus()
+    // One in-memory record shared only by this invocation of F5.
+    const vertical=root.maps?.some(m=>m.exits?.some(e=>e.vertical))
+    const records=vertical?await import('./saves.mjs'):null
+    let slot
+    const studySlot=vertical?async(s,save)=>{
+      if(!$('starting').hidden||$('session').hidden)return
+      try{
+        if(save){
+          const text=JSON.stringify(records.snapshot(s))
+          records.decodeSave(text,root,kit.reg)
+          slot=text
+          s.api.warn('Preview saved. Shift+F7 to resume.')
+        }else if(slot){
+          const restored=records.decodeSave(slot,root,kit.reg)
+          $('starting').hidden=false
+          s.retire()
+          await launch(restored)
+        }else s.api.warn('Save this preview with F6 first.')
+      }catch(e){
+        if(!$('starting').hidden){back();toast(e.message,true)}
+        else s.api.warn(e.message)
       }
-      menu.onchange=change
-      change()
+    }:undefined
+    await launch()
+    async function launch(restore){
+      if (!$('session').hidden) await mount($('host'),structuredClone(root),kit,back,doc.id,{setup,restore,studySlot,
+        change:(s,z)=>{$('playing').textContent=z.title+'  ·  Playtest'}
+      })
+      const frame=$('host').querySelector('iframe')
+      if (frame) {
+        const menu=$('gait')
+        let previous=menu.value
+        const change=()=>{
+          if (frame.contentWindow.setPreviewGait(menu.value)) previous=menu.value
+          else {menu.value=previous;toast('Change gait while standing still.')}
+          frame.contentWindow.focus()
+        }
+        menu.onchange=change
+        change()
+      }
+      $('starting').hidden=true
     }
-    $('starting').hidden=true
   } catch(e) {back();toast('Playtest failed. '+e.message,true)}
 }
 function back() {

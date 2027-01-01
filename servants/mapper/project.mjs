@@ -1,3 +1,4 @@
+import {validateFloors} from './vertical.mjs'
 import {certifyStreets} from './road-grids.mjs'
 import {reviewPlacements} from './placement-review.mjs'
 import {checkTown} from './frontier/districts/passages.mjs'
@@ -137,6 +138,7 @@ export function validate(root,base){
       local.add(e.id)
     }
   }
+  validateFloors(root,reg)
   ensure(names.has(root.entry),'Entry map is missing')
   for(const m of root.maps)if(m.roadGrids!==undefined||(!root.m01&&m.exits?.some(e=>e.side&&e.cells)))certifyStreets(root,m,reg)
   if(root.edition===5){

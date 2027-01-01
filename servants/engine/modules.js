@@ -1039,6 +1039,7 @@ function playMotion37(kind,commit,present=null,opts={}){
 function step20(dt){
  const m=motion20;
  if(m.owner!==state||(!m.allowBattle&&inBattle())||(!m.allowRoom&&state.room)){motion20=null;return}
+ if(m.verticalStep)return m.verticalStep(dt);
  m.clock+=dt;
  const elapsed=m.clock-m.step;
  if(elapsed<0)return stride20(m,m.clock/m.step);

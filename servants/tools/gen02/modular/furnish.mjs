@@ -48,7 +48,7 @@ function connected(free){
   for(const c of q)for(const n of c.near)if(free.has(n))q.add(n)
   return free.size===q.size
 }
-export function furnish(lib,{m,bill},d,origin){
+export function furnish(lib,{m,bill},d,origin,keep=new Set()){
   const sc=W.compilePlay(m,lib.ctx.reg),all=rooms(sc,d),log=[]
   for(const [k,b] of d.bays.entries()){
     const {cells,to}=all[k],next=all[k+1],free=new Set(cells)
@@ -56,7 +56,7 @@ export function furnish(lib,{m,bill},d,origin){
     const portals=all.map(a=>a.door)
     // Reserve the through route, jamb neighbours and at least one working
     // cell per station. Prefer back walls, with chairs next to a surface.
-    const eligible=cells.filter(c=>(!k||W.unproject(m,c)[0]-origin[0]-b.a>=1.4)&&!reserved.has(c)&&portals.every(o=>W.hexDistance(o,c)>1))
+    const eligible=cells.filter(c=>!keep.has(String(pair(c)))&&(!k||W.unproject(m,c)[0]-origin[0]-b.a>=1.4)&&!reserved.has(c)&&portals.every(o=>W.hexDistance(o,c)>1))
     const front=new Set(),placed=[]
     for(const [n,label] of uses[b.role].entries()){
       const src=stock(lib,label,bill),id='unit-'+b.role+'-'+n
