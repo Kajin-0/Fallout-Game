@@ -1,5 +1,8 @@
 # Designing a location before building it
 
+[LOC02 · Proposed world construction campaign](LOC02.md) · 72 phases, nine benchmarks, acceptance checks and launch instructions.
+
+
 [Build and validate a draft](AUTHORING.md) · Mapper walkthrough, agent commands, ready-to-run examples and review checks.
 
 [Vault City design and active checkpoint](vault-city/README.md) · [Copyable brief](TEMPLATE.md) · [Mapper construction](../../servants/mapper/BUILDING-PLACES.md) · [Story authority](../story/00_STORY_BIBLE.md)

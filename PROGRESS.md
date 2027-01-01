@@ -3,6 +3,9 @@
 Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
 ## Resume here
+
+**LOC02 · Plan only** · [P01–P72, acceptance criteria and persistent launch prompt](docs/locations/LOC02.md). Await explicit launch in fallout-location. No implementation started by this entry.
+
 **LOC01 · P20 R01** · the User · Detached Mapper. Reuse the 1:1 viewport light layer across movement while retaining the original mask, occlusion, resolution and live clip. Verify against the six frozen D studies at 271501. Keep fixture experiments separate. See [site notes](servants/tools/loc01/README.md).
 **LOC01 · P09–20** · the User · Detached Builder only. Co-register ladder anchors and preserve measured NEWR4 stair run. Check the cf417c6 court courses under the P08 moving mask. Use native survey joints, hardware and source lighting for six approaches to the same building. Verify reopened F5 movement, service access and original art.
 **LOC01 · P08 wall review** · the User · Compare CE e97087b and MASTER.DAT with moving PLAN01 thresholds and a detached GEN01 depot. Keep the tile decision separate from the moving egg and editor cuts. Verify in both F5 art modes.
