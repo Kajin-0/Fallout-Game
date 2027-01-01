@@ -71,7 +71,7 @@ For a directional fitting, try `plan/shop 271501`. Enter the front door in F5 an
 
 ### A building with surroundings
 
-In **Build → Location Builder**, choose **Building and surroundings**. With seed 271501, compare **Paved street**, **Paved crossroads**, **Service yard**, **Dirt junction**, **Rocky wilderness** and **Woodland**. Keep **Enclosed court** to compare the same structure. Change **Building** for a shop, workshop or house. **Upkeep** changes the boarded bays, eave, lighting and service clutter. **Start** sets the opening hour in F5. The drawing canvas stays at drafting brightness.
+In **Build → Location Builder**, choose **Building and surroundings**. With seed 271501, compare **Paved street**, **Paved crossroads**, **Service yard**, **Dirt junction**, **Rocky wilderness** and **Woodland**. Keep **Enclosed court** to compare the same structure. Change **Building** for a shop, workshop or house. **Upkeep** changes the boarded bays, eave, lighting and service clutter. **Start** sets the opening hour in F5. The drawing canvas stays at drafting brightness. Reopen the saved draft in F5 to review lighting. See the [street fixture evidence and night rendering contract](../../servants/tools/loc01/README.md#night-rendering-and-street-fittings) before choosing a street silhouette or moving its light.
 
 ```sh
 node "$L" build site/crossroads 271501 "$D/intersection"
