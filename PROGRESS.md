@@ -4,7 +4,7 @@ Updated 2026-12-31 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**ENV01 · P28** · the User · P27 fragmented flat soil on open ground, spread dry tufts too far apart and packed crop beds too tightly. Keep the eight original fields, protected approaches, saved P27 results and seed 227404 fixed. Check directed transition continuity, pairs at two, four and eight hex steps, saved editing and F5. Detached Mapper authoring only.
+**ENV01 · P28** · the User · [Oriented terrain edges and spatial clustering](servants/tools/env01/qualification/P28.md) for detached Mapper drafts. Eight density passes, two full adjacency passes and no editable-only passes at seed 227404. Estimated opposing soil edges fell from 60 to 14. Woodland openness regressed. Retain the original, saved P27 and regenerated P28 comparisons for manual review.
 
 **ENV01 · P27** · the User · [Support-aware density and signed soil joins](servants/tools/env01/qualification/P27.md) in detached Mapper authoring. Against saved P26 at seed 227404 all eight density checks pass and both adjacency distances improve in every field. Only one full-window distance passes and all paint-only distances miss. Keep the private ENV01-P27 comparisons for manual review.
 
