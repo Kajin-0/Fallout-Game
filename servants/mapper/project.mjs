@@ -1,4 +1,4 @@
-import {validateFloors} from './vertical.mjs'
+import {validateFloors,samePanel} from './vertical.mjs'
 import {certifyStreets} from './road-grids.mjs'
 import {reviewPlacements} from './placement-review.mjs'
 import {checkTown} from './frontier/districts/passages.mjs'
@@ -231,11 +231,12 @@ export function audit(root,base) {
         if(!p||!s.cells.includes(p))fail('Bad patrol for '+a.id)
       }
     }
-    const exitSites=new Set()
+    const exitSites=new Map()
     for(const e of m.exits||[]){
       const c=s.at(W.hex(m,...e.cell))
-      if(!s.cells.includes(c)||!now.at(W.hex(m,...e.cell))||actors.has(c)||exitSites.has(c))fail('No clear exit at '+e.id)
-      exitSites.add(c)
+      if(!s.cells.includes(c)||!now.at(W.hex(m,...e.cell))||actors.has(c)||
+          (exitSites.has(c)&&!samePanel(exitSites.get(c),e)))fail('No clear exit at '+e.id)
+      exitSites.set(c,e)
       const link=landing(root,e)
       if(!link)fail('Missing destination for '+e.id)
       else if(e.target&&!e.oneWay&&(link.dest?.to!==m.id||link.dest?.target!==e.id))fail('Return link disagrees at '+e.id)

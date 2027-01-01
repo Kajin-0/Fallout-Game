@@ -31,10 +31,12 @@ export function context(kit,library){
   const base=read('catalog'),survey=read('survey/pieces')
   const reg=W.prototypes({...base,pieces:[...base.pieces,...survey]})
   const inputs=Object.freeze({...digests})
-  function donor(site){
+  function donor(site,index=0){
     ensure(/^[a-z][a-z0-9-]*$/.test(site),'Invalid source')
-    if(!donors.has(site))donors.set(site,read('survey/sites/survey-'+site).maps[0])
-    return donors.get(site)
+    if(!donors.has(site))donors.set(site,read('survey/sites/survey-'+site).maps)
+    const map=donors.get(site)[index]
+    ensure(map&&Number.isInteger(index)&&map.elevation===index,'Missing original layer '+site+' '+index)
+    return map
   }
   const make=(key,seed)=>{
     const d=groups.find(g=>g.id===key)
@@ -46,9 +48,9 @@ export function context(kit,library){
   function batch(){
     const used=new Set()
     return {
-      site(key){
+      site(key,index=0){
         used.add('survey/sites/survey-'+key)
-        return donor(key)
+        return donor(key,index)
       },
       make(key,seed){
         const item=make(key,seed)

@@ -1,4 +1,4 @@
-import {verticalItem,approach as faceOf} from './vertical.mjs'
+import {verticalItem,samePanel,approach as faceOf} from './vertical.mjs'
 import {oreWeapons} from './content.mjs'
 // The adapter provides the game's ordinary zone, grid, combatants and markers.
 // It never simulates walking, attack timing or damage in the editor.
@@ -58,7 +58,12 @@ function props(scene){
     }
   }
   for(const e of scene.map.exits||[]){
-    if(e.vertical){items['way-'+e.id]=verticalItem(scene,e);continue}
+    if(e.vertical){
+      // One physical control, multiple directed destinations.
+      if(e.vertical.method==='lift'&&scene.map.exits.find(a=>samePanel(a,e))!==e)continue
+      items['way-'+e.id]=verticalItem(scene,e)
+      continue
+    }
     const goal=W.hex(scene.map,...e.cell)
     items['way-'+e.id]={name:e.label,label:'Travel · '+e.label,examine:e.examine||e.label,exit:e,
       x:goal.x,y:goal.y-5,hit:[78,53],anchor:[goal.x,goal.y],goal,subject:e.id}
@@ -241,7 +246,7 @@ export function zoneFor(scene,visual,art) {
     m.covered=(a)=>{
       for(const e of scene.view(a.x,a.y-coverHeight-6,a.x,a.y)){
         const r=e.rect
-        if((e.o.effectFlag||e.o.effectUnless)&&!W.visiblePiece(e.o,m.ambient?.().flags))continue
+        if((e.o.effectFlag||e.o.effectUnless||e.o.coveredBy)&&!W.visiblePiece(e.o,m.ambient?.().flags))continue
         if(e.p.flat || e.o.cutaway&&m.reveal.get(e.group)>.85)continue
         if(a.x>=r.x&&a.x<=r.x+r.w&&a.y>=r.y&&a.y-coverHeight<=r.y+r.h&&a.y<depth(e,a))return true
       }

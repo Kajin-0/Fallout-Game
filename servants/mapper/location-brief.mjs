@@ -54,11 +54,14 @@ export const settlement=Object.freeze({version:2,recipe:'town/mine',seed:271101,
     Object.freeze({id:'streets',label:'Streets and shells',maps:4,library:false}),
     Object.freeze({id:'architecture',label:'Buildings and cellar',maps:5,library:true}),
     Object.freeze({id:'interiors',label:'Interiors and yards',maps:5,library:true,conditions}),
-    Object.freeze({id:'history',label:'Settlement history',maps:5,library:true,eras})
+    Object.freeze({id:'history',label:'Settlement history',maps:5,library:true,eras}),
+    Object.freeze({id:'levels',label:'Lodging, cellar and mine',maps:8,library:true,era:'decline'})
   ])})
 export const building=Object.freeze({version:2,recipe:'parcel/build',seed:271101,
   group:'Location studies',label:'Building · by use',library:true,maps:1})
-export const choices=Object.freeze([landscape,settlement,building])
+export const facility=Object.freeze({version:2,recipe:'facility/service',seed:271201,
+  group:'Location studies',label:'Service lift · five levels',library:false,maps:5})
+export const choices=Object.freeze([landscape,settlement,building,facility])
 export function insist(condition,message){
   if(!condition)throw Error(message)
 }
@@ -72,6 +75,10 @@ export function brief(input){
   const {version,recipe,seed,time='day',dressing=0}=input
   insist(uint(seed)&&uint(dressing),'Use unsigned 32-bit seed and dressing values.')
   insist(['day','night'].includes(time),'Choose day or night.')
+  if(recipe===facility.recipe){
+    closed(input,['version','recipe','seed','time'])
+    return {version,recipe,seed,time}
+  }
   if(recipe===building.recipe){
     closed(input,['version','recipe','purpose','seed','time'])
     const {purpose}=input
@@ -82,9 +89,10 @@ export function brief(input){
     const {stage='streets',profile=settlement.profile}=input
     const cap=settlement.stages.find(s=>s.id===stage)
     insist(cap&&profile===settlement.profile,'Unsupported district stage or profile.')
-    closed(input,['version','recipe','seed','profile','stage','time','dressing',...(cap.conditions?['conditions']:[]),...(cap.eras?['era']:[])])
+    closed(input,['version','recipe','seed','profile','stage','time','dressing',...(cap.conditions?['conditions']:[]),...(cap.eras||cap.era?['era']:[])])
+    if(cap.era)insist(input.era===undefined||input.era===cap.era,'This stage needs the late settlement.')
     return {version,recipe,seed,profile,stage,time,dressing,...(cap.conditions&&{conditions:conditionSet(input.conditions)}),
-      ...(cap.eras&&{era:atEra(input.era===undefined?latest:input.era).id})}
+      ...(cap.era&&{era:cap.era}),...(cap.eras&&{era:atEra(input.era===undefined?latest:input.era).id})}
   }
   insist(recipe===landscape.recipe,'Unsupported version 2 recipe.')
   closed(input,['version','recipe','seed','profile','time','dressing','exclude'])

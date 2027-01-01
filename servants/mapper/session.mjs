@@ -1,4 +1,4 @@
-import {approach as verticalFace,landing as verticalLanding,refusal} from './vertical.mjs'
+import {samePanel,approach as verticalFace,landing as verticalLanding,refusal} from './vertical.mjs'
 // Region changes keep one Servants instance. Only visit state is mutable.
 // The same session controller runs in a disposable F5 preview and in direct play.
 import {inside,fieldEdges} from './borders.mjs'
@@ -305,11 +305,24 @@ export function createSession(root,kit,frame,options={}){
       if(item.exit?.vertical){
         const e=item.exit,reason=refusal(api.state.combat)
         if(reason){api.warn(reason);return true}
-        if(!api.free()||!m.closeTo(item,api.player)||!session.checkExit(e))return true
+        if(!api.free()||!m.closeTo(item,api.player))return true
         const source=zone
-        api.useVertical(item,()=>{
-          if(zone===source&&api.free()&&m.closeTo(item,api.player))return travel(e,undefined,operated)
-        })
+        const choose=link=>{
+          const valid=()=>zone===source&&!busy&&api.free()&&m.closeTo(item,api.player)&&
+            (link.vertical.method!=='lift'||m.scene.ids.get(link.vertical.gate)?.o.door?.open)
+          if(!valid()||!session.checkExit(link))return
+          api.useVertical(item,()=>{
+            if(valid())return travel(link,undefined,operated)
+          })
+        }
+        if(e.vertical.method==='lift'){
+          const buttons=session.map.exits.filter(b=>samePanel(e,b)).map(link=>{
+            const dest=X.page(root,link.to)
+            return [dest.elevation+' · '+dest.title,()=>{api.hide();choose(link)}]
+          })
+          api.show('Service lift',session.map.title,'Select a landing.',
+            [...buttons,['Stay here.',api.hide]],'system',api.hide)
+        }else choose(e)
         return true
       }
       if(item.exit){travel(item.exit);return true}
@@ -363,7 +376,9 @@ export function createSession(root,kit,frame,options={}){
       const target=record.zone.mapper.scene
       const landing=target.at(dest.point)
       X.ensure(exit.verge||landing,'Blocked landing in '+dest.map.title)
-      const taken=W.occupancy(target,api.residents(record.zone))
+      // The authored post of a recruited resident is empty. Match load
+      // and re-entry here or a ghost can block a return landing.
+      const taken=W.occupancy(target,api.residents(record.zone).filter(a=>!visit.away[a.id]))
       let cell=exit.verge?roadCell(target,exit.arrival,taken):landing
       for(const trap of api.state.traps||[])if(trap.armed&&trap.zoneId===record.zone.id)taken.add(target.at(trap))
       const back=record.zone.exits.find(e=>e.link&&e.id===exit.target)

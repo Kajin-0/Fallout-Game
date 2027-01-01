@@ -152,3 +152,24 @@ The v2.5 projects reserve the same lots and crossings as the v2.4 control. Suppl
 Use `compare(ctx, results)` in `history/audit.mjs` on five results from `generateLocation` or five pairs of exact export text and manifest. Keep the raw text, including its final newline. This checks input and project pairing, the trunk, native floor samples, utility anchors, footprints and access. The lifetime key is map plus object ID or native floor address. `changes(before, after)` takes two decoded snapshots. It treats a refitted record as an edit and a missing key as a loss. An ID reused after dismantling denotes a rebuilt slot. The environment around later construction can be repopulated. Do not infer that each distant plant is permanent.
 
 The business graph is a plan for all eras. `economic(manifest)` distinguishes the available journeys. The route measurements concern physical access and demand, without a scheduled workforce. A dormant site can carry a street stub and a future reservation. The transit and service landings are never erased. Only the first room can be left open in a breach. The projected frame, occupied front span, lost movement pins, roof course and deep seals are checked separately. An accidental wall loss still fails. GECKSETL's well rim surrounds a zero-neighbor hex. A new well signs this void with the rim so a move cannot reveal a false walkable center. The extra shaft pin is an authoring decision. The sample's drink and salvage actions give feedback only.
+
+## P43–49 · Flights and underground routes
+
+Use `KIT` and the reviewed `P10_MANIFEST` as above. The service test needs only the kit. Create two fresh output paths under the private directory D.
+
+```sh
+L=servants/tools/locations.mjs
+echo '{"version":2,"recipe":"town/mine","stage":"levels","seed":271101}' |
+  node "$L" author "$D/pit"
+echo '{"version":2,"recipe":"facility/service","seed":271201}' |
+  node "$L" author "$D/lift"
+node --test servants/tools/loc02/levels/levels.test.mjs
+node servants/tools/vert01/test.mjs "$KIT" "$P10_MANIFEST"
+```
+
+The same requests work via `generateLocation`. The town uses the late settlement. Keep the approved porch and the measured lower stair landing free while fitting the lodging, then support every occupied square of its upper storey on the house. Reserve the headworks interface and the saloon hatch before placing furniture. A cover changes visibility only. The conditional travel record and the stationary solid remain present in both states.
+
+- **Depth.** A stack of version 2 uses depth increasing downwards. A negative elevation denotes an upper floor. Map order and door names carry no height information. A directed flight names its operating face, destination landing, companion pad and return link. The manifest lists the *local* face and both incoming pads for easy inspection. Ladder and lift endpoints have no displacement. Descending stairs shift the hardware by (−336, +128) in world coordinates. The inverse flight reverses both signs. The spiral, sloping shaft and mirrored fixture are unsupported. Keep legacy stack 1 projects on their original contract.
+- **Excavation.** Index each native floor corner by its four adjacent floor squares. Use measured half-panel sequences with their original empty contacts and movement pins. Refuse diagonal-only contacts, a missing closing course, clipped supports or an unreachable working side. KLARATCV, KLATOXCV, GECKTUNL, VAULT15, MBASE12, DEPOLVA and VCTYVLT supply examples. A reconstructed group can combine several witnessed joints. The generator does not infer an unseen connection from matching paint. The proof lists each joint before local beam substitution plus the exact refits. Watch inside rock returns, especially the CA027 ending before CA028.
+- **Access.** The cage is a self-contained VCTYVLT assembly. Open its physical gate, enter and operate the panel. Directed records share a physical switch only when they belong to the same bank. The gate and approach must still be valid at use. Three floors share the selector and have an independent stair path. Use the bunker terminal to authorize the last floor by either route. This is a detached service fixture with a text selector, no simulated car motion or campaign power state. The dry sewer has no fluid simulation.
+- **Review.** In Mapper toggle **Landings** and switch floors. Amber, white and mint circles distinguish operator, return and companion. Pink squares mark underground tasks. In F5 let the porter join, test the hidden hatch, register at the counter and search the barrels. Save below and return. Take the mine's second exit up through the air shaft. A waiting occupant on either pad refuses travel. The old post of a recruited companion is free. The actual visible ladder stays registered to the PLAN01 southeast approach. Measuring the projected contacts does not prove exact limb locks or new animation coverage.

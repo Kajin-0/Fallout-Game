@@ -14,18 +14,19 @@ import {partition} from '../gen02/scan.mjs'
 const origin=[38,38]
 const by=(sc,c,[dx,dy])=>sc.at({x:c.x+dx,y:c.y+dy})
 const key=c=>String(pair(c))
-export function* seats({m,reg,d,at,keep},index,method,id,allowed){
+export function* seats({m,reg,d,at,keep},index,method,id,allowed,{gallery=false}={}){
   const sc=W.compilePlay(m,reg)
   const [proto,label,support,side]=hardware[method]
   const bay=d.bays[index],room=bay?rooms(sc,d)[index].cells:sc.cells
   const area=new Set(room)
   // The outdoor hatch must be in the street component, never a room.
-  if(!bay){
+  if(!bay&&!gallery){
     const {labels}=partition(sc)
     for(const c of room)if(labels.get(c)!==labels.get(sc.start)||W.hexDistance(c,sc.start)<3)area.delete(c)
   }
   const portals=m.objects.filter(o=>o.door)
   const score=c=>{
+    if(gallery)return 0
     const [x,y]=W.unproject(m,c).map((q,i)=>q-at[i])
     const u=bay?bay.a+bay.w*(method==='ascend'?.32:.58):d.bays[0].w+1
     const v=bay?(method==='ascend'?3:1.25):d.height+2
@@ -84,7 +85,7 @@ function stack(lib,d,lower,type){
   throw Error('No shared shaft and safe party landing across both levels')
 }
 
-export function floor(lib,cursor,below){
+export function floor(lib,cursor,below,{serviceHatch=below}={}){
   const {m,bill,d,reg,at,keep,main,lane}=cursor
   const log=furnish(lib,cursor,d,at,keep,cursor.visible)
   if(below){
@@ -117,9 +118,11 @@ export function floor(lib,cursor,below){
     m.lighting=true
     const closed=W.compilePlay(m,reg)
     for(const c of closed.allCells)if(!interior.has(key(c)))m.survey.pins.push(pair(c))
-    const release=m.objects.find(o=>o.id==='unit-stock-0')
-    release.label='Service hatch catch'
-    release.action={verb:'Release',apply:{set:{unbarred:true},note:'The service hatch is unbarred.'}}
+    if(serviceHatch){
+      const release=m.objects.find(o=>o.id==='unit-stock-0')
+      release.label='Service hatch catch'
+      release.action={verb:'Release',apply:{set:{unbarred:true},note:'The service hatch is unbarred.'}}
+    }
   }else{
     const sc=W.compilePlay(m,reg)
     const start=sc.start
