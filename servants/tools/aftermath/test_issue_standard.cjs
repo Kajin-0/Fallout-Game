@@ -2,8 +2,11 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm')
 const source=fs.readFileSync(__dirname+'/cast.js','utf8')
 const context={state:{profile:{sex:'female'}},window:{},femaleClaimant:()=>true,
-  maleMotion:{held:()=> 'crowbar'},goods:{crowbar:{weapon:{verb:'SWING'}}},
+  maleMotion:{held:()=> 'crowbar'},
   unarmed:()=>false,playerSkin:()=> 'Vault'}
+// Exercise the same held-family resolver used by the blue suit in play.
+vm.runInNewContext(fs.readFileSync(__dirname+'/../../data/items.js','utf8'),context)
+context.goods=context.window.SERVANTS_ITEMS
 vm.runInNewContext(source,context)
 const hash='a'.repeat(64),rig='vf01-p06-r05'
 const page={source:[133,0],standard:rig,sha256:hash,
