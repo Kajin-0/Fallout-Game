@@ -43,3 +43,38 @@ def register(previous, original, record, pages, replay, delta):
     item['src'] = item['src'].replace('/issue-vf04-r01-', '/issue-vf04-r02-')
     require('/issue-vf04-r02-' in item['src'], 'Unexpected page route')
     return item, path
+
+
+def peak(reference, output, weight, floor):
+    """Index the strongest comparable step on each clock, retaining ties.
+
+    Missing observations stay missing at their own key index. A static pose
+    cannot supply a time of peak motion.
+    """
+    ref, test, support = (np.asarray(v, float) for v in (reference, output, weight))
+    if (not floor > 0 or not ref.ndim == 1 or ref.shape != test.shape
+            or ref.shape != support.shape or np.any(support < 0)
+            or not all(np.isfinite(v).all() for v in (ref, test, support))):
+        raise ValueError('Invalid phase samples')
+
+    def keys(values):
+        keep = support > 0
+        maximum = np.max(values[keep], initial=0.)
+        if maximum < floor:
+            return ()
+        return tuple(np.flatnonzero(keep & np.isclose(values, maximum)))
+
+    return keys(ref), keys(test)
+
+
+def segment(observed, projected, certainty, minimum):
+    """Compare shaft direction and independent endpoints on a matched mask."""
+    a, b, w = (np.asarray(x, float) for x in (observed, projected, certainty))
+    if (a.shape != b.shape or a.shape[-2:] != (2, 2)
+            or a.shape[:-1] != w.shape or not np.isfinite(w).all()
+            or np.any(w < 0) or np.any(w > 1)):
+        raise ValueError('Invalid endpoint pairs')
+    distance = np.linalg.norm(b - a, axis=-1)
+    arc = direction(a[..., 1, :] - a[..., 0, :],
+                    b[..., 1, :] - b[..., 0, :], minimum)
+    return np.where(w > 0, distance, np.nan), np.where(w.min(-1) > 0, arc, np.nan)
