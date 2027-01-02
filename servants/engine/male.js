@@ -241,19 +241,41 @@ const maleMotion = (() => {
     t.skin==='Combat'&&!t.dead&&!t.moved&&!t.movingPose&&!t.prone&&!t.ko&&!t.downed&&!t.hostile&&
     !inBattle()&&authored(t.weapon)&&!!humanFrames[t.skin]?.[family(t.weapon)+'/Idle'];
  }
+ // Keep the existing choice, AP, target and impact clock. NPC close
+ // attacks use the primary strike except for explicit alternate orders.
+ function meleeGuard(t){
+  return t.isNpc&&!t.dead&&t!==state.companion&&modeled?.[t.skin]?.[family(t.weapon)+'/Idle']&&
+   !!humanFrames[t.skin]&&drawn(t)&&inBattle();
+ }
  function equipped(t){
+  if(meleeGuard(t))return true;
   return fieldFighter(t)||guardBanks(t)&&authored(t.weapon)&&family(t.weapon)!=='spear'&&
     (onPost(t)||t.hostile&&inBattle()||(guards.get(t)?.amount||0)>0);
  }
  function dress(t,dt){
   window.castMotion?.dress(t,dt);
-  if(t.dead||!authored(t.weapon)||family(t.weapon)==='spear'||(!guardBanks(t)&&!fieldFighter(t)))return;
+  if(!meleeGuard(t)&&(t.dead||!authored(t.weapon)||family(t.weapon)==='spear'||(!guardBanks(t)&&!fieldFighter(t))))return;
   const ready=inBattle()&&drawn(t);
   const old=guards.get(t)?.amount||0;
   const amount=t.attackPose && ready ? .36 : Math.min(.36,Math.max(0,old+(ready?dt:-dt)));
   if(amount)guards.set(t,{amount});else guards.delete(t);
  }
  function guardPose(t,a){
+  if(meleeGuard(t)){
+   const f=family(t.weapon),bank=modeled[t.skin];
+   const pick=(clip,u)=>{
+    const name=f+'/'+clip,n=bank[name].frames.length;
+    return 'melee/'+name+':'+Math.max(0,Math.min(n-1,Math.floor(n*u+1e-7)));
+   };
+   if(a?.batteryActor===t&&t.weapon==='cattleProd')return pick('Reload',a.t/a.span);
+   if(a?.attacker===t&&a.kind==='npcPunch'&&a.weapon){
+    const clip=meleeStrike(a),take=bank[f+'/'+clip],k=take.contact,n=take.frames.length;
+    return pick(clip,(a.t<a.wind?k*a.t/a.wind:k+(n-k)*(a.t-a.wind)/(a.span-a.wind))/n);
+   }
+   if(t.movingPose)return pick('Walk',((t.movingPose-1)%8)/8);
+   const age=guards.get(t)?.amount??.36;
+   return age<.36?pick('Equip',age/.36):pick('Idle',0);
+  }
   const firing=a?.kind==='npcShoot'&&a.attacker===t;
   const id=firing?a.weapon:t.weapon,f=family(id);
   if(f==='spear'&&fieldFighter(t)){
@@ -785,13 +807,36 @@ const maleMotion = (() => {
   if(['hammer','stick','knife'].includes(f)&&id!=='ripper'&&modeled?.[skin]?.[f+'/Idle'])
    return 'melee/'+f+'/Idle:0';
  }
+ function meleeStrike(a){
+  if(a.mode?.throwing)return 'Throw';
+  const id=a.weapon;
+  return (a.mode?.swing??(goods[id]?.verb==='SWING'||id==='throwingKnife'))?'Slash':'Thrust';
+ }
+ // Outside combat a successful hand reload has no paid action. Keep
+ // this short cosmetic clock out of the save and cancel it on interruption.
+ let exchange;
+ function battery(){
+  exchange={start:now,owner:state,slot:state.active};
+ }
+ function batteryPhase(id,a){
+  if(id==='cattleProd'&&a?.kind==='reload')return a.t/a.span;
+  if(!exchange)return;
+  const t=(now-exchange.start)/.52;
+  if(a||t<0||t>=1||player.moving||gate18||motion20||state!==exchange.owner||
+     state.active!==exchange.slot||id!=='cattleProd'){exchange=null;return}
+  return t;
+ }
  function classPose(p,c,plain,g,m,meleeOnly=false){
   if(c.death||c.turn==='down'||c.action?.kind==='down'||state.appearance)return null;
   const a=c.action,skin=playerSkin(),bank=modeled?.[skin];
   const out=g?.gear&&g.elapsed<g.out;
   const id=g?.gear?(out?g.was:g.next):m?m.weapon:a?.mode?.weapon||held();
   const f=family(id);
-  if(!id||id==='ripper'||meleeOnly&&!bank?.[f+'/Idle'])return null;
+  // Keep the dedicated Ripper selector first. The backup can use
+  // the same restored armor page if its priority bank is unavailable.
+  const df=!meleeOnly&&id==='ripper'&&a?.kind==='punch'&&a.mode?.thrust&&
+   bank?.['knife/Thrust']?.frames.length===11;
+  if(!id||id==='ripper'&&!df||meleeOnly&&!bank?.[f+'/Idle'])return null;
   if(f==='free')return m?m.pose:plain;
   // The existing paid order owns the contact time. Only map its two phases
   // to the matching source strip. The ground item is placed by landThrow.
@@ -813,6 +858,10 @@ const maleMotion = (() => {
     if(t<0)return pick('Walk',p.phase%1);
     if(m.lead&&t<m.lead)return pick('Unequip',t/m.lead);
     return m.lead&&tail>=0?pick('Equip',tail/m.lead):m.pose;
+   }
+   if(id==='cattleProd'){
+    const phase=batteryPhase(id,a);
+    if(phase!=null)return pick('Reload',phase);
    }
    if(a?.kind==='punch'&&a.mode?.weapon)
     return pick(a.mode.throwing?'Throw':a.mode.swing?'Slash':'Thrust',0,true);
@@ -840,7 +889,7 @@ const maleMotion = (() => {
   if(['minigun','heavy'].includes(f))return plain||0;
   return null;
  }
- return {classPose,classPortrait,modeled,settle,alreadyDown,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,shotLayers,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,wounded,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {classPose,battery,batteryPhase,meleeStrike,classPortrait,modeled,settle,alreadyDown,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,shotLayers,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,wounded,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page

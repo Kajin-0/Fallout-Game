@@ -151,3 +151,42 @@ test('Both player paths respect modeled strike, throw, return and equipment cloc
     }
   }
 });
+
+test('Only the prod uses a cell on the shared E bank, with no time added to an order',()=>{
+  const code=fs.readFileSync(path.join(__dirname,'../engine/male.js'),'utf8');
+  const skin='Leather', bank={'stick/Idle':{frames:[1],ms:[999]},'stick/Reload':{frames:Array(13)}};
+  const v={held:()=>v.id,playerSkin:()=>skin,family:()=> 'stick',state:{active:0},modeled:{[skin]:bank},
+    player:{moving:false},motion20:null,gate18:null,now:0,id:'cattleProd'};
+  vm.runInNewContext(code.slice(code.indexOf(' function meleeStrike('),code.indexOf(' return {classPose,')),v);
+  const frame=(a,first)=>v.classPose(v.player,{action:a},0,null,null,first);
+  for(const first of [true,false]){
+    for(let i=0;i<13;i++){
+      const action=Object.freeze({kind:'reload',span:.52,t:i*.04+.02});
+      assert.equal(frame(action,first),'melee/stick/Reload:'+i);
+    }
+    v.id='crowbar';
+    assert.equal(frame({kind:'reload',t:.27,span:.52},first),'melee/stick/Idle:0');
+    v.id='cattleProd';
+  }
+  v.battery();v.now=.25;
+  assert.equal(frame(null,true),'melee/stick/Reload:6');
+  v.now=.52;
+  assert.equal(frame(null,true),'melee/stick/Idle:0');
+});
+
+test('Armored DF keeps contact 4, every withdrawal key and its dedicated Ripper selection',()=>{
+  const code=fs.readFileSync(path.join(__dirname,'../engine/male.js'),'utf8');
+  const ctx={state:{},playerSkin:()=> 'Combat',held:()=>null,family:()=> 'knife',
+    modeled:{Combat:{'knife/Idle':{},'knife/Thrust':{frames:Array(11),contact:4}}}};
+  vm.runInNewContext(code.slice(code.indexOf(' function classPose('),code.indexOf(' return {classPose,')),ctx);
+  for(const id of ['combatKnife','knife','ripper']){
+    for(const first of [false,true]){
+      for(let i=0;i<11;i++){
+        const t=i<4?.3*i/4:.3+.6*(i-4)/7;
+        const a={kind:'punch',mode:{weapon:id,thrust:true},t,wind:.3,span:.9};
+        assert.equal(ctx.classPose({}, {action:a},113,null,null,first),
+          first&&id==='ripper'?null:'melee/knife/Thrust:'+i);
+      }
+    }
+  }
+});
