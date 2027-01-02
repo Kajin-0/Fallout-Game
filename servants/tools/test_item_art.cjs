@@ -209,3 +209,15 @@ test('Ripper registrations use restored DF with and without installed face optio
     }
   }
 });
+
+test('A rejected NPC step cannot turn a wait or the next actor into a retreat',()=>{
+  const code=fs.readFileSync(path.join(__dirname,'aftermath/cast.js'),'utf8');
+  const runs=[];
+  const ctx={fitted:new Set(['Leather']),retreats:new WeakSet(),fleeing:(t,a)=>runs.push(a)};
+  vm.runInNewContext(code.slice(code.indexOf(' function shelter('),code.indexOf(' function travel(')),ctx);
+  const who={skin:'Leather'},step={from:{x:0,y:0},to:{x:84,y:0},attacker:who};
+  ctx.shelter(who,{kind:'wait'});
+  ctx.shelter(who,{...step,attacker:{}});
+  ctx.shelter(who,step);
+  assert.deepEqual(runs,[step]);
+});
