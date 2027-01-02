@@ -4,7 +4,7 @@ Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MAST
 
 ## Resume here
 
-**LOC02 · P01–P72** · the User · [Phase ledger](docs/locations/LOC02-LEDGER.md) · [Scope and gates](docs/locations/LOC02.md). Detached Mapper and shared agent tools on `feature/loc02`, base `16b1eec`. Started 2027-01-01 19:09:44 UTC. Deadline 2027-01-02 19:09:44 UTC. Private evidence under LOC02. P63 Builder redevelopment and Blackpit circuit. P64 Dusthaven next. Human review pending.
+**LOC02 · P01–P72** · the User · [Phase ledger](docs/locations/LOC02-LEDGER.md) · [Scope and gates](docs/locations/LOC02.md). Detached Mapper and shared agent tools on `feature/loc02`, base `16b1eec`. Started 2027-01-01 19:09:44 UTC. Deadline 2027-01-02 19:09:44 UTC. Private evidence under LOC02. P06–P63 integrated. P72 qualification in progress. All nine detached F5 circuits completed, including the Station Twelve lift and stair return. First-draw targets missed on several sites. Human review pending.
 
 **LOC01 · P20 R01** · the User · Detached Mapper. Reuse the 1:1 viewport light layer across movement while retaining the original mask, occlusion, resolution and live clip. Verify against the six frozen D studies at 271501. Keep fixture experiments separate. See [site notes](servants/tools/loc01/README.md).
 **LOC01 · P09–20** · the User · Detached Builder only. Co-register ladder anchors and preserve measured NEWR4 stair run. Check the cf417c6 court courses under the P08 moving mask. Use native survey joints, hardware and source lighting for six approaches to the same building. Verify reopened F5 movement, service access and original art.
