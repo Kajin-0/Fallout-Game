@@ -151,3 +151,25 @@ test('Both player paths respect modeled strike, throw, return and equipment cloc
     }
   }
 });
+
+test('Only the prod uses a cell on the shared E bank, with no time added to an order',()=>{
+  const code=fs.readFileSync(path.join(__dirname,'../engine/male.js'),'utf8');
+  const skin='Leather', bank={'stick/Idle':{frames:[1],ms:[999]},'stick/Reload':{frames:Array(13)}};
+  const v={held:()=>v.id,playerSkin:()=>skin,family:()=> 'stick',state:{active:0},modeled:{[skin]:bank},
+    player:{moving:false},motion20:null,gate18:null,now:0,id:'cattleProd'};
+  vm.runInNewContext(code.slice(code.indexOf(' function meleeStrike('),code.indexOf(' return {classPose,')),v);
+  const frame=(a,first)=>v.classPose(v.player,{action:a},0,null,null,first);
+  for(const first of [true,false]){
+    for(let i=0;i<13;i++){
+      const action=Object.freeze({kind:'reload',span:.52,t:i*.04+.02});
+      assert.equal(frame(action,first),'melee/stick/Reload:'+i);
+    }
+    v.id='crowbar';
+    assert.equal(frame({kind:'reload',t:.27,span:.52},first),'melee/stick/Idle:0');
+    v.id='cattleProd';
+  }
+  v.battery();v.now=.25;
+  assert.equal(frame(null,true),'melee/stick/Reload:6');
+  v.now=.52;
+  assert.equal(frame(null,true),'melee/stick/Idle:0');
+});

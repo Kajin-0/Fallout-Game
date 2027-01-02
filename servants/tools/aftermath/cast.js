@@ -3,7 +3,7 @@
 // clocks. Only final presentation is selected here. Never mutate a victim,
 // inventory, action, save, map or player. Characters retain their own pages.
 function registeredCast(data){
- const bodies=data.cast,images=new Map(),jobs=new Map(),bad=new Set();
+ const bodies={...data.cast},images=new Map(),jobs=new Map(),bad=new Set();
  const clothes=new WeakMap(),rows=new Map(),pinned=new Set();
  let selected='',pixels=0;
  // Extended equipment shares native grip classes. The original ID stays
@@ -38,6 +38,10 @@ function registeredCast(data){
     throw Error('Unverified issue page '+name);
   }
  }
+ // This authored add-on has its own signed bank. It is not a sheet
+ // 133 strip and must not replace any of the registered issue motions.
+ const exchange=maleMotion.modeled?.VaultFemale?.['stick/Reload'];
+ if(exchange&&bodies[issue]?.['stick/Idle'])bodies[issue]={...bodies[issue],'stick/Reload':exchange};
  function owner(take){
   if(!take||(!take.source&&!take.unfinished))return take;
   if(!pages.has(take.src))pages.set(take.src,take);
@@ -119,6 +123,7 @@ function registeredCast(data){
   const list=['free/Idle','free/Walk','free/Punch','free/Hit1','free/Hit2','free/Dodge'];
   if(t.skin==='Vault13Female')list.length=0; // already has its own punch and replies
   if(f&&f!=='free')list.push(...['Idle','Walk','High','Fire','Single','React','Dodge','Equip','Unequip','Draw','Raise','Lower'].map(k=>f+'/'+k));
+  if(['hammer','stick','knife'].includes(f))list.push(...['Slash','Thrust','Throw','Reload'].map(k=>f+'/'+k));
   const id=t.skin+'/'+(f||'');
   if(!pending.has(id)){
    const b=bank(t.skin);
@@ -285,10 +290,16 @@ function registeredCast(data){
   const id=shot?at.weapon||t.weapon:t.weapon;
   const f=family(id),armed=f!=='free'&&bank(s)[f+'/Idle'];
   const garment=clothes.get(t);
+  if(a?.batteryActor===t&&id==='cattleProd'&&bank(s)['stick/Reload'])
+   return phase(s,'stick/Reload',a.t/a.span,d);
   if(shot){
    if(at.kind==='ratStrike'&&at.mark?.isRat&&id==='pistol'&&s==='LongHairJacket')
     return pest(s,at,d);
    if(at.kind==='npcPunch'){
+    if(at.weapon&&['hammer','knife','stick'].includes(f)&&maleMotion.modeled?.[s]?.[f+'/Idle']){
+     const key=f+'/'+maleMotion.meleeStrike(at),take=bank(s)[key];
+     if(take)return marked(s,key,at.t,at.wind,at.span,take.contact??maleMotion.modeled[s][key].contact,d);
+    }
     if(at.weapon&&f==='spear')return marked(s,'spear/Thrust',at.t,at.wind,at.span,3,d);
     if(!at.weapon&&s!=='Vault13Female')return marked(s,'free/Punch',at.t,at.wind,at.span,4,d);
     return;
@@ -468,6 +479,10 @@ function registeredCast(data){
    if(plain<46)return sample(b[f+'/Dodge']?f+'/Dodge':'free/Dodge',(plain-38)/8);
    return sample(plain>=52?'free/Hit2':'free/Hit1',((plain-46)%6)/6);
   }
+  if(id==='cattleProd'&&b['stick/Reload']){
+   const u=maleMotion.batteryPhase(id,a);
+   if(u!=null)return sample('stick/Reload',u);
+  }
   if(a?.kind==='reload'&&f!=='free'){
    // No verified reload strip. Use the matching weapon's lower/equip
    // actions, or SMG magazine inspection, without a second ammo event.
@@ -554,6 +569,10 @@ function registeredCast(data){
    const tail=t-m.lead-m.frames/11;
    if(tail>=0&&tail<m.lead)return gear(s,m.weapon,true,tail/m.lead,d);
    if(raw>=400&&raw<420)return cell(s,raw<409?'free/Pickup':'free/Use',raw-(raw<409?400:409),d);
+  }
+  if(item==='cattleProd'&&b['stick/Reload']){
+   const u=maleMotion.batteryPhase(item,a);
+   if(u!=null)return phase(s,'stick/Reload',u,d);
   }
   // PlayerCell compresses the dodge to eight legacy slots. A transferred
   // knife dodge has nine keys. Sample the paid reaction like the player.

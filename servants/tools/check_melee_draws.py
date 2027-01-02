@@ -16,8 +16,9 @@ ITEMS = {
     'sledgehammer': ('hammer', ('Slash', 'Thrust')),
     'superSledge': ('hammer', ('Slash', 'Thrust')),
     'throwingKnife': ('knife', ('Throw', 'Slash')),
-    'cattleProd': ('stick', ('Slash', 'Thrust')),
+    'cattleProd': ('stick', ('Slash', 'Thrust', 'Reload')),
     'crowbar': ('stick', ('Slash',)),
+    'combatKnife': ('knife', ('Thrust',)),
 }
 
 
@@ -26,6 +27,10 @@ def audit(bank, records, art):
     for actor in ACTORS:
         for item, (family, actions) in ITEMS.items():
             for action in ('Idle', 'Walk', 'Dodge', 'Equip', 'Unequip', *actions):
+                if item == 'combatKnife' and action != 'Thrust':
+                    continue
+                if actor == 'VaultFemale' and (item, action) != ('cattleProd', 'Reload'):
+                    continue
                 name = family + '/' + action
                 for key in range(len(bank[actor][name]['frames'])):
                     for d in range(6):

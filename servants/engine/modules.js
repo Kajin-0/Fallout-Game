@@ -1459,7 +1459,9 @@ function reload18(){
   return warn('No '+w.ammo.map(k=>AMMO21[k].short).join(' or ')+' left.');
  }
  if(!spend(2))return;
- load18(type,id);startAudio();audio.play(weaponSfx2274(id).reload);mag.gunMode=0;if(inBattle())nextAction('reload',.52);
+ load18(type,id);startAudio();audio.play(weaponSfx2274(id).reload);mag.gunMode=0;
+ if(inBattle())nextAction('reload',.52);
+ else if(id==='cattleProd')maleMotion.battery();
  update(AMMO21[type].short+' loaded. '+(state.bag[type]||0)+' rounds in reserve.');
 }
 function range18(target=activeTarget()){
@@ -6488,7 +6490,7 @@ function roadsideAction(e,w,team,sides){
   if(magazineCapacity18(w)&&!e.rounds&&!e.breaking&&c.enemyAP>=2){
     if(team.reload(e,w)){
       c.enemyAP-=2;audio.play(weaponSfx2274(e.weapon).reload);
-      update(e.name+' reloads.');nextAction('wait',.58);return;
+      update(e.name+' reloads.');nextAction('wait',.58,e.weapon==='cattleProd'?{batteryActor:e}:{});return;
     }
     const putAway=e.weapon;
     stowEnemyWeapon2274(e);w=null;
@@ -6727,7 +6729,7 @@ function npcEnemyAction(e){
         audio.play(weaponSfx2274(wId).reload);
         spawnFloat16(e,'RELOAD','bark');
         update(e.name+' reloads their '+goods[wId].name+'.');
-        nextAction('wait',.58);return;
+        nextAction('wait',.58,wId==='cattleProd'?{batteryActor:e}:{});return;
       }
       return advanceEnemyQueue();
     }
