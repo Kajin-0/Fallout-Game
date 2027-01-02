@@ -109,7 +109,7 @@ export function review(ctx,input){
   const before=brief(project.location.spec)
   const repro={version:1,spec:before,orders:policy.orders,locks:policy.locks,action:a}
   const generation=project.location.generation
-  if(generation==='loc03/v1')repro.generation=generation
+  if(generation==='loc03/v1'||generation==='loc03/v2')repro.generation=generation
   let manual=[],origin
   try{
     const after=advance(before,a.op)

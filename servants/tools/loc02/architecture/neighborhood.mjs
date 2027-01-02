@@ -8,6 +8,8 @@ import {basin,towns} from '../basin.mjs'
 import {connect,fitDistrict,finish} from '../borough.mjs'
 import {streetPlan} from '../axis.mjs'
 import {sha} from '../inputs.mjs'
+import {composeStreet} from '../../loc03/frontage.mjs'
+import {network} from '../people/seats.mjs'
 import {checkQuarters} from '../../loc03/occupancy.mjs'
 import {SpaceConflict} from '../people/quarters.mjs'
 import {reserveStock} from '../../loc03/reserve.mjs'
@@ -231,6 +233,10 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
     return {m,checks,units,outdoor}
   }
   const r=fitDistrict(layout,ctx.reg,batch,spec,place)
+  if(joint&&!brief.openWalks&&spec.layout==='settled'&&w.pave){
+    const seed=layout.rng.get('frontage')
+    r.frontage=flights=>composeStreet(r.m,ctx.reg,batch,r.report,seed,spec.conditions,flights)
+  }
   if(auxiliary)Object.assign(r.report,{auxiliary,compact,penPriority:joint?!!layout.stock:crowded,priority})
   r.report.units=r.units
   r.report.bounds=layout.bounds
@@ -270,7 +276,8 @@ export function developed(ctx,spec,brief=briefs[spec.recipe.split('/')[1]]){
   const graph=basin(settings,brief),batch=ctx.batch(),lower=[],tokens={}
   const all=graph.wards.map(w=>construct(ctx,batch,graph,settings,brief,w,lower,tokens))
   const districts=all.map(d=>d.report)
-  const generation=spec.layout?(brief.legacyLots?'loc03/v1':'loc03/v2'):brief.generation??(spec.era?'loc02/v2.5':spec.conditions?'loc02/v2.4':'loc02/v2.3')
+  const generation=all.some(r=>r.frontage)?'loc03/v3':
+    spec.layout?(brief.legacyLots?'loc03/v1':'loc03/v2'):brief.generation??(spec.era?'loc02/v2.5':spec.conditions?'loc02/v2.4':'loc02/v2.3')
   const root=X.create('loc02-'+spec.recipe.split('/')[1]+'-'+(spec.stage??'study')+'-'+(spec.era?spec.era+'-':'')+spec.seed,
     graph.title+' · '+spec.seed,all[0].m)
   root.maps=all.map(a=>a.m).concat(lower.map(b=>b.m))
@@ -282,12 +289,19 @@ export function developed(ctx,spec,brief=briefs[spec.recipe.split('/')[1]]){
   const manifest={generation,spec,inputs,graph,districts,below:lower.map(b=>b.proof),
     roadHash:sha(districts.map(d=>d.lines)),seeds:Object.assign({},graph.seeds,...districts.map(d=>d.seeds))}
   for(const d of districts)d.proof=checkBuildings(X.page(root,d.map),ctx.reg,d)
-  if(brief.floors||brief.staff){
-    brief.floors?.finish(ctx,root,manifest,batch)
-    brief.staff?.(ctx,root,manifest,batch)
-    if(manifest.labor)for(const d of districts)if(d.priority&&d.yard?.pens.length)
-      d.stockAnimals=manifest.labor.wards.find(w=>w.id===d.map).animals
-    Object.assign(inputs,batch.inputs())
+  brief.floors?.finish(ctx,root,manifest,batch)
+  const setup=brief.staff?.(ctx,root,manifest,batch)
+  // Bind posts, shifts and arrivals before reserving public furniture.
+  // Study routes and their witnesses must see the final walk mesh.
+  for(const {m,report:d,frontage} of all)if(frontage){
+    d.frontage=frontage(manifest.flights)
+    d.proof=checkBuildings(m,ctx.reg,d)
+    const ward=manifest.labor?.wards.find(w=>w.id===d.map)
+    if(ward)Object.assign(ward.coverage,network(m,ctx.reg,m.actors.filter(a=>a.workPlan),d,root))
   }
+  setup?.()
+  if(manifest.labor)for(const d of districts)if(d.priority&&d.yard?.pens.length)
+    d.stockAnimals=manifest.labor.wards.find(w=>w.id===d.map).animals
+  Object.assign(inputs,batch.inputs())
   return finish(ctx,root,manifest)
 }

@@ -228,3 +228,76 @@ open ground remains outside the historical band. No performance runs.
 For focused placement checks run
 `node --test servants/tools/loc03/reserve.test.mjs servants/tools/loc02/interiors/pen.test.mjs`.
 Keep private kit, saved projects and detailed evidence outside Git.
+
+## R02 · Working frontages
+
+Freeze a0f730ca and the 60 saved R01 requests. REDDOWN 0, NEWR2 0 and
+MODMAIN 0 are physical precedents for detached fiction. Preserve native
+scale and open through routes. In the R01 low, lower-middle and high
+Blackpit samples, paving accounts for 1811/3129, 1862/3317 and 1918/3896
+deep-open cells. The exterior is much larger than the three-base Redding
+sample and the natural contact rate is already higher. Investigate the
+connection between the shop, the walk and the service yard. Compare
+equivalent player views, exterior erosion, material and contact counts,
+legibility and access. Hold the existing functional signatures and use
+one registered comparison with no timing runs.
+
+### Street contract
+
+The shared author path uses `loc03/v3` for settled, paved developments.
+It reads the plot edges, entrance and delivery axes, printed sidewalk
+supports and street arms. The native carriageway stays clear. Short
+courses of curb16 can continue an existing walk through compatible earth
+to a building. Open yard rails use the registered straight fence members
+on their own native phase. Paired rails leave open ends. They cannot
+replace the complete gated enclosures required by a stock brief.
+
+A public fixture requires a matching support. REDDOWN carries FIREHY on
+curb02 and curb08, MAILBX on curb02 and newspaper boxes on curb16.
+NEWR2 carries STOP1 on curb13 and STOP2 on curb14. The commercial use of
+a bay, its setback, available frontage, vacancy and stock availability
+affect selection. All solid street additions have a visible, editable
+object. No new collision-only pins. The planner retains a connected ring
+beside each newly occupied cell, reserves shift positions and return
+paths, and checks the final walk mesh again. The original street, duty,
+building, pen and travel checks remain authoritative.
+
+Inspect `manifest.districts[].frontage` for the named stream seed, new
+pavement squares, rails and sidewalk groups with their supports. The
+build is finished before play. R01 projects retain the v2 basis for
+town revision. Unpaved, loose and classic proposals skip this pass. Use
+the [Row lots author example](AUTHORING.md#connect-a-work-yard-to-the-sidewalk)
+for a single unstaffed block. Keep the finished project to retain edits.
+
+### R02 measured outcome
+
+Saved R01 projects at a0f730ca compared with f9d63af3 on the same
+reviewed R03 installation. All 60 original requests passed without a
+seed change. A signal interrupted the last Blackpit request (1939766695)
+before it produced a result. Only its reserved bytes were submitted
+again. The other 59 completions were retained. These are known draws.
+
+| Surface district | Median deep open | Within regional p10–90 | Distinct functional plans |
+| --- | --- | --- | --- |
+| Blackpit | 35.48% → 25.12% | 0 → 15 of 20 | 20 → 20 |
+| The Hollows | 49.145% → 37.045% | 20 → 20 | 8 → 8 |
+| Ashford | 31.52% → 31.52% | 20 → 20 | 9 → 9 |
+
+Three successive six-neighbour erosions use the same walkable exterior
+definition. New visible solids change the raw cell count. The independent
+regional samples have only 3, 8 and 4 bases. Blackpit still has five high
+draws (26.84–28.13%), long unpaved setbacks and heavy natural margins.
+Its median largest connected deep area fell from 3,234 to 2,089 cells.
+The median like-family fraction across adjacent floor squares rose
+from 51.865% to 52.815%. Natural contact density and local neighbour
+counts did not change. All 20 Ashford files were identical.
+
+All 1,532 approach legs remained reachable. Twenty-three gained one or
+two steps. The housing, pen, duty and travel audits still passed. On
+the Blackpit 271101 detached F5 walk, foreground rectangle flags rose
+from 292 to 340 of 1,577 simulation samples. This does not measure
+opaque pixel loss. Roof reveal flags stayed at seven. The walk reached
+the work face and crossed both ways. The paired town and blank project
+checks used the same goals with some different intermediate paths.
+The blank example also passed apply, undo, redo, an edit, reopen and F5.
+No performance trials. Visual acceptance remains with the User.
