@@ -331,11 +331,30 @@ async function fieldTest(api,request,mark=async()=>{}){
   const spec=JSON.parse(await download('#locSave'))
   assert.equal(spec.recipe,recipe)
   assert.equal(spec.seed,seed)
+  // Three complete districts can exceed Chromium's inspector body limit.
+  // Tee the real reply in the page. Leave the request, stream consumed by
+  // Mapper and scoring alone. Observe the network status separately.
+  await page.evaluate(()=>{
+    const original=window.fetch
+    window.fetch=async function(...args){
+      const response=await original.apply(this,args)
+      if(response.url.endsWith('/location-revise')){
+        window.fetch=original
+        window.loc02ObservedRank=response.clone().text()
+      }
+      return response
+    }
+  })
   const rank=page.waitForResponse(r=>r.url().endsWith('/location-revise'),{timeout:180000})
   await click('#locRank')
   const start=Date.now(),r=await rank
   assert(r.ok(),String(r.status()))
-  const {choices,rows}=await r.json()
+  await page.waitForFunction(()=>!!window.loc02ObservedRank)
+  const {choices,rows}=JSON.parse(await page.evaluate(async()=>{
+    const body=await window.loc02ObservedRank
+    delete window.loc02ObservedRank
+    return body
+  }))
   const elapsed=Date.now()-start
   assert.equal(choices.length,3,JSON.stringify(rows))
   assert.deepEqual(rows.map(v=>v.seed),[seed,seed+1,seed+2])
