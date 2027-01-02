@@ -323,3 +323,36 @@ dispatcher use different clocks. Record both, including shots and release.
    aliases, combat and stop routes separately. Keep selector fixtures
    distinct from map footage. Record the coverage and limitations in
    the private handoff.
+
+### VF04-R02 signed landmark review
+
+Use the installed VF04-R01 registration and page digest for each armed
+control. Some registrations still select earlier takes. Check that choice
+before reading a pose bank. Keep the free actions, fist, scale, shot timing,
+class inventory, VF03-R02 weights, R05 hair and projection unchanged.
+A separate held-item study is a routing reference only.
+
+Record the original directional pin and travel. Mark the two arms, boots,
+head, torso and physical endpoints on the same exposure. Confidence follows
+visibility in that view. Reserve a missing value for a hidden joint and
+exclude projected effects and shadows from endpoint tracking. Lock those
+observations before solving. Check conspicuous cues by eye. A fitted marker
+can be biased toward the starting pose whenever the same pose guided its
+search. Keep the old contour and line measurements as separate controls.
+
+Use one rigid weapon path and a length-preserving joint chain across all
+headings. Evaluate native steps with `female_tracks.motion`, inspect the
+directed and folded axis angles, and compare displacement peaks only on
+common support. Keep loop probes distinct from cuts. Never shift the clip
+to improve the phase score. Revisit contact and clearance on the procedural
+surface after changing the grip. Preserve the better strip when a closer
+projection would put the weapon through the character.
+
+Recovery requires the private observation and pose banks, active prior
+pages, source action metadata, bind inputs and class props. Check their
+ledgers, replay the separated surfaces and verify decoded layer pixels.
+Use `female_tracks.register` followed by `female_fit.verify_armed`.
+Reinstall into an empty directory, verify the complete inventory, then
+check cold selections, contacts and release ticks on both SFX installs.
+The calibrated bank and cumulative installer stay private. These offline
+helpers do not select a runtime actor or load a new weapon overlay.
