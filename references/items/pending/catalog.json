@@ -1,6 +1,6 @@
 {
-  "status": "mixed",
-  "notes": "Original uploads. Only entries with activeArt supply runtime icons. Stats are for reference. Dynamite and Plastic Explosives use miscellaneous item records.",
+  "status": "active",
+  "notes": "All 24 uploads have runtime bindings. Activation approval is recorded separately in the item registry. Stats here are for reference. Check MASTER.DAT for game data.",
   "source": "RPU v2.4.34",
   "equipment": "https://jansimek.github.io/fallout2-guide/data/equipment.json",
   "prototypes": "https://jansimek.github.io/fallout2-guide/data/protos.json",
@@ -34,7 +34,8 @@
         "defaultAmmo": null,
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Brass_Knuckles.webp"
     },
     {
       "file": "Spiked_Knuckles.webp",
@@ -65,7 +66,8 @@
         "defaultAmmo": null,
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Spiked_Knuckles.webp"
     },
     {
       "file": "Knife.webp",
@@ -102,7 +104,8 @@
         "defaultAmmo": null,
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Knife.webp"
     },
     {
       "file": "Sledgehammer.webp",
@@ -142,7 +145,8 @@
           "name": "Weapon Knockback"
         }
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Sledgehammer.webp"
     },
     {
       "file": "Desert_Eagle_44.webp",
@@ -176,7 +180,8 @@
         "defaultAmmo": 31,
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Desert_Eagle_44.webp"
     },
     {
       "file": "Frag_Grenade.webp",
@@ -256,7 +261,8 @@
         "defaultAmmo": 29,
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Pipe_Rifle.webp"
     },
     {
       "file": "Shotgun.webp",
@@ -293,7 +299,8 @@
           "name": "Weapon Accurate"
         }
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Shotgun.webp"
     },
     {
       "file": "Scoped_Hunting_Rifle.webp",
@@ -330,7 +337,8 @@
           "name": "Weapon Scope Range"
         }
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Scoped_Hunting_Rifle.webp"
     },
     {
       "file": "Crowbar.webp",
@@ -361,7 +369,8 @@
         "defaultAmmo": null,
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Crowbar.webp"
     },
     {
       "file": "Power_Fist.webp",
@@ -398,7 +407,8 @@
           "name": "Weapon Penetrate"
         }
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Power_Fist.webp"
     },
     {
       "file": "Combat_Knife.webp",
@@ -435,7 +445,8 @@
         "defaultAmmo": null,
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Combat_Knife.webp"
     },
     {
       "file": "Cattle_Prod.webp",
@@ -478,7 +489,8 @@
           "name": "Weapon Accurate"
         }
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Cattle_Prod.webp"
     },
     {
       "file": "Throwing_Knife.webp",
@@ -515,7 +527,8 @@
         "defaultAmmo": null,
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Throwing_Knife.webp"
     },
     {
       "file": "Laser_Pistol.webp",
@@ -549,7 +562,8 @@
         "defaultAmmo": 38,
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Laser_Pistol.webp"
     },
     {
       "file": "Super_Sledgehammer.webp",
@@ -589,7 +603,8 @@
           "name": "Weapon Knockback"
         }
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Super_Sledgehammer.webp"
     },
     {
       "file": "Minigun.webp",
@@ -627,7 +642,8 @@
           "name": "Weapon Long Range"
         }
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Minigun.webp"
     },
     {
       "file": "FN_FAL.webp",
@@ -668,7 +684,8 @@
         "defaultAmmo": 363,
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/FN_FAL.webp"
     },
     {
       "file": "HK_CAWS.webp",
@@ -712,7 +729,8 @@
           "name": "Weapon Accurate"
         }
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/HK_CAWS.webp"
     },
     {
       "file": "Robes.png",
@@ -744,7 +762,8 @@
         },
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Robes.png"
     },
     {
       "file": "Leather_Armor_MK_II.png",
@@ -776,7 +795,8 @@
         },
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Leather_Armor_MK_II.png"
     },
     {
       "file": "Metal_Armor_MK_II.webp",
@@ -808,7 +828,8 @@
         },
         "perk": null
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Metal_Armor_MK_II.webp"
     },
     {
       "file": "Plastic_Explosives.png",
@@ -821,7 +842,8 @@
         "cost": 850,
         "itemType": "misc"
       },
-      "status": "pending"
+      "status": "approved",
+      "activeArt": "servants/art/items/approved/Plastic_Explosives.png"
     }
   ]
 }

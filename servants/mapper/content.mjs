@@ -17,8 +17,14 @@ export const targetSkills=['lockpick','steal','traps','firstAid','doctor','scien
 export const beltGuns=['m60','vindicatorMinigun']
 export const oreWeapons=[...beltGuns,'rocketLauncher']
 export const weapons=['pistol','pistol223','huntingRifle','smg10','spear','combatShotgun','laserRifle','plasmaPistol']
-export const suits=['jacket','leather','metal','combat','power']
-export const supplies=[...weapons,...suits,'ammo','ammoAP','fmj223','shells12','smallCell','fusionCell','throwingSpear','tail',
+export const suits=['jacket','leather','metal','combat','power','robes','leatherMk2','metalMk2']
+// Player carry and transfer records. This is not a merchant stock table or
+// permission for an authored resident to acquire a new attack.
+export const carryWeapons=['knife','sledgehammer','minigun','laserPistol','desertEagle','brassKnuckles',
+  'throwingKnife','shotgun','superSledge','cattleProd','spikedKnuckles','powerFist','combatKnife',
+  'hkCaws','scopedHuntingRifle','pipeRifle','fnFal']
+export const supplies=[...weapons,...suits,...carryWeapons,'plasticExplosives',
+  'ammo44JHP','ammo44FMJ','ammo5mmJHP','ammo5mmAP','ammo762','ammo','ammoAP','fmj223','shells12','smallCell','fusionCell','throwingSpear','tail',
   'healingPowder','iguanaOnAStick','mutatedFruit','meatJerky','boxOfNoodles','cheezyPoofs','wrench','shot','super','soda','beer',
   'gammaGulpBeer','roentgenRum','rotGut','whiskey','jet','psycho','buffout','mentats','antidote','radX','radAway','jetAntidote',
   'bookScience','bookGuns','bookFirstAid','bookElectronics','bookOutdoorsman','firstAidKit','fieldMedicKit','doctorsBag',

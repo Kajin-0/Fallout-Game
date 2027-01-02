@@ -1432,6 +1432,11 @@ function weaponSfx2274(id) {
     flare:              { fire: 'spearThrow',      burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'tick' }
   };
   if (map[id]) return map[id];
+  // Existing sound families only. Do not invent item-specific recordings.
+  const cue = {shotgun:'combatShotgun',hkCaws:'combatShotgun',minigun:'vindicatorMinigun',
+    scopedHuntingRifle:'huntingRifle',pipeRifle:'huntingRifle',fnFal:'hkG11',
+    desertEagle:'pistol',cattleProd:'ripper',throwingKnife:'throwingSpear'}[id];
+  if (cue && map[cue]) return map[cue];
   const w = typeof goods === 'object' ? goods?.[id]?.weapon : null;
   if (w?.energy === 'plasma') return map.plasmaPistol;
   if (w?.energy === 'laser' || w?.energy === 'electrical') return w.twoHanded ? map.laserRifle : map.laserPistol;
@@ -1474,6 +1479,8 @@ function modes18(id){
  const throws=aim&&w.energy!=='plasma'?[3,4]:[3];
  if(w.throwOnly)return throws;
  const primary=aim?[0,1]:[0];
+ // CE extended flags distinguish secondary swings and thrusts from ranged bursts.
+ if(w.secondary)return [...primary,...(aim?[3,4]:[3]),...(w.chargeCapacity?[2]:[])];
  if(w.chargeCapacity)return [...primary,2];
  if(!w.capacity)return w.throwable?[...primary,...throws]:primary;
  return [...primary,...(w.burst?[3]:[]),2];
@@ -1495,19 +1502,22 @@ function mode18(id=handAction(state),target=activeTarget()){
  const w=goods[id].weapon,mag=weaponState(id),fast=hasTrait21('fastShot');
  const allowed=modes18(id);
  const sel=allowed.includes(mag.gunMode)?mag.gunMode:allowed[0];
- const aimed=sel===1||sel===4,reload=sel===2,throwing=!!w.throwOnly||(!w.capacity&&w.throwable===true&&sel>=3);
+ const secondary=!!w.secondary&&sel>=3;
+ const aimed=sel===1||sel===4,reload=sel===2;
+ const throwing=!!w.throwOnly||!!w.throwFirst&&!secondary&&!reload||(!w.capacity&&w.throwable===true&&sel>=3);
  const thrust=!w.capacity&&!throwing,burst=!!w.burst&&sel===3;
- const name=reload?'Reload':burst?'Burst':throwing?'Throw':thrust?'Thrust':aimed?'Aim':'Shoot';
+ const swing=thrust&&(secondary?w.secondary:goods[id].verb)==='SWING';
+ const name=reload?'Reload':burst?'Burst':throwing?'Throw':swing?'Swing':thrust?'Thrust':aimed?'Aim':'Shoot';
  const bonusRof=w.capacity&&typeof hasPerk2274==='function'&&hasPerk2274('bonusRof')?1:0;
  const bonusHth=thrust&&typeof hasPerk2274==='function'&&hasPerk2274('bonusHth')?1:0;
- const baseAp=w.throwOnly?(w.ap??5):thrust?(w.ap??4):throwing?(w.throwAp??6):burst&&!w.burstOnly?(w.burstAp??6):(w.ap??5);
+ const baseAp=secondary?w.secondaryAp:w.throwOnly||w.throwFirst?(w.ap??5):thrust?(w.ap??4):throwing?(w.throwAp??6):burst&&!w.burstOnly?(w.burstAp??6):(w.ap??5);
  const effSt=typeof effectiveStat2274==='function'?effectiveStat2274('strength'):(state.profile.strength??5);
  const bonus=thrust?Math.max(1,effSt-5):0;
  const mod=!!mag.attachment;
  const modMin=mod?(id==='pistol'?3:4):0,modMax=mod?(id==='pistol'?4:5):0,modCrit=mod&&id==='huntingRifle'?8:0;
- const maxRange=throwing?throwRange2274(w.throwOnly?w.range:(w.throwRange??8),effSt):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
+ const maxRange=secondary?(w.secondaryRange??w.range):throwing?throwRange2274(w.throwOnly||w.throwFirst?w.range:(w.throwRange??8),effSt):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
  const ap=reload?2:Math.max(1,baseAp+Number(aimed)-Number(fast&&maxRange>2)-bonusRof-bonusHth);
- return {id:w.capacity?'pistol':'spear',weapon:id,name,ap,aimed,reload,throwing,thrust,burst,
+ return {id:w.capacity?'pistol':'spear',weapon:id,name,ap,aimed,reload,throwing,thrust,swing,burst,
   aoe:w.aoe||0,energy:w.energy||null,
   skill:throwing?'throwing':w.skill,ammoType:mag.ammoType,penetrating:w.perk==='Penetrate',
   shots:burst?Math.min(mag.rounds,w.burst):magazineCapacity18(w)&&mag.rounds>0?1:0,
@@ -1577,7 +1587,7 @@ function commitWeaponStrike2274(id,part,f,owner=state){
  const high=isHumanTarget?(!f.prone&&part!=='leftLeg'&&part!=='rightLeg'):(part==='tail'||part==='head'||part==='eyes');
  const clip=high?shot26.high:shot26.low;
  const wSpec=goods[id]?.weapon;
- const throwOnly=!!wSpec?.throwOnly;
+ const throwOnly=!!wSpec?.throwOnly||!!(wSpec?.throwFirst&&mode.throwing);
  const hasSpearFlight=!!wSpec?.spearFlight;
  const meleeOrThrow=!wSpec?.capacity;
  const spear=isSpearWeapon2274(id)||throwOnly,motion=(throwOnly&&!hasSpearFlight)?null:maleMotion.timing(mode,high);
@@ -1668,6 +1678,10 @@ function pose18(p,c,plain){
  if(p===player&&window.actorTakes){
   const pose=window.actorTakes.select(p,c,plain,gate18,motion20);
   if(pose!=null)return pose;
+ }
+ if(p===player){
+  const held=maleMotion.classPose(p,c,plain,gate18,motion20);
+  if(held!=null)return held;
  }
  if(motion20)return motion20.pose;
  if(gate18?.gear)return maleMotion.swap(gate18);
@@ -6664,7 +6678,7 @@ function npcEnemyAction(e){
     }
   }
   const wId=e.weapon,w=wId&&goods[wId]?.weapon;
-  const NPC_BURST_2274=new Set(['smg10','combatShotgun','greaseGun','tommyGun','hkP90c','hkG11','pancorJackhammer','bozar','lightSupportWeapon','m60','vindicatorMinigun','gatlingLaser']);
+  const NPC_BURST_2274=new Set(['smg10','combatShotgun','greaseGun','tommyGun','hkP90c','hkG11','pancorJackhammer','bozar','lightSupportWeapon','m60','vindicatorMinigun','gatlingLaser','minigun','hkCaws','fnFal']);
   const npcAtkCost=(spec,burst=false)=>!spec?3:!spec.capacity?(spec.ap??4):burst&&!spec.burstOnly?(spec.burstAp??6):(spec.ap??5);
   const npcCanBurst=(id,spec,rngHex,tgtObj)=>!!spec?.burstOnly||!!(spec?.burst&&NPC_BURST_2274.has(id)&&
     rngHex<=(spec.burstRange||spec.range)&&e.rounds>0&&c.enemyAP>=npcAtkCost(spec,true)&&
@@ -9613,21 +9627,8 @@ async function boot(){
 
 // === Build 37 Module 11 ===
 function icon(id){
- if(id==='caps')return '<span class="lootArt money24" aria-hidden="true"></span>';
- if(id==='metal')return '<span class="inv-metal lootArt" aria-hidden="true"></span>';
- if(id==='pistol')return '<span class="lootArt pistol18" aria-hidden="true"></span>';
- if(id==='ammo')return '<span class="lootArt cartridge24 jhp24" aria-hidden="true"></span>';
- if(id==='ammoAP')return '<span class="lootArt cartridge24 ap24" aria-hidden="true"></span>';
- if(id==='power')return '<span class="inv-helmet lootArt" aria-hidden="true"></span>';
- if(id==='leather')return '<span class="inv-leather lootArt" aria-hidden="true"></span>';
- if(id==='jacket')return '<span class="inv-jacket lootArt" aria-hidden="true"></span>';
- if(id==='combat')return '<span class="inv-combat lootArt" aria-hidden="true"></span>';
- if(id==='tail')return '<span class="lootArt tail" aria-hidden="true"></span>';
  if(unarmed(id))return '';
- const i=goods[id].cell;
- if(id==='tag')return '<span class="lootArt service" aria-hidden="true"></span>';
- if(i===undefined)return '';
- return '<span class="lootArt row'+Math.floor(i/3)+'" aria-hidden="true" style="background-position:'+((i%3)*50)+'% center"></span>';
+ return window.servantsLegacyIcon(id);
 }
 function renderVitals(){renderVitalsCE16()}
 function renderSlot(){
@@ -9636,6 +9637,7 @@ function renderSlot(){
  if(info?.weapon){window.actorTakes?.prepare(playerSkin(),id);window.castMotion?.hand(id)}
  const mode=attack&&currentMode(id),aimed=mode?.aimed;
  syncAttackMode();
+ if(!attack && window.SERVANTS_ITEM_VIEWS[id]?.hud!=='inventory')throw Error('Unregistered hand icon '+id);
  $('#slotart').innerHTML=attack?'':icon(id);
  $('#slotart').hidden=attack;
  $('#slot').classList.toggle('unarmed',attack);
@@ -9660,7 +9662,7 @@ function renderSlot(){
    const m=mode18(),mag=weaponState(id),ammo=AMMO21[mag.ammoType],w=info.weapon;
    $('#slot').classList.toggle('aimed',m.aimed);
    // Authentic Fallout 2 interface.cc action words: SINGLE (with bullseye when aimed), BURST, RELOAD, THROW, PUNCH, SWING, THRUST
-   const hudMode=m.reload?'RELOAD':m.burst?'BURST':m.throwing?'THROW':w.skill==='unarmed'?'PUNCH':m.thrust?(info.verb==='SWING'?'SWING':'THRUST'):'SINGLE';
+   const hudMode=m.reload?'RELOAD':m.burst?'BURST':m.throwing?'THROW':w.skill==='unarmed'?'PUNCH':m.thrust?(m.swing?'SWING':'THRUST'):'SINGLE';
    $('#verb').textContent=hudMode;
    $('#itemname').textContent=id==='pistol'?(mag.ammoType==='ammoAP'?'10mm AP':'10mm'):info.name;
    $('#stack').textContent=(w.throwOnly&&qty>1)?'×'+qty:'';
@@ -10132,8 +10134,8 @@ function inventory(selection,opts=null){
   const heldPose=current?undefined:window.actorTakes?.portrait?.(skin,gun,()=>{
    if(entry===pack18&&modal.open&&root.isConnected&&skin===playerSkin()&&gun===maleMotion.held())paint();
   });
-  const pose=heldPose===undefined?(gun?maleMotion.idle(gun,0):0):(heldPose||0);
-  const size=heldPose||maleMotion.authored(gun)?414:gun&&heldPose!==null?495:516;
+  const pose=maleMotion.classPortrait(skin,gun)??(heldPose===undefined?(gun?maleMotion.idle(gun,0):0):(heldPose||0));
+  const size=typeof pose==='string'||heldPose||maleMotion.authored(gun)?414:gun&&heldPose!==null?495:516;
   if(!window.castMotion?.inventory(g,angle,220,605,size,gun))
    castFrame(g,skin,angle,pose,220,605,size,state.appearance);
   cv.dataset.armed=String(gun);
@@ -10146,11 +10148,11 @@ function inventory(selection,opts=null){
   const effSt=typeof effectiveStat2274==='function'?effectiveStat2274('strength',state):(state.profile?.strength??5);
   const mod=!!weaponState(id,slot).attachment;
   const modMin=mod?(id==='pistol'?3:4):0,modMax=mod?(id==='pistol'?4:5):0;
-  const isMelee=!w.capacity&&!w.throwOnly;
+  const isMelee=!w.capacity&&!w.throwOnly&&!w.throwFirst;
   const meleeBonus=isMelee?(Math.max(1,effSt-5)+(hasTrait21('heavyHanded',state.profile)?4:0)):0;
   const perkHth=isMelee&&(typeof perkRank2274==='function')?perkRank2274('bonusHthDmg',state)*2:0;
   const perkRng=(w.capacity>0)&&(typeof perkRank2274==='function')?perkRank2274('bonusRangedDmg',state)*2:0;
-  const range=w.throwOnly?throwRange2274(w.range,effSt):w.range+(mod&&id==='huntingRifle'?6:0);
+  const range=w.throwOnly||w.throwFirst?throwRange2274(w.range,effSt):w.range+(mod&&id==='huntingRifle'?6:0);
   return {min:w.min+modMin+perkHth+perkRng,max:w.max+modMax+meleeBonus+perkHth+perkRng,range};
  }
  function isSelfItem(item){

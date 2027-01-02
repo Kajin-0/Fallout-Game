@@ -53,9 +53,9 @@ function bench(){
   return w
 }
 
-test('five automatic-only weapons use burst, partial magazine, reload and no single shot even on old saves',()=>{
+test('six automatic-only weapons use burst, partial magazine, reload and no single shot even on old saves',()=>{
   const w=bench()
-  for(const [id,count] of Object.entries({bozar:15,lightSupportWeapon:10,m60:10,vindicatorMinigun:25,gatlingLaser:10})){
+  for(const [id,count] of Object.entries({minigun:40,bozar:15,lightSupportWeapon:10,m60:10,vindicatorMinigun:25,gatlingLaser:10})){
     w.id=id
     const mag=w.weaponState(id)
     mag.gunMode=1;mag.rounds=100
@@ -291,4 +291,37 @@ test('P06.07 exact and one-under unarmed gates, normal and aimed AP (combat.cc 6
     }
   }
   console.log('14 primary/secondary techniques, 28 AP cases, one-below refusals',rejected)
+})
+
+test('ASSET01 weapon flags keep the primary and alternate attacks independent',()=>{
+  const w=bench()
+  for(const [id,a,b] of [['knife',3,3],['combatKnife',3,3],['sledgehammer',4,5],
+    ['superSledge',3,4],['cattleProd',4,4],['throwingKnife',5,4]]){
+    w.id=id
+    const mag=w.weaponState(id)
+    mag.gunMode=0
+    const first=w.mode18(id)
+    assert.equal(first.ap,a)
+    assert.equal(first.throwing,id==='throwingKnife')
+    assert.equal(first.swing,id!=='throwingKnife')
+    mag.gunMode=3
+    const next=w.mode18(id)
+    assert.equal(next.ap,b)
+    assert(!next.burst&&!next.throwing&&next.thrust)
+    assert.equal(next.swing,id==='throwingKnife')
+    assert.equal(next.skill,'meleeWeapons')
+    mag.gunMode=4
+    assert.equal(w.mode18(id).ap,b+1)
+  }
+  for(const [id,burst,ammo] of [['shotgun',0,'shells12'],['hkCaws',5,'shells12'],['fnFal',10,'ammo762'],
+    ['pipeRifle',0,'ammo'],['scopedHuntingRifle',0,'fmj223'],['laserPistol',0,'smallCell'],['desertEagle',0,'ammo44JHP']]){
+    const gun=w.goods[id].weapon
+    assert.equal(gun.burst||0,burst)
+    assert.equal(gun.ammo[0],ammo)
+    assert.equal(w.modes18(id).includes(3),!!burst)
+  }
+  for(const id of ['brassKnuckles','spikedKnuckles','powerFist']){
+    assert.equal(w.mode18(id).ap,3)
+    assert.equal(w.mode18(id).skill,'unarmed')
+  }
 })

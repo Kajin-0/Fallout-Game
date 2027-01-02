@@ -5,7 +5,7 @@ import {oreWeapons} from './content.mjs'
 import {validReports} from './social.mjs'
 import * as X from './project.mjs'
 import * as W from './world.mjs'
-import {integer,object,counts,validFlags,stages,supplies,suits,weapons} from './content.mjs'
+import {integer,object,counts,validFlags,stages,supplies,suits,weapons,carryWeapons} from './content.mjs'
 
 export const format='servants.journey',version=2,limit=2000000
 export const journals=['one','two','three']
@@ -319,7 +319,11 @@ function validateGear(hero,root,minute){
   check(integer(hero.rounds,0,12)&&['ammo','ammoAP'].includes(hero.ammoType)&&integer(hero.gunMode,0,10),'Invalid pistol')
   for(const [id,w] of Object.entries(hero.weapons||{})){
     if(validDevice(id,w))continue
-    check(supplies.includes(id)&&integer(w?.rounds,0,120)&&supplies.includes(w.ammoType),'Invalid magazine')
+    // No magazine is expected on an unloaded ordinary melee item.
+    const melee=carryWeapons.includes(id)&&['brassKnuckles','spikedKnuckles','knife','combatKnife',
+      'throwingKnife','sledgehammer','superSledge'].includes(id)
+    check(supplies.includes(id)&&integer(w?.rounds,0,120)&&
+      (melee?w.rounds===0&&w.ammoType==null:supplies.includes(w.ammoType)),'Invalid magazine')
   }
   check(object(hero.profile)&&integer(hero.profile.level,1,99)&&array(hero.traits,24)&&array(hero.perks,128)&&
     integer(hero.baseStrength,1,10)&&['','A','B','C','D'].includes(hero.appearance)&&integer(hero.poison,0,9999)&&

@@ -8,18 +8,8 @@ function registeredCast(data){
  let selected='',pixels=0;
  // Extended equipment shares native grip classes. The original ID stays
  // on the weapon, projectile, combat roll, ammunition and sound.
- const grips={
-  pistol14mm:'pistol',needlerPistol:'pistol',gaussPistol:'pistol',pulsePistol:'pistol',
-  greaseGun:'smg10',tommyGun:'smg10',hkP90c:'smg10',hkG11:'huntingRifle',
-  sniperRifle:'huntingRifle',gaussRifle:'huntingRifle',pancorJackhammer:'huntingRifle',
-  laserRifleExt:'huntingRifle',plasmaRifle:'huntingRifle',pulseRifle:'huntingRifle',
-  bozar:'heavy',lightSupportWeapon:'heavy',m60:'heavy',flamer:'heavy',
-  vindicatorMinigun:'minigun',gatlingLaser:'minigun',ripper:'knife',megaPowerFist:'free'
- };
- // The crowbar uses the original club class on the blue issue suit.
- const family=id=>id==='crowbar'&&data.issueStandard&&current()===issue&&bank(issue)===bodies[issue]
-  ?'stick':id&&goods[id]?.weapon&&!unarmed(id)&&
-  (!goods[id].weapon.throwOnly||goods[id].weapon.spearFlight)?grips[id]||maleMotion.family(id):'free';
+ const family=id=>id&&goods[id]?.weapon&&!unarmed(id)
+  ?window.servantsHeldFamily(id)??maleMotion.family(id):'free';
  const clamp=(i,n)=>Math.max(0,Math.min(n-1,Math.floor(i+1e-7)));
  const baseline=f=>f==='knife'?'knife/Thrust':f+'/Idle';
  const own=actor=>Object.hasOwn(bodies,actor);
@@ -497,9 +487,11 @@ function registeredCast(data){
    }
   }
   if(a?.mode?.thrust&&f==='stick'&&b['stick/Slash']){
-   const swing=goods[id]?.weapon?.verb==='SWING';
+   const swing=a.mode.swing??goods[id]?.verb==='SWING';
    return marked(issue,swing?'stick/Slash':'stick/Thrust',a.t,a.wind,a.span,swing?7:4,d);
   }
+  if(a?.mode?.swing&&f==='knife'&&b['knife/Slash'])
+   return marked(issue,'knife/Slash',a.t,a.wind,a.span,5,d);
   if(a?.mode?.thrust&&b[f+'/Thrust'])
    return marked(issue,f+'/Thrust',a.t,a.wind,a.span,f==='knife'?4:3,d);
   if(a&&plain>=9&&plain<19){
@@ -564,6 +556,13 @@ function registeredCast(data){
   }
   if(a?.mode?.weapon&&a.mode.throwing&&!a.motion&&goods[a.mode.weapon]?.weapon?.throwOnly)
    return phase(s,'free/Throw',a.t/a.span,d);
+  if(a?.mode?.weapon&&goods[a.mode.weapon]?.weapon?.secondary&&a.kind==='punch'){
+   const type=family(a.mode.weapon);
+   const strike=a.mode.throwing?'Throw':a.mode.swing?'Slash':'Thrust';
+   const key=type+'/'+strike;
+   if(b[key])return marked(s,key,a.t,a.wind,a.span,b[key].contact??(strike==='Throw'?4:5),d);
+   return cell(s,b[baseline(type)]?baseline(type):'free/Idle',0,d);
+  }
   if(a?.mode?.weapon==='ripper'&&a.kind==='punch'&&a.mode.thrust)
    return marked(s,'knife/Thrust',a.t,a.wind,a.span,4,d);
   if(a?.mode?.throwing&&a.motion?.release){
