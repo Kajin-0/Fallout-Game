@@ -62,3 +62,23 @@ the five standard male banks, including the incoming and outgoing equipment
 keys. Test the primary player and the independent backup entry separately.
 Check the installed actor takes and cast templates against their public
 counterparts whenever refreshing a cumulative player archive.
+
+### Class E battery handling and armor DF
+
+PID 160 keeps the same E staff as the other clubs. Its battery is a reload
+accessory. There is no matching E reload in the checked critter banks.
+The authored 13-key exchange follows the existing paid reload or NPC wait.
+A successful free hand reload has a cancellable presentation clock. Inventory
+management stays instantaneous. Do not put a second ammo or AP event in a
+pose selector. The issue-suit page is an independent modeled add-on, outside
+the original sheet registry. Check all 13 cells, the rejected reload cases,
+empty and partial magazines, and both layers of each draw.
+
+The four standard armor DF clips have 11 keys. Sample both sides of contact
+4 separately and retain the duration of the existing order. Check the
+ordinary and alternate knife controls, Ripper's own equipped rule, and
+throw release independently. Include combatKnife thrust and the blue
+VaultFemale exchange in check_melee_draws.py input alongside the previous
+five-item matrix. Keep unaided NPC encounters separate from tests which
+supply a weapon or pose. A successful scripted attack does not establish
+that a resident has the item.

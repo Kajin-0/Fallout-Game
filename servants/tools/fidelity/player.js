@@ -4,6 +4,15 @@
 // leaves pose18 in charge. No extra items, timers, saves or hit callbacks.
 function registeredTakes(registry,styled=false){
  const supported=()=>!state.appearance||styled&&['A','B','C','D'].includes(state.appearance);
+ // The Ripper still uses its dedicated equipped selector and the
+ // registered contact clock. Its four armor banks share the restored DF.
+ if(!styled){
+  for(const skin of ['Jacket','Leather','Combat','Metal']){
+   const take=maleMotion.modeled?.[skin]?.['knife/Thrust'];
+   if(take&&registry[skin]?.['knife/Thrust'])
+    registry[skin]['knife/Thrust']={...take,hit:take.contact};
+  }
+ }
  const ready=new Map(),pending=new Map(),failed=new Set();
  const clamp=(x,max)=>Math.max(0,Math.min(max,x));
  // Decode only the selected outfit and equipment. Old outfits are evicted

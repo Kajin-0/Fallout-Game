@@ -589,7 +589,7 @@ function registeredCast(data){
    const type=family(a.mode.weapon);
    const strike=a.mode.throwing?'Throw':a.mode.swing?'Slash':'Thrust';
    const key=type+'/'+strike;
-   if(b[key])return marked(s,key,a.t,a.wind,a.span,b[key].contact??(strike==='Throw'?4:5),d);
+   if(b[key])return marked(s,key,a.t,a.wind,a.span,b[key].contact??maleMotion.modeled?.[s]?.[key]?.contact??(strike==='Throw'?4:5),d);
    return cell(s,b[baseline(type)]?baseline(type):'free/Idle',0,d);
   }
   if(a?.mode?.weapon==='ripper'&&a.kind==='punch'&&a.mode.thrust)

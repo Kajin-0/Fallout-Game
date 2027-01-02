@@ -832,7 +832,10 @@ const maleMotion = (() => {
   const out=g?.gear&&g.elapsed<g.out;
   const id=g?.gear?(out?g.was:g.next):m?m.weapon:a?.mode?.weapon||held();
   const f=family(id);
-  const df=id==='ripper'&&a?.kind==='punch'&&a.mode?.thrust&&bank?.['knife/Thrust']?.frames.length===11;
+  // Keep the dedicated Ripper selector first. The backup can use
+  // the same restored armor page if its priority bank is unavailable.
+  const df=!meleeOnly&&id==='ripper'&&a?.kind==='punch'&&a.mode?.thrust&&
+   bank?.['knife/Thrust']?.frames.length===11;
   if(!id||id==='ripper'&&!df||meleeOnly&&!bank?.[f+'/Idle'])return null;
   if(f==='free')return m?m.pose:plain;
   // The existing paid order owns the contact time. Only map its two phases

@@ -173,3 +173,20 @@ test('Only the prod uses a cell on the shared E bank, with no time added to an o
   v.now=.52;
   assert.equal(frame(null,true),'melee/stick/Idle:0');
 });
+
+test('Armored DF keeps contact 4, every withdrawal key and its dedicated Ripper selection',()=>{
+  const code=fs.readFileSync(path.join(__dirname,'../engine/male.js'),'utf8');
+  const ctx={state:{},playerSkin:()=> 'Combat',held:()=>null,family:()=> 'knife',
+    modeled:{Combat:{'knife/Idle':{},'knife/Thrust':{frames:Array(11),contact:4}}}};
+  vm.runInNewContext(code.slice(code.indexOf(' function classPose('),code.indexOf(' return {classPose,')),ctx);
+  for(const id of ['combatKnife','knife','ripper']){
+    for(const first of [false,true]){
+      for(let i=0;i<11;i++){
+        const t=i<4?.3*i/4:.3+.6*(i-4)/7;
+        const a={kind:'punch',mode:{weapon:id,thrust:true},t,wind:.3,span:.9};
+        assert.equal(ctx.classPose({}, {action:a},113,null,null,first),
+          first&&id==='ripper'?null:'melee/knife/Thrust:'+i);
+      }
+    }
+  }
+});
