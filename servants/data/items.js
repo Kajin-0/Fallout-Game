@@ -530,11 +530,11 @@ Object.assign(window.SERVANTS_ITEMS, {
   dynamite: {
     name: 'Timed Dynamite',
     kind: 'Explosive',
-    verb: 'ARM',
+    verb: 'USE',
     weight: 5,
     value: 500,
     equippable: false,
-    description: 'Bundled blasting sticks with a mechanical timer. Plant live into an unsuspecting target’s pocket via Skilldex (Steal — Shady Sands Shuffle) or drop armed on your hex for 30–50 blast damage.',
+    description: 'Bundled blasting sticks with a mechanical timer. Arm via Inventory to set the timer (10s–3:00), drop armed on your hex, or carry live to plant via Steal for 30–50 blast damage.',
   },
   waterChipRelic: {
     name: 'Misrouted Vault 13 Water Chip',
@@ -932,11 +932,10 @@ Object.assign(window.SERVANTS_ITEMS, {
   plasticExplosives: {
     name: 'Plastic Explosives',
     kind: 'Explosive',
-    verb: 'ARM',
+    verb: 'USE',
     weight: 2,
     value: 650,
     equippable: true,
-    targetUse: true,
     explosive: true,
     description: 'Cordex military-grade C4 explosive block with digital timer (40–80 blast damage). Can breach ordinary locks or be planted in a pocket after arming.'
   },

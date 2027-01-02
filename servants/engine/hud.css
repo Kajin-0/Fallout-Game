@@ -1853,6 +1853,125 @@ dialog.metal.pip21 #window,dialog.metal.pip21 .body{width:100%;height:100%;paddi
 }
 .pip21-saver.on{display:block;pointer-events:auto;cursor:pointer}
 
+/* === 4b. Authentic Fallout 2 Plate-Backed Explosive SET TIMER Dialog (1050x700 ui_explosive_timer_plate.webp) === */
+dialog.metal.timer2274{
+  width:min(92vw,560px,calc(86dvh * 1.5));
+  max-width:none;max-height:none;height:auto;aspect-ratio:3/2;
+  padding:0;margin:auto;overflow:hidden;border:0;border-radius:4px;
+  background:#1c1913;box-shadow:0 22px 64px #000e,0 0 0 2px #090806;color:#d9cc8c
+}
+dialog.metal.timer2274::before,dialog.metal.timer2274::after{content:none;display:none}
+dialog.metal.timer2274 .cap,dialog.metal.timer2274 .choices{display:none}
+dialog.metal.timer2274 #window,dialog.metal.timer2274 .body{width:100%;height:100%;padding:0;margin:0;overflow:hidden;display:block}
+
+.tm2274-shell{
+  position:relative;width:100%;height:100%;isolation:isolate;
+  container-type:inline-size;overflow:hidden;user-select:none;
+  background:#232018 var(--timerPlate, url("../art/ui_explosive_timer_plate.webp")) center / 100% 100% no-repeat
+}
+.tm2274-shell button:focus-visible{outline:.35cqw solid #ffe578;outline-offset:.18cqw}
+.tm2274-shell button:focus:not(:focus-visible){outline:none}
+
+/* Left brass-framed item showcase bay */
+.tm2274-well{
+  position:absolute;left:5.8%;top:25.8%;width:36.0%;height:41.8%;
+  display:flex;align-items:center;justify-content:center;padding:2.2cqw;box-sizing:border-box;
+  pointer-events:none
+}
+.tm2274-art{
+  width:92%;height:88%;object-fit:contain;display:block;
+  filter:drop-shadow(0 .75cqw 1.1cqw rgba(0,0,0,.85))
+}
+.tm2274-itemlbl{
+  position:absolute;left:4%;right:4%;bottom:3.5%;text-align:center;
+  color:#d9c882;font:700 2.05cqw/1.1 Panel,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  text-shadow:0 .2cqw .4cqw #000,0 0 .35cqw #000;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+
+/* Right 4-drum mechanical odometer counter (M : SS, exact Fallout 2 BIGNUM.FRM style) */
+.tm2274-odo{
+  position:absolute;left:50.8%;top:39.9%;width:22.3%;height:13.5%;
+  display:grid;grid-template-columns:1fr .82fr 1fr 1fr;gap:.26cqw;padding:.35cqw .32cqw;
+  box-sizing:border-box;overflow:hidden;pointer-events:none
+}
+.tm2274-drum{
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#050504 0%,#1d1d1b 20%,#2e2e2a 50%,#1b1b19 80%,#040403 100%);
+  border-left:.16cqw solid #050504;border-right:.16cqw solid #050504;
+  box-shadow:inset 0 .65cqw .8cqw #000e,inset 0 -.65cqw .8cqw #000e;
+  color:#eeede4;font:700 7.1cqw/1 Panel,'Courier New',monospace;
+  text-shadow:0 .2cqw .3cqw #000;letter-spacing:0
+}
+.tm2274-drum.colon{
+  color:#dcd9c8;font-size:6.4cqw;
+  background:linear-gradient(180deg,#060605 0%,#191917 24%,#252522 50%,#171715 76%,#050504 100%)
+}
+
+/* Stacked + and - metallic stepper buttons directly right of odometer */
+.tm2274-step{
+  position:absolute;left:75.0%;width:6.5%;height:7.5%;padding:0;margin:0;border:0;border-radius:.6cqw;
+  background:transparent;cursor:pointer;transition:box-shadow .1s ease,transform .06s ease
+}
+.tm2274-plus{top:39.1%}
+.tm2274-minus{top:46.8%}
+.tm2274-step:hover:not(:disabled){
+  box-shadow:inset 0 0 1.2cqw rgba(255,222,112,.38),0 0 .9cqw rgba(255,214,92,.45)
+}
+.tm2274-step:active:not(:disabled){
+  box-shadow:inset 0 .35cqw .9cqw rgba(0,0,0,.85);transform:translateY(.18cqw)
+}
+.tm2274-step:disabled{opacity:.35;cursor:not-allowed}
+
+/* Compact recessed placement mode toggle right below odometer (DROP HERE vs CARRY LIVE) */
+.tm2274-mode{
+  position:absolute;left:47.5%;top:57.6%;width:36.5%;height:10.4%;
+  display:grid;grid-template-columns:1fr 1fr;gap:.7cqw;padding:.45cqw;box-sizing:border-box;
+  background:rgba(16,15,11,.72);border:.2cqw solid #4b4531;border-radius:.55cqw;
+  box-shadow:inset 0 .25cqw .7cqw #000c
+}
+.tm2274-mode.locked{grid-template-columns:1fr}
+.tm2274-mode button{
+  margin:0;padding:0 .5cqw;border:.18cqw solid #453f2c;border-radius:.35cqw;cursor:pointer;
+  background:linear-gradient(180deg,#2d291f,#1b1913);color:#9f9674;
+  font:700 2.05cqw/1 Panel,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+  transition:background .1s ease,color .1s ease,border-color .1s ease,box-shadow .1s ease
+}
+.tm2274-mode button:hover:not(:disabled){border-color:#a6955c;color:#e5d79b}
+.tm2274-mode button.on{
+  background:linear-gradient(180deg,#3d3622,#242014);border-color:#c9b15e;color:#ffea8a;
+  box-shadow:inset 0 0 .8cqw rgba(255,214,92,.22),0 0 .5cqw rgba(255,200,72,.28);
+  text-shadow:0 0 .35cqw rgba(255,220,100,.45)
+}
+.tm2274-mode button:disabled{cursor:default;opacity:.85}
+
+/* Bottom DONE and CANCEL riveted steel plaque buttons with backlit crimson dome LEDs */
+.tm2274-hwbtn{
+  position:absolute;top:77.8%;width:40.2%;height:12.5%;padding:0;margin:0;border:0;border-radius:.6cqw;
+  background:transparent;cursor:pointer;transition:box-shadow .12s ease,transform .06s ease
+}
+.tm2274-done{left:7.6%}
+.tm2274-cancel{left:53.4%}
+.tm2274-led{
+  position:absolute;top:49.5%;width:5.4cqw;height:5.4cqw;border-radius:50%;pointer-events:none;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 38% 34%,rgba(255,180,150,.18),rgba(140,16,8,.06) 62%,transparent 76%);
+  transition:box-shadow .12s ease,background .12s ease,transform .06s ease
+}
+.tm2274-done .tm2274-led{left:82.6%}
+.tm2274-cancel .tm2274-led{left:16.6%}
+.tm2274-hwbtn:hover{box-shadow:inset 0 0 1.2cqw rgba(255,225,135,.18)}
+.tm2274-hwbtn:hover .tm2274-led{
+  background:radial-gradient(circle at 38% 34%,rgba(255,235,190,.75),rgba(255,66,34,.55) 56%,transparent 78%);
+  box-shadow:0 0 1.6cqw rgba(255,84,42,.85)
+}
+.tm2274-hwbtn:active{transform:translateY(.16cqw)}
+.tm2274-hwbtn:active .tm2274-led{transform:translate(-50%,-50%) scale(.92)}
+
+.tm2274-sr{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0
+}
+
 /* === 5. Authentic Fallout 2 Plate-Backed Barter & Ally Trade Console (1600x1000 ui_barter_plate.webp) === */
 dialog.barter21{
   width:min(96vw,1160px,calc(94dvh * 1.6));

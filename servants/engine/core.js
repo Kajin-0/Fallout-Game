@@ -325,7 +325,7 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
 const dedicatedPanels2274 = new Set([
   'system','record','charselect2274','effects','ending','defeatPanel','closing06',
   'pip21','barter21','save21','traits22','perks22','skilldex','loot-inspect',
-  'targeting','compare','wardrobe'
+  'targeting','compare','wardrobe','timer2274'
 ]);
 let replyHistory2274 = null;
 function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
