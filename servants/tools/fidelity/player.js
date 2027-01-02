@@ -579,6 +579,8 @@ function registeredTakes(registry,styled=false){
    observed=null;
    return m?.pose??plain;
   }
+  const melee=maleMotion.classPose?.(p,c,plain,g,m,true);
+  if(melee!=null)return melee;
   const pose=choose(p,c,plain,g,m);
   if(pose?.[0]==='@'&&!(pose.startsWith('@free/Survey:')&&window.castMotion?.surveyClock?.()))activate(playerSkin(),pose.slice(1).split(':')[0]);
   return pose;

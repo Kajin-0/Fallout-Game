@@ -312,7 +312,7 @@ const maleMotion = (() => {
   return humanFrames[skin][k][i][row];
  }
  async function load(){
-  const floors=Promise.all([window.fieldMotion?.prepare(),loadFallbacks()]);
+  const floors=Promise.all([window.fieldMotion?.prepare(),loadMelee()]);
   if(window.installMapperBanks){
    sheets.length=humanSheets.length;
    runPages.length=runSheets.length;
@@ -375,12 +375,7 @@ const maleMotion = (() => {
   combatPages.blit(g,sheets.at(-2),u,v,w,a,x-ox*s,y-oy*s,w*s,a*s);
  }
  function draw(g,skin,row,pose,x,y,h){
-  if(pose.startsWith('original/')){
-   // Source pixels per metre match the original actor registration. The 63 px standing height includes the full figure.
-   const [k,i]=pose.slice(9).split(':');
-   const [u,v,w,b,ox,oy]=fallbacks[skin][k].frames[i][row],z=h*170/310/36;
-   return g.drawImage(original,u,v,w,b,x-ox*z,y-oy*z,w*z,b*z);
-  }
+  if(pose.startsWith('melee/'))return drawMelee(g,skin,row,pose,x,y,h,0);
   if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
   if(pose[0]==='@')return window.actorTakes.draw(g,skin,row,pose,x,y,h);
   const [page,u,v,w,a,ox,oy]=rect(skin,row,pose),s=h/232.5/(skin==='Vault'?1.5:1);
@@ -659,6 +654,10 @@ const maleMotion = (() => {
   g.restore();
  }
  function shade(g,skin,row,pose,h){
+  if(pose.startsWith('melee/')){
+   window.actorGround2274(g,()=>drawMelee(g,skin,row,pose,0,0,h,1));
+   return true;
+  }
   if(pose[0]==='@'&&window.actorTakes.native(skin,pose))pose=pose.slice(1);
   if(pose[0]==='@')return window.actorGround2274(g,()=>window.actorTakes.draw(g,skin,row,pose,0,0,h,true));
   const cell=humanLayers[skin]?.shadows[pose]?.[row];
@@ -754,44 +753,59 @@ const maleMotion = (() => {
    sample,stop:reset
   };
  }
- // Only the private edition can supply the hero's matching original frames
- // when a class has no modeled take. Never look up another outfit's frames.
- let original, fallbacks={};
- async function loadFallbacks(){
-  const bank=/* supported original hands */null;
-  if(!bank)return;
-  original=await loadImage('Original held classes',bank.src,60000);
-  if(original.naturalWidth!==bank.width||original.naturalHeight!==bank.height)
-   throw Error('Invalid held-class page');
-  fallbacks=bank.actors;
+ // A full-resolution modeled take owns both layers. The transfer actors
+ // use the cast cache and never index the player body's pages.
+ const modeled=/* modeled melee */null;
+ const pages=new Map();
+ function loadMelee(){
+  if(!modeled)return;
+  const jobs=[];
+  for(const skin of ['Vault','Jacket','Leather','Metal','Combat']){
+   for(const take of Object.values(modeled[skin])){
+    // Keep compressed source images addressable during cold swaps. Avoid
+    // retaining decoded pixel copies of a whole outfit.
+    jobs.push(loadImage('Melee '+skin,take.src,60000).then(img=>{
+     if(img.naturalWidth!==take.size[0]||img.naturalHeight!==take.size[1])
+      throw Error('Invalid melee page '+take.src);
+     pages.set(take,img);
+    }));
+   }
+  }
+  return Promise.all(jobs);
+ }
+ function drawMelee(g,skin,row,pose,x,y,h,layer){
+  const [key,i]=pose.slice(6).split(':'),take=modeled[skin][key];
+  const [u,v,w,b,ox,oy,ppm]=take.frames[i][row][layer],z=h*127.5/232.5/ppm;
+  return g.drawImage(pages.get(take),u,v,w,b,x-ox*z,y-oy*z,w*z,b*z);
  }
  function classPortrait(skin,id){
   const f=family(id);
   if(!f||state.appearance)return;
   if(f==='free')return 0;
-  if(['hammer','stick','knife'].includes(f)&&fallbacks[skin]?.[f+'/Idle'])
-   return 'original/'+f+'/Idle:0';
+  if(['hammer','stick','knife'].includes(f)&&id!=='ripper'&&modeled?.[skin]?.[f+'/Idle'])
+   return 'melee/'+f+'/Idle:0';
  }
- function classPose(p,c,plain,g,m){
+ function classPose(p,c,plain,g,m,meleeOnly=false){
   if(c.death||c.turn==='down'||c.action?.kind==='down'||state.appearance)return null;
-  const a=c.action,skin=playerSkin(),bank=fallbacks[skin];
+  const a=c.action,skin=playerSkin(),bank=modeled?.[skin];
   const out=g?.gear&&g.elapsed<g.out;
   const id=g?.gear?(out?g.was:g.next):m?m.weapon:a?.mode?.weapon||held();
   const f=family(id);
-  if(!id)return null;
+  if(!id||id==='ripper'||meleeOnly&&!bank?.[f+'/Idle'])return null;
   if(f==='free')return m?m.pose:plain;
   // The existing paid order owns the contact time. Only map its two phases
   // to the matching source strip. The ground item is placed by landThrow.
   if(['hammer','stick','knife'].includes(f)){
+   if(!bank?.[f+'/Idle'])return null;
    const pick=(clip,u,contact=false)=>{
     const key=f+'/'+clip,take=bank?.[key];
-    if(!take)return 0;
+    if(!take)throw Error('Missing melee take '+skin+'/'+key);
     const n=take.frames.length;
     if(contact){
-     const k=take.hit;
+     const k=take.contact;
      u=(a.t<a.wind?k*a.t/a.wind:k+(n-k)*(a.t-a.wind)/(a.span-a.wind))/n;
     }
-    return 'original/'+key+':'+Math.max(0,Math.min(n-1,Math.floor(n*u+1e-7)));
+    return 'melee/'+key+':'+Math.max(0,Math.min(n-1,Math.floor(n*u+1e-7)));
    };
    if(g?.gear)return out?pick('Unequip',g.elapsed/g.out):pick('Equip',(g.elapsed-g.out)/(g.duration-g.out));
    if(m){
@@ -804,7 +818,14 @@ const maleMotion = (() => {
     return pick(a.mode.throwing?'Throw':a.mode.swing?'Slash':'Thrust',0,true);
    if(a?.reaction==='dodge')return pick('Dodge',(a.t-a.wind+.125)/.5);
    if(p.moving)return pick('Walk',p.phase%1);
-   return plain||pick('Idle',0);
+   if(plain)return plain;
+   const take=bank[f+'/Idle'];
+   let t=Math.floor(now*1000)%11270;
+   for(let i=0;i<take.ms.length;i++){
+    t-=take.ms[i];
+    if(t<0)return 'melee/'+f+'/Idle:'+i;
+   }
+   return pick('Idle',0);
   }
   if(g?.gear||m)return null;
   // Legacy alias attacks retain their paid duration, including single-shot
@@ -819,7 +840,7 @@ const maleMotion = (() => {
   if(['minigun','heavy'].includes(f))return plain||0;
   return null;
  }
- return {classPose,classPortrait,settle,alreadyDown,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,shotLayers,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,wounded,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
+ return {classPose,classPortrait,modeled,settle,alreadyDown,ordinary,beginFall,falling,shadeFall,gait,runningPages,readyPages,shotLayers,legacy,recoil,guardPose,guardMuzzle,dress,equipped,load,draw,ground,runStep,runPose,runShift,cancelRoute,lethal,wounded,shotDeath,shotOutcome,shotPose,corpseDepth,shade,discharge,stance,family,carry,beginStep,finishStep,interrupt,restPose,pistol,stage,thrustClip,held,duration,frame,authored,walk,equip,idle,swap,timing,attack,emit,point,flight,actionPose,reset,sample,tick,get demo(){return demo}};
 })();
 
 // Prepare only pages relevant to this district, off the combat path. Page

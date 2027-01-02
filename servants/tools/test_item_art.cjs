@@ -87,12 +87,12 @@ test('Effective Vault family, secondary alias, and complete weapon coverage',()=
   verifyHeld(probes);
   assert.throws(()=>verifyHeld(probes.slice(1)), /Missing held/);
   const club=probes.find(row=>row.id==='crowbar');
-  club.pose='vm/stick/Idle:0';
+  club.pose='melee/stick/Idle:0';
   verifyHeld(probes);
   club.field='crowbar';
   assert.throws(()=>verifyHeld(probes), /Secondary selector crowbar/);
   club.field='stick';
-  club.pose='vm/hook/Idle:0';
+  club.pose='melee/hook/Idle:0';
   assert.throws(()=>verifyHeld(probes), /Active generic model crowbar/);
 });
 
@@ -112,30 +112,42 @@ test('CE classes, documented aliases and new weapons resolve in both selectors',
   }
 });
 
-test('Original class fallback follows the same actor and source metres',()=>{
+test('Modeled body and shadow match the actor and use their own registration',()=>{
   const source=fs.readFileSync(path.join(__dirname,'../engine/male.js'),'utf8');
-  const draw=source.slice(source.indexOf(' function draw(g,skin,row,pose,x,y,h){'),
-    source.indexOf(' const duration=id=>',source.indexOf(' function draw(g,skin,row,pose,x,y,h){')));
-  const slot={frames:[[null,[5,10,36,63,18,57]]]};
-  const ctx={fallbacks:{Vault:{'hammer/Idle':slot}},original:'matching page'};
+  const draw=source.slice(source.indexOf(' function drawMelee('),source.indexOf(' function classPortrait('));
+  const slot={frames:[[null,[[5,10,191,328,95,317,191.25],[1,2,64,19,30,11,74]]]]};
+  const ctx={modeled:{Vault:{'hammer/Idle':slot}},pages:new Map([[slot,'matching page']])};
   vm.runInNewContext(draw,ctx);
   let args;
   const g={drawImage:(...a)=>{args=a}};
-  ctx.draw(g,'Vault',1,'original/hammer/Idle:0',100,300,310);
-  assert.deepEqual(args.slice(0,5),['matching page',5,10,36,63]);
-  assert.equal(args[5],15);
-  assert(Math.abs(args[7]-170)<.001 && Math.abs(args[8]-297.5)<.001);
-  assert.throws(()=>ctx.draw(g,'Other',1,'original/hammer/Idle:0',100,300,310));
+  ctx.drawMelee(g,'Vault',1,'melee/hammer/Idle:0',100,300,310,0);
+  assert.deepEqual(args.slice(0,5),['matching page',5,10,191,328]);
+  assert(Math.abs(args[7]-191*170/191.25)<.001);
+  ctx.drawMelee(g,'Vault',1,'melee/hammer/Idle:0',100,300,310,1);
+  assert.deepEqual(args.slice(0,5),['matching page',1,2,64,19]);
+  assert.throws(()=>ctx.drawMelee(g,'Other',1,'melee/hammer/Idle:0',100,300,310,0));
 });
 
-test('Swing, thrust and throwing knife use different source actions on fallback',()=>{
+test('Both player paths respect modeled strike, throw, return and equipment clocks',()=>{
   const code=fs.readFileSync(path.join(__dirname,'../engine/male.js'),'utf8');
-  const clip={frames:Array(9),hit:5};
-  const ctx={playerSkin:()=>'Vault',state:{},held:()=>null,family:()=> 'knife',
-    fallbacks:{Vault:{'knife/Slash':clip,'knife/Throw':clip,'knife/Thrust':clip}}};
-  vm.runInNewContext(code.slice(code.indexOf(' function classPose('),code.indexOf(' return {classPose,')),ctx);
-  for(const [mode,expected] of [[{swing:true},'Slash'],[{throwing:true},'Throw'],[{},'Thrust']]){
-    const action={kind:'punch',t:.4,wind:.4,span:.9,mode:{weapon:'knife',...mode}};
-    assert.equal(ctx.classPose({}, {action}, 112, null, null),'original/knife/'+expected+':5');
+  for(const family of ['hammer','knife','stick']){
+    const slot={frames:Array(12),contact:5,ms:Array(12).fill(120)};
+    const row=Object.fromEntries(['Idle','Walk','Slash','Throw','Thrust','Equip','Unequip','Dodge'].map(k=>[family+'/'+k,slot]));
+    const ctx={playerSkin:()=>'Vault',state:{},held:()=>family,family:()=>family,modeled:{Vault:row},now:0};
+    vm.runInNewContext(code.slice(code.indexOf(' function classPose('),code.indexOf(' return {classPose,')),ctx);
+    for(const primary of [true,false]){
+      const draw=(a,g)=>ctx.classPose({}, {action:a},0,g,null,primary);
+      for(const [mode,expected] of [[{swing:true},'Slash'],[{},'Thrust'],...(family==='knife'?[[{throwing:true},'Throw']]:[])]){
+        for(const [t,key] of [[.2,2],[.4,5],[.89,11]]){
+          const a={kind:'punch',t,wind:.4,span:.9,mode:{weapon:family,...mode}};
+          assert.equal(draw(a),'melee/'+family+'/'+expected+':'+key);
+        }
+      }
+      const swap={gear:1,next:family,was:family,out:480,duration:960};
+      for(const [elapsed,k] of [[240,'Unequip'],[720,'Equip']])
+        assert.equal(draw(null,{...swap,elapsed}),'melee/'+family+'/'+k+':6');
+      assert.equal(draw(null),'melee/'+family+'/Idle:0');
+      assert.equal(draw({kind:'down'}),null);
+    }
   }
 });

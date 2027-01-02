@@ -209,7 +209,7 @@ function verifyHeld(probes, db=registry()) {
     assert(weapons.has(id) && id === hand && skin === 'Vault', 'Unexpected held sample ' + id);
     const row = weapons.get(id);
     assert.equal(code, row.held, 'Held animation code ' + id);
-    const family = pose === 0 ? 'free' : String(pose).replace(/^(original\/|vm\/|@)/,'').split('/')[0];
+    const family = pose === 0 ? 'free' : String(pose).replace(/^(melee\/|@)/,'').split('/')[0];
     assert.equal(family,row.vaultFamily,'Active generic model ' + id);
     assert.equal(field,row.vaultFamily,'Secondary selector ' + id);
     weapons.delete(id);

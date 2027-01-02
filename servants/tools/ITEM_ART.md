@@ -15,7 +15,7 @@ The three numbers in `fo2` are inventory FID, ground FID and weapon animation cl
 
 ## Required gates
 
-The portable assembler obtains its item file list from the checked registry. It excludes loose uploads and superseded icons and copies approved WebP and PNG files without transcoding. Keep the private lossless FO2 ground conversions in one directory. Use the basename of each registered world path. Include the original 17 by 10 CLUB conversion as `Crowbar20-items.webp`, and matching hero melee atlas `HeldOriginal.webp` and `Hands.json` in this directory. The assembler verifies their digests. Keep private inputs and outputs outside Git.
+The portable assembler obtains its item file list from the checked registry. It excludes loose uploads and superseded icons and copies approved WebP and PNG files without transcoding. Keep the private lossless FO2 ground conversions in one directory. Use the basename of each registered world path. Include the original 17 by 10 CLUB conversion as `Crowbar20-items.webp` in this directory. The assembler verifies their digests. Keep private inputs and outputs outside Git.
 
 Run from the repo root. Check the 20261225 acquisition manifest and all original copies on the import host. Retain that receipt separately when the raw batch is unavailable on a build host.
 
@@ -24,6 +24,7 @@ node --test servants/tools/test_item_art.cjs
 node servants/tools/item_art.cjs --stage
 node servants/tools/item_art.cjs --incoming "$ACQUISITION_REPO"
 node servants/tools/check_ce_items.mjs "$MASTER_DAT"
+export GATE_MELEE_BANK="$PRIVATE_INPUTS/melee"
 export GATE_CLUB_WORLD="$PRIVATE_INPUTS/Crowbar20-items.webp"
 node --test servants/tools/test_item_art.cjs
 python3 servants/mapper/portable/install.py build --kit "$SOURCE_KIT" --support "$SUPPORT" --cache "$CACHE" --dest "$NEW_BUILD" --revision "$(git rev-parse HEAD)"
@@ -49,4 +50,4 @@ PID 20 uses the approved Crowbar illustration in both UI contexts, CLUB.FRM on t
 
 Use the embedded prototype PID and flags for attack modes. Validate armor and magazine combinations and run the combat and save tests. Keep carry permissions separate from shop stock and resident loadouts. Exercise loot, drop, pickup, wear, equip, use and journal reload in a disposable campaign. PID 85 uses the Plastic Explosives PNG and PLSTIC ground art. The campaign mine remains a separate item.
 
-Compare the primary player path, the same path without its priority review bank, and the registered secondary cast in all six headings. Record actual source rectangles, including transitions, release and recovery. A selector match alone cannot prove the actor has a clip. Prefer the fitted take, then that actor's original source strip at 36 pixels per metre. Flag missing clips and holds. Do not use another outfit's sprites. Keep source archive extracts and review-only overlays outside the repository.
+Compare the primary player path, the same path without its priority review bank, and the registered secondary cast in all six headings. Record actual source rectangles, including transitions, release and recovery. A selector match alone cannot prove the actor has a clip. Require full-resolution modeled D, E and F takes on both player selectors. Validate the six directions, contact keys, physical scale, manifest and every page digest with mapper/portable/melee.py during assembly. The two male transfers retain their registered takes and fill gaps from their own modeled banks. Keep Ripper on its dedicated equipped rule. Never substitute an original actor strip for a modeled action. Flag missing clips and holds. Do not use another outfit's sprites. Keep source archive extracts and review-only overlays outside the repository.

@@ -51,6 +51,11 @@ function registeredCast(data){
   if(!own(actor))return;
   if(!rows.has(actor)){
    const all={...bodies[actor]};
+   // Complete the two male transfer sets without replacing registered
+   // takes or writing to the separate issue wardrobe.
+   if(actor==='LongHairJacket'||actor==='PrimitiveMale'){
+    for(const [key,take] of Object.entries(maleMotion.modeled?.[actor]||{}))all[key]??=take;
+   }
    for(const source of [data.city?.[actor],data.endings?.[actor]]){
     for(const [k,take] of Object.entries(source||{})){
      all[(k==='Survey'?'free/':'body/')+k]??=take;
@@ -525,7 +530,7 @@ function registeredCast(data){
   const b=bank(s),a=state.combat.action;
   const item=maleMotion.held(),f=family(item);
 
-  const text=typeof raw==='string'?raw.replace(/^@/,''):'';
+  const text=typeof raw==='string'?raw.replace(/^(?:@|melee\/)/,''):'';
   let [name,i]=text.split(':');i=Number(i);
   if(name.startsWith('body/')){
    if(name==='body/Prone'||name==='body/Pool'||name==='body/Supine'){
