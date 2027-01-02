@@ -1,5 +1,7 @@
 # M01 campaign and review checks
 
+[Runtime selection and review checks](../RUNTIME.md) · Verify the installed baseline, source changes and actual character banks before recording.
+
 Launch the **installed** game with M01, WorldMapper or `python3 Launch.py`.
 All default to the loopback address ending in `/mapper/frontier.html?m01=1`.
 Use the same browser profile, host and port to reopen your journals.
@@ -83,9 +85,7 @@ Missing guard, wrong entry, synthetic mode, unapproved terrain or collision,
 wrong seed and wrong return address must stop capture. Never approve a new
 manifest from the run being graded.
 
-Use the published MECH03 `review_m01.cjs` beside the helper when integrated.
-Until then set M01_REVIEW_GUARD to the absolute private path of the published
-module extracted with `git show`. Do not use another campaign's working tree.
+Use the checked-in review_m01.cjs and matching runtime-pin.json. The recorder checks the installed commit, inventory and live loopback resources before the first capture.
 Set M01_LAYOUT to the approved manifest JSON array path, M01_COMMIT and
 M01_INVENTORY to the full source and installed inventory digests when running
 `qa_current_m01.cjs` to include the positive and negative review gate checks.

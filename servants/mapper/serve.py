@@ -62,13 +62,7 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
         # A detached editor can read private game resources in place.
         # Never expose tools, parent paths or a second kit over HTTP.
         if ROOT != SOURCE and base == ROOT:
-            relative = file.relative_to(ROOT)
-            if relative.parts[:1] == ("mapper",) or relative.as_posix() in {
-                    "engine/core.js", "engine/modules.js", "engine/world_scroll.js", "engine/city.js",
-                    "data/dialogs.js", "data/items.js"}:
-                local = (SOURCE / relative).resolve()
-                if local.is_relative_to(SOURCE) and local.is_file():
-                    return str(local)
+            return str(runtime_policy.resolve(SOURCE, ROOT, file.relative_to(ROOT)))
         return str(file)
 
     def builder_reply(self, status, data):
@@ -148,6 +142,14 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
             return None
         path = urlsplit(self.path).path
         self.tag = None
+        if ROOT != SOURCE and (path[1:] in MODULES or path == "/mapper/runtime-receipt.json"):
+            script = path[1:] in MODULES
+            data = MODULES[path[1:]] if script else RECEIPT
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript" if script else "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            return io.BytesIO(data)
         if path == "/mapper/location-support":
             builder = getattr(self.server, "builder", None)
             return self.builder_reply(200, json.dumps(dict(enabled=bool(builder),
@@ -155,7 +157,7 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
         if path == "/playtest.html":
             # Use the live entry point and its script order. Only the mapper
             # gets the sandbox bridge, before the first storage access.
-            html = (ROOT / "index.html").read_bytes().replace(
+            html = (SOURCE / "index.html").read_bytes().replace(
                 b"<head>", b'<head><script src="mapper/runtime.js"></script>', 1)
             if (ROOT / "art/dottie-private/manifest.js").is_file() and (ROOT / "art/dialogue-private.webp").is_file():
                 html = html.replace(b"<head>", b'<head><script src="art/dottie-private/manifest.js"></script>', 1)
@@ -243,11 +245,21 @@ if __name__ == "__main__":
         parser.error("Use --builder only with --editor")
     if args.library and (not args.builder or not args.library.is_file()):
         parser.error("--library needs --builder and an installed P10 manifest")
+    if args.builder and not args.installed_game and (args.kit.resolve().parent / "SHA256SUMS").is_file():
+        parser.error("Installed kits require --installed-game for a verified Builder preview")
     if args.installed_game:
         release = args.kit.resolve().parent
         if not args.builder or not all((release / f).is_file() for f in (
                 "servants/index.html", "ART-ALIASES.json", "SHA256SUMS")):
             parser.error("--installed-game requires --builder and an installed M01 kit")
+        import runtime_policy
+        try:
+            if args.kit.resolve() != release / "kit":
+                parser.error("Expected the verified M01 kit")
+            pin, MODULES = runtime_policy.verify(release)
+            RECEIPT = json.dumps(runtime_policy.receipt(pin, MODULES)).encode()
+        except (OSError, ValueError, KeyError) as exc:
+            parser.error(str(exc))
         ROOT = release / "servants"
     if not (args.kit / "catalog.json").is_file():
         parser.error("Point --kit at the output of import_kit.py build")

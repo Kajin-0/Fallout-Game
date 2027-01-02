@@ -1,0 +1,37 @@
+{
+  "label": "ASSET01-R03 interim",
+  "commit": "09ecee235bc87086e0b9d8e90b062a1df47a509a",
+  "inventory": "42748ef93346cb541be641e8d87675fef84e7d4c6017d4f8435025d871f8da9f",
+  "source": {
+    "engine/frames.js": "75f195ba0b082369bca2cbffe5574a8c8fb896e4611f140c224c0019b64cb79e",
+    "engine/identity-data.js": "ba82aa21b231601a4c4fd92bf1a8ff0ddb09099cbfe96c4a920ae363cb3a65b0",
+    "engine/music.js": "57381c2807f92bc63604dbc19d58bb4f351d4414957debb2450e4f9f25f4102f",
+    "engine/male.js": "84f8aa050b8cc9200917dfa21d859db4ed259e175e4051f3a090c042c1ad1c75",
+    "mapper/restored.mjs": "95e7d41befe282f323d1e4779a529050c59912c3c2d49d185dc256fef2ecd8f9",
+    "mapper/passenger.mjs": "82d6793e75a771f6a29e1a5e3662a8f4163342af0bdbd0741db1a7bbddf60bf7",
+    "mapper/road_models.mjs": "956d39f15c5658e2469ae2eaa1a275ad1f9f70ac18394d7bf0c2000e3f5c52b0"
+  },
+  "surface": {
+    "index.html": "e9f5c9b02ba67978aa54cd7bae58b9dac3354b554491cdba3bf51cd71e069f9a",
+    "engine/hud.css": "4419c73b39d4694411e00ec44a68e9f49dfb3b5cf41ad0e70429db6e5f947b29",
+    "engine/world_scroll.js": "e76bbcfd89583dd506009efc81fc42343f82bb2e827452bb7856cdce302ede66",
+    "engine/core.js": "5574664a1ea82cd92a1dbd7439a8e223678becb17d39d5ff06ccc8b5ce0590de",
+    "mapper/runtime.js": "b2edec550eed3781e8756c661e0ae3f623f71237c1bed5c8d45b50b7b7a3a532",
+    "mapper/field.mjs": "48900a0a3f7590bc15e80952552ff8795fc058a4448e7cce6bf18d891e8a4b20",
+    "mapper/session.mjs": "73f3b866bb1be9a20255abd634c1501c8ca1dfe1404c79a30ddf50a6b6982bc9",
+    "data/dialogs.js": "81c0e57a8d4b836e474a730a708210e4ff03cfedddbb63f250ed7066b903cf40",
+    "data/items.js": "91dc0887813fefdb538dffa8819c5aee6fe73c798b775904fe670d74f2e90979",
+    "engine/city.js": "93c99638a93b7c9583351096a82d9b445ddfbcd6135af8bfa2c6b0acc8151e2c",
+    "engine/modules.js": "ca255b639ff5a1c0eb441a7c5078991913b4f545ce7f2c16409f9006a076bab5",
+    "mapper/restored.mjs": "455aed4ec53030e3aedb8c02b4f9e8c79a67fd541a39ec6628dc37da3decb517",
+    "mapper/passenger.mjs": "eb15695ec1104036c450ba860771714e9eaa49f6bde29b34624d3227b54a0ccb",
+    "mapper/road_models.mjs": "6417775f7694c40aacf8d2b2bcf28aa891eb209a23be2661c9e3008976621424",
+    "engine/male.js": "b209fc6a45c2de424ddf858b75108e182662f83391c321101075fe70bce41f47",
+    "engine/rat.js": "fe1a6123f92e97dcf5f2473582bc2bdf6e094ce42c7f1b48d7c2249613e729bc",
+    "engine/frames.js": "bdd6cb9de1dc9a9f6246478089a07fa6b5e1a1d5fd658f5268bfa6fe5b62dc9b",
+    "engine/identity-data.js": "5d0ce02a79c167112b6dc45730d88333e9556906c279b7ae099665dc84335d0e",
+    "engine/music.js": "9f8ad4faa696534f1c19eac45161ae9746ef8991ff6ae82311bcf129259a7cc0",
+    "mapper/frontier.html": "d4ab497d8d6c0238d0844b1a3482ff1cd5499a76a3f0c72e250724490243117f",
+    "mapper/frontier/main.mjs": "712e2b878f2218c515d6ea84592127119aaf8af67455fead7aa867c70238d5ac"
+  }
+}

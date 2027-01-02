@@ -1,5 +1,7 @@
 # World Mapper 4.0 · The Northern Frontier
 
+[Runtime selection and review checks](../RUNTIME.md) · Verify the installed baseline, source changes and actual character banks before recording.
+
 [Build a location](../../docs/locations/AUTHORING.md) · Start from an editable landscape, building, cellar or settlement and verify it in F5.
 
 **Build → Location Builder** · [Source setup, presets and CLI](../../docs/locations/AUTHORING.md#location-builder--detached-previews). Use a references profile for a new detached project. Save the recipe and the editable project separately.

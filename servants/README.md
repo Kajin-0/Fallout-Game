@@ -1,5 +1,7 @@
 # Servants of the Gate — Modular Act I Vertical Slice (Vault City, 2274)
 
+[Runtime selection and review checks](RUNTIME.md) · Verify the installed baseline, source changes and actual character banks before recording.
+
 Start [M01 on loopback](mapper/LEGACY01.md). Click to walk, Shift-click or double-click to run. Always Run is available in the options menu.
 
 ## Shared builds

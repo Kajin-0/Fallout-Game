@@ -2,7 +2,13 @@
 
 These nine fictional sites exercise the existing Mapper and command line. All use ordinary detached projects. A field study contains its own travel, duty assignments and inventory. Keep it outside campaign saves and leave the town registry alone.
 
-Start with the [private setup](../../../../docs/locations/AUTHORING.md), Node 22+, `KIT` and `P10_MANIFEST`. Use a compatible private game beside the kit for F5. A matching survey catalog alone does not establish runtime compatibility. For example, the integrated engine calls `maleMotion.classPose`. An older installed animation bank can leave F5 at startup. Check the browser error and the installation digest, then use the complete compatible installation. Never transplant an individual actor page.
+Use the [private setup](../../../../docs/locations/AUTHORING.md) and [runtime verification](../../../RUNTIME.md) in the same checkout. Resolve the pinned kit once for both authors and the detached playtest. Keep the P10 analysis library separate. Do not mix an individual animation page or a different release with these inputs.
+
+```sh
+KIT=$(python3 servants/mapper/runtime_policy.py --kit) || exit 1
+export KIT
+node servants/tools/locations.mjs doctor
+```
 
 ## In Mapper
 
@@ -67,7 +73,7 @@ done
 node servants/tools/loc02/benchmarks/summary.mjs "$RESULTS/part-0.jsonl" "$RESULTS/part-1.jsonl" > "$RESULTS/report.json"
 ```
 
-The outputs interleave in order by `number`. The third argument, if supplied, skips a count of completed records **within that partition**. Use only after checking the last whole line, inputs, contract and code. Retain the earlier fragment. A timeout is recorded after five minutes and retires that process. Check for 1,000 distinct case numbers, seeds, correct splits, and no accidental double counting. Give the report command every fragment once. It checks the frozen case fields, digest shapes, outcome types and replay witnesses. A valid report may include failures. The generator records zero extra attempts at the whole brief. `roomSearch` counts unsuccessful room partitions inside that draw. Resource peaks are per process up to that point. Timings include shared-host delays. The machine report keeps attempted placements separate from retrying a seed. In particular, `roomSearch` counts rejected internal partitions before a successful fit. A new seed never rescues a failed draw.
+The outputs interleave in order by `number`. The third argument, if supplied, skips a count of completed records **within that partition**. Use only after checking the last whole line, inputs, contract and code. Retain the earlier fragment. A timeout is recorded after five minutes and retires that process. Check for 1,000 distinct case numbers, seeds, correct splits, and no accidental double counting. Give the report command every fragment once. It checks the frozen case fields, digest shapes, outcome types and replay witnesses. A valid report may include failures. The generator records zero extra attempts at the whole brief. `roomSearch` counts unsuccessful room partitions inside that draw. Resource peaks are per process up to that point. Timings include shared-host delays.
 
 * Ordinary cases require a successful generation, audit, exact reopen and independent replay including the placement manifest. The witness rebuilds the play mesh. It checks the actual room sides of each door, closed and permitted paths, signed furniture, staff work stations, rosters, lift and stair approaches, occupied arrival refusal and graph return. The positive credential check follows grants and dependencies. It cannot prove a whole sequence with consumption, mobile actors or time gates. Use F5 for those.
 * Negative cases first require an intact control. Corrupt only an isolated copy. The trip fails if the probe is accepted, an unrelated error occurs, or the original changes. Single-map arrival probes occupy the entry spawn. Without a district return, the reciprocal probe blocks the far jamb of an actual door. Fixed staffing studies reject any population field. The mine rejects an incorrect population.
