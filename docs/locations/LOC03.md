@@ -177,3 +177,54 @@ work access, sleeping capacity, stock containment, routes and room signatures.
 Count one final proposal per registered seed. Compare sets on common successes
 as well as the full cohort. Keep the existing open-ground denominator. No
 performance tests, release or changes to campaign projects.
+
+### R01 outcome · the User · 2027-01-02
+
+The scored 47/60 above stays frozen. At the 40742853 starting point we
+checked all 13 refusals and the nine successful requests with secondary
+buildings affected by the six-lot exclusion. One retained proposal and
+21 generated controls passed. Reuse the other 38 unchanged cases. The
+earlier repair already cleared the refusals. It also suppressed 17 viable
+outbuildings across those nine successes.
+
+R01 reserves alternatives for every required pen before it commits
+boarding houses. The fit includes the gate, service apron and paving.
+Buildings, their return paths, furrows and optional uses must leave a
+complete placement. The deterministic search considers the preferred
+frontage, the compact frontage and at most two further compact assignments.
+The enclosure search has a 32,768 probe limit per fit. A refusal describes
+a failed bounded search. It does not prove that every possible plan fails.
+Hardware, collision and access errors still stop generation.
+
+Inspect `districts[].priority` for reasons, assignment ranks and stock
+options. Declined placements count local conflicts within a proposal.
+A compact single-worker berth may have a trade-specific front and a
+private bedroom. The planner tests both supported proportions before
+using a single sleeping room. `proof.housing` records extra bedside cells,
+`proof.pens` records gate traversals and `checks[].stock` reports occupied
+cells and keeper routes. The [custom block example](AUTHORING.md#make-a-first-block-without-a-terminal)
+uses the same checks for vacant capacity. Keep complete projects for
+revision. A saved loc03/v1 town retains the merged construction rules,
+including the previous frontage exclusion. A bare brief uses current rules.
+Use the original revision for any historical basis mismatch.
+
+| Site | Scored → R01 | Common room sets | R01 total | Deep open min / median / max % | In band |
+|---|---|---|---|---|---|
+| Blackpit | 12 → 20 | 12 → 12 | 20 | 31.25 / 35.48 / 38.57 | 0/20 |
+| The Hollows | 15 → 20 | 4 → 4 | 8 | 43.56 / 49.15 / 51.99 | 20/20 |
+| Ashford | 20 → 20 | 9 → 9 | 9 | 28.35 / 31.52 / 34.97 | 20/20 |
+
+One draw per unchanged request on e91f3667. All 47 original accepted
+projects matched SHA-256 after normalizing only the generation tag.
+Of 120 surface districts, 114 used preferred frontage and six needed
+compact placement. No seed changes. The reopened checks covered 900
+resident beds, including 720 extra boarding places, 40 occupied pens,
+240 gate traversals and 80 keeper legs with stock in place. No unresolved
+witnesses or warnings. Four detached F5 samples covered a locked gate,
+cattle, working quarters and a vacant workshop block. This small sample
+leaves other live behavior and pose coverage unqualified. Blackpit's
+open ground remains outside the historical band. No performance runs.
+
+For focused placement checks run
+`node --test servants/tools/loc03/reserve.test.mjs servants/tools/loc02/interiors/pen.test.mjs`.
+Keep private kit, saved projects and detailed evidence outside Git.

@@ -9,7 +9,7 @@ Use this page to get from a one-paragraph brief to an editable project and a rep
 Use a [Builder-enabled Mapper](#location-builder--detached-previews) with the reviewed library. The User can work entirely in the editor after setup.
 
 1. In a fresh profile choose **New** and **Save** the empty yard. Open **Build → Location Builder → New map · custom block**.
-2. Try **Settled**, **Repair workshop**, **Farm terraces** and seed **1**. Preview, inspect **Streets** and **Cutaway**, then **Apply**. Undo returns to the empty yard and Redo restores the block.
+2. Try **Settled**, **Repair workshop**, **Farm terraces** and seed **1**. Preview, inspect **Streets** and **Cutaway**, then **Apply**. To require sleeping space and an enclosure, set **Extra beds** to **8** and **Stock pen** to **Required** before preview. Undo returns to the empty yard and Redo restores the block.
 3. Open **Map settings**, change the map title, then use **Set start on map** on clear ground. Save and reopen from local saves. Press **F5** to walk it and return to the editor. Export the edited project. A saved specification reproduces the proposal only.
 4. Try **Loose** for fewer ancillary buildings and wider clearings. **Block conditions** control stock, maintenance, furnishing and power. The custom preset produces a single unnamed district without a cast. Compatible staffed studies also offer Development. Choose **Classic layout** for legacy generation. Only the existing town revision workflow rebases manual changes and locks. Applying a new proposal creates a separate project.
 
@@ -20,7 +20,16 @@ printf '%s\n' '{"version":2,"recipe":"study/custom","seed":1}' |
   node "$L" author "$D/custom"
 ```
 
-Import `$D/custom/project.json`. Use [LOC03](LOC03.md) for validation limits. Try another design deliberately if a scheme is refused.
+For a workshop with eight extra places to sleep and a gated stock yard, use a new output directory.
+
+```sh
+printf '%s\n' '{"version":2,"recipe":"study/custom","seed":1,"bunks":8,"stockPen":true}' |
+  node "$L" author "$D/boarding"
+```
+
+Choose 0–14 additional beds beyond the main dwellings. Each boarding house holds up to seven. The pen belongs to the primary lot. The facilities stay vacant until the author adds occupants. Use the primary work station in F5 to obtain access to a secured yard. Check the work side, trough, threshold and return lane. A refusal leaves your draft intact. Check the reason and change the brief explicitly. Keep the full project for manual edits and the original generator version.
+
+Import `$D/custom/project.json` or `$D/boarding/project.json`. Use [LOC03](LOC03.md) for validation limits. Try another design deliberately if a scheme is refused.
 
 ## First walk in Mapper
 

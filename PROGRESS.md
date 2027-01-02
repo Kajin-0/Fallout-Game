@@ -6,7 +6,7 @@ Updated 2027-01-02 · M01 World construction · [Master plan and F01 brief](MAST
 
 **Runtime verification** · [Shared release and preview rules](servants/RUNTIME.md). Resolve pinned M01 before recording. Detached F5 and installed campaign evidence stay separate. No player release or NPC roster change.
 
-**LOC03 R01** · the User · Detached Mapper and agent placement only. Branch `feature/loc03-r01` from `40742853`. Private evidence under LOC03-R01. Stop at the R01 handoff. Audit the 13 refusals against the partial repair before reserving housing and stock access together. One registered pass, no performance launches.
+**LOC03 R01** · the User · Detached Mapper and agent placement only. Branch `feature/loc03-r01` from `40742853`. Private evidence under LOC03-R01. Ready for manual review. All 13 earlier refusals already passed on the merged baseline. R01 restores optional plots on nine successful proposals and preserves all 47 scored successes. One registered pass gave 60/60, with 20, 8 and 9 functional sets. Blackpit still exceeds the historical open-space range throughout. Builder and CLI now accept vacant beds and a secured enclosure. No performance launches.
 
 ## Resume here
 
