@@ -93,7 +93,7 @@ export function panel(api,events){
   }
   function reflect({busy,proposal:p,town,diagnosis}){
     const idle=!busy&&!p,edit=on()
-    const lensesOn=p?.manifest?.districts&&p.spec.recipe==='town/mine'
+    const lensesOn=p?.manifest&&(p.spec.recipe==='town/mine'||p.spec.recipe.startsWith('study/'))
     $('locMode').hidden=!idle||!active()
     $('locMode').textContent=edit?'New project':'Revise this town'
     $('locActions').hidden=!edit||!idle

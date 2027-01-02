@@ -52,7 +52,8 @@ export function locationBuilder(api){
   }
   const isParcel=()=>recipe===building.recipe
   const isFacility=()=>recipe===facility.recipe
-  const shared=()=>isField()||isTown()||isParcel()||isFacility()
+  const isStudy=()=>recipe.startsWith('study/')
+  const shared=()=>isField()||isTown()||isParcel()||isFacility()||isStudy()
   function load(data){
     const spec=specification(JSON.parse(data))
     recipe=spec.recipe
@@ -70,7 +71,7 @@ export function locationBuilder(api){
   try{load(localStorage.getItem(store))}catch{}
   const current=()=>{
     if(!/^(0|[1-9]\d*)$/.test(seed))throw Error('Use whole decimal digits without leading zeroes.')
-    if(isFacility())return specification({version:2,recipe,seed:Number(seed),time})
+    if(isFacility()||isStudy())return specification({version:2,recipe,seed:Number(seed),time})
     if(isParcel())return specification({version:2,recipe,seed:Number(seed),purpose,time})
     if(shared()){
       if(!/^(0|[1-9]\d*)$/.test(dressing))throw Error('Use decimal digits for dressing.')
@@ -109,9 +110,9 @@ export function locationBuilder(api){
     for(const k of Object.keys(conditions))$('locCond-'+k).value=condition[k]
     $('locPurpose').parentElement.hidden=!isParcel()
     $('locPurpose').value=purpose
-    $('locDress').parentElement.hidden=isParcel()||isFacility()
+    $('locDress').parentElement.hidden=isParcel()||isFacility()||isStudy()
     $('locProfile').parentElement.hidden=!isField()
-    $('locPlan').textContent=proposal?.manifest?.flights?'Landings':isTown()?'Streets':'Suitability'
+    $('locPlan').textContent=proposal?.manifest?.flights?'Landings':isTown()||isStudy()?'Streets':'Suitability'
     $('locProfile').value=profile
     $('locWeather').value=time
     $('locDress').value=dressing
@@ -123,7 +124,7 @@ export function locationBuilder(api){
     for(const k in siteOptions)$('loc-'+k).value=site[k]
     $('locPreset').value=recipe
     $('locSeed').value=seed
-    workflow.reflect({busy,proposal,town:isTown(),diagnosis})
+    workflow.reflect({busy,proposal,town:isTown()||isStudy(),diagnosis})
   }
   function isolate(locked){
     document.body.classList.toggle('location-preview',locked)
@@ -150,7 +151,7 @@ export function locationBuilder(api){
     if(size!==proposal.size){
       view.fit(map)
       if((proposal.edit||shared())&&map.streetBounds)frameField(view,canvas,map,map.streetBounds)
-      else if(proposal.edit||isTown()||isFacility()){
+      else if(proposal.edit||isTown()||isFacility()||isStudy()){
         const points=Object.keys(map.terrain).map(s=>s.split(',').map(Number))
         const col=i=>points.map(p=>p[i])
         frameField(view,canvas,map,[Math.min(...col(0)),Math.min(...col(1)),Math.max(...col(0)),Math.max(...col(1))])
@@ -164,7 +165,7 @@ export function locationBuilder(api){
       proposal.center=0
     }
     const layer=proposal.paint||(!proposal.heat?null:proposal.manifest?.flights?landings(map,proposal.manifest):
-      isTown()?routes(map,proposal.manifest.districts.find(d=>d.map===map.id)):
+      isTown()||isStudy()?routes(map,proposal.manifest.districts.find(d=>d.map===map.id)):
       suitability(map,proposal.fields,proposal.manifest.roads))
     const overlay=proposal.pin?(g,z)=>{layer?.(g,z);highlight(g,z,proposal.pin)}:layer
     view.render({scene,visual,cut,selection:[],overlay,
@@ -195,6 +196,7 @@ export function locationBuilder(api){
       ...(!proposal.edit&&isFacility()?[r.exits+' links · '+map.objects.filter(o=>o.door).length+' doors · depth '+map.elevation]:[]),
       ...(!proposal.edit&&isField()?[proposal.heat?'Green fit · Red excluded · Ivory public · Amber freight · Mint lot':
         proposal.manifest.stats.groups+' groups · '+proposal.manifest.roads.lot.choices+' viable lots']:[]),
+      ...(!proposal.edit&&isStudy()?[proposal.manifest.walk]:[]),
       ...(proposal.edit||isTown()?[proposal.heat&&!proposal.manifest?.flights?'Gold haul route · Mint lots and alleys · Gold dots at doors':
         r.exits+' links · '+map.objects.filter(o=>o.door).length+' doors · '+(proposal.spec.era||proposal.spec.stage)]:[]),
       ...report.warnings].join('\n'))
@@ -364,7 +366,7 @@ async function preview(rank=false,reuse=null){
     $('locWeather').onchange=e=>{time=e.target.value;cancel()}
     $('locDress').oninput=e=>{dressing=e.target.value;cancel()}
     $('locExclude').onclick=()=>{exclude=[];cancel()}
-    $('locPlan').onclick=()=>{if(proposal.spec.recipe==='town/mine')return display(proposal.heat?'view':'routes');proposal.heat=!proposal.heat;describe();render()}
+    $('locPlan').onclick=()=>{if(proposal.spec.recipe==='town/mine'||isStudy())return display(proposal.heat?'view':'routes');proposal.heat=!proposal.heat;describe();render()}
     $('locSeed').oninput=e=>{seed=e.target.value;cancel()}
     $('locPreview').onclick=()=>preview()
     $('locReject').onclick=()=>cancel('Draft unchanged.')
@@ -423,7 +425,7 @@ async function preview(rank=false,reuse=null){
       if(type==='wheel')view.zoom(view.cam.zoom*Math.exp(-Math.sign(e.deltaY)*.18),view.local(e))
       if(type==='pointerdown'){click=view.local(e);drag=e.pointerId;canvas.setPointerCapture(drag)}
       if(type==='pointermove'&&drag===e.pointerId){view.cam.x+=e.movementX;view.cam.y+=e.movementY}
-      if(type==='pointerup'&&click&&drag===e.pointerId&&proposal.spec.recipe==='town/mine'){
+      if(type==='pointerup'&&click&&drag===e.pointerId&&(proposal.spec.recipe==='town/mine'||isStudy())){
         const mouse=view.local(e),{x,y,zoom}=view.cam
         if(Math.hypot(mouse.x-click.x,mouse.y-click.y)<4){
           const p={x:(mouse.x-x)/zoom,y:(mouse.y-y)/zoom}

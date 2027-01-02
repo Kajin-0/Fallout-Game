@@ -1059,9 +1059,13 @@ async function play() {
     const setup=regional(root)?(await import('./frontier/rehearsal.mjs')).rehearsal:undefined
     // One in-memory record shared only by this invocation of F5.
     const vertical=root.maps?.some(m=>m.exits?.some(e=>e.vertical))
-    const records=vertical?await import('./saves.mjs'):null
+    // Surface-only LOC02 studies need the same temporary save path as the
+    // vertical studies. Never fall back to the game's quick slot for them.
+    const fieldStudy=!root.charter&&!root.m01&&root.location?.version===2&&
+      root.location.spec?.recipe?.startsWith('study/')&&root.maps?.every(m=>m.survey&&!m.survey.source)
+    const records=vertical||fieldStudy?await import('./saves.mjs'):null
     let slot
-    const studySlot=vertical?async(s,save)=>{
+    const studySlot=records?async(s,save)=>{
       if(!$('starting').hidden||$('session').hidden)return
       try{
         if(save){

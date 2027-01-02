@@ -318,3 +318,81 @@ async function revisionTest(api,held,mark=async()=>{}){
   return {focus:failure.focus,locked:digest(held),released:released.after}
 }
 module.exports.revisionTest=revisionTest
+
+// Use a new loopback profile and the actual study menu. The costs may
+// rank the primary last. Always choose it by seed, never by list position.
+async function fieldTest(api,request,mark=async()=>{}){
+  const {page,click,ready,draft,download}=api
+  const before=digest(await download('#export'))
+  const {recipe,seed}=request
+  await page.selectOption('#locPreset',recipe)
+  if(recipe==='town/mine')await page.selectOption('#locStage','residents')
+  await page.fill('#locSeed',String(seed))
+  const spec=JSON.parse(await download('#locSave'))
+  assert.equal(spec.recipe,recipe)
+  assert.equal(spec.seed,seed)
+  const rank=page.waitForResponse(r=>r.url().endsWith('/location-revise'),{timeout:180000})
+  await click('#locRank')
+  const start=Date.now(),r=await rank
+  assert(r.ok(),String(r.status()))
+  const {choices,rows}=await r.json()
+  const elapsed=Date.now()-start
+  assert.equal(choices.length,3,JSON.stringify(rows))
+  assert.deepEqual(rows.map(v=>v.seed),[seed,seed+1,seed+2])
+  await page.locator('#locCompare:visible').waitFor({timeout:35000})
+  const order=[]
+  for(const [index,c]of choices.entries()){
+    const row=rows.find(x=>x.seed===c.spec.seed)
+    assert.equal(row.sha256,digest(c.text))
+    assert.equal(c.sha256,row.sha256)
+    assert(!index||row.soft.cost>=order.at(-1).cost)
+    order.push({seed:c.spec.seed,cost:row.soft.cost})
+  }
+  const select=async i=>{
+    const value=String(i)
+    if(await page.inputValue('#locChoice')!==value)await page.selectOption('#locChoice',value)
+    await page.waitForFunction(({value})=>{
+      const pick=document.querySelector('#locChoice')
+      return pick.value===value&&!pick.disabled&&!!document.querySelector('body.location-preview')&&
+        !document.querySelector('#locCompare').hidden
+    },{value})
+    const m=JSON.parse(choices[i].text).maps[0]
+    assert((await page.textContent('#locStatus')).includes(m.title))
+  }
+  for(const i of [0,1,2]){
+    await select(i)
+    await mark('choice-'+choices[i].spec.seed)
+  }
+  const i=choices.findIndex(c=>c.spec.seed===seed)
+  await select(i)
+  const chosen=choices[i],root=JSON.parse(chosen.text)
+  await page.selectOption('#locOverlay','routes')
+  for(const map of root.maps){
+    assert((await page.textContent('#locStatus')).includes(map.title))
+    await mark('route-'+map.id)
+    if(root.maps.length>1)await click('#locFloor')
+  }
+  await page.selectOption('#locOverlay','light')
+  await mark('fans')
+  await page.selectOption('#locOverlay','view')
+  await click('#locCut')
+  await mark('cut')
+  await click('#locApply')
+  await ready()
+  const after=chosen.sha256
+  assert.equal(digest(await download('#export')),after)
+  await click('#undo')
+  assert.equal(digest(await download('#export')),before)
+  await click('#redo')
+  assert.equal(digest(await download('#export')),after)
+  await click('#save')
+  await page.reload()
+  await ready()
+  await click('#open')
+  await page.locator('[data-file]').filter({hasText:root.id}).click()
+  await ready()
+  assert.equal(digest(JSON.stringify(await draft())),digest(JSON.stringify(root)))
+  await mark('restored')
+  return {rows,order,elapsed,after,reopened:root.maps.length}
+}
+module.exports.fieldTest=fieldTest

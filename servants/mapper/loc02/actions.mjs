@@ -78,7 +78,8 @@ export function request(input){
   if(action==='rank'){
     closed(input,['version','action','spec'])
     const s=brief(spec)
-    insist(s.recipe==='town/mine'&&s.seed<=0xfffffffd,'Use Blackpit with room for two more seeds.')
+    insist((s.recipe==='town/mine'||s.recipe.startsWith('study/'))&&s.seed<=0xfffffffd,
+      'Use Blackpit or a field study with room for two more seeds.')
     return {version,action,spec:s}
   }
   closed(input,['version','action','project'])

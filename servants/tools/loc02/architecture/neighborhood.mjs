@@ -170,8 +170,10 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
     }
     const outdoor=spec.conditions||era?(f,c)=>{
       if(era)heritage=utilities(f,ctx.reg,batch,plan,era)
-      return yards(f,ctx.reg,batch,c,era?{...spec,conditions:era.conditions}:spec,
+      const works=brief.square?.({frame:f,checks:c,units,batch,tokens,reg:ctx.reg})
+      const yard=yards(f,ctx.reg,batch,c,era?{...spec,conditions:era.conditions}:spec,
         era&&!era.pens?{...brief,pens:[]}:brief,tokens,plan)
+      return works?{...yard,works}:yard
     }:undefined
     return {m,checks,units,outdoor}
   }
@@ -207,11 +209,12 @@ export function checkBuildings(m,reg,d){
 }
 export function developed(ctx,spec,brief=briefs[spec.recipe.split('/')[1]]){
   assert(brief,'No such settlement')
-  const graph=basin(spec,brief),batch=ctx.batch(),lower=[],tokens={}
-  const all=graph.wards.map(w=>construct(ctx,batch,graph,spec,brief,w,lower,tokens))
+  const settings=brief.conditions?{...spec,conditions:brief.conditions,dressing:0,profile:brief.profile}:spec
+  const graph=basin(settings,brief),batch=ctx.batch(),lower=[],tokens={}
+  const all=graph.wards.map(w=>construct(ctx,batch,graph,settings,brief,w,lower,tokens))
   const districts=all.map(d=>d.report)
   const generation=brief.generation??(spec.era?'loc02/v2.5':spec.conditions?'loc02/v2.4':'loc02/v2.3')
-  const root=X.create('loc02-'+spec.recipe.split('/')[1]+'-'+spec.stage+'-'+(spec.era?spec.era+'-':'')+spec.seed,
+  const root=X.create('loc02-'+spec.recipe.split('/')[1]+'-'+(spec.stage??'study')+'-'+(spec.era?spec.era+'-':'')+spec.seed,
     graph.title+' · '+spec.seed,all[0].m)
   root.maps=all.map(a=>a.m).concat(lower.map(b=>b.m))
   Object.assign(root.tokens,tokens)

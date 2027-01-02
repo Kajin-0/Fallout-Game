@@ -25,7 +25,7 @@ function kennel(m,s,r,minute){
   return dog.id
 }
 
-export function populate(ctx,root,manifest,labor){
+export function populate(ctx,root,manifest,labor,team={}){
   const rng=streams(manifest.spec.seed,'duty/')
   let count=0,posts=0,beds=0,animals=0
   const minute=root.hero.hour*60,people=new Set(),names=new Set()
@@ -35,7 +35,7 @@ export function populate(ctx,root,manifest,labor){
     const roster=[]
     ward.beds=d.beds
     seats(s,d,ward,manifest.flights||[])
-    const cast=ward.jobs.map(job=>identify(job,rng))
+    const cast=ward.jobs.map(job=>identify(job,rng,team[job.id]))
     ward.jobs.forEach((j,i)=>j.skin=cast[i].skin)
     restFacing(s,ward.jobs)
     for(const [i,job] of ward.jobs.entries()){
