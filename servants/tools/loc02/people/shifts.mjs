@@ -44,7 +44,9 @@ export function schedule(job,stagger){
     shifts.push({at:minute,kind,...(cell&&{cell}),...(line&&{line})})
   }
   const {bed,position,meal,role,round,service}=job
-  if(role==='watch'){
+  // A watch desk inside a guard post has a fixed public side. Only the
+  // outdoor watch has surveyed patrol stops.
+  if(role==='watch'&&job.patrol){
     if(service==='relief'){
       at(360,'sleep',bed.cell)
       at(1020,'meal',meal)

@@ -9,8 +9,12 @@ import {addBeds} from '../people/quarters.mjs'
 import {populate} from '../people/populate.mjs'
 import {porter} from '../levels/stack.mjs'
 import {dusthaven} from './dusthaven.mjs'
+import {junction} from './junction.mjs'
+import {ashford} from './ashford.mjs'
+import {hollows} from './hollows.mjs'
+import {ironworks} from './ironworks.mjs'
 
-const programs={dusthaven}
+const programs={dusthaven,ashford,ironworks,'red-junction':junction,'the-hollows':hollows}
 const permanent=['shack','home','compound','tenement','hotel']
 function staffing(def){
   const plan={},team={}
@@ -57,7 +61,8 @@ export function fieldStudy(ctx,spec){
   const brief=studies.find(s=>s.recipe===spec.recipe)
   assert(brief,'Unrecognized field study')
   const id=spec.recipe.slice(6)
-  const result=neighborhood(ctx,spec,programs[id])
+  const plan=programs[id]
+  const result=neighborhood(ctx,spec,typeof plan==='function'?plan(spec):plan)
   assert.equal(result.report.maps.length,brief.maps,'Unexpected district count')
   return result
 }
