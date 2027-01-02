@@ -8,7 +8,7 @@ Updated 2027-01-02 · M01 World construction · [Master plan and F01 brief](MAST
 
 **LOC03 R01** · the User · Detached Mapper and agent placement only. Branch `feature/loc03-r01` from `40742853`. Private evidence under LOC03-R01. Ready for manual review. All 13 earlier refusals already passed on the merged baseline. R01 restores optional plots on nine successful proposals and preserves all 47 scored successes. One registered pass gave 60/60, with 20, 8 and 9 functional sets. Blackpit still exceeds the historical open-space range throughout. Builder and CLI now accept vacant beds and a secured enclosure. No performance launches.
 
-**LOC03 R02** · the User · 2027-01-02 11:22 UTC from a0f730ca on `feature/loc03-r02`. Detached working frontages only. Compare native pavement contacts and saved R01 maps, implement and check one 60-case pass, then stop at R02 for review. Evidence under LOC03-R02. No timing runs.
+**LOC03 R02** · the User · 2027-01-02 · [Working frontages](docs/locations/LOC03.md#r02-measured-outcome) from a0f730ca. Detached Mapper and CLI. 60 accepted, including one interrupted request recovered unchanged. Blackpit deep open 35.48% → 25.12%, 15/20 in range. All room signatures preserved. Untimed F5 and blank authoring checks. Private evidence under LOC03-R02. Manual review pending.
 
 ## Resume here
 
