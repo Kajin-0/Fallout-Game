@@ -1,5 +1,7 @@
 # Take a field study from a brief to F5
 
+[Qualification results](RESULTS.md) include the first-draw counts, the one-round timing limit and known failures. Treat these as candidates pending review by the User.
+
 These nine fictional sites exercise the existing Mapper and command line. All use ordinary detached projects. A field study contains its own travel, duty assignments and inventory. Keep it outside campaign saves and leave the town registry alone.
 
 Use the [private setup](../../../../docs/locations/AUTHORING.md) and [runtime verification](../../../RUNTIME.md) in the same checkout. Resolve the pinned kit once for both authors and the detached playtest. Keep the P10 analysis library separate. Do not mix an individual animation page or a different release with these inputs.

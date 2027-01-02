@@ -90,7 +90,7 @@ For a detached Blackpit study, use **Compare three seeds** in Location Builder. 
 
 ### Play a complete field study
 
-Choose **Field studies** in Location Builder, or use the staffed mine for Blackpit. The [field guide](../../servants/tools/loc02/benchmarks/README.md) lists the nine recipes and their trips. Start with Dusthaven 271001 for water, shade and trade, or The Hollows 271401 for two routes through the same block. Compare three seeds, read the cost and hard conflicts, then apply the exact choice. Save, reopen and run F5. The primary is identified by seed. Ranking can put another choice first.
+Choose **Field studies** in Location Builder, or use the staffed mine for Blackpit. The [field guide](../../servants/tools/loc02/benchmarks/README.md) lists the nine recipes and their trips. Start with Dusthaven 271001 for water, shade and trade, or The Hollows 271401 for two routes through the same block. Compare three seeds, read the cost and hard conflicts, then apply the exact choice. Save, reopen and run F5. The primary is identified by seed. Ranking can put another choice first. See [P72 results and limitations](../../servants/tools/loc02/benchmarks/RESULTS.md) before relying on a new draw.
 
 If F5 fails at startup, compare the runtime receipt with `servants/mapper/runtime-pin.json`, check the browser error and verify the installation. An older actor bank can lack `maleMotion.classPose`. Keep the project and the historical inputs intact. Resolve the pinned kit again before restarting the editor.
 
