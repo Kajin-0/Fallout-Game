@@ -122,3 +122,42 @@ Hollows control. The candidate had ten intervals over 50 ms on the
 Hollows night walk. No interval exceeded 100 ms. Initial F5 readiness
 took longer for each candidate. These observations do not establish a
 speedup. The cap of twelve is exhausted. There is no repeat run.
+
+## P08 · Decision and evidence limits
+
+Keep the development options experimental. 47/60 first draws compared with
+56/60 archived controls misses the 57/60 gate. Only Ashford met all three
+site-level design targets. In Blackpit even the denser rock groups leave
+excessive open ground. Building count, working-room variety and margin
+density are separate measures. On accepted draws the validation covered
+3,368 fittings, 1,289 work stations and 6,417 paths. No unresolved
+credentials or warnings were reported. Static walkability cannot guarantee
+freedom from transient crowding.
+
+Detached F5 used the R03 installation at 09ecee23 and the sources at
+09b7f7b7 and 71c6fe04. Each daytime candidate adds a porter conversation,
+a doorway, a work face and a return after the matched walk. Duty keys
+came from the clinic and garage. The cookstove returned an inspection
+message. The return at the farm waited 18 capture frames for the porter.
+Each threshold sequence included five concealed samples. Inspect the
+moving overlaps in context. Film cadence is 24 fps and independent of
+live measurements.
+
+Across the accepted projects there were 47 RoadLocal assignments. The
+three filmed candidates drew the restored Idle and Walk actions for the
+porter. Hit and Punch loaded but were not exercised in these encounters.
+RoadLocal lacks a compatible sleep action. Workers with a cot require a
+supported resting pose. The player bank probe does not resolve individual
+unarmed cells. No unexpected substitution was detected on these walks.
+Action coverage is partial. The sample establishes neither exhaustive
+animation coverage nor human usability approval.
+
+Use the [authoring example](AUTHORING.md#make-a-first-block-without-a-terminal)
+and the checks below in a source checkout. They run no performance trials.
+The reservation test uses its own temporary database with synthetic keys.
+
+```sh
+node --test servants/tools/loc03/*.test.* servants/tools/loc02/revision/revision.test.mjs servants/mapper/test_road106.mjs
+node servants/mapper/test_shifts.mjs "$(python3 servants/mapper/runtime_policy.py --kit)"
+(cd servants/mapper && python3 -m unittest test_location_server)
+```

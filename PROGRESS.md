@@ -1,8 +1,8 @@
 # Servants of the Gate | Active progress
 
-Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
+Updated 2027-01-02 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
-[LOC03 · Detached location tools](docs/locations/LOC03.md) · P01 reference, seeds and benchmark ceiling frozen.
+[LOC03 · Detached location tools](docs/locations/LOC03.md) · P01–08 complete for manual review. Custom block in Builder and CLI. Experimental production use. 47/60 first draws, 35/47 within regional open ground, six timed pairs. All twelve benchmark slots consumed.
 
 **Runtime verification** · [Shared release and preview rules](servants/RUNTIME.md). Resolve pinned M01 before recording. Detached F5 and installed campaign evidence stay separate. No player release or NPC roster change.
 
