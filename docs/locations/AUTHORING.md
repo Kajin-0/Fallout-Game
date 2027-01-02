@@ -4,9 +4,27 @@
 
 Use this page to get from a one-paragraph brief to an editable project and a repeatable playtest. The [design brief](README.md), [copyable template](TEMPLATE.md) and [construction checklist](../../servants/mapper/BUILDING-PLACES.md) cover creative decisions. The [location tool](../../servants/tools/locations.mjs) exposes the existing generators through one command. It only writes detached studies. A generated district carries no permission to change campaign travel, story, actors or saves.
 
+## Make a first block without a terminal
+
+Use a [Builder-enabled Mapper](#location-builder--detached-previews) with the reviewed library. The User can work entirely in the editor after setup.
+
+1. In a fresh profile choose **New** and **Save** the empty yard. Open **Build → Location Builder → New map · custom block**.
+2. Try **Settled**, **Repair workshop**, **Farm terraces** and seed **1**. Preview, inspect **Streets** and **Cutaway**, then **Apply**. Undo returns to the empty yard and Redo restores the block.
+3. Open **Map settings**, change the map title, then use **Set start on map** on clear ground. Save and reopen from local saves. Press **F5** to walk it and return to the editor. Export the edited project. A saved specification reproduces the proposal only.
+4. Try **Loose** for fewer ancillary buildings and wider clearings. **Block conditions** control stock, maintenance, furnishing and power. The custom preset produces a single unnamed district without a cast. Compatible staffed studies also offer Development. Choose **Classic layout** for legacy generation. Only the existing town revision workflow rebases manual changes and locks. Applying a new proposal creates a separate project.
+
+For an agent in the [reproducible setup](#first-reproducible-build), the same default workshop request is
+
+```sh
+printf '%s\n' '{"version":2,"recipe":"study/custom","seed":1}' |
+  node "$L" author "$D/custom"
+```
+
+Import `$D/custom/project.json`. Use [LOC03](LOC03.md) for validation limits. Try another design deliberately if a scheme is refused.
+
 ## First walk in Mapper
 
-1. Open the private Mapper in a disposable profile with `/mapper/?references=1`. Use the URL and port of the matching installation. Keep the player and existing local saves separate. To serve source locally with a compatible private kit, run `python3 servants/mapper/serve.py --editor --kit "$KIT" --port 8174` from the repo root and use `http://127.0.0.1:8174/mapper/?references=1`.
+1. Open the private Mapper in a disposable profile with `/mapper/?references=1`. Use the URL and port of the matching installation. Keep the player and existing local saves separate. For local Builder and F5 use the [source server below](#location-builder--detached-previews) and open `http://127.0.0.1:8174/mapper/?references=1`.
 2. **Without a terminal** choose **Build → Environment → Landscape → New bare project → Desert road**. Return to Landscape, enter seed 24, preview the protected route, then **Bake on this floor**. Try **Environment → Groups** for a grass patch off the lane. Undo and redo. See [groups](../../servants/mapper/environment/README.md), [brushes](../../servants/mapper/environment/BRUSHES.md) and [landscapes](../../servants/mapper/environment/LANDSCAPES.md).
 3. **With a generated project** use **Open → Import** and select a project listed in `build.json`. Do not import the report itself. Save under a fresh identity, reload, reopen, then press **F5**. Walk in from the street, open a door, use the workstation, return outside and close it. F5 ends preview. Compare `?references=1&original=1` in a separate profile. Export the edited JSON under a new name.
 4. For manual construction use **Build → Recover original assemblies**. Search by place or function, inspect the actual source room and place a complete supported assembly. Check roof cut, door swing and collisions after editing. See the [Mapper controls](../../servants/mapper/README.md) and [survey workflow](../../servants/mapper/survey/README.md). Preserve the original scale, pivots and opening hardware.

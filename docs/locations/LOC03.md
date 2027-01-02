@@ -53,3 +53,72 @@ model substitutions. Separate room connectivity from physical partitions and dec
   alternate placement and reserve a crowded pen before adding optional rooms.
   Retain all original scores. Check the corrected primary separately at its
   registered seed without counting another draw.
+
+## P07 · Qualification
+
+Use [New map](AUTHORING.md#make-a-first-block-without-a-terminal) or call
+`generateLocation` in `servants/tools/locations.mjs`. A v2 `study/custom`
+uses purpose, profile, time, seed, layout and block conditions. Existing surface
+studies and residential towns accept optional `layout` with values `settled`
+and `loose`. Omission on old briefs retains the old algorithm. Upper floors
+and streets still use the existing travel and clearance checks.
+
+The checked custom example started with a saved empty yard. The proposal,
+CLI project and API bytes shared SHA-256
+`3cd11fc3ca9a0df15f90737903069bc191c25f5d5c6d0354a598d4f3fd1e3d4b`.
+Automation applied, undid and redid the proposal, changed title and spawn,
+saved, reopened, entered F5 and returned. This is a functional check. The
+User's usability review is pending.
+
+### Single draw per registered seed
+
+| Site | LOC02 / 20 | LOC03 / 20 | Room sets | LOC02 open median | LOC03 min / median / max | In band |
+|---|---:|---:|---:|---:|---:|---:|
+| Blackpit |16|12|12|55.51%|33.49 / 35.16 / 37.10%|0/12|
+| The Hollows |20|15|4|64.10%|43.56 / 49.19 / 51.99%|15/15|
+| Ashford |20|20|9|75.78%|28.35 / 31.52 / 34.97%|20/20|
+
+Open ground is the share of walkable exterior cells left after three
+six-neighbour erosions. Each median uses its accepted set. Bands are small
+descriptive samples. Room sets hash the multiset of program and room edges
+including access class on all surface lots. Ignore doors moving on the same
+wall, placement, footprint and furnishings. The historical composite measure
+also counts underground changes, giving 12, 6 and 9. The strict six-layout
+target fails in The Hollows. Some core buildings repeat across both versions.
+
+The 47 accepted projects passed the reopened contacts, work faces and
+route checks. Seven stock-yard conflicts and six boarding conflicts refused
+construction. The housing correction at 71c6fe04 passed a separate unscored
+recovery at 271101. Its trade district remained 31.25% deep open. Do not
+extrapolate a new acceptance rate. No score replacement or broad retest.
+
+For a future independent audit use the pinned draw revision, private inputs
+and a new private destination. `servants/tools/loc03/draw.mjs` takes a
+registered site and an existing output directory. It reserves each request
+with exclusive creation. Never reissue an existing case. Its witness decodes
+the project, validates credentials, openings, work access and landings and
+computes the archived LOC02 measures. Keep all output private.
+
+### Movement
+
+Detached F5, R03, approved art, 1120 × 720, scale 0.527683. The 18-step
+outbound and return paths matched in all six pairs. Count movement render
+completions from input, excluding unchanged positions. Aggregate each
+launch as 1000 times interval count divided by elapsed milliseconds.
+No recording during measurement. Each cell has one observation.
+
+| Site | Time | LOC02 FPS | LOC03 FPS | LOC03 p50 / p95 / p99 ms |
+|---|---|---:|---:|---:|
+| Blackpit |10|60.03|60.05|16.7 / 18.1 / 19.2|
+| Blackpit |22|55.90|59.43|16.7 / 19.7 / 24.6|
+| The Hollows |10|46.28|59.67|16.6 / 18.2 / 20.6|
+| The Hollows |22|55.52|56.58|16.7 / 19.4 / 56.5|
+| Ashford |10|57.70|58.97|16.7 / 20.5 / 24.0|
+| Ashford |22|59.68|60.03|16.7 / 18.6 / 20.0|
+
+The median paired change was +2.05%, meeting the −5% gate. CPU steal
+ranged from 0.21% to 11.70% with the highest reading on the daytime
+Hollows control. The candidate had ten intervals over 50 ms on the
+Hollows night walk. No interval exceeded 100 ms. Initial F5 readiness
+took longer for each candidate. These observations do not establish a
+speedup. The cap of twelve is exhausted. There is no repeat run.
