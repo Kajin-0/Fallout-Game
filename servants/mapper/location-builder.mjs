@@ -3,7 +3,7 @@ import {capabilities,specification,version,defaults,siteOptions} from './locatio
 import {eras,atEra,latest} from './loc02/eras.mjs'
 import {conditions,conditionSet} from './loc02/conditions.mjs'
 import {purposes,uses} from './loc02/programs.mjs'
-import {choices,profiles,landscape,building,settlement,facility} from './location-brief.mjs'
+import {block,districts,layouts,choices,profiles,landscape,building,settlement,facility} from './location-brief.mjs'
 import {frameField,suitability,routes,landings} from './loc02/preview.mjs'
 import * as X from './project.mjs'
 import {compilePlay} from './world.mjs'
@@ -43,6 +43,8 @@ export function locationBuilder(api){
   let recipe='terrain/road',seed='227404',site=defaults()
   let era=latest,stage='streets',condition=conditionSet()
   let purpose='saloon',profile='rocky_valley',time='day',dressing='0',exclude=[]
+  let layout=''
+  const custom=()=>recipe===block.recipe
   const isField=()=>recipe===landscape.recipe
   const isTown=()=>recipe.startsWith('town/')
   const scope=()=>{
@@ -59,6 +61,7 @@ export function locationBuilder(api){
     recipe=spec.recipe
     stage=spec.stage||'streets'
     era=spec.era||latest
+    layout=spec.layout||''
     condition=conditionSet(spec.conditions)
     purpose=spec.purpose||'saloon'
     profile=spec.profile||'rocky_valley'
@@ -71,11 +74,13 @@ export function locationBuilder(api){
   try{load(localStorage.getItem(store))}catch{}
   const current=()=>{
     if(!/^(0|[1-9]\d*)$/.test(seed))throw Error('Use whole decimal digits without leading zeroes.')
-    if(isFacility()||isStudy())return specification({version:2,recipe,seed:Number(seed),time})
+    const growth=layout&&(scope().surface||scope().population||custom())?{layout}:{}
+    if(custom())return specification({version:2,recipe,seed:Number(seed),time,profile,purpose,conditions:condition,...growth})
+    if(isFacility()||isStudy())return specification({version:2,recipe,seed:Number(seed),time,...growth})
     if(isParcel())return specification({version:2,recipe,seed:Number(seed),purpose,time})
     if(shared()){
       if(!/^(0|[1-9]\d*)$/.test(dressing))throw Error('Use decimal digits for dressing.')
-      if(isTown())return specification({version:2,recipe,stage,seed:Number(seed),time,dressing:Number(dressing),
+      if(isTown())return specification({version:2,recipe,stage,...growth,seed:Number(seed),time,dressing:Number(dressing),
         ...(scope().eras&&{era}),...(scope().conditions&&{conditions:condition})})
       return specification({version:2,recipe,profile,seed:Number(seed),time,dressing:Number(dressing),exclude})
     }
@@ -108,10 +113,14 @@ export function locationBuilder(api){
     $('locEra').value=era
     $('locCondition').hidden=!cap.conditions
     for(const k of Object.keys(conditions))$('locCond-'+k).value=condition[k]
-    $('locPurpose').parentElement.hidden=!isParcel()
+    $('locDevelopment').parentElement.hidden=!custom()&&!cap.population&&!cap.surface
+    $('locDevelopment').options[0].hidden=custom()
+    $('locDevelopment').value=layout
+    $('locPurpose').parentElement.hidden=!isParcel()&&!custom()
     $('locPurpose').value=purpose
     $('locDress').parentElement.hidden=isParcel()||isFacility()||isStudy()
-    $('locProfile').parentElement.hidden=!isField()
+    $('locProfile').parentElement.hidden=!isField()&&!custom()
+    for(const o of $('locProfile').options)o.hidden=custom()&&!districts.includes(o.value)
     $('locPlan').textContent=proposal?.manifest?.flights?'Landings':isTown()||isStudy()?'Streets':'Suitability'
     $('locProfile').value=profile
     $('locWeather').value=time
@@ -319,7 +328,9 @@ async function preview(rank=false,reuse=null){
     cell=host
     cell.innerHTML='<details'+(opened?' open':'')+'><summary id="locTitle">Location Builder</summary>'+
       workbench+'<div id="locNew"><label>Preset<select id="locPreset">'+options()+'</select></label>'+
-      '<div id="locLandscape" hidden><label>Stage<select id="locStage">'+
+      '<div id="locLandscape" hidden><label>Development<select id="locDevelopment"><option value="">Classic layout</option>'+
+      layouts.map(k=>'<option value="'+k+'">'+(k==='settled'?'Settled · more yards':'Loose · more clearings')+'</option>').join('')+
+      '</select></label><label>Stage<select id="locStage">'+
       settlement.stages.map(s=>'<option value="'+s.id+'">'+s.label+'</option>').join('')+
       '</select></label><label>Era<select id="locEra">'+
       eras.map(s=>'<option value="'+s.id+'">'+s.label+'</option>').join('')+
@@ -355,9 +366,12 @@ async function preview(rank=false,reuse=null){
     $('locPreset').onchange=e=>{
       recipe=e.target.value
       seed=String(selected(recipe).seed)
+      layout=custom()||selected(recipe).surface?'settled':''
+      if(custom()){profile='terraces';purpose='workshop';condition=conditionSet()}
       cancel()
     }
     for(const k in siteOptions)$('loc-'+k).onchange=e=>{site[k]=e.target.value;cancel()}
+    $('locDevelopment').onchange=e=>{layout=e.target.value;cancel()}
     $('locEra').onchange=e=>{era=e.target.value;cancel()}
     $('locStage').onchange=e=>{stage=e.target.value;cancel()}
     for(const k of Object.keys(conditions))$('locCond-'+k).onchange=e=>{condition[k]=e.target.value;cancel()}

@@ -1,3 +1,4 @@
+import {custom} from '../../loc03/block.mjs'
 import {fieldStudy} from '../benchmarks/build.mjs'
 import {construction} from './construction.mjs'
 
@@ -23,7 +24,7 @@ export function compare(ctx,spec){
   for(let i=0;i<3;i++){
     const seed=spec.seed+i
     try{
-      const build=spec.recipe==='town/mine'?construction:fieldStudy
+      const build=spec.recipe==='town/mine'?construction:spec.recipe==='study/custom'?custom:fieldStudy
       const result=build(ctx,{...spec,seed})
       const soft=preference(result)
       rows.push({seed,hard:[],soft,sha256:result.sha256})

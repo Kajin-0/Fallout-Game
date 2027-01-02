@@ -24,7 +24,7 @@ export function floors(policy={}){
       for(const m of root.maps)if(m.indoor&&m.objects.some(o=>ctx.reg.get(o.proto).layer==='roof'))
         shadowBacking(m,ctx.reg,batch)
       if(secret)manifest.catch=conceal(root,manifest,secret,batch)
-      if(policy.friend)manifest.porter=porter(root,ctx.reg)
+      if(policy.friend)manifest.porter=porter(root,ctx.reg,manifest.spec.layout)
       manifest.flights=auditFlights(root,ctx.reg)
       manifest.above=manifest.below.filter(a=>root.maps.find(m=>m.id===a.map).elevation<0)
       manifest.below=manifest.below.filter(a=>!manifest.above.includes(a))
@@ -63,7 +63,7 @@ export function conceal(root,manifest,{business,room,cellar,route},batch){
   return {map:m.id,flag,door:door.id,catch:fitting.id,cover:cover.id,hatch:hatch.id}
 }
 
-export function porter(root,reg){
+export function porter(root,reg,layout){
   const m=root.maps[0],scene=W.compilePlay(m,reg)
   // A party must also be able to return without recruiting the porter.
   const keep=new Set(m.exits.filter(e=>e.cell).map(e=>String(e.cell)))
@@ -74,7 +74,8 @@ export function porter(root,reg){
   const candidates=scene.start.near.filter(c=>c.near.length>=4&&!keep.has([c.col,c.row].join()))
   const spot=candidates.find(c=>c.x<scene.start.x)||candidates[0]
   assert(spot,'No companion at arrival')
-  m.actors.push({id:'porter',name:'Porter',ai:'companion',skin:'Peasant',
+  m.actors.push({id:'porter',name:'Porter',ai:'companion',
+    ...(layout?{skin:'RoadLocal',scale:.94}:{skin:'Peasant'}),
     examine:'Going down to the cut? I know the steps.',x:spot.x,y:spot.y})
   return [spot.col,spot.row]
 }

@@ -37,7 +37,7 @@ export function streetPlan(g,spec,w,resolve=existing,settings={}){
   // their footprints, including where the uninhabited profile uses ruins.
   const profile={...geo.profile,pad:'none'}
   const {deposits}=prepareGround(nodes,bounds,profile,rng)
-  const frame={m,bounds,w,edges,profile,rng,nodes,deposits:deposits.map(xy)}
+  const frame={layout:spec.layout,m,bounds,w,edges,profile,rng,nodes,deposits:deposits.map(xy)}
   const shapes=w.uses.map(id=>resolve(id,rng,spec,w))
   frame.plots=allocate(frame,shapes,rng)
   frame.lines=streets(frame,settings)

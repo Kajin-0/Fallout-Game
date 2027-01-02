@@ -33,7 +33,7 @@ export function berthMatch(list,canExit=()=>true){
   return result
 }
 
-function assignBeds(s,units,beds){
+function assignBeds(s,units,beds,reserve){
   for(const lot of new Set(beds.map(b=>b.lot))){
     const u=units.find(u=>u.lot===lot)
     const list=beds.filter(b=>b.lot===lot)
@@ -42,6 +42,8 @@ function assignBeds(s,units,beds){
       const occupied=new Set([...r.values()].map(h=>at(s,h)))
       const exit=new Set(ports.filter(c=>!occupied.has(c)&&c&&!s.cells.includes(c)))
       for(const c of exit)for(const n of c.near)if(!occupied.has(n))exit.add(n)
+      if(reserve&&u.visits.some(v=>occupied.has(at(s,v.staff))&&
+        [v.work,v.companion].some(h=>!exit.has(at(s,h)))))return false
       return [...occupied].every(c=>c.near.some(n=>exit.has(n)))
     })
     for(const b of list)b.cell=assignments.get(b.id)
@@ -83,7 +85,7 @@ export function seats(s,d,ward,flights){
   }
   const beds=ward.beds.map(b=>({...b,choices:bearing(s,b.id).approach
     .filter(h=>!closed.has(String(h))).sort((a,b)=>fit(s,b)-fit(s,a))}))
-  assignBeds(s,d.units,beds)
+  assignBeds(s,d.units,beds,d.auxiliary)
   const free=beds.map(({id,lot,cell})=>({id,lot,cell:claim(cell,'bed')}))
   const outside=new Set(s.cells)
   function edge(floor){

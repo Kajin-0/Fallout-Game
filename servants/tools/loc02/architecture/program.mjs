@@ -44,9 +44,20 @@ const style=r=>{
   const [label,...parts]=equipment[r]
   return {label,parts,examine:label+'. The contact surface is worn smooth.'}
 }
+// Secondary buildings use the same walls, native bay sizes and work proofs.
+// No overnight capacity or public deliveries are implied by these services.
+const catalog={...uses,
+  cookhouse:['Cookhouse',['side','rear','wing'],['kitchen','pantry']],
+  weighhouse:['Receiving office',['side','rear'],['receiving','records']],
+  shed:['Tool shed',['single','notch'],['bench']],
+  pantry:['Root store',['single','notch'],['pantry']],
+  records:['Registry',['single','notch'],['records']],
+  shopfloor:['Assembly room',['side','rear'],['bench','office']],
+  depot:['Freight shed',['single','notch'],['freight']]
+}
 export function formFor(program,seed){
-  assert(Object.hasOwn(uses,program)&&Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,'Bad program or seed')
-  const a=uses[program][1]
+  assert(Object.hasOwn(catalog,program)&&Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,'Bad program or seed')
+  const a=catalog[program][1]
   return a[seed%a.length]
 }
 
@@ -54,7 +65,7 @@ export function formFor(program,seed){
 // form and seed) cannot change. All solids are emitted by PLAN01 masonry.
 export function design(program,form,seed,attempt=0){
   formFor(program,seed)
-  const [title,forms,roles,delivery]=uses[program]
+  const [title,forms,roles,delivery]=catalog[program]
   // Boarding rooms are an internal contract. The berth count belongs to
   // the signed form so a post-build bed or door change fails replay.
   const berths=program==='shack'&&typeof form==='string'&&/^crew-[1-7]$/.test(form)?Number(form.slice(-1)):0

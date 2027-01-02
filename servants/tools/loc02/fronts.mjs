@@ -50,7 +50,9 @@ function options(frame,form,zone,rng){
     const ore=samples.reduce((s,a)=>s+a.potential,0)/samples.length
     const distance=Math.hypot(wall[0]-x,wall[1]-y)
     const bias=({caravan:2,saloon:2,clinic:1,sheriff:1,repair:.5,scales:1})[id]||0
-    const rank=2*(id==='cut'?ore:0)-.85*cut-.11*gap-(local?.32:0)*bias+
+    const roadTrade=['shop','saloon','clinic','hotel','trading-post'].includes(form.type)
+    const setback=frame.layout?Math.abs(gap-(roadTrade?5:frame.layout==='loose'?9:7))*.17:0
+    const rank=-setback+2*(id==='cut'?ore:0)-.85*cut-.11*gap-(local?.32:0)*bias+
       noise(seed,u,v,zone)*.62-.024*bias*distance+noise(seed,zone,7,19)*1.65
     const service=form.service===undefined?undefined:[u+form.service,form.secondFront?v+height+1:v-2]
     if(service&&service[1]<t+2)continue

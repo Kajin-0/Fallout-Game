@@ -63,7 +63,11 @@ export const building=Object.freeze({version:2,recipe:'parcel/build',seed:271101
   group:'Location studies',label:'Building · by use',library:true,maps:1})
 export const facility=Object.freeze({version:2,recipe:'facility/service',seed:271201,
   group:'Location studies',label:'Service lift · five levels',library:false,maps:5})
-export const choices=Object.freeze([landscape,settlement,building,facility,...studies])
+export const block=Object.freeze({version:2,recipe:'study/custom',seed:1,
+  group:'Location studies',label:'New map · custom block',library:true,conditions,maps:1})
+export const districts=Object.freeze(['terraces','rocky_valley','row_lots','wood_margin','wind_flat'])
+export const layouts=Object.freeze(['settled','loose'])
+export const choices=Object.freeze([block,landscape,settlement,building,facility,...studies])
 export function insist(condition,message){
   if(!condition)throw Error(message)
 }
@@ -77,9 +81,18 @@ export function brief(input){
   const {version,recipe,seed,time='day',dressing=0}=input
   insist(uint(seed)&&uint(dressing),'Use unsigned 32-bit seed and dressing values.')
   insist(['day','night'].includes(time),'Choose day or night.')
+  const layout=input.layout
+  if(layout!==undefined)insist(layouts.includes(layout),'Choose settled or loose development.')
+  if(recipe===block.recipe){
+    closed(input,['version','recipe','seed','time','profile','purpose','conditions','layout'])
+    const {profile='terraces',purpose='workshop'}=input
+    insist(districts.includes(profile)&&purposes.includes(purpose),'Choose a supported district and use.')
+    return {version,recipe,seed,time,profile,purpose,layout:layout??'settled',conditions:conditionSet(input.conditions)}
+  }
   if(recipe===facility.recipe||studies.some(s=>s.recipe===recipe)){
-    closed(input,['version','recipe','seed','time'])
-    return {version,recipe,seed,time}
+    const district=studies.some(s=>s.recipe===recipe&&s.surface)
+    closed(input,['version','recipe','seed','time',...(district?['layout']:[])])
+    return {version,recipe,seed,time,...(layout&&{layout})}
   }
   if(recipe===building.recipe){
     closed(input,['version','recipe','purpose','seed','time'])
@@ -91,11 +104,11 @@ export function brief(input){
     const {stage='streets',profile=settlement.profile}=input
     const cap=settlement.stages.find(s=>s.id===stage)
     insist(cap&&profile===settlement.profile,'Unsupported district stage or profile.')
-    closed(input,['version','recipe','seed','profile','stage','time','dressing',...(cap.conditions?['conditions']:[]),...(cap.eras||cap.era?['era']:[]),...(cap.population?['population']:[])])
+    closed(input,['version','recipe','seed','profile','stage','time','dressing',...(cap.conditions?['conditions']:[]),...(cap.eras||cap.era?['era']:[]),...(cap.population?['population','layout']:[])])
     if(cap.population)insist(input.population===undefined||input.population===cap.population,'This staffing plan requires '+cap.population+' residents.')
     if(cap.era)insist(input.era===undefined||input.era===cap.era,'This stage needs the late settlement.')
     return {version,recipe,seed,profile,stage,time,dressing,...(cap.conditions&&{conditions:conditionSet(input.conditions)}),
-      ...(cap.population&&{population:cap.population}),...(cap.era&&{era:cap.era}),...(cap.eras&&{era:atEra(input.era===undefined?latest:input.era).id})}
+      ...(cap.population&&{population:cap.population,...(layout&&{layout})}),...(cap.era&&{era:cap.era}),...(cap.eras&&{era:atEra(input.era===undefined?latest:input.era).id})}
   }
   insist(recipe===landscape.recipe,'Unsupported version 2 recipe.')
   closed(input,['version','recipe','seed','profile','time','dressing','exclude'])

@@ -19,7 +19,7 @@ const rolls={
 }
 const women=new Set('Hilda Lucia Nadine Octavia Etta Gladys Alene Melinda Odelia Noreen Rosalinda Bridget Adell Constance Daisy Roxanna Darcy Jillian'.split(' '))
 
-export function identify(job,rng,entry){
+export function identify(job,rng,entry,layout){
   const name=entry?.name??rolls[job.lot]?.[job.order]
   assert(name,'Missing approved roster entry for '+job.id)
   const patrol=job.role==='watch'
@@ -29,7 +29,14 @@ export function identify(job,rng,entry){
   // skirt and vest walks have no matching rest phase on the installed bank.
   const options=(entry?.female??women.has(name))?patrol?['LongHairJacket']:['Vault13Female','LongHairJacket']:
     patrol?['Metal','Leather']:manual?['Peasant','PrimitiveMale','Jacket']:['Jacket','Peasant']
-  const skin=options[rng.get('outfit/'+job.id)%options.length]
+  const female=entry?.female??women.has(name)
+  // Keep sleepers on registered floor poses. Dispatch, food and repair
+  // work have different clothing requirements from haulage or patrol.
+  const wardrobe=!layout||patrol?options:female?
+    (manual||job.service==='care'?['Vault13Female','LongHairJacket']:['LongHairJacket','Vault13Female']):
+    job.role==='bench'?['Leather','Jacket','Peasant']:
+    manual?['PrimitiveMale','Peasant','Jacket']:trade?['Jacket','Leather']:['Jacket','Peasant','Leather']
+  const skin=wardrobe[rng.get('outfit/'+job.id)%wardrobe.length]
   const faction=entry?.faction||(patrol||job.lot==='sheriff'?'watch':
     ['cut','scales','repair'].includes(job.lot)?'union':
     ['saloon','store','caravan'].includes(job.lot)?'factors':'residents')

@@ -47,7 +47,7 @@ export function neighborhood(ctx,spec,def){
         const m=X.page(root,id)
         return {m,d,sc:W.compilePlay(m,ctx.reg)}
       }
-      if(!manifest.porter)manifest.porter=porter(root,ctx.reg)
+      if(!manifest.porter)manifest.porter=porter(root,ctx.reg,spec.layout)
       root.maps[0].actors.find(a=>a.id==='porter').examine='Travels light and waits for you at the crossing.'
       for(const d of manifest.districts){
         const roster=labor.wards.find(w=>w.id===d.map)

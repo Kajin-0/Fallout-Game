@@ -1,5 +1,6 @@
 // Ordinary editable surface maps. The economic graph is computed first.
 // Freeze reservations before recovering native shells and placing props.
+import {margins} from '../loc03/margins.mjs'
 import * as W from '../../mapper/world.mjs'
 import * as X from '../../mapper/project.mjs'
 import {brief,insist} from '../../mapper/location-brief.mjs'
@@ -67,6 +68,7 @@ export function fitDistrict(frame,reg,batch,spec,construct=shells){
   const opts=reserve(frame,m,checks,reg)
   const {profile,rng,nodes,w}=frame
   const stats=scatter(m,reg,batch.make,{...profile,rate:profile.rate*.52},nodes,rng,opts,spec.dressing)
+  if(spec.layout)stats.margins=margins(frame,reg,batch,spec,opts)
   const front=frame.plots.map(p=>{
     const {id,type,door,exterior,inside,receiver,joins,via,worker}=checks.find(c=>c.id===p.id)
     return {...p,type,door,exterior,inside,receiver,worker,
