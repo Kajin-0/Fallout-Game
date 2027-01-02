@@ -57,7 +57,7 @@ export function neighborhood(ctx,spec,def){
       labor.coverage=populate(ctx,root,manifest,labor,team)
       manifest.labor=labor
       manifest.walk=def.walk
-      manifest.study=def.setup({ctx,root,ward,manifest,batch})
+      return ()=>{manifest.study=def.setup({ctx,root,ward,manifest,batch})}
     }
   })
 }

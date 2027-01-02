@@ -11,7 +11,7 @@ export function replayConflict(ctx,diagnosis){
   insist(d?.version===1&&typeof diagnosis.message==='string','Supply a saved refusal.')
   closed(d,['version','spec','action','orders','locks','edit','generation'])
   const {orders,locks}=planning({spec:d.spec,plan:{version:1,orders:d.orders,locks:d.locks,basis:'0'.repeat(64)}})
-  insist(d.generation===undefined||d.generation==='loc03/v1','Unsupported saved diagnosis.')
+  insist(d.generation===undefined||d.generation==='loc03/v1'||d.generation==='loc03/v2','Unsupported saved diagnosis.')
   const base=construction(ctx,d.spec,orders,d.generation)
   const project=JSON.parse(base.text)
   project.location.plan={version:1,basis:base.sha256,orders,locks}
