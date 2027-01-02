@@ -561,7 +561,8 @@ function registeredCast(data){
   }
   if(a?.mode?.weapon&&a.mode.throwing&&!a.motion&&goods[a.mode.weapon]?.weapon?.throwOnly)
    return phase(s,'free/Throw',a.t/a.span,d);
-  if(a?.mode?.weapon&&goods[a.mode.weapon]?.weapon?.secondary&&a.kind==='punch'){
+  if(a?.mode?.weapon&&a.kind==='punch'&&(goods[a.mode.weapon]?.weapon?.secondary||
+     (a.mode.weapon==='crowbar'&&b['stick/Slash']))){
    const type=family(a.mode.weapon);
    const strike=a.mode.throwing?'Throw':a.mode.swing?'Slash':'Thrust';
    const key=type+'/'+strike;
