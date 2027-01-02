@@ -6,7 +6,8 @@ function registeredTakes(registry,styled=false){
  const supported=()=>!state.appearance||styled&&['A','B','C','D'].includes(state.appearance);
  // The Ripper still uses its dedicated equipped selector and the
  // registered contact clock. Its four armor banks share the restored DF.
- if(!styled&&typeof maleMotion!=='undefined'){
+ // styled announces support in this installation, independent of the active face.
+ if(typeof maleMotion!=='undefined'){
   for(const skin of ['Jacket','Leather','Combat','Metal']){
    const take=maleMotion.modeled?.[skin]?.['knife/Thrust'];
    if(take&&registry[skin]?.['knife/Thrust'])
