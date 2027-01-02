@@ -161,3 +161,19 @@ node --test servants/tools/loc03/*.test.* servants/tools/loc02/revision/revision
 node servants/mapper/test_shifts.mjs "$(python3 servants/mapper/runtime_policy.py --kit)"
 (cd servants/mapper && python3 -m unittest test_location_server)
 ```
+
+## R01 · Housing and stock access
+
+Keep the 60 requests in the original register. Separate the scored draw
+(e0ed1e7b) from the compact frontage and six-lot exclusion already merged
+at 40742853. Inspect the refused class and the outbuildings affected by
+the exclusion. Use the same native ARVILLAG fence courses, GECKSETL jambs,
+bedside stops and service proofs. A limited plot calls for a joint fit
+before dressing. An impossible fit must fail atomically with a reason.
+Preserve usable original proposals and protect saved layouts on revision.
+
+Check a generic block with the author controls and CLI, then check reopened
+work access, sleeping capacity, stock containment, routes and room signatures.
+Count one final proposal per registered seed. Compare sets on common successes
+as well as the full cohort. Keep the existing open-ground denominator. No
+performance tests, release or changes to campaign projects.
