@@ -10,6 +10,8 @@ Updated 2027-01-02 · M01 World construction · [Master plan and F01 brief](MAST
 
 **LOC03 R02** · the User · 2027-01-02 · [Working frontages](docs/locations/LOC03.md#r02-measured-outcome) from a0f730ca. Detached Mapper and CLI. 60 accepted, including one interrupted request recovered unchanged. Blackpit deep open 35.48% → 25.12%, 15/20 in range. All room signatures preserved. Untimed F5 and blank authoring checks. Private evidence under LOC03-R02. Manual review pending.
 
+**LOC03 R03** · the User · 2027-01-02 · feature/loc03-r03 from 4a5893a0. Detached foreground checks through R03, then manual review. Freeze saved proposals, inspect actual player alpha across the F5 routes and keep access, detail and density. Private evidence under LOC03-R03. No performance runs.
+
 ## Resume here
 
 **LOC02 · P01–P72** · the User · [Phase ledger](docs/locations/LOC02-LEDGER.md) · [Scope and gates](docs/locations/LOC02.md). Detached Mapper and shared agent tools on `feature/loc02`, base `16b1eec`. Started 2027-01-01 19:09:44 UTC. Deadline 2027-01-02 19:09:44 UTC. Private evidence under LOC02. P01–P72 complete for manual review. Nine detached studies. 850/900 ordinary and 91/100 negative checks. The User limited timing to one round of 120 launches. 60 matched pairs, 15/60 at target. [Results](servants/tools/loc02/benchmarks/RESULTS.md). Human review pending.

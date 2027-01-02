@@ -301,3 +301,21 @@ the work face and crossed both ways. The paired town and blank project
 checks used the same goals with some different intermediate paths.
 The blank example also passed apply, undo, redo, an edit, reopen and F5.
 No performance trials. Visual acceptance remains with the User.
+
+## R03 · Foreground review
+
+Start with the R02 projects at 4a5893a0. Keep the registered requests,
+working approaches, exits, work faces, normal zoom and daytime light.
+Use the real F5 draw queue. A rectangle meeting the standing line can
+be almost entirely transparent. The screen also misses other walkers.
+Measure the player silhouette against the opacity of later draws,
+including the live roof and wall masks. Separate head, trunk and
+lower body, consecutive obstructions and single-frame changes.
+
+Compare fallout2-ce e97087b object.cc 1442–1467 and 4949–5062 with
+tile.cc 854–889. Preserve depth on the far side, the foreground egg,
+the committed cell for the side test and the separate roof reveal.
+The supplied egg and 2,806 prototype rules match the installed survey
+index. Check 3,989 original placements with a rule in REDDOWN, NEWR2
+and MODMAIN elevation zero, including three placed overrides in MODMAIN.
+Do not infer a screen-space occlusion rate from a wall flag.
