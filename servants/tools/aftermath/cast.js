@@ -555,6 +555,10 @@ function registeredCast(data){
    if(tail>=0&&tail<m.lead)return gear(s,m.weapon,true,tail/m.lead,d);
    if(raw>=400&&raw<420)return cell(s,raw<409?'free/Pickup':'free/Use',raw-(raw<409?400:409),d);
   }
+  // PlayerCell compresses the dodge to eight legacy slots. A transferred
+  // knife dodge has nine keys. Sample the paid reaction like the player.
+  if(a?.reaction==='dodge'&&maleMotion.modeled?.[s]?.[f+'/Dodge']&&b[f+'/Dodge'])
+   return phase(s,f+'/Dodge',(a.t-a.wind+.125)/.5,d);
   if(a?.reaction&&plain>=38&&plain<58){
    if(plain<46)return phase(s,b[f+'/Dodge']?f+'/Dodge':'free/Dodge',(plain-38)/8,d);
    return hurt(s,f,plain>=52,((plain-46)%6)/6,d);

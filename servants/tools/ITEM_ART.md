@@ -51,3 +51,14 @@ PID 20 uses the approved Crowbar illustration in both UI contexts, CLUB.FRM on t
 Use the embedded prototype PID and flags for attack modes. Validate armor and magazine combinations and run the combat and save tests. Keep carry permissions separate from shop stock and resident loadouts. Exercise loot, drop, pickup, wear, equip, use and journal reload in a disposable campaign. PID 85 uses the Plastic Explosives PNG and PLSTIC ground art. The campaign mine remains a separate item.
 
 Compare the primary player path, the same path without its priority review bank, and the registered secondary cast in all six headings. Record actual source rectangles, including transitions, release and recovery. A selector match alone cannot prove the actor has a clip. Require full-resolution modeled D, E and F takes on both player selectors. Validate the six directions, contact keys, physical scale, manifest and every page digest with mapper/portable/melee.py during assembly. The two male transfers retain their registered takes and fill gaps from their own modeled banks. Keep Ripper on its dedicated equipped rule. Never substitute an original actor strip for a modeled action. Flag missing clips and holds. Do not use another outfit's sprites. Keep source archive extracts and review-only overlays outside the repository.
+
+For modeled melee changes, run `python3 servants/mapper/portable/test_melee.py`.
+Collect the final body blits in the guarded campaign, varying both attack modes
+where available and advancing the real reaction clock through Dodge. Use the
+eight-field array documented in `servants/tools/check_melee_draws.py`. Pass
+the private bank directory, installed servants directory and receipt file
+to that script. It requires all five items across both transfer actors and
+the five standard male banks, including the incoming and outgoing equipment
+keys. Test the primary player and the independent backup entry separately.
+Check the installed actor takes and cast templates against their public
+counterparts whenever refreshing a cumulative player archive.
