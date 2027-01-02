@@ -1,5 +1,7 @@
 # Build a location
 
+[Runtime selection and review checks](../../servants/RUNTIME.md) · Verify the installed baseline, source changes and actual character banks before recording.
+
 Use this page to get from a one-paragraph brief to an editable project and a repeatable playtest. The [design brief](README.md), [copyable template](TEMPLATE.md) and [construction checklist](../../servants/mapper/BUILDING-PLACES.md) cover creative decisions. The [location tool](../../servants/tools/locations.mjs) exposes the existing generators through one command. It only writes detached studies. A generated district carries no permission to change campaign travel, story, actors or saves.
 
 ## First walk in Mapper
@@ -21,7 +23,8 @@ node "$L" list
 # On the location VPS these are the existing private inputs.
 # On other hosts substitute the paths to equivalent verified copies.
 A="$HOME/artifacts/Fallout-Game"
-export KIT="$A/RE02-P04/release/M01/kit"
+KIT=$(python3 servants/mapper/runtime_policy.py --kit) || exit 1
+export KIT
 export P10_MANIFEST="$A/GEN02-P01-P10/library/manifest.json"
 node "$L" doctor
 D=$(mktemp -d /tmp/location-study.XXXXXXXX)
@@ -44,7 +47,7 @@ Start the **source** server from the repository root. Use Node 22+, Git and a PO
 python3 servants/mapper/serve.py --kit "$KIT" --editor --builder --installed-game --library "$P10_MANIFEST"
 ```
 
-With --installed-game the game entry, private files and aliases come from the verified release beside the kit. Mapper, engine core, modules, world scroll, dialogs and items come from the current source. Omit that flag in a complete source staging. Nothing is installed or updated by the server.
+With --installed-game the server verifies the current private installation, serves the checkout’s UI and interaction logic, and retains baked animation data. Follow the [runtime checks](../../servants/RUNTIME.md) and keep the detached F5 receipt. Historical kits remain analysis inputs only.
 
 Open `http://127.0.0.1:8174/mapper/?references=1` in a disposable profile. Choose **Build → Location Builder**. Save any edits first. Start with **Branching intake** and 271501. **Preview** opens a temporary camera on the same canvas. Drag, use the wheel, try **Cutaway** or **Switch floor** on a cellar. Check reachable hexes per floor and warnings. **Cancel** interrupts generation. **Reject** or Escape discards the proposal. **Reroll** previews the next unsigned seed, wrapping to zero. Refusals never advance it automatically.
 

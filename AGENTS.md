@@ -1,5 +1,7 @@
 # Servants of the Gate | Project direction
 
+**All campaigns, agents and review tools.** Follow [runtime selection and verification](servants/RUNTIME.md) before staging, filming or promoting changes. Resolve the single reviewed installation pin. Never silently substitute an older kit, HUD, interaction handler, actor bank or preview. Record the actual source and installed revisions, inventory and served resources. Distinguish installed M01, detached F5 and historical evidence. Report assigned skins, selected actions and unexpected fallbacks separately. A missing or stale dependency blocks the affected claim. Continue independent work. Update the pin only with a verified replacement and rollback evidence.
+
 ## Required delivery for every campaign
 
 - Private game staging includes the AR01, AR03, AR02 and AR04 reviewed environment overlays (apply AR03, AR02, then AR04 after frame calibration, skipping verified installed sets). Follow servants/tools/map_sheets/README.md after campaign staging and before final build verification. Keep private art out of Git.

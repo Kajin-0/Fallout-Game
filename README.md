@@ -1,5 +1,7 @@
 # Last Draw · Pump Station 07 & Servants of the Gate
 
+[Runtime selection and review checks](servants/RUNTIME.md) · Verify the installed baseline, source changes and actual character banks before recording.
+
 **[Project direction and fidelity rules](AGENTS.md)** — Servants of the Gate tells a new story with the look, controls and mechanics of classic Fallout 2. Read before planning or changing player-facing work.
 
 ## Servants of the Gate

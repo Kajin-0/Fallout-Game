@@ -2,6 +2,8 @@
 
 Updated 2027-01-01 · M01 World construction · [Master plan and F01 brief](MASTER_PLAN.md)
 
+**Runtime verification** · [Shared release and preview rules](servants/RUNTIME.md). Resolve pinned M01 before recording. Detached F5 and installed campaign evidence stay separate. No player release or NPC roster change.
+
 ## Resume here
 
 **LOC02 · P01–P72** · the User · [Phase ledger](docs/locations/LOC02-LEDGER.md) · [Scope and gates](docs/locations/LOC02.md). Detached Mapper and shared agent tools on `feature/loc02`, base `16b1eec`. Started 2027-01-01 19:09:44 UTC. Deadline 2027-01-02 19:09:44 UTC. Private evidence under LOC02. P63 Builder redevelopment and Blackpit circuit. P64 Dusthaven next. Human review pending.

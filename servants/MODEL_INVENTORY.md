@@ -1,5 +1,7 @@
 # Fallout model inventory
 
+[Runtime selection and review checks](RUNTIME.md) · Verify the installed baseline, source changes and actual character banks before recording.
+
 21 December 2026 · Vault City sync `ae1a6ac` and courtyard dog
 
 The visiting caravan uses a static, left-facing Blender render of the supplied two-headed Brahmin in `art/brahmin0.webp`. The source model SHA-256 supplied with the render is `a4fbc3b974b7bc50936569274a2836e95fd054793b80f5ff442cb42a7b5af701`. The freight rail, tether and ground shadow use separate scenery plates.

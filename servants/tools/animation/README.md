@@ -1,5 +1,7 @@
 # A01 character motion tools
 
+[Runtime selection and review checks](../../RUNTIME.md) · Verify the installed baseline, source changes and actual character banks before recording.
+
 This directory contains the adapters, evaluators, renderers and private review application for the A01 branch. The normal game can run without the review application. The executable pack step has a separate private input for two corrected Combat spear pages.
 
 ## What is live
