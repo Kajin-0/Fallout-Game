@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {schedule} from '../people/shifts.mjs'
 import {exchange} from './freight.mjs'
+import {rights} from './rights.mjs'
 import {matches,apply} from '../../../mapper/ledger.mjs'
 import {nativeMap} from '../../../mapper/loc02/ground.mjs'
 import {lattice} from '../../../mapper/survey/grid.mjs'
@@ -72,4 +73,24 @@ test('Surface bearings fix both drain openings, including parallel streets',()=>
     assert.equal(g.strokes.length-sites+1,cycles)
   }
   assert.throws(()=>passage([4,5],[8,7],3),/short/)
+})
+
+test('A staffed service door needs a real source after changing a desk action',()=>{
+  const gate={id:'shed',door:{locked:true},lock:{key:'shade-key'}}
+  const table={action:{apply:{tokens:{water:-1}}}}
+  const m={objects:[gate,table],exits:[],triggers:[]}
+  const root={maps:[m],tokens:{'shade-key':'Stores'}}
+  assert.throws(()=>rights(root),/Unissued key for shed/)
+  table.action.apply.tokens['shade-key']=1
+  table.action.test={tokens:{water:1}}
+  assert.throws(()=>rights(root),/Unissued key/)
+  m.triggers.push({apply:{issue:'water'}})
+  assert.equal(rights(root).locks,1)
+  m.exits.push({id:'lane',when:{flags:{paid:true}}})
+  assert.throws(()=>rights(root),/No usable credential/)
+  table.action.apply.set={paid:true}
+  assert.equal(rights(root).conditional,1)
+  gate.lock.unbreakable=true
+  delete gate.lock.key
+  assert.equal(rights(root).locks,0)
 })

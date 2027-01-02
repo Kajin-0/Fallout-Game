@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as W from '../../../mapper/world.mjs'
 import {reservation} from '../../../mapper/rotations.mjs'
 import {landing} from '../../../mapper/vertical.mjs'
-import {stockContact,returnsTo} from '../../../mapper/loc02/clearance.mjs'
+import {stockContact,returnsTo,yieldDoor} from '../../../mapper/loc02/clearance.mjs'
 import {around,winding} from './providence.mjs'
 
 test('Do not park a scheduled resident on either side of a party landing',()=>{
@@ -43,4 +43,28 @@ test('The second route has to go around the witness, even after a path is severe
   const right=around(ring[4],ring[0],p,1,new Set())
   assert.equal(winding([...left,...right],p),1)
   assert.equal(around(ring[4],ring[0],p,1,new Set([ring[2]])),undefined)
+})
+
+test('Opposing traffic clears an open public doorway in real unoccupied strides',()=>{
+  const outside={},mouth={},inside={},side={}
+  mouth.near=[outside,inside]
+  inside.near=[mouth,side]
+  const o={door:{open:true}}
+  const arcs=new Map([[outside,[{to:inside,o}]]])
+  const session={api:{player:{cell:outside}},zone:{mapper:{scene:{at:()=>mouth}}}}
+  const taken=new Set([outside])
+  const step=h=>yieldDoor(session,h,taken,arcs)
+  assert.equal(step(mouth),undefined)
+  session.root={location:{version:2}}
+  assert.equal(step(mouth),inside)
+  assert.equal(step(inside),side)
+  assert.equal(step(side),undefined)
+  taken.add(inside)
+  assert.equal(step(mouth),undefined)
+  taken.delete(inside)
+  o.door.open=false
+  assert.equal(step(mouth),undefined)
+  o.door.open=true
+  o.lock={key:'test'}
+  assert.equal(step(inside),undefined)
 })

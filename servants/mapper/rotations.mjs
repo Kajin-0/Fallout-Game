@@ -1,7 +1,7 @@
 // Stops use minutes on the Servants clock. Anchors stay on the immutable
 // document. At rest and on return, only the live actor and visit can change.
 import * as W from './world.mjs'
-import {returnsTo} from './loc02/clearance.mjs'
+import {returnsTo,yieldDoor} from './loc02/clearance.mjs'
 import {matches} from './ledger.mjs'
 
 export const stamp=at=>[Math.floor(at/60),at%60].map(n=>String(n).padStart(2,'0')).join(':')
@@ -170,7 +170,7 @@ export function dutyStep(session,t,from,target,taken){
     paths.set(t,trip)
   }
   step=trip.moves.pop()
-  if(!step)return
+  if(!step)return yieldDoor(session,from,taken,arcs)
   if(!step.o)return from.near.includes(step.to)?step.to:undefined
   // Even a forged arc can at most request a normal, unlocked door from its
   // near side. Never grant a key, walk across a closed leaf or displace a body.

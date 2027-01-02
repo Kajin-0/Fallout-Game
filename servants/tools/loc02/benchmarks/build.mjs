@@ -13,12 +13,10 @@ import {junction} from './junction.mjs'
 import {ashford} from './ashford.mjs'
 import {hollows} from './hollows.mjs'
 import {ironworks} from './ironworks.mjs'
-
 import {mercer} from './mercer.mjs'
-
 import {providence} from './providence.mjs'
-
 import {facility} from './station.mjs'
+import {rights} from './rights.mjs'
 
 const programs={dusthaven,ashford,ironworks,'old-providence':providence,'fort-mercer':mercer,'red-junction':junction,'the-hollows':hollows}
 const permanent=['shack','home','compound','tenement','hotel']
@@ -71,5 +69,6 @@ export function fieldStudy(ctx,spec){
   const result=id==='station-twelve'?facility(ctx,spec):
     neighborhood(ctx,spec,typeof plan==='function'?plan(spec):plan)
   assert.equal(result.report.maps.length,brief.maps,'Unexpected district count')
+  rights(JSON.parse(result.text))
   return result
 }

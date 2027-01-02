@@ -27,10 +27,13 @@ export const dusthaven={
       note:'Sand in the first bucket. The second runs clear.'}}
     const {u,visit,o:table}=face(sc,d,'shade','receiving')
     assert(sc.roofCells.get(W.roomAddress(sc.map,at(sc,visit.work)))===u.id,'No roof above the rest stop')
+    // Some plans have a separate delivery door. Resting at the front
+    // desk must preserve its original key grant on those draws.
+    const grants=table.action?.apply?.tokens
     table.label='Rest table'
     table.action={verb:'Rest in the shade',test:{tokens:{'well-water':1}},
       fail:'The house has no water to spare. There is a well across the wash.',
-      apply:{once:'shade-rest',minutes:10,heal:5,tokens:{'well-water':-1},
+      apply:{once:'shade-rest',minutes:10,heal:5,tokens:{...grants,'well-water':-1},
         note:'A few minutes in the shade. The canteen is empty.'}}
     const shop=face(sc,d,'mart','counter')
     const line=[sc.map.spawn,p.face,u.links[0].exterior,plaza.center,shop.u.links[0].exterior]
