@@ -8,6 +8,9 @@ import {basin,towns} from '../basin.mjs'
 import {connect,fitDistrict,finish} from '../borough.mjs'
 import {streetPlan} from '../axis.mjs'
 import {sha} from '../inputs.mjs'
+import {checkQuarters} from '../../loc03/occupancy.mjs'
+import {SpaceConflict} from '../people/quarters.mjs'
+import {reserveStock} from '../../loc03/reserve.mjs'
 import {supportLots} from '../../loc03/lots.mjs'
 import {formFor} from './program.mjs'
 import {supports,parcel,source} from './parcel.mjs'
@@ -130,22 +133,49 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
   }
   const orders=brief.orders?.filter(o=>o.map===w.id)||[]
   const controls={seed:orders.find(o=>o.op==='district')?.seed,connections:orders.filter(o=>o.op==='connect')}
-  let layout=streetPlan(g,spec,w,resolve,controls)
-  const house=()=>brief.reserveHousing?.({layout,library,built,formOf})
-  let compact=false
-  try{house()}catch(error){
-    // A job's beds outrank the preferred setback. Solve the compact
-    // frontage with identical programs, partitions and street streams.
-    if(!spec.layout||!error.message.startsWith('No unclaimed boarding plot'))throw error
-    const seeds={...layout.rng.seeds}
-    for(const p of layout.plots)if(p.berths)built.delete(p.id)
-    layout=streetPlan(g,{...spec,layout:undefined},w,id=>formOf(id,built.get(id).unit),controls)
-    Object.assign(layout.rng.seeds,seeds)
-    house()
-    compact=true
+  const joint=spec.layout&&!brief.legacyLots
+  const priority=joint?[]:undefined
+  const request=(!spec.era||timeline(spec).pens)?brief.pens:undefined
+  let layout,compact=false
+  // Never transplant mutations from a failed frontage. Geometry, doors,
+  // partition draws and shaft reservations stay fixed. Only retry space
+  // conflicts, never a missing asset or an invalid construction proof.
+  const variants=joint?[0,0,1,2]:spec.layout?[0,0]:[0]
+  let issue,partitionSeeds
+  for(const [i,rank] of variants.entries()){
+    const frame=streetPlan(g,i?{...spec,layout:undefined}:spec,w,
+      i?id=>formOf(id,built.get(id).unit):resolve,{...controls,rank})
+    if(!frame)break
+    if(!i)partitionSeeds={...frame.rng.seeds}
+    const trial=new Map(built)
+    const evidence={setback:i?'compact':'preferred',rank}
+    priority?.push(evidence)
+    if(i&&joint)frame.housing=evidence.housing=[]
+    try{
+      if(joint)frame.stock=reserveStock(frame,request)
+      brief.reserveHousing?.({layout:frame,library,built:trial,formOf})
+    }catch(error){
+      if(!(error instanceof SpaceConflict))throw error
+      issue=error
+      Object.assign(evidence,{reason:error.message,...error.detail})
+      continue
+    }
+    if(i)Object.assign(frame.rng.seeds,partitionSeeds)
+    for(const [id,value] of trial)built.set(id,value)
+    layout=frame
+    compact=i>0
+    evidence.result='reserved'
+    if(frame.stock)evidence.stock=frame.stock.evidence
+    break
   }
+  if(!layout){
+    if(!joint)throw issue
+    throw Object.assign(new SpaceConflict(issue.message+' after '+priority.length+
+      ' frontage plans. Enlarge the block or change the required uses.',priority),{attempts:priority})
+  }
+  // Saved v1 revisions keep their original six-lot rule and basis hash.
   const crowded=layout.plots.length>=6&&layout.plots.some(p=>brief.pens?.includes(p.id))
-  const auxiliary=spec.layout&&(crowded?[]:supportLots(layout,built,library,formOf,spec))
+  const auxiliary=spec.layout&&(!joint&&crowded?[]:supportLots(layout,built,library,formOf,spec))
   const policy=auxiliary&&brief.historyPolicy?{...brief.historyPolicy,
     ...Object.fromEntries(layout.plots.filter(p=>p.parent).map(p=>[p.id,[3,p.reason]]))}:brief.historyPolicy
   const era=spec.era&&timeline(spec,policy)
@@ -201,7 +231,7 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
     return {m,checks,units,outdoor}
   }
   const r=fitDistrict(layout,ctx.reg,batch,spec,place)
-  if(auxiliary)Object.assign(r.report,{auxiliary,compact,penPriority:crowded})
+  if(auxiliary)Object.assign(r.report,{auxiliary,compact,penPriority:joint?!!layout.stock:crowded,priority})
   r.report.units=r.units
   r.report.bounds=layout.bounds
   if(brief.damage)r.report.breaches=breaches
@@ -226,6 +256,7 @@ export function checkBuildings(m,reg,d){
     if(d.history||d.breaches?.length)check.remnants=d.breaches.map(r=>verifyBreach(scene,r))
     if(d.history)check.utilities=verifyWorks(scene,d)
     check.work=workProof(scene,buildings)
+    if(d.priority)check.housing=checkQuarters(scene,d)
     if(compound)check.cordon=provePen(scene,compound.gate)
     check.pens=d.yard.pens.map(y=>provePen(scene,y))
   }
@@ -239,7 +270,7 @@ export function developed(ctx,spec,brief=briefs[spec.recipe.split('/')[1]]){
   const graph=basin(settings,brief),batch=ctx.batch(),lower=[],tokens={}
   const all=graph.wards.map(w=>construct(ctx,batch,graph,settings,brief,w,lower,tokens))
   const districts=all.map(d=>d.report)
-  const generation=spec.layout?'loc03/v1':brief.generation??(spec.era?'loc02/v2.5':spec.conditions?'loc02/v2.4':'loc02/v2.3')
+  const generation=spec.layout?(brief.legacyLots?'loc03/v1':'loc03/v2'):brief.generation??(spec.era?'loc02/v2.5':spec.conditions?'loc02/v2.4':'loc02/v2.3')
   const root=X.create('loc02-'+spec.recipe.split('/')[1]+'-'+(spec.stage??'study')+'-'+(spec.era?spec.era+'-':'')+spec.seed,
     graph.title+' · '+spec.seed,all[0].m)
   root.maps=all.map(a=>a.m).concat(lower.map(b=>b.m))
@@ -254,6 +285,8 @@ export function developed(ctx,spec,brief=briefs[spec.recipe.split('/')[1]]){
   if(brief.floors||brief.staff){
     brief.floors?.finish(ctx,root,manifest,batch)
     brief.staff?.(ctx,root,manifest,batch)
+    if(manifest.labor)for(const d of districts)if(d.priority&&d.yard?.pens.length)
+      d.stockAnimals=manifest.labor.wards.find(w=>w.id===d.map).animals
     Object.assign(inputs,batch.inputs())
   }
   return finish(ctx,root,manifest)

@@ -47,6 +47,10 @@ const style=r=>{
 // Secondary buildings use the same walls, native bay sizes and work proofs.
 // No overnight capacity or public deliveries are implied by these services.
 const catalog={...uses,
+  // A small working front keeps the route to a private bed off the street.
+  'clerk-quarters':['Clerk quarters',['wide','deep'],['records','bedroom']],
+  'repair-quarters':['Mechanic quarters',['wide','deep'],['bench','bedroom']],
+  'cook-quarters':['Cook quarters',['wide','deep'],['kitchen','bedroom']],
   cookhouse:['Cookhouse',['side','rear','wing'],['kitchen','pantry']],
   weighhouse:['Receiving office',['side','rear'],['receiving','records']],
   shed:['Tool shed',['single','notch'],['bench']],
@@ -76,6 +80,10 @@ export function design(program,form,seed,attempt=0){
   let links=[[outside,p],...roles.slice(1).map(r=>[p,r])],rows
   if(berths){
     rows=matrix(w(berths>5?6:5,2),5,()=>p)
+  }else if(form==='wide'){
+    rows=matrix(6,5,i=>(i<3)===!!pick('hand',2)?p:a)
+  }else if(form==='deep'){
+    rows=matrix(5,6,(i,j)=>j<3?a:p)
   }else if(designs[form]){
     const source=draw(designs[form],seed,attempt)
     const role=r=>inside(r)?roles[source.bays.findIndex(e=>e.role===r)]:r

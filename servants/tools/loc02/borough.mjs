@@ -1,5 +1,6 @@
 // Ordinary editable surface maps. The economic graph is computed first.
 // Freeze reservations before recovering native shells and placing props.
+import {checkStock} from '../loc03/occupancy.mjs'
 import {margins} from '../loc03/margins.mjs'
 import * as W from '../../mapper/world.mjs'
 import * as X from '../../mapper/project.mjs'
@@ -160,7 +161,8 @@ export function verifyDistrict(root,m,reg,r){
     }
     return {id:l.id,steps:path.length-1,bends:Math.max(0,polyline(l.path).length-2)}
   })
-  return {access,matrix,grids,lines,exterior:exterior(sc),art:m.objects.length}
+  const stock=r.priority&&r.yard?.pens.length?checkStock(sc,r):undefined
+  return {access,matrix,grids,lines,exterior:exterior(sc),art:m.objects.length,...(stock&&{stock})}
 }
 export function finish(ctx,root,manifest){
   const text=X.encode(root,ctx.reg),opened=X.decode(text,ctx.reg)

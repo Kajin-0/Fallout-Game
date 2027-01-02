@@ -27,7 +27,13 @@ export function plant({frame,reg,batch},pump){
     const head=pin(m,[i,j])
     rows.push({i,j,head,cost:W.hexDistance(machine,W.hex(m,...head))+noise(seed,i,j,57)*5})
   }
-  const choice=rows.sort((a,b)=>a.cost-b.cost)[0]
+  const choice=rows.sort((a,b)=>a.cost-b.cost).find(({i,j})=>{
+    if(!frame.stock)return true
+    const taken=new Set()
+    for(let u=i-1;u<=i+width;u++)for(let v=j-1;v<=j+height;v++)
+      taken.add(nodes.get(String([u,v])))
+    return frame.stock.admits(taken)
+  })
   assert(choice,'No serviced field on open ground')
   const {i,j,head}=choice
   const pick=palette(reg)

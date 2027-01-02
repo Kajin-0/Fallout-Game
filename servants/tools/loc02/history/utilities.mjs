@@ -51,7 +51,12 @@ export function utility(frame,reg,batch,lot,type,era){
     const score=Math.hypot(u-x,v-y)+.56*Math.hypot(u-near[0],v-near[1])+noise(seed,u,v,6)
     queue.push({c,anchor,squares,score})
   }
-  const chosen=queue.sort((a,b)=>a.score-b.score)[0]
+  const chosen=queue.sort((a,b)=>a.score-b.score).find(({squares,c})=>{
+    if(!frame.stock)return true
+    const taken=new Set(squares.map(p=>nodes.get(String(p))))
+    if(type==='engine'&&era.order)taken.add(nodes.get(W.address(m,{x:c.x+126,y:c.y+96})))
+    return frame.stock.admits(taken)
+  })
   assert(chosen,'No serviced foundation near '+lot.id)
   const {c,anchor,squares}=chosen,id='works-'+type
   const active=type==='well'?era.order>=2:era.power
