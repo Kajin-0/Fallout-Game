@@ -129,11 +129,23 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
     return formOf(id,b.unit)
   }
   const orders=brief.orders?.filter(o=>o.map===w.id)||[]
-  const layout=streetPlan(g,spec,w,resolve,{
-    seed:orders.find(o=>o.op==='district')?.seed,connections:orders.filter(o=>o.op==='connect')
-  })
-  brief.reserveHousing?.({layout,library,built,formOf})
-  const auxiliary=spec.layout&&supportLots(layout,built,library,formOf,spec)
+  const controls={seed:orders.find(o=>o.op==='district')?.seed,connections:orders.filter(o=>o.op==='connect')}
+  let layout=streetPlan(g,spec,w,resolve,controls)
+  const house=()=>brief.reserveHousing?.({layout,library,built,formOf})
+  let compact=false
+  try{house()}catch(error){
+    // A job's beds outrank the preferred setback. Solve the compact
+    // frontage with identical programs, partitions and street streams.
+    if(!spec.layout||!error.message.startsWith('No unclaimed boarding plot'))throw error
+    const seeds={...layout.rng.seeds}
+    for(const p of layout.plots)if(p.berths)built.delete(p.id)
+    layout=streetPlan(g,{...spec,layout:undefined},w,id=>formOf(id,built.get(id).unit),controls)
+    Object.assign(layout.rng.seeds,seeds)
+    house()
+    compact=true
+  }
+  const crowded=layout.plots.length>=6&&layout.plots.some(p=>brief.pens?.includes(p.id))
+  const auxiliary=spec.layout&&(crowded?[]:supportLots(layout,built,library,formOf,spec))
   const policy=auxiliary&&brief.historyPolicy?{...brief.historyPolicy,
     ...Object.fromEntries(layout.plots.filter(p=>p.parent).map(p=>[p.id,[3,p.reason]]))}:brief.historyPolicy
   const era=spec.era&&timeline(spec,policy)
@@ -189,7 +201,7 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
     return {m,checks,units,outdoor}
   }
   const r=fitDistrict(layout,ctx.reg,batch,spec,place)
-  if(auxiliary)r.report.auxiliary=auxiliary
+  if(auxiliary)Object.assign(r.report,{auxiliary,compact,penPriority:crowded})
   r.report.units=r.units
   r.report.bounds=layout.bounds
   if(brief.damage)r.report.breaches=breaches

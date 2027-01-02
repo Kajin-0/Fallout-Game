@@ -36,3 +36,20 @@ model substitutions. Separate room connectivity from physical partitions and dec
   launch including failures. Twelve total, one per site/time/build. No pilots or retries.
   Report median paired FPS change against −5%, intervals and host noise. Film separately.
 * P08 · Compare evidence, record misses, publish scoped source and hand off for manual review.
+
+## P02–06 · Implementation checkpoint
+
+* P02 adds small clusters outside protected ground. Each new solid must leave
+  its remaining walkable neighbours connected. Preserve native contact and sight.
+* P03–04 fit setbacks by use and optional working outbuildings by supply,
+  frontage, space and seed. Reuse the native parcel, work and delivery proofs.
+* P05 keeps powered curb markers separate from fixture art, preserves broken
+  poles and adds edge stores, scrub, copses and scree from signed source pieces.
+* P06 keeps resting workers on registered rest poses. RoadLocal is an unarmed
+  non-sleeping porter. Vault13Female is workwear, VaultFemale is the player.
+* Draw freeze e0ed1e7b. The first Blackpit housing refusal revealed a conflict
+  between preferred setbacks, required boarding footprints and reserved stock
+  yards. Give beds priority over setbacks, keep the compact frontage as an
+  alternate placement and reserve a crowded pen before adding optional rooms.
+  Retain all original scores. Check the corrected primary separately at its
+  registered seed without counting another draw.
