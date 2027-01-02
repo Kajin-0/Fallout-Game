@@ -241,3 +241,30 @@ connection between the shop, the walk and the service yard. Compare
 equivalent player views, exterior erosion, material and contact counts,
 legibility and access. Hold the existing functional signatures and use
 one registered comparison with no timing runs.
+
+### Street contract
+
+The shared author path uses `loc03/v3` for settled, paved developments.
+It reads the plot edges, entrance and delivery axes, printed sidewalk
+supports and street arms. The native carriageway stays clear. Short
+courses of curb16 can continue an existing walk through compatible earth
+to a building. Open yard rails use the registered straight fence members
+on their own native phase. Paired rails leave open ends. They cannot
+replace the complete gated enclosures required by a stock brief.
+
+A public fixture requires a matching support. REDDOWN carries FIREHY on
+curb02 and curb08, MAILBX on curb02 and newspaper boxes on curb16.
+NEWR2 carries STOP1 on curb13 and STOP2 on curb14. The commercial use of
+a bay, its setback, available frontage, vacancy and stock availability
+affect selection. All solid street additions have a visible, editable
+object. No new collision-only pins. The planner retains a connected ring
+beside each newly occupied cell, reserves shift positions and return
+paths, and checks the final walk mesh again. The original street, duty,
+building, pen and travel checks remain authoritative.
+
+Inspect `manifest.districts[].frontage` for the named stream seed, new
+pavement squares, rails and sidewalk groups with their supports. The
+build is finished before play. R01 projects retain the v2 basis for
+town revision. Unpaved, loose and classic proposals skip this pass. Use
+the [Row lots author example](AUTHORING.md#connect-a-work-yard-to-the-sidewalk)
+for a single unstaffed block. Keep the finished project to retain edits.

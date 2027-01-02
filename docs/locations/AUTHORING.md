@@ -31,6 +31,17 @@ Choose 0–14 additional beds beyond the main dwellings. Each boarding house hol
 
 Import `$D/custom/project.json` or `$D/boarding/project.json`. Use [LOC03](LOC03.md) for validation limits. Try another design deliberately if a scheme is refused.
 
+### Connect a work yard to the sidewalk
+
+For a paved street start from an empty yard as above. Choose **Row lots**, **Settled** and **Repair workshop** with seed **1**, eight extra beds and a required stock pen. The same agent brief is
+
+```sh
+printf '%s\n' '{"version":2,"recipe":"study/custom","seed":1,"profile":"row_lots","purpose":"workshop","bunks":8,"stockPen":true}' |
+  node "$L" author "$D/row-workshop"
+```
+
+The builder extends compatible sidewalk courses toward working entrances. Open rails mark the edge of a yard. The gated enclosure is separate. Check both ends of each rail at player zoom. Try the public approach, stock return and road crossing in F5. Watch the actor's feet beside the new contacts. Use **Loose** for more breathing room or **Farm terraces** for unpaved ground. A saved project keeps its actual placements. A brief alone starts a new proposal on the current generator. For an exact R01 replay of a bare brief, use the archived source at `a0f730ca`.
+
 ## First walk in Mapper
 
 1. Open the private Mapper in a disposable profile with `/mapper/?references=1`. Use the URL and port of the matching installation. Keep the player and existing local saves separate. For local Builder and F5 use the [source server below](#location-builder--detached-previews) and open `http://127.0.0.1:8174/mapper/?references=1`.
