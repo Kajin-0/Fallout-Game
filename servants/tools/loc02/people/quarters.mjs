@@ -15,7 +15,7 @@ export function bunks(lib,seed,count){
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 // Retain the existing avenues and build behind them. Price a complete
 // boarding site, a front step and its path to a particular job frontage.
-function shoulder(frame,form,near){
+export function shoulder(frame,form,near,secondary=false){
   const {bounds:[l,t,r,b],nodes,w,rng}=frame
   const seed=rng.get('house/'+form.id+'/approach')
   const [u,v]=w.center,{width,height}=form
@@ -30,9 +30,12 @@ function shoulder(frame,form,near){
     if(!free(at(apron))||!free(at(yard))||!free(at([wall[0],wall[1]+1])))continue
     if(!space(at(wall))||!space(at([x,y])))continue
     const rect=[x,y,x+width-1,y+height-1],cover=boundaryOf(rect).map(k=>nodes.get(k))
-    if(!cover.every(space))continue
+    if(!cover.every(space)||secondary&&!free(at([(yard[0]+wall[0])/2,yard[1]])))continue
+    // Leave the growing area unbroken by favouring existing frontage.
+    const distanceFromStreet=Math.min(Math.abs(apron[0]-u),Math.abs(apron[1]-v))
     const cut=cover.reduce((s,p)=>s+p.slope+p.rock*.5+p.drainage*.5,0)/cover.length
-    const rank=distance(apron,near)+3*cut+noise(seed,x,y)*2
+    const rank=distance(apron,near)+3*cut+noise(seed,x,y)*2+
+      (secondary?Math.abs(distanceFromStreet-6)*.7+Math.abs(distance(apron,near)-9):0)
     choices.push({x,y,wall,apron,yard,rect,cover,cut,rank})
   }
   for(const c of choices.sort((a,b)=>a.rank-b.rank)){
@@ -59,6 +62,7 @@ function shoulder(frame,form,near){
     return {id:form.id,form,origin:[x+1,y+1],rect,wall,apron,yard,lane:near,local:true,
       rank,cut,gap:path.length-1,alternatives:choices.length,reason:'Room and return path within the shift district'}
   }
+  if(secondary)return null
   assert.fail('No unclaimed boarding plot for '+form.id+' in '+w.id)
 }
 

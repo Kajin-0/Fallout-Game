@@ -8,6 +8,8 @@ import {basin,towns} from '../basin.mjs'
 import {connect,fitDistrict,finish} from '../borough.mjs'
 import {streetPlan} from '../axis.mjs'
 import {sha} from '../inputs.mjs'
+import {supportLots} from '../../loc03/lots.mjs'
+import {formFor} from './program.mjs'
 import {supports,parcel,source} from './parcel.mjs'
 import {below,basement,translation,travelSeat} from './cellar.mjs'
 import {dressRooms} from '../interiors/rooms.mjs'
@@ -119,16 +121,34 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
     const seed=rng.get('partition/'+id)
     const reservation=brief.floors?.reserve(library,id,rng)||
       (brief.cellars?.[id]&&below(library,rng.get('basement/'+id)))
-    const b=parcel(library,brief.purpose[id],seed,{reservation})
+    const use=brief.purpose[id]
+    // A recessed T cannot carry a broad loft over its open shoulders.
+    const form=spec.layout&&reservation&&use==='tenement'&&formFor(use,seed)==='tee'?'fork':undefined
+    const b=parcel(library,use,seed,{reservation,form})
     built.set(id,b)
     return formOf(id,b.unit)
   }
   const orders=brief.orders?.filter(o=>o.map===w.id)||[]
-  const layout=streetPlan(g,spec,w,resolve,{
-    seed:orders.find(o=>o.op==='district')?.seed,connections:orders.filter(o=>o.op==='connect')
-  })
-  brief.reserveHousing?.({layout,library,built,formOf})
-  const era=spec.era&&timeline(spec,brief.historyPolicy)
+  const controls={seed:orders.find(o=>o.op==='district')?.seed,connections:orders.filter(o=>o.op==='connect')}
+  let layout=streetPlan(g,spec,w,resolve,controls)
+  const house=()=>brief.reserveHousing?.({layout,library,built,formOf})
+  let compact=false
+  try{house()}catch(error){
+    // A job's beds outrank the preferred setback. Solve the compact
+    // frontage with identical programs, partitions and street streams.
+    if(!spec.layout||!error.message.startsWith('No unclaimed boarding plot'))throw error
+    const seeds={...layout.rng.seeds}
+    for(const p of layout.plots)if(p.berths)built.delete(p.id)
+    layout=streetPlan(g,{...spec,layout:undefined},w,id=>formOf(id,built.get(id).unit),controls)
+    Object.assign(layout.rng.seeds,seeds)
+    house()
+    compact=true
+  }
+  const crowded=layout.plots.length>=6&&layout.plots.some(p=>brief.pens?.includes(p.id))
+  const auxiliary=spec.layout&&(crowded?[]:supportLots(layout,built,library,formOf,spec))
+  const policy=auxiliary&&brief.historyPolicy?{...brief.historyPolicy,
+    ...Object.fromEntries(layout.plots.filter(p=>p.parent).map(p=>[p.id,[3,p.reason]]))}:brief.historyPolicy
+  const era=spec.era&&timeline(spec,policy)
   const plan=era&&layout.plots.map(era.plan)
   const breaches=[]
   let heritage
@@ -181,6 +201,7 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
     return {m,checks,units,outdoor}
   }
   const r=fitDistrict(layout,ctx.reg,batch,spec,place)
+  if(auxiliary)Object.assign(r.report,{auxiliary,compact,penPriority:crowded})
   r.report.units=r.units
   r.report.bounds=layout.bounds
   if(brief.damage)r.report.breaches=breaches
@@ -218,7 +239,7 @@ export function developed(ctx,spec,brief=briefs[spec.recipe.split('/')[1]]){
   const graph=basin(settings,brief),batch=ctx.batch(),lower=[],tokens={}
   const all=graph.wards.map(w=>construct(ctx,batch,graph,settings,brief,w,lower,tokens))
   const districts=all.map(d=>d.report)
-  const generation=brief.generation??(spec.era?'loc02/v2.5':spec.conditions?'loc02/v2.4':'loc02/v2.3')
+  const generation=spec.layout?'loc03/v1':brief.generation??(spec.era?'loc02/v2.5':spec.conditions?'loc02/v2.4':'loc02/v2.3')
   const root=X.create('loc02-'+spec.recipe.split('/')[1]+'-'+(spec.stage??'study')+'-'+(spec.era?spec.era+'-':'')+spec.seed,
     graph.title+' · '+spec.seed,all[0].m)
   root.maps=all.map(a=>a.m).concat(lower.map(b=>b.m))

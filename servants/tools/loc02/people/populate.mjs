@@ -35,7 +35,7 @@ export function populate(ctx,root,manifest,labor,team={}){
     const roster=[]
     ward.beds=d.beds
     seats(s,d,ward,manifest.flights||[])
-    const cast=ward.jobs.map(job=>identify(job,rng,team[job.id]))
+    const cast=ward.jobs.map(job=>identify(job,rng,team[job.id],manifest.spec.layout))
     ward.jobs.forEach((j,i)=>j.skin=cast[i].skin)
     restFacing(s,ward.jobs)
     for(const [i,job] of ward.jobs.entries()){

@@ -1,0 +1,12 @@
+const test=require('node:test'), assert=require('node:assert/strict'),fs=require('node:fs')
+const {order,reserve}=require('./slots.cjs')
+test('a failed launch still consumes one slot, ceiling survives reopen', t=>{
+  const d=fs.mkdtempSync(require('node:os').tmpdir()+'/slot-test-')
+  t.after(()=>fs.rmSync(d,{recursive:true}))
+  const take=row=>reserve(d+'/test',row)
+  assert.throws(()=>take({}),/Unknown/)
+  take(order[0])
+  assert.throws(()=>take(order[0]),/UNIQUE/)
+  order.slice(1).forEach(take)
+  assert.throws(()=>take(order[0]),/cap/)
+})

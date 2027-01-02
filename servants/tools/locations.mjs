@@ -1,6 +1,7 @@
 import {replayConflict} from './loc02/revision/reproduce.mjs'
 import {review} from './loc02/revision/review.mjs'
 import {construction} from './loc02/revision/construction.mjs'
+import {custom} from './loc03/block.mjs'
 import {fieldStudy} from './loc02/benchmarks/build.mjs'
 import {service} from './loc02/levels/service.mjs'
 import {purposes} from '../mapper/loc02/programs.mjs'
@@ -149,6 +150,7 @@ export function generateLocation(input,cache){
   const spec=specification(input)
   if(spec.version===2){
     const ctx=cache||context(kitPath(),process.env.P10_MANIFEST)
+    if(spec.recipe==='study/custom')return custom(ctx,spec)
     if(spec.recipe.startsWith('study/'))return fieldStudy(ctx,spec)
     if(spec.recipe==='facility/service')return service(ctx,spec)
     if(spec.recipe==='town/mine')return construction(ctx,spec)
