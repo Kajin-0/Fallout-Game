@@ -59,3 +59,50 @@ def smooth_track(obs, weight, stiffness, cyclic=False):
     if not cyclic:
         d = d[1:-1]
     return np.linalg.solve(np.diag(w) + stiffness * d.T @ d, np.diag(w) @ x)
+
+
+def elbow_plane(shoulder, elbow, wrist, minimum_sine=0.):
+    """Return reach, flexion and the elbow pole, or None near extension.
+
+    A pole is the unit rejection of shoulder-to-elbow from shoulder-to-wrist.
+    Its direction is indeterminate when all three points lie on a line.
+    """
+    points = np.asarray([shoulder, elbow, wrist], float)
+    if points.shape != (3, 3) or not 0 <= minimum_sine <= 1:
+        raise ValueError('Expected one arm and a valid sine threshold')
+    upper, lower = unit(np.diff(points, axis=0))
+    axis = points[2] - points[0]
+    length = np.linalg.norm(axis)
+    angle = np.degrees(np.arctan2(np.linalg.norm(np.cross(upper, lower)), upper @ lower))
+    if length < 1e-9:
+        return length, angle, None
+    n = axis / length
+    pole = upper - n * (n @ upper)
+    if np.linalg.norm(pole) <= max(minimum_sine, 1e-9):
+        return length, angle, None
+    return length, angle, unit(pole)
+
+
+def edge_ratios(bind, deformed, edges, region, minimum_length=0.):
+    """Compare a fixed list of directed edges on the starting vertex's side.
+
+    Keep crossings of the region boundary. Reuse indices and thresholds for
+    both versions, even if a posed edge has collapsed to a point.
+    """
+    x, y = np.asarray(bind, float), np.asarray(deformed, float)
+    e, mask = np.asarray(edges), np.asarray(region)
+    if (x.ndim != 2 or x.shape[1] != 3 or y.shape != x.shape
+            or mask.dtype != bool or mask.shape != (len(x),)
+            or e.dtype.kind not in 'iu' or e.ndim != 2 or e.shape[1] != 2
+            or not len(e) or e.min() < 0 or e.max() >= len(x)
+            or not 0 <= minimum_length < np.inf):
+        raise ValueError('Invalid topology or mask')
+    a, b = e[mask[e[:, 0]]].T
+    length = np.linalg.norm(x[a] - x[b], axis=1)
+    keep = length > minimum_length
+    if not keep.any() or not np.isfinite(length).all():
+        raise ValueError('No reliable bind lengths')
+    ratio = np.linalg.norm(y[a[keep]] - y[b[keep]], axis=1) / length[keep]
+    if not np.isfinite(ratio).all():
+        raise ValueError('Invalid posed lengths')
+    return ratio

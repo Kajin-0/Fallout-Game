@@ -383,3 +383,28 @@ selected pages with `female_posture.register` and rerun
 `female_fit.verify_armed`. Verify the two installations, cumulative restore,
 cold selection and runtime event traces. The public helpers run offline.
 No inventory routing or shared item geometry changes are required.
+
+### VF04-R04 armed motion review
+
+Begin with the verified R03 installation and the approved skin and separate hair.
+Keep the female unarmed bank and item registry fixed. Compare original, previous
+and candidate from the same signed origin at the source clock. Exercise actual
+starts, stops, command changes and release timing separately in the player.
+
+Use `female_stride.steps` with measured root advance between samples. Follow
+the same heel or ball point during stance and record clearance during swing.
+The centroid of a changing set of low vertices can travel during a pivot.
+Compare head direction both in the world and relative to the chest. Mark sight
+lines inferred from occluded references and preserve held keys.
+
+For the launcher, isolate the anatomical support arm by its bind indices.
+Compare installed layers with clay, texture, the joint chain and edge ratios.
+Keep the bind edge set fixed across versions. Use `elbow_plane` to distinguish
+a change of pole from an ill-conditioned straight reach. Test rotation alone
+and grip placement separately. Reject a strain improvement that leaves the
+wrist folded or the mount inside the torso. Record remaining intersections
+and label between-key probes separately from displayed frames.
+
+Use `female_stride.register` after replay and decode, then verify the
+cumulative installation, selectors and rollback. Keep calibration, fit controls,
+source sprites, scene data and generated products in private recovery.
