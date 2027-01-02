@@ -24,7 +24,10 @@ export function rooms(unit){
 
 function surface(d){
   const kind=f=>f.berths?'dormitory':f.form.type
-  const sites=planar(d.front.map(f=>{
+  const compound=d.yard?.works?.compound
+  const plots=compound?[...d.front,compound.plot]:d.front
+  const ruins=(d.breaches||[]).filter(r=>r.plot).map(r=>r.plot)
+  const sites=planar([...plots,...ruins].map(f=>{
     const [l,t,r,b]=f.rect
     return [l+r,t+b,kind(f)]
   }))
@@ -40,7 +43,8 @@ function surface(d){
     arms.get(key).push([kind(p),!!p.local,!!p.service])
   }
   const access=sorted([...arms.values()].map(a=>sorted(a)))
-  const interiors=d.units.map(rooms)
+  if(compound)access.push(JSON.stringify(['secured',compound.unit.d.program]))
+  const interiors=(compound?[...d.units,compound.unit]:d.units).map(rooms)
   return {sites,access:sha(access),interiors}
 }
 function gallery(g){

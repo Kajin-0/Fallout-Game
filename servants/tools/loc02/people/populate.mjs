@@ -51,7 +51,7 @@ export function populate(ctx,root,manifest,labor,team={}){
     }
     ward.services=services(root,m,d)
     ward.animals=d.yard.pens.map(r=>kennel(m,s,r,minute))
-    ward.coverage={...reservations(roster),...network(m,ctx.reg,roster,d)}
+    ward.coverage={...reservations(roster),...network(m,ctx.reg,roster,d,root)}
     beds+=ward.coverage.beds;count+=roster.length;posts+=ward.coverage.posts;animals+=ward.animals.length
   }
   assert(count===labor.count&&posts===labor.positions&&beds===count,'Check worker, position and bed totals')

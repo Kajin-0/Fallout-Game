@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import * as W from '../../../mapper/world.mjs'
+import {returnsTo} from '../../../mapper/loc02/clearance.mjs'
 import {pin} from '../../../mapper/loc02/ground.mjs'
 import {pair} from '../../../mapper/environment/plan.mjs'
 import {bearing} from '../../../mapper/loc02/working.mjs'
@@ -165,7 +166,7 @@ export function restFacing(s,crew){
 // Physically occupy every other assigned destination while testing egress.
 // Public leaves can open. Keys, restricted stock, gates and walls stay shut.
 // This stronger all-stops test also covers relief and the return direction.
-export function network(m,reg,actors,d){
+export function network(m,reg,actors,d,root){
   const publicSet=new Set(m.dutyDoors.map(row=>row.id))
   const open={...m,objects:m.objects.map(o=>publicSet.has(o.id)?{...o,door:{...o.door,open:true}}:o)}
   const s=W.compilePlay(open,reg)
@@ -178,11 +179,21 @@ export function network(m,reg,actors,d){
   const occupied=new Set(targets.values())
   for(const e of m.exits)for(const h of [e.cell,...(e.cells||[])])occupied.add(at(s,h))
   for(const visitor of m.actors)if(!visitor.workPlan)occupied.add(s.at(visitor))
+  // The field claims inbound pads even between shifts. Keep the original
+  // open/occupied census for old comparisons and verify the stricter
+  // walking graph independently.
+  const pads=returnsTo(root,m)
   const {cost}=W.paths(s.start,{occupied})
+  for(const h of pads){
+    assert(!targets.has(String(h)),'Assignment on incoming landing '+h)
+    occupied.add(at(s,h))
+  }
+  const transit=pads.length?W.paths(s.start,{occupied}).cost:cost
   let max=0
   for(const [key,c]of targets){
     const dist=Math.min(...(c?.near||[]).filter(n=>cost.has(n)).map(n=>cost.get(n)+1))
     assert(Number.isFinite(dist),'Obstructed stop '+key+' in '+m.id)
+    assert(c.near.some(n=>transit.has(n)),'No approach off the landings for '+key+' in '+m.id)
     max=Math.max(max,dist)
   }
   for(const u of d.units)for(const v of u.visits){

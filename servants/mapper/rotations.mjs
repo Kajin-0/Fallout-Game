@@ -1,6 +1,7 @@
 // Stops use minutes on the Servants clock. Anchors stay on the immutable
 // document. At rest and on return, only the live actor and visit can change.
 import * as W from './world.mjs'
+import {returnsTo} from './loc02/clearance.mjs'
 import {matches} from './ledger.mjs'
 
 export const stamp=at=>[Math.floor(at/60),at%60].map(n=>String(n).padStart(2,'0')).join(':')
@@ -52,6 +53,9 @@ export function reservation(session,t){
     taken.add(s.at(W.hex(map,...e.cell)))
     if(map.dutyDoors)for(const h of e.cells||[])taken.add(s.byHex.get(String(h)))
   }
+  // A resident on an incoming pad can otherwise be frozen there when
+  // the player descends elsewhere. Never evict a real occupant on return.
+  for(const h of returnsTo(session.root,map))taken.add(s.byHex.get(String(h)))
   taken.add(s.start)
   return taken
 }

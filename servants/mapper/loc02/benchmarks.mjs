@@ -5,7 +5,10 @@ export const studies=Object.freeze([
   ['red-junction','Red Junction · freight crossing',271201,3],
   ['ashford','Ashford · irrigation turn',271301,1],
   ['the-hollows','The Hollows · two routes',271401,2],
-  ['ironworks','Ironworks · production shift',271501,1]
+  ['ironworks','Ironworks · production shift',271501,1],
+  ['fort-mercer','Fort Mercer · controlled perimeter',271601,1],
+  ['old-providence','Old Providence · alternate streets',271701,1],
+  ['station-twelve','Station Twelve · sealed reserve',271801,5]
 ].map(([id,label,seed,maps])=>Object.freeze({
   version:2,recipe:'study/'+id,label,seed,maps,group:'Field studies',library:true
 })))

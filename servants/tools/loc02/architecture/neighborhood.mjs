@@ -137,7 +137,7 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
     const present=[]
     for(const [i,p]of frame.plots.entries()){
       const b=built.get(p.id),plot=plan?.[i]
-      if(era){
+      if(era||brief.damage){
         // Reserve even the sites which will only be occupied later.
         const t=translation(b.root.maps[0],m,p.origin.map((n,k)=>n-b.unit.origin[k]))
         planned.push({exterior:t.hex(b.unit.links[0].exterior),joins:b.unit.links.map(e=>({mouth:t.hex(e.mouth)}))})
@@ -152,9 +152,12 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
         const affected=p.id!=='shed'||era.order===4
         if(affected)plot.scars=wear(m,ctx.reg,unit,era.order,batch)
       }
-      if(plot?.status==='breached'){
+      const damage=brief.damage?.[p.id]
+      if(plot?.status==='breached'||damage){
         assert(!main,'Cannot remove an active landing')
-        breaches.push(breach(m,ctx.reg,unit,batch,tokens,era.order))
+        const scar=breach(m,ctx.reg,unit,batch,tokens,damage||era.order)
+        if(damage)scar.plot={id:p.id,form:p.form,rect:p.rect,apron:p.apron}
+        breaches.push(scar)
         m.reservedWork.length=held
         continue
       }
@@ -164,13 +167,13 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
       if(main&&!brief.floors?.fit(library,b.extra,t,{m,main},p.id,batch,lower))
         lower.push(basement(library,b.extra,t,{m,main},brief.cellars[p.id]))
     }
-    if(era){
+    if(era||brief.damage){
       frame.poleFaces=planned
       frame.plots=present
     }
     const outdoor=spec.conditions||era?(f,c)=>{
       if(era)heritage=utilities(f,ctx.reg,batch,plan,era)
-      const works=brief.square?.({frame:f,checks:c,units,batch,tokens,reg:ctx.reg})
+      const works=brief.square?.({frame:f,checks:c,units,batch,tokens,reg:ctx.reg,library,conditions:spec.conditions})
       const yard=yards(f,ctx.reg,batch,c,era?{...spec,conditions:era.conditions}:spec,
         era&&!era.pens?{...brief,pens:[]}:brief,tokens,plan)
       return works?{...yard,works}:yard
@@ -180,6 +183,7 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
   const r=fitDistrict(layout,ctx.reg,batch,spec,place)
   r.report.units=r.units
   r.report.bounds=layout.bounds
+  if(brief.damage)r.report.breaches=breaches
   if(era){
     r.report.history=record(r.m,r.report,spec.era,plan)
     r.report.utility=heritage
@@ -193,14 +197,15 @@ export function construct(ctx,batch,g,spec,brief,w,lower,tokens){
   return r
 }
 export function checkBuildings(m,reg,d){
-  const check=wholeFloor(m,reg,d.units,d.yard?.pens,d.breaches)
+  const compound=d.yard?.works?.compound
+  const buildings=compound?[...d.units,compound.unit]:d.units
+  const check=wholeFloor(m,reg,buildings,d.yard?.pens,d.breaches,compound)
   if(d.yard){
     const scene=W.compilePlay(m,reg)
-    if(d.history){
-      check.remnants=d.breaches.map(r=>verifyBreach(scene,r))
-      check.utilities=verifyWorks(scene,d)
-    }
-    check.work=workProof(scene,d.units)
+    if(d.history||d.breaches?.length)check.remnants=d.breaches.map(r=>verifyBreach(scene,r))
+    if(d.history)check.utilities=verifyWorks(scene,d)
+    check.work=workProof(scene,buildings)
+    if(compound)check.cordon=provePen(scene,compound.gate)
     check.pens=d.yard.pens.map(y=>provePen(scene,y))
   }
   assert.equal(check.islands,0,'Isolated cells on '+m.id)

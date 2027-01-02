@@ -1,6 +1,7 @@
 // Ambient movement uses the same free edges as combat. The step book
 // holds live grid references only. Never serialize those into the visit.
 import {dutyStep,currentShift,catchUp,reservation,ways,offDuty} from './rotations.mjs'
+import {stockContact} from './loc02/clearance.mjs'
 import {matches} from './ledger.mjs'
 import * as W from './world.mjs'
 
@@ -41,6 +42,7 @@ export function residents(session){
       if(!active(a))continue
       const t=api.actor(a.id)
       if(!t)continue
+      stockContact(session.root,a,t)
       if(session.sides){
         t.band=a.side
         if(a.young)t.young=true

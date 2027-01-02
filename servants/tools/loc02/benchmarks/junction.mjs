@@ -39,7 +39,7 @@ export function checkLandings(sc,edges){
     assert(c&&inside(sc,exits,null,avoid,c)===c,'Arrival overlaps a crew, grid or trigger at '+h)
   }
 }
-function traffic(m,sc,d,labor,reg,hour){
+function traffic(m,sc,d,labor,reg,root){
   const workers=m.actors.filter(a=>a.workPlan)
   const fit=waypoints(sc,d)
   const west=d.edges.W,east=d.edges.E
@@ -73,7 +73,7 @@ function traffic(m,sc,d,labor,reg,hour){
     ]
     a.shifts=[...shifts,...a.shifts.filter(s=>s.at>=until)]
     const {x,y}=W.hex(m,...start)
-    if(hour===10)Object.assign(a,{x,y})
+    if(root.hero.hour===10)Object.assign(a,{x,y})
     const out=clearRun(sc,start,stop),unload=clearRun(sc,stop,old.cell)
     return {post,id:a.id,start,stop,work:old.cell,flag,release,out,unload}
   }
@@ -84,7 +84,7 @@ function traffic(m,sc,d,labor,reg,hour){
   ]
   checkLandings(sc,[west,east])
   const team=labor.wards.find(w=>w.id===m.id)
-  team.coverage={...reservations(workers),...network(m,reg,workers,d)}
+  team.coverage={...reservations(workers),...network(m,reg,workers,d,root)}
   return {convoy,watch,hub:lane(0,0),approach:road,far:clearRun(sc,lane(0,0),east.landing)}
 }
 
@@ -126,7 +126,7 @@ export const junction={
     const crossing=fork.m.exits.find(e=>e.to==='east')
     crossing.when={any:[{tokens:{receipt:1}},{flags:{through:true}}]}
     crossing.denied='Unload at the exchange first. Loaded wagons cannot cross the salt flats.'
-    return {...traffic(fork.m,fork.sc,fork.d,manifest.labor,ctx.reg,root.hero.hour),
+    return {...traffic(fork.m,fork.sc,fork.d,manifest.labor,ctx.reg,root),
       source:source.visit.id,receiver:receiver.visit.id,clear:gate.visit.id}
   }
 }

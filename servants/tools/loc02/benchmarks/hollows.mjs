@@ -44,6 +44,20 @@ export function passage(from,to,seed){
     strokes.push({from:a.id,to:b.id,width:1+width*2,path})
   }
   bore(a,c);bore(c,b)
+  // Opposite shoulders can carry a relief leg around the foundations
+  // only where two full chambers and the space between them fit. On a
+  // long straight line dig a lateral maintenance spur instead.
+  const span=7
+  if(Math.min(...length)>=span*2){
+    const relief=to.slice()
+    relief[bend]=from[bend]
+    const bypass=room('relief',relief,'bypass',span)
+    bore(a,bypass);bore(bypass,b)
+  }else if(!Math.min(...length)&&Math.max(...length)>=span*3){
+    const end=center.slice()
+    end[1-bend]+=end[1-bend]<50?span+3:-span-3
+    bore(c,room('service',end,'maintenance',span))
+  }
   rng.get('survey')
   return {rooms,foot,strokes,seeds:rng.seeds}
 }
@@ -78,8 +92,11 @@ function connect(data,batch,seed){
     const id=name+'-drain'
     flight(id,end,station(g,end.main.anchor,'up',id))
   }
-  installations(g,batch,{sumps:['case',{set:{under:true},
-    note:'A delivery book, a coil of wire and half a dozen empty bottles. The page is still dry.'}]})
+  const inventory={sumps:['case',{set:{under:true},
+    note:'A delivery book, a coil of wire and half a dozen empty bottles. The page is still dry.'}]}
+  if(rooms.relief)inventory.relief=['drum']
+  if(rooms.service)inventory.service=['drum']
+  installations(g,batch,inventory)
   inspectLevel(g)
   return g
 }

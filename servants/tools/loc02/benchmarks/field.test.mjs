@@ -63,8 +63,13 @@ test('Surface bearings fix both drain openings, including parallel streets',()=>
     const a=passage([50,46],p,523)
     assert.deepEqual(a,passage([50,46],p,523))
     assert.deepEqual(a.rooms.pit.center,p)
-    assert.deepEqual(a.rooms.sumps.links,['tap','pit'])
+    assert.deepEqual(a.rooms.sumps.links.slice(0,2),['tap','pit'])
     for(const v of Object.values(a.rooms))assert(a.foot.has(v.center.join()))
+  }
+  for(const [end,cycles,sites] of [[[33,58],0,3],[[50,73],0,4],[[72,68],1,4]]){
+    const g=passage([50,46],end,523)
+    assert.equal(Object.keys(g.rooms).length,sites)
+    assert.equal(g.strokes.length-sites+1,cycles)
   }
   assert.throws(()=>passage([4,5],[8,7],3),/short/)
 })
