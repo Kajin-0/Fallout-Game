@@ -39,9 +39,11 @@ If the library is unavailable, unset `P10_MANIFEST` and start with `build terrai
 
 Start the **source** server from the repository root. Use Node 22+, Git and a POSIX host. The installed editor alone lacks the generator sources. Keep the existing private kit and game files in their reviewed installation. Serving F5 requires the matching private game assets too.
 
+The earlier RE02 kit above reproduces the authoring inputs. Its companion game predates the current actor interface. Set `PLAY_KIT` to the kit inside a verified compatible private M01 installation before using F5. Check that its kit manifest matches the one you generated against. The P72 runs used identical kit files across installations.
+
 ```sh
-(cd "$KIT/.." && sha256sum --quiet -c SHA256SUMS)
-python3 servants/mapper/serve.py --kit "$KIT" --editor --builder --installed-game --library "$P10_MANIFEST"
+(cd "$PLAY_KIT/.." && sha256sum --quiet -c SHA256SUMS)
+python3 servants/mapper/serve.py --kit "$PLAY_KIT" --editor --builder --installed-game --library "$P10_MANIFEST"
 ```
 
 With --installed-game the game entry, private files and aliases come from the verified release beside the kit. Mapper, engine core, modules, world scroll, dialogs and items come from the current source. Omit that flag in a complete source staging. Nothing is installed or updated by the server.

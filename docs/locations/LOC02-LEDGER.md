@@ -78,5 +78,26 @@ Manual review by the User is pending. A passed row records a demonstrated automa
 | P68 | passed | 63 | Connect two shops by street and concealed drain, reserve returning party pads on inactive floors | `fieldTest, safety.test and F5` | P72/the_hollows · 348 and 506 steps both modes through street and concealed passages. Night refusal at 22.19 stopped after reserving arrivals. | 1480b14 | Measure unrecorded transfers and review roof cuts |
 | P69 | passed | 63 | Sign for stock, circulate water, turn scrap into vanes, then refuse a second dispatch | `fieldTest + two reopened F5 routes in both art modes` | P72/ironworks · three matching exports. 699 steps both. 271502 takes 691 original and 685 approved steps beside the moving carrier | 4d138420 | Check first draw outcomes |
 | P70 | passed | 63 | Enclose one magazine yard. Require authorization and check the gate with the relief on post | `fieldTest + checkBuildings + F5` | P72/fort_mercer · three matching exports. 359 steps both including gate after shift, 341 both on 271602 with an occupied approach. Earlier 339-step route omitted the extra check | 08bfc747 | Count denied approaches separately |
-| P71 | passed | 63 | Compare the streets past two sealed ruins. Yield a contested clinic threshold and check the motor roof in motion | `fieldTest + safety.test + F5` | P72/old_providence · 614 steps each. 620 each for 271703. A roof hides part of the player. All 25 sampled foot contacts stay outside that building | 080856e7 | Publish limits beside overlay |
+| P71 | passed | 63 | Compare the streets past two sealed ruins. Yield a contested clinic threshold and check the motor roof in motion | `fieldTest + safety.test + F5` | P72/old_providence · 614 steps each. 620 each for 271703. The roof overlaps the route in projection. Its reveal shows ground. All 25 foot samples stay outside the building | 080856e7 | Publish limits beside overlay |
 | P72 | active | 63–71 | Take stairs and a three-stop lift through five layers. Use clearance at both routes, reload in reserve and return with the porter | `fieldTest + F5 + qualify.mjs` | P72/station_twelve · three equal CLI and editor hashes. 674 primary steps each, 739 on 271802. Each walk made 16 transfers over 14 directed connections including repeats. Register in progress | 1480b144 | Clean Blackpit replay, complete first draws and run paired timing |
+
+## Integrated checkpoints
+
+The Code column identifies source used at each step. Each range below includes its combined test tree, in order. The final merge can be looked up without encoding a commit’s own hash in its contents.
+
+| Register | Integration | Scope |
+|---|---|---|
+| P01–06 | 55f82cbc41cb | Controls, surveys and reserved sources |
+| P07–13 | db9a916ea79c | Terrain and reproducibility |
+| P14–20 | 2c1efa7ca10b | Connected streets, boundaries and lighting |
+| P21–28 | 8b2c09afc09b | Parcel contacts and room layouts |
+| P29–35 | 1795000054bd | Fittings, service yards and gates |
+| P36–42 | 55b2d9094c5c | Building history |
+| P43–49 | bed3ef64556a | Linked elevations and lift control |
+| P50–56 | 637da7ac3e17 | Shift coverage and services |
+| P57–63 | 7f7924e829ef | Mapper revisions and exact export |
+| P64–72 | In progress | Nine studies and first-draw qualification |
+
+```sh
+git log origin/main --merges --format='%h %s' --grep='^Integrate detached LOC02 through P'
+```
