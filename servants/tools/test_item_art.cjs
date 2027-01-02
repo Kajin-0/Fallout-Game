@@ -190,3 +190,22 @@ test('Armored DF keeps contact 4, every withdrawal key and its dedicated Ripper 
     }
   }
 });
+
+test('Ripper registrations use restored DF with and without installed face options',()=>{
+  const code=fs.readFileSync(path.join(__dirname,'fidelity/player.js'),'utf8');
+  for(const styled of [false,true]){
+    const registry={},modeled={};
+    for(const skin of ['Jacket','Leather','Metal','Combat']){
+      registry[skin]={'knife/Thrust':{frames:Array(10)}};
+      modeled[skin]={'knife/Thrust':{frames:Array(11),contact:4,src:skin}};
+    }
+    const context={registry,styled,maleMotion:{modeled}};
+    vm.runInNewContext(code+'\nregisteredTakes(registry,styled);',context);
+    for(const skin of Object.keys(modeled)){
+      const clip=registry[skin]['knife/Thrust'];
+      assert.equal(clip.frames.length,11);
+      assert.equal(clip.hit,4);
+      assert.equal(clip.src,skin);
+    }
+  }
+});
