@@ -84,10 +84,14 @@ export function brief(input){
   const layout=input.layout
   if(layout!==undefined)insist(layouts.includes(layout),'Choose settled or loose development.')
   if(recipe===block.recipe){
-    closed(input,['version','recipe','seed','time','profile','purpose','conditions','layout'])
+    closed(input,['version','recipe','seed','time','profile','purpose','conditions','layout','bunks','stockPen'])
     const {profile='terraces',purpose='workshop'}=input
     insist(districts.includes(profile)&&purposes.includes(purpose),'Choose a supported district and use.')
-    return {version,recipe,seed,time,profile,purpose,layout:layout??'settled',conditions:conditionSet(input.conditions)}
+    const {bunks=0,stockPen=false}=input
+    insist(Number.isInteger(bunks)&&bunks>=0&&bunks<=14,'Choose 0 to 14 additional beds.')
+    insist(typeof stockPen==='boolean','Choose whether to require a stock pen.')
+    return {version,recipe,seed,time,profile,purpose,layout:layout??'settled',conditions:conditionSet(input.conditions),
+      ...(bunks&&{bunks}),...(stockPen&&{stockPen})}
   }
   if(recipe===facility.recipe||studies.some(s=>s.recipe===recipe)){
     const district=studies.some(s=>s.recipe===recipe&&s.surface)

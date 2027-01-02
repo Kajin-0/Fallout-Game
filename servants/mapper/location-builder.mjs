@@ -43,7 +43,7 @@ export function locationBuilder(api){
   let recipe='terrain/road',seed='227404',site=defaults()
   let era=latest,stage='streets',condition=conditionSet()
   let purpose='saloon',profile='rocky_valley',time='day',dressing='0',exclude=[]
-  let layout=''
+  let layout='',bunks=0,stockPen=false
   const custom=()=>recipe===block.recipe
   const isField=()=>recipe===landscape.recipe
   const isTown=()=>recipe.startsWith('town/')
@@ -62,6 +62,8 @@ export function locationBuilder(api){
     stage=spec.stage||'streets'
     era=spec.era||latest
     layout=spec.layout||''
+    bunks=spec.bunks||0
+    stockPen=!!spec.stockPen
     condition=conditionSet(spec.conditions)
     purpose=spec.purpose||'saloon'
     profile=spec.profile||'rocky_valley'
@@ -75,7 +77,7 @@ export function locationBuilder(api){
   const current=()=>{
     if(!/^(0|[1-9]\d*)$/.test(seed))throw Error('Use whole decimal digits without leading zeroes.')
     const growth=layout&&(scope().surface||scope().population||custom())?{layout}:{}
-    if(custom())return specification({version:2,recipe,seed:Number(seed),time,profile,purpose,conditions:condition,...growth})
+    if(custom())return specification({version:2,recipe,seed:Number(seed),time,profile,purpose,conditions:condition,bunks,stockPen,...growth})
     if(isFacility()||isStudy())return specification({version:2,recipe,seed:Number(seed),time,...growth})
     if(isParcel())return specification({version:2,recipe,seed:Number(seed),purpose,time})
     if(shared()){
@@ -118,6 +120,9 @@ export function locationBuilder(api){
     $('locDevelopment').value=layout
     $('locPurpose').parentElement.hidden=!isParcel()&&!custom()
     $('locPurpose').value=purpose
+    $('locQuarters').hidden=!custom()
+    $('locBunks').value=String(bunks)
+    $('locStockPen').value=stockPen?'yes':'no'
     $('locDress').parentElement.hidden=isParcel()||isFacility()||isStudy()
     $('locProfile').parentElement.hidden=!isField()&&!custom()
     for(const o of $('locProfile').options)o.hidden=custom()&&!districts.includes(o.value)
@@ -337,7 +342,10 @@ async function preview(rank=false,reuse=null){
       '</select></label><details id="locCondition" hidden><summary>Block conditions</summary>'+
         Object.entries(conditions).map(([key,options])=>'<label>'+key[0].toUpperCase()+key.slice(1)+'<select id="locCond-'+key+'">'+
           options.map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</select></label>').join('')+
-      '</details><label>Use<select id="locPurpose">'+
+      '</details><div id="locQuarters" hidden><label>Extra beds<select id="locBunks">'+
+        Array.from({length:15},(_,n)=>'<option value="'+n+'">'+(n||'None')+'</option>').join('')+
+      '</select></label><label>Stock pen<select id="locStockPen"><option value="no">None</option>'+
+        '<option value="yes">Required</option></select></label></div><label>Use<select id="locPurpose">'+
         purposes.map(id=>'<option value="'+id+'">'+uses[id][0]+'</option>').join('')+
       '</select></label><label>Landform<select id="locProfile">'+
         profiles.map(p=>'<option value="'+p.id+'">'+p.family+' · '+p.label+'</option>').join('')+
@@ -367,7 +375,7 @@ async function preview(rank=false,reuse=null){
       recipe=e.target.value
       seed=String(selected(recipe).seed)
       layout=custom()||selected(recipe).surface?'settled':''
-      if(custom()){profile='terraces';purpose='workshop';condition=conditionSet()}
+      if(custom()){bunks=0;stockPen=false;profile='terraces';purpose='workshop';condition=conditionSet()}
       cancel()
     }
     for(const k in siteOptions)$('loc-'+k).onchange=e=>{site[k]=e.target.value;cancel()}
@@ -375,6 +383,8 @@ async function preview(rank=false,reuse=null){
     $('locEra').onchange=e=>{era=e.target.value;cancel()}
     $('locStage').onchange=e=>{stage=e.target.value;cancel()}
     for(const k of Object.keys(conditions))$('locCond-'+k).onchange=e=>{condition[k]=e.target.value;cancel()}
+    $('locBunks').onchange=e=>{bunks=Number(e.target.value);cancel()}
+    $('locStockPen').onchange=e=>{stockPen=e.target.value==='yes';cancel()}
     $('locPurpose').onchange=e=>{purpose=e.target.value;cancel()}
     $('locProfile').onchange=e=>{profile=e.target.value;cancel()}
     $('locWeather').onchange=e=>{time=e.target.value;cancel()}

@@ -39,7 +39,8 @@ export function streetPlan(g,spec,w,resolve=existing,settings={}){
   const {deposits}=prepareGround(nodes,bounds,profile,rng)
   const frame={layout:spec.layout,m,bounds,w,edges,profile,rng,nodes,deposits:deposits.map(xy)}
   const shapes=w.uses.map(id=>resolve(id,rng,spec,w))
-  frame.plots=allocate(frame,shapes,rng)
+  frame.plots=allocate(frame,shapes,rng,settings.rank)
+  if(!frame.plots)return null
   frame.lines=streets(frame,settings)
   return frame
 }
@@ -158,11 +159,9 @@ function streets(frame,{flat=false,connections=[]}={}){
   return segment
 }
 
-export function surface(frame,reg){
-  const {m,w,nodes,rng,bounds:[l,t,r,b],edges}=frame
-  const seams=paint(m,reg,nodes,frame.profile,rng)
-  const summaries={paved:0,curb:0,worn:0}
-  const pick=palette(reg),seed=rng.get('wear')
+// The reservation and paint passes must agree on the exact ends of a road.
+export function* paving({w,nodes,rng,bounds:[l,t,r,b],edges}){
+  const seed=rng.get('wear')
   const [x,y]=w.center
   // Full crossing, native 7-course sections. Taper broken ends to worn
   // soil instead of extending a dead road into an unrelated map sector.
@@ -177,6 +176,16 @@ export function surface(frame,reg){
     insist(!g.lot,'Paved through '+g.lot)
     const scar=print==='curb16'&&noise(seed,u,v,8)<.14&&Math.hypot(u-x,v-y)>5
     const id=fade>0||scar?'cmt'+(5+Math.floor(noise(seed,u,v,14)*3))+'000':print
+    yield {g,k,id}
+  }
+}
+
+export function surface(frame,reg){
+  const {m,nodes,rng}=frame
+  const seams=paint(m,reg,nodes,frame.profile,rng)
+  const summaries={paved:0,curb:0,worn:0}
+  const pick=palette(reg)
+  for(const {g,k,id} of paving(frame)){
     m.terrain[k]=pick(id)
     g.keep=true
     g.pavement=id

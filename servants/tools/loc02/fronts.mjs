@@ -65,18 +65,20 @@ function* rectSamples([l,t,r,b]){
   for(let u=l;u<=r;u+=2)for(let v=t;v<=b;v+=2)yield u+','+v
 }
 
-export function allocate(frame,forms,rng){
+export function allocate(frame,forms,rng,rank=0){
   const table=forms.map(f=>[0,1,2,3].map(zone=>options(frame,f,zone,rng)).filter(Boolean))
-  let best
+  const assignments=[]
   // At most four blocks. Search the complete matching. No rerolls.
   const fit=(plots,mask,score)=>{
     if(plots.length===table.length){
-      if(!best||score>best.score)best={plots,score}
+      assignments.push({plots,score})
       return
     }
     for(const p of table[plots.length])if(!(mask&(1<<p.zone)))fit(plots.concat(p),mask|(1<<p.zone),score+p.rank)
   }
   fit([],0,0)
+  const best=assignments.sort((a,b)=>b.score-a.score)[rank]
+  if(rank&&!best)return null
   insist(best,'No compatible frontage in '+frame.w.id+' for '+forms.map(f=>f.id+' '+f.width+'×'+f.height).join(', ')+'. Enlarge the lot or choose a smaller form.')
   const used=new Set()
   for(const p of best.plots){

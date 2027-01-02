@@ -7,10 +7,10 @@ import {briefs,developed} from '../architecture/neighborhood.mjs'
 import {pit} from '../levels/town.mjs'
 import {inhabit} from '../people/inhabit.mjs'
 
-export function construction(ctx,input,orders=[]){
+export function construction(ctx,input,orders=[],generation){
   const spec=brief(input)
   insist(spec.recipe==='town/mine','Use a supported town.')
-  if(spec.stage==='residents')return inhabit(ctx,spec,orders)
+  if(spec.stage==='residents')return inhabit(ctx,spec,orders,generation==='loc03/v1')
   if(spec.stage==='levels')return pit(ctx,spec,{orders})
   if(spec.stage==='streets'){
     insist(!orders.length,'No rebuilding on the shell study.')

@@ -108,10 +108,12 @@ export function review(ctx,input){
   const policy=planning(project.location)
   const before=brief(project.location.spec)
   const repro={version:1,spec:before,orders:policy.orders,locks:policy.locks,action:a}
+  const generation=project.location.generation
+  if(generation==='loc03/v1')repro.generation=generation
   let manual=[],origin
   try{
     const after=advance(before,a.op)
-    const clean=construction(ctx,before,policy.orders)
+    const clean=construction(ctx,before,policy.orders,generation)
     if(policy.basis)insist(clean.sha256===policy.basis,'The pinned construction changed. Reopen with its previous tool revision.')
     origin=JSON.parse(clean.text)
     insist(project.location.generation===origin.location.generation,'Generator version mismatch.')
@@ -128,7 +130,7 @@ export function review(ctx,input){
       related({...a,rect:plot?.rect},r,map)).map(keyOf)):policy.locks
     const orders=amend(policy.orders,a)
     const rebuild=!protectOnly&&a.op!=='inspect'
-    const draft=rebuild?construction(ctx,after,orders):clean
+    const draft=rebuild?construction(ctx,after,orders,generation):clean
     const target=JSON.parse(draft.text),{manifest}=draft
     const {result,delta}=transplant(origin,project,target)
     if(rebuild)scope(a,delta,origin,target,manifest)

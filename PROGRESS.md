@@ -6,6 +6,8 @@ Updated 2027-01-02 · M01 World construction · [Master plan and F01 brief](MAST
 
 **Runtime verification** · [Shared release and preview rules](servants/RUNTIME.md). Resolve pinned M01 before recording. Detached F5 and installed campaign evidence stay separate. No player release or NPC roster change.
 
+**LOC03 R01** · the User · Detached Mapper and agent placement only. Branch `feature/loc03-r01` from `40742853`. Private evidence under LOC03-R01. Ready for manual review. All 13 earlier refusals already passed on the merged baseline. R01 restores optional plots on nine successful proposals and preserves all 47 scored successes. One registered pass gave 60/60, with 20, 8 and 9 functional sets. Blackpit still exceeds the historical open-space range throughout. Builder and CLI now accept vacant beds and a secured enclosure. No performance launches.
+
 ## Resume here
 
 **LOC02 · P01–P72** · the User · [Phase ledger](docs/locations/LOC02-LEDGER.md) · [Scope and gates](docs/locations/LOC02.md). Detached Mapper and shared agent tools on `feature/loc02`, base `16b1eec`. Started 2027-01-01 19:09:44 UTC. Deadline 2027-01-02 19:09:44 UTC. Private evidence under LOC02. P01–P72 complete for manual review. Nine detached studies. 850/900 ordinary and 91/100 negative checks. The User limited timing to one round of 120 launches. 60 matched pairs, 15/60 at target. [Results](servants/tools/loc02/benchmarks/RESULTS.md). Human review pending.

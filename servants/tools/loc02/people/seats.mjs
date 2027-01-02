@@ -33,7 +33,11 @@ export function berthMatch(list,canExit=()=>true){
   return result
 }
 
-function assignBeds(s,units,beds,reserve){
+export function bedSeats(s,d,records){
+  const closed=new Set(d.units.flatMap(u=>u.links.flatMap(l=>[l.a,l.b,l.mouth].map(String))))
+  const beds=records.map(b=>({...b,choices:bearing(s,b.id).approach
+    .filter(h=>!closed.has(String(h))).sort((a,b)=>fit(s,b)-fit(s,a))}))
+  const {units,auxiliary:reserve}=d
   for(const lot of new Set(beds.map(b=>b.lot))){
     const u=units.find(u=>u.lot===lot)
     const list=beds.filter(b=>b.lot===lot)
@@ -48,6 +52,7 @@ function assignBeds(s,units,beds,reserve){
     })
     for(const b of list)b.cell=assignments.get(b.id)
   }
+  return beds
 }
 
 export function seats(s,d,ward,flights){
@@ -65,10 +70,9 @@ export function seats(s,d,ward,flights){
   for(const guest of m.actors)keep(pair(s.at(guest)))
   for(const e of Object.values(d.edges))for(const h of [...e.grid,...e.seats,e.landing])keep(h)
   for(const e of flights.filter(e=>e.map===m.id))for(const h of [e.work,e.arrival,e.peer,...e.path])keep(h)
-  const closed=new Set()
   for(const u of d.units){
     for(const {a,b,id,mouth} of u.links){
-      for(const h of [a,b,mouth]){keep(h);closed.add(String(h))}
+      for(const h of [a,b,mouth])keep(h)
       const o=s.ids.get(id).o
       if(o.door.locked||o.lock||o.trap||o.action)continue
       for(const h of [a,b]){
@@ -83,9 +87,7 @@ export function seats(s,d,ward,flights){
   for(const p of d.front){
     for(const h of [p.exterior,p.inside,pin(m,p.yard),pin(m,p.apron)])keep(h)
   }
-  const beds=ward.beds.map(b=>({...b,choices:bearing(s,b.id).approach
-    .filter(h=>!closed.has(String(h))).sort((a,b)=>fit(s,b)-fit(s,a))}))
-  assignBeds(s,d.units,beds,d.auxiliary)
+  const beds=bedSeats(s,d,ward.beds)
   const free=beds.map(({id,lot,cell})=>({id,lot,cell:claim(cell,'bed')}))
   const outside=new Set(s.cells)
   function edge(floor){

@@ -67,9 +67,8 @@ export function installFence(m,parts,origin,w,h,k,id,token){
     bed:pin(m,[u+1,v+1]),loose:pin(m,[u+w-2,v+1]),destination:pair(W.hexAt(m,{x:a.x-42,y:a.y-32})),
     apron:pin(m,[u+k,v+h+1])}
 }
-export function allot(frame,reg,batch,lot,security,tokens){
+export function fenceSites(frame,lot,planned=new Set()){
   const {m,nodes,bounds:[l,t,r,b],rng}=frame
-  const parts=fencing(reg,batch)
   const stream=rng.get('fold/'+lot.id)
   const plots=[]
   const yard=lot.service||lot.yard
@@ -81,7 +80,7 @@ export function allot(frame,reg,batch,lot,security,tokens){
       let bad=false
       for(let x=u-1;x<=u+w+1&&!bad;x++)for(let y=v-1;y<=v+h+2;y++){
         const node=nodes.get([x,y].join())
-        if(!node||node.keep||node.lot||node.edge<2||avoid.has(node.k)){bad=true;break}
+        if(!node||node.keep||node.lot||node.edge<2||planned.has(node.k)||avoid.has(node.k)){bad=true;break}
       }
       if(bad)continue
       const k=1+Math.floor(noise(stream,u,v,13)*(w-2))
@@ -89,8 +88,15 @@ export function allot(frame,reg,batch,lot,security,tokens){
       plots.push({origin:[u,v],w,h,k,score})
     }
   }
-  const chosen=plots.sort((a,b)=>b.score-a.score)[0]
-  assert(chosen,'No clear stock-pen footprint')
+  return plots.sort((a,b)=>b.score-a.score)
+}
+export function allot(frame,reg,batch,lot,security,tokens){
+  const {m,nodes}=frame
+  const parts=fencing(reg,batch)
+  const plots=fenceSites(frame,lot)
+  const chosen=frame.stock?frame.stock.pick(lot,plots):plots[0]
+  assert(chosen,'No clear stock-pen footprint with a service apron for '+lot.id)
+
   const {origin:[u,v],w,h,k}=chosen
   for(let i=u-1;i<=u+w+1;i++)for(let j=v-1;j<=v+h+2;j++)nodes.get([i,j].join()).keep=true
   const key=lot.id+'-key'
