@@ -27,7 +27,12 @@ const ammo={
   rocketAP:37,smallCell:38,fusionCell:39,shells12:95,ammo44FMJ:111,ammo9mmBall:121,ammo45:357,
   ammo2mmEC:358,ammo47mm:359,ammo9mm:360,needlerCartridge:361,ammo762:363,rocketExplosive:14
 }
-const weapons={
+const additions={
+  knife:4,sledgehammer:6,minigun:12,laserPistol:16,desertEagle:18,brassKnuckles:21,
+  throwingKnife:45,shotgun:94,superSledge:115,cattleProd:160,spikedKnuckles:234,powerFist:235,
+  combatKnife:236,hkCaws:268,scopedHuntingRifle:287,pipeRifle:299,fnFal:351
+}
+const weapons={...additions,
   spear:7,pistol:8,smg10:9,huntingRifle:10,flamer:11,rocketLauncher:13,plasmaRifle:15,crowbar:20,
   pistol14mm:22,plasmaPistol:24,fragGrenade:25,plasmaGrenade:26,pulseGrenade:27,gatlingLaser:28,
   flare:79,ripper:116,laserRifle:118,sniperRifle:143,molotov:159,pistol223:241,combatShotgun:242,
@@ -36,9 +41,21 @@ const weapons={
   pulsePistol:396,pulseRifle:397,laserRifleExt:401,megaPowerFist:407,greaseGun:332
 }
 const {records,origins,changes,collisions}=effectiveItems([archive,...overlays])
+// Compare numeric identities independently of filenames and imported labels.
+// Read reference FIDs from the base edition even if late patches alter stats.
+const artDB=JSON.parse(readFileSync(new URL('../data/item-art.json', import.meta.url)))
+const baseItems=overlays.length ? effectiveItems([archive]).records : records
+for(const [pid, view] of Object.entries(artDB.byPid)) {
+  const p=baseItems.get(Number(pid))
+  assert(p,'Missing base PID '+pid)
+  assert.deepEqual([p.readInt32BE(52),p.readInt32BE(8),p.readInt32BE(32)===3?p.readInt32BE(57):null],
+    view.fo2,'Prototype presentation '+pid)
+}
+console.log('Matched '+Object.keys(artDB.byPid).length+' base PID / FID / class records')
 for(const event of changes)console.log(JSON.stringify(event))
 if(collisions.size)process.exitCode=1
-const bulk={...ammo,...weapons,caps:41,...{"shot":40,"super":144,"soda":106,"jet":259,"jetAntidote":260,"mentats":53,"psycho":110,"buffout":87,"radX":109,"radAway":48,"antidote":49,"healingPowder":273,"dynamite":51,"plasticExplosives":85,"whiskey":125,"beer":124,"gammaGulpBeer":310,"roentgenRum":311,"rotGut":469,"leather":1,"metal":2,"power":3,"combat":17,"jacket":74,"wrench":384,"radio":100,"rope":127,"shovel":289,"firstAidKit":47,"fieldMedicKit":408,"doctorsBag":91,"lockpicks":84,"expandedLockpicks":410,"electronicLockpick":77,"electronicLockpickMk2":411,"tool":75,"superToolKit":308,"motionSensor":59,"geigerCounter":52,"bookFirstAid":80,"bookScience":73,"bookGuns":102,"bookOutdoorsman":86,"bookElectronics":76,"mutatedFruit":71,"meatJerky":284,"iguanaOnAStick":81,"boxOfNoodles":226,"cheezyPoofs":295,"rubberBoots":262,"redPassKey":96,"bluePassKey":97,"yellowPassKey":223,"deckOfCards":436,"dice":325,"redCondom":316,"mirroredShades":433,"lighter":101}}
+const bulk={robes:113,leatherMk2:379,metalMk2:380,...ammo,...weapons,caps:41,...{"shot":40,"super":144,"soda":106,"jet":259,"jetAntidote":260,"mentats":53,"psycho":110,"buffout":87,"radX":109,"radAway":48,"antidote":49,"healingPowder":273,"dynamite":51,"plasticExplosives":85,"whiskey":125,"beer":124,"gammaGulpBeer":310,"roentgenRum":311,"rotGut":469,"leather":1,"metal":2,"power":3,"combat":17,"jacket":74,"wrench":384,"radio":100,"rope":127,"shovel":289,"firstAidKit":47,"fieldMedicKit":408,"doctorsBag":91,"lockpicks":84,"expandedLockpicks":410,"electronicLockpick":77,"electronicLockpickMk2":411,"tool":75,"superToolKit":308,"motionSensor":59,"geigerCounter":52,"bookFirstAid":80,"bookScience":73,"bookGuns":102,"bookOutdoorsman":86,"bookElectronics":76,"mutatedFruit":71,"meatJerky":284,"iguanaOnAStick":81,"boxOfNoodles":226,"cheezyPoofs":295,"rubberBoots":262,"redPassKey":96,"bluePassKey":97,"yellowPassKey":223,"deckOfCards":436,"dice":325,"redCondom":316,"mirroredShades":433,"lighter":101}}
+for(const [id,pid] of Object.entries(bulk))assert.equal(artDB.byPid[pid]?.id,id,'Art PID drift '+id)
 for(const [id,pid] of Object.entries(bulk))assert.equal(ctx.window.SERVANTS_SIZES[id],records.get(pid)?.readInt32BE(40),id+' size')
 console.log('Matched '+Object.keys(bulk).length+' pocket sizes')
 // Selected numeric drug fields, read after path/overlay resolution.
@@ -87,7 +104,7 @@ for(const [id,pid,perk,strength,radiation] of [['power',3,62,3,30],['combat',17,
   assert.equal(ctx.items[id].radRes,radiation,id+' radiation resistance')
 }
 console.log('Matched both supported armor perks')
-const weaponPerks={58:'Long Range',59:'Accurate',60:'Penetrate'}
+const weaponPerks={58:'Long Range',59:'Accurate',60:'Penetrate',61:'Knockback',64:'Scope Range'}
 const failed=new Set(),mapping={...ammo,...weapons}
 for(const [id,pid] of Object.entries(mapping)){
   const item=ctx.items[id],b=records.get(pid)
@@ -110,6 +127,17 @@ for(const [id,pid] of Object.entries(mapping)){
     continue
   }
   const w=item.weapon,flags=b.readUInt32BE(24)
+  if(id in additions){
+    const attack={PUNCH:1,SWING:3,THRUST:4,THROW:5,SHOOT:w.burstOnly?7:6}
+    check('primary',attack[item.verb],flags&15)
+    check('alternate',w.secondary ? attack[w.secondary] : w.burst&&!w.burstOnly ? 7 : 0,flags>>4&15)
+    if(w.secondary){
+      check('alternate AP',w.secondaryAp,num(9))
+      check('alternate reach',w.secondaryRange??w.range,num(5))
+    }
+    check('damage type',w.energy??'normal',['normal','laser','fire','plasma','electrical'][num(3)])
+    check('initial ammo',ammo[w.ammo[0]]??-1,num(14))
+  }
   check('weapon perk',w.perk||null,num(11)===-1?null:weaponPerks[num(11)])
   check('animation class',w.animationCode,num(0))
   check('failure class',w.failureClass,num(10))
@@ -139,6 +167,13 @@ if(failed.size)process.exitCode=1
 
 // Optional local inventory report. Never embed raw prototype bytes, names,
 // scripts, art or message text. No report is written to a tracked default.
+for(const id of ['robes','leatherMk2','metalMk2']){
+  const record=records.get(bulk[id]), item=ctx.items[id], n=i=>record.readInt32BE(57+4*i)
+  assert.deepEqual([item.weight,item.value,item.ac,item.dt,item.dr],[record.readInt32BE(44),record.readInt32BE(48),n(0),n(8),n(1)])
+  for(const [i,k] of ['normal','laser','fire','plasma','electrical','emp','explosive'].entries()){
+    if(k!=='emp')assert.deepEqual([...item.resist[k]],[n(i+8),n(i+1)],id+' '+k)
+  }
+}
 if(process.env.CE_ITEM_CATALOG){
   const base=overlays.length?effectiveItems([archive]):{records,origins}
   const defense={goods:ctx.items,window:{},state:{story:{}}}

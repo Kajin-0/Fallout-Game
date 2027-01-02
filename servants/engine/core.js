@@ -325,7 +325,7 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
 const dedicatedPanels2274 = new Set([
   'system','record','charselect2274','effects','ending','defeatPanel','closing06',
   'pip21','barter21','save21','traits22','perks22','skilldex','loot-inspect',
-  'targeting','compare','wardrobe'
+  'targeting','compare','wardrobe','timer2274'
 ]);
 let replyHistory2274 = null;
 function show(eyebrow,title,copy,choices=[],extra='',type='',back=null,head={}){
@@ -5585,7 +5585,7 @@ function renderDrops21() {
   if (!host) return;
   if (!(state?.drops?.length)) { host.replaceChildren(); return; }
   host.innerHTML = state.drops.map((dr, i) => !localDrop21(dr) ? '' :
-    `<div class="drop21" data-drop="${i}" style="left:${dr.x}px;top:${dr.y}px">${icon(dr.id)}${dr.qty > 1 ? '<em>×' + dr.qty + '</em>' : ''}</div>`
+    `<div class="drop21" data-drop="${i}" style="left:${dr.x}px;top:${dr.y}px">${window.servantsWorldIcon(dr.id, icon)}${dr.qty > 1 ? '<em>×' + dr.qty + '</em>' : ''}</div>`
   ).join('');
 }
 

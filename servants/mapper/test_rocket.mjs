@@ -266,10 +266,11 @@ test('clean miss flies beyond intended hex, walls stop splash on incoming side, 
 test('both shooter routes respect the loaded round and typed explosive armor on secondary hits',()=>{
   const {world:w}=bench()
   const core=read('engine/core.js'),ammo=read('data/items.js')
+  // Read the actual runtime record independently of constructor layout.
+  const items=vm.runInNewContext(ammo+'\nwindow.SERVANTS_ITEMS',{window:{}})
   const mods={}
   for(const id of ['rocketExplosive','rocketAP']){
-    const spec=ammo.split(id+': ammunition(')[1].split('\n')[0].split(',')
-    mods[id]={drMod:Number(spec[6])}
+    mods[id]={drMod:items[id].modifiers.drMod}
   }
   assert.deepEqual([mods.rocketExplosive.drMod,mods.rocketAP.drMod],[-25,-50])
   w.AMMO21=mods

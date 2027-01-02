@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
+require('./item_art.cjs').check({stage:true, world:process.env.GATE_CLUB_WORLD});
 const shell = fs.readFileSync(path.join(root, 'engine/shell.fragment.html'), 'utf8');
 
 const indexHtml = `<!doctype html>

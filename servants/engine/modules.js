@@ -1432,6 +1432,11 @@ function weaponSfx2274(id) {
     flare:              { fire: 'spearThrow',      burst: 'spearThrow',   reload: 'reload18',          dry: 'dryFire',        hit: 'tick' }
   };
   if (map[id]) return map[id];
+  // Existing sound families only. Do not invent item-specific recordings.
+  const cue = {shotgun:'combatShotgun',hkCaws:'combatShotgun',minigun:'vindicatorMinigun',
+    scopedHuntingRifle:'huntingRifle',pipeRifle:'huntingRifle',fnFal:'hkG11',
+    desertEagle:'pistol',cattleProd:'ripper',throwingKnife:'throwingSpear'}[id];
+  if (cue && map[cue]) return map[cue];
   const w = typeof goods === 'object' ? goods?.[id]?.weapon : null;
   if (w?.energy === 'plasma') return map.plasmaPistol;
   if (w?.energy === 'laser' || w?.energy === 'electrical') return w.twoHanded ? map.laserRifle : map.laserPistol;
@@ -1474,6 +1479,8 @@ function modes18(id){
  const throws=aim&&w.energy!=='plasma'?[3,4]:[3];
  if(w.throwOnly)return throws;
  const primary=aim?[0,1]:[0];
+ // CE extended flags distinguish secondary swings and thrusts from ranged bursts.
+ if(w.secondary)return [...primary,...(aim?[3,4]:[3]),...(w.chargeCapacity?[2]:[])];
  if(w.chargeCapacity)return [...primary,2];
  if(!w.capacity)return w.throwable?[...primary,...throws]:primary;
  return [...primary,...(w.burst?[3]:[]),2];
@@ -1495,19 +1502,22 @@ function mode18(id=handAction(state),target=activeTarget()){
  const w=goods[id].weapon,mag=weaponState(id),fast=hasTrait21('fastShot');
  const allowed=modes18(id);
  const sel=allowed.includes(mag.gunMode)?mag.gunMode:allowed[0];
- const aimed=sel===1||sel===4,reload=sel===2,throwing=!!w.throwOnly||(!w.capacity&&w.throwable===true&&sel>=3);
+ const secondary=!!w.secondary&&sel>=3;
+ const aimed=sel===1||sel===4,reload=sel===2;
+ const throwing=!!w.throwOnly||!!w.throwFirst&&!secondary&&!reload||(!w.capacity&&w.throwable===true&&sel>=3);
  const thrust=!w.capacity&&!throwing,burst=!!w.burst&&sel===3;
- const name=reload?'Reload':burst?'Burst':throwing?'Throw':thrust?'Thrust':aimed?'Aim':'Shoot';
+ const swing=thrust&&(secondary?w.secondary:goods[id].verb)==='SWING';
+ const name=reload?'Reload':burst?'Burst':throwing?'Throw':swing?'Swing':thrust?'Thrust':aimed?'Aim':'Shoot';
  const bonusRof=w.capacity&&typeof hasPerk2274==='function'&&hasPerk2274('bonusRof')?1:0;
  const bonusHth=thrust&&typeof hasPerk2274==='function'&&hasPerk2274('bonusHth')?1:0;
- const baseAp=w.throwOnly?(w.ap??5):thrust?(w.ap??4):throwing?(w.throwAp??6):burst&&!w.burstOnly?(w.burstAp??6):(w.ap??5);
+ const baseAp=secondary?w.secondaryAp:w.throwOnly||w.throwFirst?(w.ap??5):thrust?(w.ap??4):throwing?(w.throwAp??6):burst&&!w.burstOnly?(w.burstAp??6):(w.ap??5);
  const effSt=typeof effectiveStat2274==='function'?effectiveStat2274('strength'):(state.profile.strength??5);
  const bonus=thrust?Math.max(1,effSt-5):0;
  const mod=!!mag.attachment;
  const modMin=mod?(id==='pistol'?3:4):0,modMax=mod?(id==='pistol'?4:5):0,modCrit=mod&&id==='huntingRifle'?8:0;
- const maxRange=throwing?throwRange2274(w.throwOnly?w.range:(w.throwRange??8),effSt):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
+ const maxRange=secondary?(w.secondaryRange??w.range):throwing?throwRange2274(w.throwOnly||w.throwFirst?w.range:(w.throwRange??8),effSt):burst?w.burstRange:w.range+(mod&&id==='huntingRifle'?6:0);
  const ap=reload?2:Math.max(1,baseAp+Number(aimed)-Number(fast&&maxRange>2)-bonusRof-bonusHth);
- return {id:w.capacity?'pistol':'spear',weapon:id,name,ap,aimed,reload,throwing,thrust,burst,
+ return {id:w.capacity?'pistol':'spear',weapon:id,name,ap,aimed,reload,throwing,thrust,swing,burst,
   aoe:w.aoe||0,energy:w.energy||null,
   skill:throwing?'throwing':w.skill,ammoType:mag.ammoType,penetrating:w.perk==='Penetrate',
   shots:burst?Math.min(mag.rounds,w.burst):magazineCapacity18(w)&&mag.rounds>0?1:0,
@@ -1577,7 +1587,7 @@ function commitWeaponStrike2274(id,part,f,owner=state){
  const high=isHumanTarget?(!f.prone&&part!=='leftLeg'&&part!=='rightLeg'):(part==='tail'||part==='head'||part==='eyes');
  const clip=high?shot26.high:shot26.low;
  const wSpec=goods[id]?.weapon;
- const throwOnly=!!wSpec?.throwOnly;
+ const throwOnly=!!wSpec?.throwOnly||!!(wSpec?.throwFirst&&mode.throwing);
  const hasSpearFlight=!!wSpec?.spearFlight;
  const meleeOrThrow=!wSpec?.capacity;
  const spear=isSpearWeapon2274(id)||throwOnly,motion=(throwOnly&&!hasSpearFlight)?null:maleMotion.timing(mode,high);
@@ -1668,6 +1678,10 @@ function pose18(p,c,plain){
  if(p===player&&window.actorTakes){
   const pose=window.actorTakes.select(p,c,plain,gate18,motion20);
   if(pose!=null)return pose;
+ }
+ if(p===player){
+  const held=maleMotion.classPose(p,c,plain,gate18,motion20);
+  if(held!=null)return held;
  }
  if(motion20)return motion20.pose;
  if(gate18?.gear)return maleMotion.swap(gate18);
@@ -6664,7 +6678,7 @@ function npcEnemyAction(e){
     }
   }
   const wId=e.weapon,w=wId&&goods[wId]?.weapon;
-  const NPC_BURST_2274=new Set(['smg10','combatShotgun','greaseGun','tommyGun','hkP90c','hkG11','pancorJackhammer','bozar','lightSupportWeapon','m60','vindicatorMinigun','gatlingLaser']);
+  const NPC_BURST_2274=new Set(['smg10','combatShotgun','greaseGun','tommyGun','hkP90c','hkG11','pancorJackhammer','bozar','lightSupportWeapon','m60','vindicatorMinigun','gatlingLaser','minigun','hkCaws','fnFal']);
   const npcAtkCost=(spec,burst=false)=>!spec?3:!spec.capacity?(spec.ap??4):burst&&!spec.burstOnly?(spec.burstAp??6):(spec.ap??5);
   const npcCanBurst=(id,spec,rngHex,tgtObj)=>!!spec?.burstOnly||!!(spec?.burst&&NPC_BURST_2274.has(id)&&
     rngHex<=(spec.burstRange||spec.range)&&e.rounds>0&&c.enemyAP>=npcAtkCost(spec,true)&&
@@ -8078,13 +8092,17 @@ function fuseSeconds2274(tr){
   const e=state.events2274?.find(e=>e.id===tr.fuseId);
   return Math.max(0,Math.ceil(((e?.due||0)-gameTicks2274())/10));
 }
+function formatFuseClock2274(sec){
+  const s=Math.max(0,Math.floor(sec||0));
+  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
 function manageFuse2274(){
   if(!canManage()||inBattle())return warn('Finish the turn before handling a live charge.');
   const carried=state.traps?.filter(t=>t.armed&&t.carrier==='@player')||[];
   if(!carried.length)return;
   show('Inventory','Live charges','Select a charge to drop or disarm. Use Steal to plant a live charge.',[
-    ...carried.map(t=>[goods[t.id].name+' · '+fuseSeconds2274(t)+' s',()=>{
-      show('Traps',goods[t.id].name,'The clock is stopped while this panel is open.',[
+    ...carried.map(t=>[goods[t.id].name+' · '+formatFuseClock2274(fuseSeconds2274(t)),()=>{
+      show('Traps',goods[t.id].name,'Countdown: '+formatFuseClock2274(fuseSeconds2274(t))+'. The clock is paused while this panel is open.',[
         ['Drop it here.',()=>{hide();if(attachFuse2274(t,null)){update('Live charge dropped.');renderStatus16();}}],
         ['Disarm.',()=>{hide();inspectMine(t);}],
         ['Back.',manageFuse2274]],'','system');
@@ -8094,15 +8112,87 @@ function plantTrap2274(id='mine',seconds=null,carry=false,packPaid=false){
   if(!ready||!player||!['mine','dynamite','plasticExplosives'].includes(id)||!(state.bag[id]>0))return false;
   const pack=packPaid||modal.open&&modal.classList.contains('inventory');
   const timed=id!=='mine',owner=state;
+  // Normalize legacy millisecond test callers (e.g. 60000 -> 60s) while keeping strict 10..180s in 10s steps
+  if(timed&&Number.isInteger(seconds)&&seconds>=10000&&seconds<=180000&&seconds%10000===0)seconds=seconds/1000;
   if(timed&&seconds==null){
-    const choose=n=>{
-      const arm=onPerson=>{hide();if(state===owner)plantTrap2274(id,n,onPerson,pack);};
-      show('Explosives',goods[id].name+' · '+n+' seconds','Choose 10–180 seconds of game time. A poor Traps roll may shorten the fuse.',[
-        ['−10 seconds',()=>choose(Math.max(10,n-10))],['+10 seconds',()=>choose(Math.min(180,n+10))],
-        ['Arm and drop here.',()=>arm(false)],
-        ...(!inBattle()?[['Arm and carry for planting.',()=>arm(true)]]:[]),['Cancel.',hide]],'','system');
+    let sec=60;
+    let carryLive=false;
+    const combatNow=inBattle();
+    const item=goods[id]||{name:id,art:''};
+    const artUrl=item.art?new URL(item.art,document.baseURI).href:'';
+    const html='<div class="tm2274-shell" data-explosive="'+id+'">'+
+      '<div class="tm2274-well">'+
+        (artUrl?'<img class="tm2274-art" src="'+artUrl+'" alt="'+item.name+'">':'')+
+        '<div class="tm2274-itemlbl">'+item.name+'</div>'+
+      '</div>'+
+      '<div class="tm2274-odo" aria-live="polite" aria-label="Timer setting">'+
+        '<span class="tm2274-drum" data-reel="m">1</span>'+
+        '<span class="tm2274-drum colon" aria-hidden="true">:</span>'+
+        '<span class="tm2274-drum" data-reel="s10">0</span>'+
+        '<span class="tm2274-drum" data-reel="s1">0</span>'+
+      '</div>'+
+      '<button type="button" class="tm2274-step tm2274-plus" data-tstep="10" title="Increase timer (+10 seconds)" aria-label="Increase timer by 10 seconds"><span class="tm2274-sr">+10s</span></button>'+
+      '<button type="button" class="tm2274-step tm2274-minus" data-tstep="-10" title="Decrease timer (-10 seconds)" aria-label="Decrease timer by 10 seconds"><span class="tm2274-sr">-10s</span></button>'+
+      '<div class="tm2274-mode'+(combatNow?' locked':'')+'" role="group" aria-label="Charge placement">'+
+        '<button type="button" data-tmode="drop" class="on"'+(combatNow?' disabled':'')+'>DROP HERE</button>'+
+        (combatNow?'':'<button type="button" data-tmode="carry" title="Carry armed charge to reverse-pickpocket with Steal">CARRY LIVE</button>')+
+      '</div>'+
+      '<button type="button" class="tm2274-hwbtn tm2274-done" data-tact="done" title="Set timer and arm (Enter)" aria-label="Done — arm explosive"><span class="tm2274-led" aria-hidden="true"></span><span class="tm2274-sr">DONE</span></button>'+
+      '<button type="button" class="tm2274-hwbtn tm2274-cancel" data-tact="cancel" title="Cancel (Esc)" aria-label="Cancel"><span class="tm2274-led" aria-hidden="true"></span><span class="tm2274-sr">CANCEL</span></button>'+
+    '</div>';
+    show('Explosives · Set Fuse Timer','SET TIMER · '+item.name,'',[],html,'timer2274');
+    modal.dataset.plate='ui_explosive_timer_plate';
+    const shell=pane.querySelector('.tm2274-shell');
+    const rM=shell?.querySelector('[data-reel="m"]');
+    const rS10=shell?.querySelector('[data-reel="s10"]');
+    const rS1=shell?.querySelector('[data-reel="s1"]');
+    const bPlus=shell?.querySelector('.tm2274-plus');
+    const bMinus=shell?.querySelector('.tm2274-minus');
+    const odoEl=shell?.querySelector('.tm2274-odo');
+    const syncTimerUi=()=>{
+      const mins=Math.floor(sec/60),rem=sec%60;
+      if(rM)rM.textContent=String(mins);
+      if(rS10)rS10.textContent=String(Math.floor(rem/10));
+      if(rS1)rS1.textContent=String(rem%10);
+      if(odoEl)odoEl.setAttribute('aria-label','Timer '+mins+':'+String(rem).padStart(2,'0')+' ('+sec+' seconds)');
+      if(bPlus)bPlus.disabled=sec>=180;
+      if(bMinus)bMinus.disabled=sec<=10;
     };
-    choose(60);
+    const bump=delta=>{
+      const next=Math.max(10,Math.min(180,sec+delta));
+      if(next===sec){audio.play('denied');return;}
+      sec=next;audio.play('tick');syncTimerUi();
+    };
+    const confirmArm=()=>{
+      if(state!==owner)return;
+      audio.play('ui');
+      hide();
+      plantTrap2274(id,sec,combatNow?false:carryLive,pack);
+    };
+    const cancelArm=()=>{audio.play('ui');hide();};
+    bPlus?.addEventListener('click',()=>bump(10));
+    bMinus?.addEventListener('click',()=>bump(-10));
+    shell?.querySelectorAll('[data-tmode]').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        carryLive=btn.dataset.tmode==='carry';
+        shell.querySelectorAll('[data-tmode]').forEach(x=>x.classList.toggle('on',x===btn));
+        audio.play('tick');
+      });
+    });
+    shell?.querySelector('[data-tact="done"]')?.addEventListener('click',confirmArm);
+    shell?.querySelector('[data-tact="cancel"]')?.addEventListener('click',cancelArm);
+    const onKey=e=>{
+      if(!modal.open||!shell?.isConnected){window.removeEventListener('keydown',onKey,true);return;}
+      if(e.key==='ArrowUp'||e.key==='+'||e.key==='='){e.preventDefault();bump(10);}
+      else if(e.key==='ArrowDown'||e.key==='-'){e.preventDefault();bump(-10);}
+      else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();window.removeEventListener('keydown',onKey,true);confirmArm();}
+      else if(e.key==='Escape'){window.removeEventListener('keydown',onKey,true);}
+    };
+    window.addEventListener('keydown',onKey,true);
+    const prevOnExit=onExit;
+    onExit=()=>{window.removeEventListener('keydown',onKey,true);if(prevOnExit)prevOnExit();else hide();};
+    if(modal.contains(document.activeElement))document.activeElement.blur();
+    syncTimerUi();
     return true;
   }
   if(timed&&(!Number.isInteger(seconds)||seconds<10||seconds>180||seconds%10))return false;
@@ -8125,11 +8215,11 @@ function plantTrap2274(id='mine',seconds=null,carry=false,packPaid=false){
     }
     tr.carrier=carry?'@player':null;
     tr.fuseId=schedule2274('fuse','@charge',delay,{item:id});
-    update((r.ok?'Timer set. ':'The fuse is running fast! ')+(delay/10)+' seconds. '+(carry?'Carried. Use Steal to plant it.':'On the ground.'));
+    update((r.ok?'You set the timer. ':'The fuse is running fast! ')+formatFuseClock2274(delay/10)+' ('+(delay/10)+'s). '+(carry?'Carried live — use Steal to plant it.':'On the ground.'));
   }else update('Trip-mine set. Step clear.');
   window.fieldMotion?.primeArea?.(tr);
   audio.play('skillOk');
-  spawnFloat16(player,timed?fuseSeconds2274(tr)+'s!':'MINE SET','heal');
+  spawnFloat16(player,timed?formatFuseClock2274(fuseSeconds2274(tr)):'MINE SET','heal');
   renderVitals();renderSlot();renderStatus16();
   return true;
 }
@@ -8271,6 +8361,17 @@ function checkTrapTrigger2274(actor){
   }
   return false;
 }
+const trapSpriteCache2274={};
+function trapGroundSprite2274(id){
+  const src=goods[id]?.art;
+  if(!src)return null;
+  if(!trapSpriteCache2274[id]){
+    const im=new Image();im.src=new URL(src,document.baseURI).href;
+    trapSpriteCache2274[id]=im;
+  }
+  const im=trapSpriteCache2274[id];
+  return im.complete&&im.naturalWidth>0?im:null;
+}
 function drawTraps2274(){
   if(state?.flares?.length){
     const nowMin=state.clockMin??0;
@@ -8293,11 +8394,23 @@ function drawTraps2274(){
   for(const tr of state.traps){
     if(!tr.armed||tr.carrier||tr.hidden||tr.zoneId!==window.ACTIVE_ZONE_ID)continue;
     ctx.save();
-    ctx.fillStyle=tr.id==='dynamite'?'#a8281c':tr.id==='plasticExplosives'?'#b88c28':'#4c5446';
-    ctx.strokeStyle='#141812';ctx.lineWidth=2;
-    ctx.beginPath();ctx.ellipse(tr.x,tr.y-2,12,6,0,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.fillStyle=(Math.floor(now*5)%2)?'#ff4422':'#ffd447';
-    ctx.beginPath();ctx.arc(tr.x,tr.y-3,3,0,Math.PI*2);ctx.fill();
+    // Subtle ground contact shadow
+    ctx.fillStyle='rgba(0,0,0,0.42)';
+    ctx.beginPath();ctx.ellipse(tr.x,tr.y+1,14,6,0,0,Math.PI*2);ctx.fill();
+    const spr=trapGroundSprite2274(tr.id);
+    if(spr){
+      const dw=tr.id==='mine'?22:28,dh=Math.round(dw*(spr.naturalHeight/spr.naturalWidth));
+      ctx.drawImage(spr,Math.round(tr.x-dw/2),Math.round(tr.y-dh+4),dw,dh);
+    }else{
+      ctx.fillStyle=tr.id==='dynamite'?'#a8281c':tr.id==='plasticExplosives'?'#b88c28':'#4c5446';
+      ctx.strokeStyle='#141812';ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(tr.x,tr.y-2,12,6,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }
+    // Pulsing armed LED indicator (classic Fallout 2 active charge cue)
+    const blink=Math.floor(now*5)%2===0;
+    ctx.fillStyle=blink?'#ff361c':'#ffd447';
+    ctx.shadowColor=blink?'#ff2810':'#ffaa22';ctx.shadowBlur=4;
+    ctx.beginPath();ctx.arc(tr.x+5,tr.y-8,1.9,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
 }
@@ -9613,21 +9726,8 @@ async function boot(){
 
 // === Build 37 Module 11 ===
 function icon(id){
- if(id==='caps')return '<span class="lootArt money24" aria-hidden="true"></span>';
- if(id==='metal')return '<span class="inv-metal lootArt" aria-hidden="true"></span>';
- if(id==='pistol')return '<span class="lootArt pistol18" aria-hidden="true"></span>';
- if(id==='ammo')return '<span class="lootArt cartridge24 jhp24" aria-hidden="true"></span>';
- if(id==='ammoAP')return '<span class="lootArt cartridge24 ap24" aria-hidden="true"></span>';
- if(id==='power')return '<span class="inv-helmet lootArt" aria-hidden="true"></span>';
- if(id==='leather')return '<span class="inv-leather lootArt" aria-hidden="true"></span>';
- if(id==='jacket')return '<span class="inv-jacket lootArt" aria-hidden="true"></span>';
- if(id==='combat')return '<span class="inv-combat lootArt" aria-hidden="true"></span>';
- if(id==='tail')return '<span class="lootArt tail" aria-hidden="true"></span>';
  if(unarmed(id))return '';
- const i=goods[id].cell;
- if(id==='tag')return '<span class="lootArt service" aria-hidden="true"></span>';
- if(i===undefined)return '';
- return '<span class="lootArt row'+Math.floor(i/3)+'" aria-hidden="true" style="background-position:'+((i%3)*50)+'% center"></span>';
+ return window.servantsLegacyIcon(id);
 }
 function renderVitals(){renderVitalsCE16()}
 function renderSlot(){
@@ -9636,16 +9736,17 @@ function renderSlot(){
  if(info?.weapon){window.actorTakes?.prepare(playerSkin(),id);window.castMotion?.hand(id)}
  const mode=attack&&currentMode(id),aimed=mode?.aimed;
  syncAttackMode();
+ if(!attack && window.SERVANTS_ITEM_VIEWS[id]?.hud!=='inventory')throw Error('Unregistered hand icon '+id);
  $('#slotart').innerHTML=attack?'':icon(id);
  $('#slotart').hidden=attack;
  $('#slot').classList.toggle('unarmed',attack);
- const itemVerb=info?.targetUse?'USE ON':(info?.verb||'USE');
+ const itemVerb=info?.kind==='Explosive'?'USE':info?.targetUse?'USE ON':(info?.verb||'USE');
  $('#verb').textContent=attack?mode.name.toUpperCase():itemVerb;
  $('#itemname').textContent=attack?'':info.name;
  const qty=amount16(state,state.active);
  $('#stack').textContent=(info?.heal&&qty>1)?'×'+qty:'';
  // Authentic Fallout 2 (interface.cc:1728): display "AP X" at bottom-left both in and out of combat
- const itemAp=attack?mode.ap:(info?.heal||info?.targetUse)?Rules.price(id):-1;
+ const itemAp=attack?mode.ap:info?.kind==='Explosive'?4:(info?.heal||info?.targetUse)?Rules.price(id):-1;
  $('#cost').textContent=itemAp>=0&&itemAp<10?('AP '+itemAp):'';
  $('#swap').title='Switch to '+labelOf(handAction(state,1-state.active))+' (B)';
  $('#slot').classList.toggle('aimed',!!aimed);
@@ -9660,7 +9761,7 @@ function renderSlot(){
    const m=mode18(),mag=weaponState(id),ammo=AMMO21[mag.ammoType],w=info.weapon;
    $('#slot').classList.toggle('aimed',m.aimed);
    // Authentic Fallout 2 interface.cc action words: SINGLE (with bullseye when aimed), BURST, RELOAD, THROW, PUNCH, SWING, THRUST
-   const hudMode=m.reload?'RELOAD':m.burst?'BURST':m.throwing?'THROW':w.skill==='unarmed'?'PUNCH':m.thrust?(info.verb==='SWING'?'SWING':'THRUST'):'SINGLE';
+   const hudMode=m.reload?'RELOAD':m.burst?'BURST':m.throwing?'THROW':w.skill==='unarmed'?'PUNCH':m.thrust?(m.swing?'SWING':'THRUST'):'SINGLE';
    $('#verb').textContent=hudMode;
    $('#itemname').textContent=id==='pistol'?(mag.ammoType==='ammoAP'?'10mm AP':'10mm'):info.name;
    $('#stack').textContent=(w.throwOnly&&qty>1)?'×'+qty:'';
@@ -10132,8 +10233,8 @@ function inventory(selection,opts=null){
   const heldPose=current?undefined:window.actorTakes?.portrait?.(skin,gun,()=>{
    if(entry===pack18&&modal.open&&root.isConnected&&skin===playerSkin()&&gun===maleMotion.held())paint();
   });
-  const pose=heldPose===undefined?(gun?maleMotion.idle(gun,0):0):(heldPose||0);
-  const size=heldPose||maleMotion.authored(gun)?414:gun&&heldPose!==null?495:516;
+  const pose=maleMotion.classPortrait(skin,gun)??(heldPose===undefined?(gun?maleMotion.idle(gun,0):0):(heldPose||0));
+  const size=typeof pose==='string'||heldPose||maleMotion.authored(gun)?414:gun&&heldPose!==null?495:516;
   if(!window.castMotion?.inventory(g,angle,220,605,size,gun))
    castFrame(g,skin,angle,pose,220,605,size,state.appearance);
   cv.dataset.armed=String(gun);
@@ -10146,11 +10247,11 @@ function inventory(selection,opts=null){
   const effSt=typeof effectiveStat2274==='function'?effectiveStat2274('strength',state):(state.profile?.strength??5);
   const mod=!!weaponState(id,slot).attachment;
   const modMin=mod?(id==='pistol'?3:4):0,modMax=mod?(id==='pistol'?4:5):0;
-  const isMelee=!w.capacity&&!w.throwOnly;
+  const isMelee=!w.capacity&&!w.throwOnly&&!w.throwFirst;
   const meleeBonus=isMelee?(Math.max(1,effSt-5)+(hasTrait21('heavyHanded',state.profile)?4:0)):0;
   const perkHth=isMelee&&(typeof perkRank2274==='function')?perkRank2274('bonusHthDmg',state)*2:0;
   const perkRng=(w.capacity>0)&&(typeof perkRank2274==='function')?perkRank2274('bonusRangedDmg',state)*2:0;
-  const range=w.throwOnly?throwRange2274(w.range,effSt):w.range+(mod&&id==='huntingRifle'?6:0);
+  const range=w.throwOnly||w.throwFirst?throwRange2274(w.range,effSt):w.range+(mod&&id==='huntingRifle'?6:0);
   return {min:w.min+modMin+perkHth+perkRng,max:w.max+modMax+meleeBonus+perkHth+perkRng,range};
  }
  function isSelfItem(item){

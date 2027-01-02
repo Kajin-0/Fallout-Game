@@ -7,6 +7,7 @@ kit, launcher support and cache. The cache never owns an original file.
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -102,6 +103,17 @@ def start_here(data):
 
 
 def inputs(kit, support):
+    # Only reviewed selections are player files. A local upload directory
+    # (or a superseded icon left in art/items) must not enter the package.
+    item_files = json.loads(subprocess.check_output(
+        ['node', str(SOURCE / 'servants/tools/item_art.cjs'), '--portable']))
+    from melee import read_bank
+    cells, pages = read_bank(Path(os.environ['GATE_MELEE_BANK']))
+    yield from pages
+    for name, record in sorted(item_files.items()):
+        data = Path(record['file']).read_bytes()
+        require(digest(data) == record['sha256'], 'Item changed during staging '+name)
+        yield 'servants/'+name, data
     yield 'servants/index.html', (SOURCE / 'servants/index.html').read_bytes()
     for directory in ['art', 'data', 'engine', 'mapper']:
         base = SOURCE / 'servants' / directory
@@ -109,12 +121,19 @@ def inputs(kit, support):
             if not file.is_file() or '__pycache__' in file.parts:
                 continue
             name = file.relative_to(SOURCE).as_posix()
+            if name.startswith('servants/art/items/') or name == 'servants/data/item-art.json':
+                continue
             if name in {'servants/mapper/survey/Annex.cmd', 'servants/mapper/survey/guide_scan.cpp'}:
                 continue  # Superseded patch launcher and offline source scanner.
             require(not file.is_symlink() and file.suffix.lower() in
                     MEDIA | {'.svg', '.js', '.mjs', '.cjs', '.py', '.go', '.md', '.css', '.html', '.json', '.woff2', '.ttf', '.tsv'},
                     'Unsupported source file '+name)
-            yield name, file.read_bytes()
+            data = file.read_bytes()
+            if name == 'servants/engine/male.js':
+                marker = b'/* modeled melee */null'
+                require(data.count(marker) == 1, 'Missing modeled melee marker')
+                data = data.replace(marker, cells)
+            yield name, data
     catalog = json.loads((kit / 'catalog.json').read_bytes())
     files = {q['file'] for q in catalog.get('guides', {}).values()}
     files.update(row[slot] for row in catalog['pieces'] for slot in ('art', 'thumb'))

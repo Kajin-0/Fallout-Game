@@ -23,3 +23,7 @@ __pycache__/
 /servants/art/courier-private/
 /servants/art/scout-private/
 /servants/art/cursors-private/
+
+# Byte-exact item selections staged for the offline player
+/servants/art/items/approved/
+/servants/art/items/Crowbar20-items.webp

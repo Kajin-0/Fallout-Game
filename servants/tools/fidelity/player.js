@@ -9,9 +9,9 @@ function registeredTakes(registry,styled=false){
  // Decode only the selected outfit and equipment. Old outfits are evicted
  // after a bounded set of swaps. Loading never owns a simulation clock.
  const thrown=new Set(['flare','fragGrenade','molotov','plasmaGrenade','pulseGrenade']);
- const heavy=id=>['flamer','m60','bozar','lightSupportWeapon'].includes(id);
- const rotary=id=>id==='vindicatorMinigun';
- const group=id=>rotary(id)?'minigun':heavy(id)?'heavy':id==='ripper'?'knife':thrown.has(id)?'free':maleMotion.family(id);
+ const group=id=>window.servantsHeldFamily(id)??maleMotion.family(id);
+ const heavy=id=>group(id)==='heavy';
+ const rotary=id=>group(id)==='minigun';
  // Native pages retain their registered rectangle, scale, ownership and
  // cache policy. The alias selects the matching appended body stencil.
  function carried(skin,pose){
@@ -579,6 +579,8 @@ function registeredTakes(registry,styled=false){
    observed=null;
    return m?.pose??plain;
   }
+  const melee=maleMotion.classPose?.(p,c,plain,g,m,true);
+  if(melee!=null)return melee;
   const pose=choose(p,c,plain,g,m);
   if(pose?.[0]==='@'&&!(pose.startsWith('@free/Survey:')&&window.castMotion?.surveyClock?.()))activate(playerSkin(),pose.slice(1).split(':')[0]);
   return pose;
