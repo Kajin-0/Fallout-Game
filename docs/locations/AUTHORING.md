@@ -42,12 +42,16 @@ If the library is unavailable, unset `P10_MANIFEST` and start with `build terrai
 
 Start the **source** server from the repository root. Use Node 22+, Git and a POSIX host. The installed editor alone lacks the generator sources. Keep the existing private kit and game files in their reviewed installation. Serving F5 requires the matching private game assets too.
 
+Resolve the [reviewed runtime](../../servants/RUNTIME.md) in the same checkout used for authoring. Verify every byte once per new installation or after a change. Keep that full check with the handoff. Reuse it while the inputs are unchanged. A sparse checkout must include the game entry page, Mapper, engine and data directories. Keep the P10 library separate.
+
 ```sh
-(cd "$KIT/.." && sha256sum --quiet -c SHA256SUMS)
+python3 servants/mapper/runtime_policy.py --full
+KIT=$(python3 servants/mapper/runtime_policy.py --kit) || exit 1
+export KIT
 python3 servants/mapper/serve.py --kit "$KIT" --editor --builder --installed-game --library "$P10_MANIFEST"
 ```
 
-With --installed-game the server verifies the current private installation, serves the checkout’s UI and interaction logic, and retains baked animation data. Follow the [runtime checks](../../servants/RUNTIME.md) and keep the detached F5 receipt. Historical kits remain analysis inputs only.
+The server verifies the private installation, serves the checkout’s interface and interaction logic, and retains the installed animation data. Save the served runtime receipt from `/mapper/runtime-receipt.json` with the source SHA, project hash and art mode. Check the browser result using `qa_runtime_policy.cjs` and a real exported project. Label these results **detached F5**. Historical kits stay in isolated comparison studies. A detached walk cannot establish installed campaign behavior.
 
 Open `http://127.0.0.1:8174/mapper/?references=1` in a disposable profile. Choose **Build → Location Builder**. Save any edits first. Start with **Branching intake** and 271501. **Preview** opens a temporary camera on the same canvas. Drag, use the wheel, try **Cutaway** or **Switch floor** on a cellar. Check reachable hexes per floor and warnings. **Cancel** interrupts generation. **Reject** or Escape discards the proposal. **Reroll** previews the next unsigned seed, wrapping to zero. Refusals never advance it automatically.
 
@@ -83,6 +87,12 @@ For an integrated example choose **Blackpit · four districts**, **Buildings and
 ### Rebuild an occupied block
 
 For a detached Blackpit study, use **Compare three seeds** in Location Builder. Select a proposal, review its streets, lighting, site scores and collision, then apply. Choose **Revise this town** to protect a lot or change just one district. Click a piece or find a door by ID to see the placement evidence. Keep the exported project together with its location metadata and any private diagnoses. The [protected redevelopment tutorial](../../servants/tools/loc02/revision/README.md) gives the stage and command matrix, rollback rules, and an executable example. It follows the same 271101 town through the west-block rebuild at 632101.
+
+### Play a complete field study
+
+Choose **Field studies** in Location Builder, or use the staffed mine for Blackpit. The [field guide](../../servants/tools/loc02/benchmarks/README.md) lists the nine recipes and their trips. Start with Dusthaven 271001 for water, shade and trade, or The Hollows 271401 for two routes through the same block. Compare three seeds, read the cost and hard conflicts, then apply the exact choice. Save, reopen and run F5. The primary is identified by seed. Ranking can put another choice first. See [P72 results and limitations](../../servants/tools/loc02/benchmarks/RESULTS.md) before relying on a new draw.
+
+If F5 fails at startup, compare the runtime receipt with `servants/mapper/runtime-pin.json`, check the browser error and verify the installation. An older actor bank can lack `maleMotion.classPose`. Keep the project and the historical inputs intact. Resolve the pinned kit again before restarting the editor.
 
 ### Agent example
 

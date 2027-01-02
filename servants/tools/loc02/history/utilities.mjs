@@ -26,7 +26,7 @@ function registered(batch,reg,f){
   })
 }
 const block=(u,v)=>[-1,0,1].flatMap(i=>[-1,0,1].map(j=>[u+i,v+j]))
-function utility(frame,reg,batch,lot,type,era){
+export function utility(frame,reg,batch,lot,type,era){
   const {m,nodes,rng}=frame,f=fixtures[type]
   const source=registered(batch,reg,f)
   const seed=rng.get('history/'+type)

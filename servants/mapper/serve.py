@@ -94,7 +94,11 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
         if not self.server.jobs.acquire(blocking=False):
             return self.send_error(429)
         try:
-            result = self.generate(data)
+            try:
+                result = self.generate(data)
+            finally:
+                # Free the generator slot before a response can trigger the next edit.
+                self.server.jobs.release()
             if result is None:
                 return
             if not result:
@@ -102,28 +106,31 @@ class MapperHandler(http.server.SimpleHTTPRequestHandler):
             self.copyfile(self.builder_reply(200, result), self.wfile)
         except (ConnectionError, TimeoutError):
             pass
-        finally:
-            self.server.jobs.release()
 
     def generate(self, data):
         node, library = self.server.builder
         # No request data in argv, env or paths. locations.mjs validates the
         # complete spec before dispatch. Never relay tool stderr or paths.
-        with tempfile.TemporaryDirectory(prefix="mapper-preview-") as folder:
+        # Stage the bounded request on an anonymous descriptor. If the
+        # cancellation check interrupts a pipe write, a subsequent communicate
+        # without input can leave the child waiting for the rest of the JSON.
+        with tempfile.TemporaryDirectory(prefix="mapper-preview-") as folder, \
+                tempfile.TemporaryFile(dir=folder) as request:
+            request.write(data)
+            request.seek(0)
             env = dict(PATH=os.environ["PATH"], KIT=str(self.server.kit),
                        P10_MANIFEST=library, TMPDIR=folder)
             command = "revise" if self.path == "/mapper/location-revise" else "preview"
             with subprocess.Popen([node, str(TOOL), command], env=env, cwd=folder,
-                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stdin=request, stdout=subprocess.PIPE,
                                   stderr=subprocess.DEVNULL, start_new_session=True) as child:
                 deadline = time.monotonic() + (150 if command == "revise" else 90)
                 try:
                     while time.monotonic() < deadline:
                         try:
-                            out, _ = child.communicate(data, timeout=.2)
+                            out, _ = child.communicate(timeout=.2)
                             return out if not child.returncode else b""
                         except subprocess.TimeoutExpired:
-                            data = None
                             if select.select([self.connection], [], [], 0)[0]:
                                 return None  # client aborted the preview
                     return b""

@@ -86,6 +86,20 @@ export function galleries(plan,depth,kind='rock'){
       drill('spur',side===a?'haul':'air')
     }
   }
+  if(plan.gallery&&!isMine&&kind!=='works'){
+    // A refuge can carry a reserve store opposite the existing spur.
+    // Sometimes a second cross-passage lets staff cycle behind it.
+    const system=pick('stores',3)
+    if(system){
+      lot('stores',tail.map(v=>-v),'supply')
+      drill('stores','shaft')
+      if(system===2){
+        lot('branch',axis(side,tail,-1),'inspection')
+        drill('stores','branch')
+        drill('branch',side===a?'haul':'air')
+      }
+    }
+  }
   const {bounds}=perimeter(foot)
   const leaves=Object.values(rooms).filter(t=>t.links.length===1).map(t=>t.id)
   const cycles=strokes.length-Object.keys(rooms).length+1

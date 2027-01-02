@@ -71,12 +71,39 @@ Manual review by the User is pending. A passed row records a demonstrated automa
 | P61 | passed | 60 | Furnish, age, restore, add floors, populate and join two loading yards. Keep one undo record for each | `Mapper clicks + locations.mjs revise` | P63/check-* · 9/9 cancel, preview, download diagnosis, apply, undo and redo. Restore matched the boom hash. Connection changed 150 squares and 64 objects in trade. | 1339dee | Explain a refusal |
 | P62 | passed | 61 | Inspect placement evidence by record or click. Locate a protected contact and export a small reproducer | `locations.mjs reproduce + revisionTest` | P63/incident-saved-block · regenerated a matching terrain refusal with no map file. Marked the square, fixed a camera framing race. Complex edits may need a complete private draft. | 1339dee | Return through the gates |
 | P63 | passed | 62 | Teach and exercise the protected workflow, including a reopened F5 circuit through the rebuilt block and hidden card room | `protectedRoad + reopened F5` | P63/Trip · original art, 863 walked steps and 6 public transfers with the porter. Denied, opened, saved and climbed back after dark. Unpaved access is faint. Human review pending. | 1339dee | Qualify nine detached briefs |
-| P64 | active | 63 | Start with the Dusthaven water, shade and trade brief. Hold back validation seeds and stage the primary first | `cases.mjs` | P63/BRIEF and P06/qualification · P64–72 benchmark work starts here. No manual approval. | 1339dee | Record Dusthaven before construction |
-| P65 | pending | 63 | — | — | — | — | Blackpit · Complete the continuing test including freight, concealed room and mine |
-| P66 | pending | 63 | — | — | — | — | Red Junction · Follow a caravan through crossing traffic, unloading and a second exit |
-| P67 | pending | 63 | — | — | — | — | Ashford · Trace irrigation, field access, livestock containment and food storage |
-| P68 | pending | 63 | — | — | — | — | The Hollows · Cross a dense block by public and concealed routes without roof or sorting failures |
-| P69 | pending | 63 | — | — | — | — | Ironworks · Follow materials from receiving to production and dispatch across an industrial shift |
-| P70 | pending | 63 | — | — | — | — | Fort Mercer · Test a controlled perimeter, guard relief, refused entry and an authorized route |
-| P71 | pending | 63 | — | — | — | — | Old Providence · Navigate damaged urban blocks using surviving landmarks and alternate paths |
-| P72 | pending | 63–71 | — | — | — | — | Station Twelve · Traverse a secured underground facility, save and return |
+| P64 | passed | 63 | Add a staffed desert water stop to both authors. Carry a canteen across the wash, use the shade and make a paid exchange | `benchmarks.test + fieldTest + F5` | P72/dusthaven · 362 and 404 steps both art modes after correcting a delivery key. Retained predecessor. Matched exports. First 100 cases had 13 refusals. | 1480b14 | Finish timing and report refusal causes |
+| P65 | passed | 63 | Complete freight and mine visits, test a concealed room and reload below the saloon | `fieldTest, protected replay and F5` | P72/blackpit · 1,415 and 1,511 steps per art path. All three ranked exports matched the CLI. The separate protected trip matched 863 steps on R03. Earlier approach and hit failures retained. | ff4eb6fb78e2 | Review the recorded trip |
+| P66 | passed | 63 | Tie crossing traffic to two carriers and keep the second departure conditional on unloading | `fieldTest and F5 with transfer, denial and reload` | P72/red_junction · 528 and 663 steps both modes. First check-in overlapped an arrival. Generator now separates those contacts. | 1480b14 | Measure unrecorded crossing and warm return |
+| P67 | passed | 63 | Protect maize, pump, cattle rail, trough, keeper route and grain storage. Keep the signed multi-hex body in play | `fieldTest, safety.test and F5` | P72/ashford · 59 crop objects, seven cattle contacts. 584 and 383 steps both modes. All three exports matched. | 1480b14 | Compare field edges and performance |
+| P68 | passed | 63 | Connect two shops by street and concealed drain, reserve returning party pads on inactive floors | `fieldTest, safety.test and F5` | P72/the_hollows · 348 and 506 steps both modes through street and concealed passages. Night refusal at 22.19 stopped after reserving arrivals. | 1480b14 | Measure unrecorded transfers and review roof cuts |
+| P69 | passed | 63 | Sign for stock, circulate water, turn scrap into vanes, then refuse a second dispatch | `fieldTest + two reopened F5 routes in both art modes` | P72/ironworks · three matching exports. 699 steps both. 271502 takes 691 original and 685 approved steps beside the moving carrier | 4d138420 | Check first draw outcomes |
+| P70 | passed | 63 | Enclose one magazine yard. Require authorization and check the gate with the relief on post | `fieldTest + checkBuildings + F5` | P72/fort_mercer · three matching exports. 359 steps both including gate after shift, 341 both on 271602 with an occupied approach. Earlier 339-step route omitted the extra check | 08bfc747 | Count denied approaches separately |
+| P71 | passed | 63 | Compare the streets past two sealed ruins. Yield a contested clinic threshold and check the motor roof in motion | `fieldTest + safety.test + F5` | P72/old_providence · 614 steps each. 620 each for 271703. The roof overlaps the route in projection. Its reveal shows ground. All 25 foot samples stay outside the building | 080856e7 | Publish limits beside overlay |
+| P72 | passed | 63–71 | Check five layers by lift and stairs, replay the protected town, close the register and issue the one-round measurements | `qualify.mjs, witness, fieldTest, F5, performance.cjs` | P72/station_twelve · 674 and 739 steps per art path. 16 transfers on 14 directions. 850/900 ordinary, 91/100 negatives. 60/60 matched timing pairs, 15/60 at target. Automated checks complete with misses. | ff4eb6fb78e2 | Manual review by the User |
+
+## P72 scope and decision
+
+On 2027-01-02 the User explicitly limited performance qualification to **round one**. Stop at 120 launches, one control and one current launch for each of 60 conditions. Preserve completed observations. Do not start another round. This supersedes the earlier repetition plan for all LOC02 timings. The outbound and return legs of one launch share a browser context. Differences above 5% are single observations. Both art paths and both hours remain in the sample.
+
+[Qualification and remaining defects](../../servants/tools/loc02/benchmarks/RESULTS.md). The nine trials stayed detached. Six briefs reached the first-draw target. The P72 result records completion of measurement and replay. It does not certify arbitrary draws or performance. Historical films stay associated with their frozen F5 builds. The final Builder capture, protected replay and one-round timing use the reviewed R03 asset donor on a source tree that includes `a6210f20`.
+
+## Integrated checkpoints
+
+The Code column identifies source used at each step. Each range below includes its combined test tree, in order. The final merge can be looked up without encoding a commit’s own hash in its contents.
+
+| Register | Integration | Scope |
+|---|---|---|
+| P01–06 | 55f82cbc41cb | Controls, surveys and reserved sources |
+| P07–13 | db9a916ea79c | Terrain and reproducibility |
+| P14–20 | 2c1efa7ca10b | Connected streets, boundaries and lighting |
+| P21–28 | 8b2c09afc09b | Parcel contacts and room layouts |
+| P29–35 | 1795000054bd | Fittings, service yards and gates |
+| P36–42 | 55b2d9094c5c | Building history |
+| P43–49 | bed3ef64556a | Linked elevations and lift control |
+| P50–56 | 637da7ac3e17 | Shift coverage and services |
+| P57–63 | 7f7924e829ef | Mapper revisions and exact export |
+| P64–72 | ff4eb6fb78e2 | Nine studies, first-draw qualification and one round of timing |
+
+```sh
+git log origin/main --merges --format='%h %s' --grep='^Integrate detached LOC02 through P'
+```

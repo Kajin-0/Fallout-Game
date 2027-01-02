@@ -28,7 +28,7 @@ export function spot(view,canvas,p,z=.95){
 
 export function lens(proposal){
   const {map,manifest,scene,evidence,origin,overlay}=proposal
-  const d=manifest?.districts.find(r=>r.map===map.id)
+  const d=manifest?.districts?.find(r=>r.map===map.id)
   switch(overlay){
     case 'routes':return manifest.flights?landings(map,manifest):routes(map,d)
     case 'collision':return (g,z)=>diagnostic(g,scene,z)
@@ -111,7 +111,7 @@ export function highlight(g,z,{x,y,error}){
   circle(g,z,{x,y},3,ink)
 }
 export function explain({manifest,scene,map,evidence},id){
-  const d=manifest?.districts.find(d=>d.map===map.id),entry=scene.ids.get(id)
+  const d=manifest?.districts?.find(d=>d.map===map.id),entry=scene.ids.get(id)
   const obj=entry?.o||map.actors.find(a=>a.id===id)||map.exits.find(e=>e.id===id)
   if(!obj)throw Error('Unknown record on this floor.')
   const p=here(map,obj)
@@ -129,6 +129,8 @@ export function explain({manifest,scene,map,evidence},id){
   if(leaf)summary.push(leaf.from+' → '+leaf.to+' · '+leaf.access+' · clear sides '+leaf.a+' / '+leaf.b)
   if(face)summary.push('Working face '+face.face)
   if(post)summary.push('Street course '+post.support+' · '+post.sample)
+  const tool=d?.yard?.works?.utility
+  if(tool?.id===id)summary.push(tool.type+' · '+tool.choices+' foundations · '+tool.source.map(s=>s.site).join(', '))
   if(loading)summary.push(loading.why+' · reserved beside delivery pad')
   if(lamp)summary.push(lamp.model+' in '+lamp.role+' · checked against reserved work and door cells')
   if(obj.lamp)summary.push('Radius '+obj.lamp.radius+' · strength '+obj.lamp.strength)

@@ -35,7 +35,7 @@ export function floors(policy={}){
 // A flat rug covers the shutter. It cannot remove, duplicate or move a
 // collision pin. The staff key opens the actual store room. A second use
 // there reveals the hatch. The reverse link is independent of the latch.
-function conceal(root,manifest,{business,room,cellar},batch){
+export function conceal(root,manifest,{business,room,cellar,route},batch){
   const district=manifest.districts.find(d=>d.units.some(u=>u.lot===business))
   const unit=district.units.find(u=>u.lot===business)
   const station=unit.visits.find(v=>v.role===room)
@@ -44,7 +44,7 @@ function conceal(root,manifest,{business,room,cellar},batch){
   const object=id=>m.objects.find(o=>o.id===id)
   const fitting=object(station.id),door=object(station.door)
   assert(door.lock?.scripted&&door.door.locked&&!fitting.action?.apply?.tokens)
-  const e=m.exits.find(a=>a.vertical?.method==='down'&&a.to===cellar)
+  const e=m.exits.find(a=>a.vertical?.method==='down'&&a.to===cellar&&(!route||a.id===route))
   const back=root.maps.find(a=>a.id===cellar).exits.find(a=>a.id===e.target)
   const hatch=object(e.vertical.fixture),flag=business+'-catch'
   const cloth=batch.site('ncr3').objects.find(o=>o.proto==='sv-s378-376-g'&&!o.solid&&!o.sight)
