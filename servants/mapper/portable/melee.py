@@ -2,7 +2,7 @@
 from hashlib import sha256
 import json
 
-BANK = 'e64acbcc16335421390512d4603cd3447db4190c270d90a4461e9d537b3119ee'
+BANK = '8212fa153c63c08a28ab08a85d08d1a4bf40618ff896f324bc70b9908fe6cab1'
 ACTORS = dict(Vault=191.25, Jacket=127.5, Leather=127.5, Metal=127.5,
               Combat=127.5, PrimitiveMale=153, LongHairJacket=153, VaultFemale=153)
 HITS = {'knife/Slash': 5, 'knife/Thrust': 4, 'knife/Throw': 4, 'stick/Slash': 7,
