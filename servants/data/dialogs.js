@@ -1429,6 +1429,7 @@ window.initServantsModule = function initServantsModule() {
     if (rawId === 'ground') {
       if (skill === 'traps') {
         if ((state.bag.mine || 0) > 0) return plantTrap2274('mine');
+        if ((state.bag.plasticExplosives || 0) > 0) return plantTrap2274('plasticExplosives');
         if ((state.bag.dynamite || 0) > 0) return plantTrap2274('dynamite');
         audio.play('tick');
         return update('You scan the ground carefully, but detect no concealed traps.');
@@ -1549,7 +1550,7 @@ window.initServantsModule = function initServantsModule() {
     if((z==='vcDowntown'&&rawId==='forceFieldEmitter'||z==='maintenanceTunnels'&&rawId==='geckoManifold')&&skill!=='lockpick')
       return runZoneAction(z,rawId);
     if(skill==='lockpick'&&((z==='vcVault8'&&rawId==='vault8WaterChips')||(z==='outerCourtyard'&&rawId==='fieldPostDesk')||(z==='vcDowntown'&&rawId==='correctionsArmory')||(z==='maintenanceTunnels'&&rawId==='tunnelCache')||(z==='stacksTenements'&&rawId==='cellarHatch')))
-      return runZoneAction(z,rawId);
+      return runZoneAction(z,rawId,meta);
     if((skill==='science'||skill==='repair')&&((z==='vcVault8'&&(rawId==='vault8Computer'||rawId==='vault8WaterChips'))||((z==='vcMaintenance'||z==='vcDowntown')&&rawId==='maintTerminal')||(z==='vcPerimeterRidge'&&rawId==='relayBeacon')))
       return runZoneAction(z,rawId);
 
@@ -2927,16 +2928,16 @@ window.initServantsModule = function initServantsModule() {
   const brood = ['cisternScorp1','cisternScorp2','cisternScorp3'];
   const broodLeft = () => brood.filter(id => !isNpcDead(id,'vcOverflowCistern'));
 
-  window.runZoneAction = function runZoneAction(zoneId, id) {
+  window.runZoneAction = function runZoneAction(zoneId, id, actionMeta = null) {
     const prevZA = activeZoneAction2274;
-    activeZoneAction2274 = { zoneId, id };
+    activeZoneAction2274 = { zoneId, id, meta: actionMeta };
     try {
-      return runZoneActionInner(zoneId, id);
+      return runZoneActionInner(zoneId, id, actionMeta);
     } finally {
       activeZoneAction2274 = prevZA;
     }
   };
-  function runZoneActionInner(zoneId, id) {
+  function runZoneActionInner(zoneId, id, actionMeta = null) {
     const s = st();
     if (s.imprisoned && !(zoneId === 'vcDowntown' &&
         ['forceFieldEmitter','correctionsGuard','prisonerJora'].includes(id))) {
@@ -4476,13 +4477,17 @@ window.initServantsModule = function initServantsModule() {
             openVaultArmory();
           }]);
         }
-        if (!isJammed('armory') && (hasSkill('lockpick', 55) || hasSkill('science', 55))) {
-          opts.push(['Bypass the high-security Vault City biometric lock.', () => {
+        const armoryElecTool = actionMeta?.toolBonus ?? (typeof toolSkillBonus2274 === 'function' ? toolSkillBonus2274('lockpick', 0, state, { electronic: true }) : 0);
+        if (!isJammed('armory') && (skillVal16('lockpick') + armoryElecTool >= 55 || hasSkill('science', 55))) {
+          opts.push(['Bypass the high-security Vault City electronic lock.' + (armoryElecTool ? ' (+' + armoryElecTool + '% tool)' : ''), () => {
             if (barkusWatching) {
               addHeat(2, 'Officer Barkus catches you cracking the Corrections Armory!');
               return window.startHostileEncounter('vcDowntown', 'correctionsGuard', 'Touch that armory again and you’re dead!');
             }
-            const r = skillRoll16(hasSkill('science', 55) ? 'science' : 'lockpick', -10);
+            const useSci = !actionMeta?.toolBonus && hasSkill('science', 55) && skillVal16('science') >= skillVal16('lockpick') + armoryElecTool;
+            const r = useSci
+              ? skillRoll16('science', -10)
+              : skillRoll16('lockpick', -10, Math.random, null, { electronic: true, tool: armoryElecTool });
             if (r.ok) {
               s.correctionsArmoryOpen = true;
               addHeat(2, 'The heavy security locker clicks open cleanly!');
@@ -4490,10 +4495,16 @@ window.initServantsModule = function initServantsModule() {
               awardXP21(110, 'cracking the Vault City Corrections high-security armory');
               openVaultArmory();
             } else {
-              jam('armory');
-              addHeat(2, 'The biometric panel locks out in crimson — only Barkus’s keycard can override it now!');
-              audio.play('locked');
-              show('Vault City Corrections Center', 'Biometric Lockout', 'The security panel flashes red and seals solid. Only Officer Barkus’s keycard will override it now.', [['Step back.', hide]]);
+              if (r.critical || useSci) {
+                jam('armory');
+                addHeat(2, 'The biometric panel locks out in crimson — only Barkus’s keycard can override it now!');
+                audio.play('locked');
+                show('Vault City Corrections Center', 'Biometric Lockout', 'The security panel flashes red and seals solid. Only Officer Barkus’s keycard will override it now.', [['Step back.', hide]]);
+              } else {
+                addHeat(1, 'The electronic bypass fails to trip the tumbler (+1 Heat).');
+                audio.play('locked');
+                hide();
+              }
             }
           }]);
         }
@@ -6254,10 +6265,14 @@ window.initServantsModule = function initServantsModule() {
             [['Close crate.', hide]]);
         }
         const wcOpts = [];
-        const canUnlock = s.phyllisCode || hasSkill('lockpick', 55) || hasSkill('science', 55) || hasSkill('repair', 55);
+        const wcElecTool = actionMeta?.toolBonus ?? (typeof toolSkillBonus2274 === 'function' ? toolSkillBonus2274('lockpick', 0, state, { electronic: true }) : 0);
+        const canUnlock = s.phyllisCode || skillVal16('lockpick') + wcElecTool >= 55 || hasSkill('science', 55) || hasSkill('repair', 55);
         if (canUnlock) {
-          wcOpts.push([s.phyllisCode ? 'Key Phyllis’s code (ARCHIVE-08-CALLOWAY) into Crate #409’s dusty Vault-Tec latch.' : 'Crack the pre-war Vault-Tec shipping seal on Crate #409.', () => {
-            const ok = s.phyllisCode ? true : skillRoll16(hasSkill('lockpick', 55) ? 'lockpick' : hasSkill('science', 55) ? 'science' : 'repair', 5).ok;
+          wcOpts.push([s.phyllisCode ? 'Key Phyllis’s code (ARCHIVE-08-CALLOWAY) into Crate #409’s dusty Vault-Tec latch.' : 'Crack the pre-war Vault-Tec electronic latch on Crate #409.' + (wcElecTool ? ' (+' + wcElecTool + '% tool)' : ''), () => {
+            const useLock = !s.phyllisCode && (actionMeta?.electronic || skillVal16('lockpick') + wcElecTool >= 55);
+            const ok = s.phyllisCode ? true
+              : useLock ? skillRoll16('lockpick', 5, Math.random, null, { electronic: true, tool: wcElecTool }).ok
+              : skillRoll16(hasSkill('science', 55) ? 'science' : 'repair', 5).ok;
             if (ok) {
               s.waterChipsFound = true;
               state.bag.waterChipRelic = 1;

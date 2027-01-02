@@ -303,9 +303,10 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
     if (item.look) return lookAtSurface(item);
     if (item.border) {
+      if (yardMode16 !== 'move') return;
       const dest=window.nearestExitCell2274(item.border,item);
       if (!dest) return warn('No clear route to that crossing.');
-      player.running=wantsRun16(event.shiftKey || event.detail>1);
+      player.running=wantsRun16(event.detail>1, !!event.shiftKey);
       return navigate(dest,'',item.border);
     }
     // The desk and emitter can be reached through the Cell B barrier.
@@ -316,12 +317,13 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
       if(ct?.isWild){
         if(ct.dead)return update(ct.name+' lies still.');
-        if(!atkCursor&&!ct.hostile&&ct.skin==='Brahmin')return update(item.examine||ct.name);
+        if(!atkCursor)return examineTarget16('zactor:'+item.id);
         return attackTarget(false,ct);
       }
       if(ct?.isRat){
         if(tryFieldSkill(ct.id))return;
-        return ct.dead?rats.examine(ct):attackTarget(false,ct);
+        if(ct.dead||!atkCursor)return rats.examine(ct);
+        return attackTarget(false,ct);
       }
       if(ct?.roadDog&&ct.dead)return update(ct.name+' lies still.');
       if(ct?.isDog&&!ct.roadDog){
@@ -343,21 +345,29 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         if (inBattle()) return window.queueCombatLoot2274?.(dest, () => openNpcCorpseLoot(ct), 152, true);
         if (dist(player.x - ct.x, player.y - ct.y) <= 148) return openNpcCorpseLoot(ct);
         if (!dest) return;
-        player.running = wantsRun16(event.shiftKey || event.detail > 1);
+        player.running = wantsRun16(event.detail > 1, !!event.shiftKey);
         return navigate(dest, 'npcloot:' + ct.key);
       }
       if (atkCursor && ct) return attackTarget(false, ct);
-      if (ct?.hostile) {
-        if (inBattle()) return warn('Switch to Attack cursor (Right-click or weapon slot) to target ' + ct.name + '.');
-        provokeNpc(ct);
-        return startCombat(true, ct);
+      if (ct?.hostile || inBattle()) {
+        return examineTarget16('zactor:' + item.id);
       }
-      if (inBattle()) return warn('Switch to Attack cursor (Right-click or weapon slot) to target ' + (ct?.name || item.name) + ', or press Enter to end combat.');
+    } else if (yardMode16 === 'attack') {
+      const m = currentZone()?.mapper;
+      const obj = m?.scene?.ids?.get?.(item.id)?.o;
+      if (obj?.door && obj.lock?.level && !obj.door.open) return m.field?.useSkill?.('bash', item.id);
+      return warn('Choose a living target to attack.');
     } else if (inBattle()) {
       if (window.COMBAT_LOOT_PROPS_2274?.has(item.id)) {
         const dest = nearest(...(item.anchor || [item.x, item.y + 36]));
         const opensLoot22 = item.id === 'correctionsArmory' && !!state.story?.correctionsArmoryOpen;
         return window.queueCombatLoot2274?.(dest, () => faceAndUse(item), 160, opensLoot22);
+      }
+      const m = currentZone()?.mapper;
+      const obj = m?.scene?.ids?.get?.(item.id)?.o;
+      if (obj?.door && !obj.door.locked && !(obj.lock?.level > 0 && !obj.door.open)) {
+        const dest = m?.approach && item.goal ? m.approach(item, player.cell) : nearest(...(item.anchor || [item.x, item.y + 36]));
+        if (dest) return window.queueCombatLoot2274?.(dest, () => faceAndUse(item), 160, false);
       }
       return warn('Finish combat first.');
     }
@@ -384,7 +394,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
     }
     if (origin !== dest && !accessiblePath(origin, dest).length) return warn('No path to that spot.');
     pendingZoneAction = null;
-    player.running = wantsRun16(event.shiftKey || event.detail > 1);
+    player.running = wantsRun16(event.detail > 1, !!event.shiftKey);
     navigate(dest);
     if (!player.moving && player.cell === dest) return faceAndUse(item);
     if (player.moving) pendingZoneAction = { item, dest, path: route };
@@ -428,6 +438,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       // Look-only coordinates have no entry in zoneProps. Keep them out
       // of the action and loot registry, including in the original yard.
       if(!item.detail)btn.dataset.zoneProp = id;
+      if(kind !== 'actor' && z.mapper?.scene?.ids?.get?.(id)?.o?.door) btn.dataset.zoneDoor = '1';
       btn.setAttribute('aria-label', item.label || item.name);
       btn.style.left = ax + 'px';
       btn.style.top = ay + 'px';
@@ -435,10 +446,14 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
       let holdTimer = null, didHold = false, holdOrigin = null;
       btn.onpointerdown = e => {
         if (e.button !== 0) return;
+        const armedSkill = !!(selectedSkill() || window.selectedFieldItem2274?.());
+        // Strict Fallout 2: in Move Hex mode (without armed skill/item), clicks pass straight through to walk!
+        if (yardMode16 === 'move' && !armedSkill && !item.border) return;
         e.stopPropagation();
         didHold = false;
         holdOrigin = { x: e.clientX, y: e.clientY };
         clearTimeout(holdTimer);
+        if (yardMode16 !== 'command' || armedSkill || item.border) return;
         const holdTargetId = kind === 'actor' ? 'zactor:' + id : 'zprop:' + id;
         holdTimer = setTimeout(() => {
           didHold = true;
@@ -452,7 +467,7 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         }, 240);
       };
       btn.onpointermove = e => {
-        if (holdOrigin && !didHold && Math.hypot(e.clientX - holdOrigin.x, e.clientY - holdOrigin.y) > 6) {
+        if (holdOrigin && !didHold && Math.hypot(e.clientX - holdOrigin.x, e.clientY - holdOrigin.y) > 14) {
           clearTimeout(holdTimer);
           holdOrigin = null;
         }
@@ -462,6 +477,8 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
         holdOrigin = null;
       };
       btn.onclick = e => {
+        const armedSkill = !!(selectedSkill() || window.selectedFieldItem2274?.());
+        if (yardMode16 === 'move' && !armedSkill && !item.border) return;
         e.stopPropagation();
         clearTimeout(holdTimer);
         btn.blur();
@@ -475,12 +492,12 @@ window.installWorldScrollEngine = function installWorldScrollEngine() {
           if (!inBattle() && !cur?.dead && !cur?.hostile) window.holdNpcPatrol2274?.(id, 2.2);
         }
         const atkCursor = yardMode16 === 'attack' || field.classList.contains('attack-mode');
-        window._hoverZoneBadge = item.look ? 'LOOK' : kind !== 'actor' ? 'USE'
-          : cur?.isRat||cur?.isWild ? (cur.dead||cur.skin==='Brahmin'&&!cur.hostile&&!atkCursor?'LOOK':atkCursor?'':'ATTACK')
-          : cur?.isDog && (cur.dead||!atkCursor) ? 'LOOK'
+        window._hoverZoneBadge = yardMode16 !== 'command' ? ''
+          : item.look ? 'LOOK'
+          : kind !== 'actor' ? 'USE'
+          : (cur?.isRat || cur?.isWild || cur?.hostile || item.skin === 'Radscorpion' || inBattle()) ? (cur?.dead ? 'LOOT' : 'LOOK')
+          : cur?.isDog ? 'LOOK'
           : cur?.dead ? 'LOOT'
-          : atkCursor ? ''
-          : (cur?.hostile || item.skin === 'Radscorpion') ? 'ATTACK'
           : 'TALK';
         if (!modal.open) {
           const line = $('#hint');

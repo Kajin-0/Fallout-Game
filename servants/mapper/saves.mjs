@@ -150,7 +150,7 @@ export function validFuses(s){
 // save or apply a missing owner's appointment to the player.
 const changes=new Set(['jet','buffout','mentats','psycho','radX','mutatedFruit'])
 const timed=new Set([...changes,'beer','whiskey','gammaGulpBeer','roentgenRum','rotGut','healingPowder'])
-const dependency=new Set(['jet','buffout','mentats','psycho','radAway','soda'])
+const dependency=new Set(['jet','buffout','mentats','psycho','radAway','soda','alcohol'])
 function validEffects(s){
   const ex=s.exposure,queue=s.events2274||[]
   const radiation=queue.filter(e=>e.kind==='radiation')

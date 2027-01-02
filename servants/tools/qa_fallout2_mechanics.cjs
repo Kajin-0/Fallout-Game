@@ -42,6 +42,7 @@ function startServer() {
   if (process.env.CHROME_BIN && fs.existsSync(process.env.CHROME_BIN)) launchOpts.executablePath = process.env.CHROME_BIN;
   const browser = await chromium.launch(launchOpts);
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.addInitScript(() => { window.__mapperFixture = true; });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
 

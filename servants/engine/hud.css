@@ -1117,6 +1117,7 @@ body #deck.hud16{position:relative;display:flex;flex:none;align-items:center;jus
 #deck.hud16 #points i{all:unset;flex:none;display:block;height:100%;aspect-ratio:1;border-radius:50%}
 #deck.hud16 #points .lit{background:radial-gradient(circle at 38% 34%,#d6ff9c,#74ee24 32%,#087a0c 72%);box-shadow:0 0 .48cqw #65ee2678}
 #deck.hud16 #points .lit.over10{background:radial-gradient(circle at 36% 32%,#fffde0,#ffe45e 34%,#b3830c 74%);box-shadow:0 0 .56cqw #ffe45eaa}
+#deck.hud16 #points .bonus{background:radial-gradient(circle at 38% 34%,#fffbd1,#ffd93d 34%,#a67200 76%);box-shadow:0 0 .52cqw #ffd93d99}
 #deck.hud16 #ap{position:absolute;opacity:0;pointer-events:none}
 #deck.hud16 .instrument #slot{left:41.9%;top:31.5%;width:28.3%;height:57.2%;border-radius:2%;overflow:hidden;background:transparent;box-shadow:none;border:none;font:normal 2.06cqw/1 Panel;color:#ebc462!important;text-shadow:.08cqw .08cqw #211809,-.06cqw -.06cqw #312515}
 #deck.hud16 .instrument #slot:hover{background-color:#f4c8750d;box-shadow:inset 0 0 .6cqw #e3c56150}
@@ -1214,21 +1215,21 @@ body #deck.hud16{position:relative;display:flex;flex:none;align-items:center;jus
 .inv-display .commands16{margin-top:auto;display:grid;gap:.33cqw}
 .bag16 .commands16 button,.bag16 .popup16 button,.bag16 input{color:#a4f672;border:.12cqw solid #92d86875;padding:.35cqw .5cqw;border-radius:.2cqw;cursor:pointer;font-size:1.84cqw}
 .bag16 .commands16 button:hover,.bag16 .popup16 button:hover,.bag16 .popup16 .hot16{color:#201e15;background:#b5e875}
-.bag16 .popup16{position:absolute;padding:1.1cqw;display:grid;gap:.45cqw;background:linear-gradient(#292b22,#191713);box-shadow:0 .38cqw 1.5cqw #080604c9,inset 0 0 .25cqw #150f09;border:.32cqw ridge #a39065;color:#a9f979;z-index:5;font:2cqw/1.04 var(--readout);border-radius:.45cqw}
-.bag16 .popup16.fo2-icon-menu{padding:0;gap:0;background:none;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;overflow:visible}
-.bag16 .popup16.fo2-icon-menu .yard-anchor16{position:absolute;left:-38px;top:0;width:38px;height:30px;pointer-events:none}
-.bag16 .popup16.fo2-icon-menu.flipped .yard-anchor16{left:auto;right:-38px;transform:scaleX(-1)}
-html.fo2-cursors-native .bag16 .popup16.fo2-icon-menu.flipped .yard-anchor16{transform:none;background-image:var(--fo2-actarrom-img)}
-.bag16 .popup16.fo2-icon-menu button{position:relative;width:40px;height:40px;padding:0;border:0;border-radius:0;display:grid;place-items:center;background:linear-gradient(180deg,#524c38,#343023 48%,#221f17);box-shadow:inset 1px 1px 0 #7b7155,inset -1px -1px 0 #14120c,0 0 0 1px #0f0d09,2px 3px 8px #000a;color:#d9cc9e}
-.bag16 .popup16.fo2-icon-menu button:hover,.bag16 .popup16.fo2-icon-menu button.hot16,.bag16 .popup16.fo2-icon-menu button:focus-visible{background:linear-gradient(180deg,#e4b84b,#c48b22 55%,#8f5f12);box-shadow:inset 1px 1px 0 #ffe899,inset -1px -1px 0 #4a2e06,0 0 0 1px #171004,2px 3px 8px #000c;outline:none}
-.bag16 .popup16.fo2-icon-menu button svg{width:24px;height:24px;stroke:#c4b68c;stroke-width:1.9;fill:none;pointer-events:none}
-.bag16 .popup16.fo2-icon-menu button:hover svg,.bag16 .popup16.fo2-icon-menu button.hot16 svg,.bag16 .popup16.fo2-icon-menu button:focus-visible svg{stroke:#241806}
-html.fo2-cursors-native .bag16 .popup16.fo2-icon-menu button[data-fo2-icon]{background-color:transparent;background-position:center;background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;box-shadow:2px 3px 8px #000b}
-html.fo2-cursors-native .bag16 .popup16.fo2-icon-menu button[data-fo2-icon] svg{display:none}
-.bag16 .popup16.fo2-icon-menu button .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.bag16 .popup16.fo2-icon-menu button .fo2-tip{display:none;position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);padding:2px 6px;background:#14120de6;border:1px solid #8c7a52;border-radius:2px;color:#f7df94;font:normal 12px/1.15 Panel,sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;pointer-events:none;box-shadow:1px 2px 6px #000c;z-index:2}
-.bag16 .popup16.fo2-icon-menu.flipped button .fo2-tip{left:auto;right:calc(100% + 6px)}
-.bag16 .popup16.fo2-icon-menu button:hover .fo2-tip,.bag16 .popup16.fo2-icon-menu button.hot16 .fo2-tip,.bag16 .popup16.fo2-icon-menu button:focus-visible .fo2-tip{display:block}
+.bag16 .popup16,.loot22 .popup16,.b21-shell .popup16{position:absolute;padding:1.1cqw;display:grid;gap:.45cqw;background:linear-gradient(#292b22,#191713);box-shadow:0 .38cqw 1.5cqw #080604c9,inset 0 0 .25cqw #150f09;border:.32cqw ridge #a39065;color:#a9f979;z-index:25;font:2cqw/1.04 var(--readout);border-radius:.45cqw}
+.popup16.fo2-icon-menu{padding:0!important;gap:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:flex!important;flex-direction:column;overflow:visible}
+.popup16.fo2-icon-menu .yard-anchor16{position:absolute;left:-38px;top:0;width:38px;height:30px;pointer-events:none}
+.popup16.fo2-icon-menu.flipped .yard-anchor16{left:auto;right:-38px;transform:scaleX(-1)}
+html.fo2-cursors-native .popup16.fo2-icon-menu.flipped .yard-anchor16{transform:none;background-image:var(--fo2-actarrom-img)}
+.popup16.fo2-icon-menu button{position:relative;width:40px;height:40px;padding:0;border:0;border-radius:0;display:grid;place-items:center;background:linear-gradient(180deg,#524c38,#343023 48%,#221f17);box-shadow:inset 1px 1px 0 #7b7155,inset -1px -1px 0 #14120c,0 0 0 1px #0f0d09,2px 3px 8px #000a;color:#d9cc9e}
+.popup16.fo2-icon-menu button:hover,.popup16.fo2-icon-menu button.hot16,.popup16.fo2-icon-menu button:focus-visible{background:linear-gradient(180deg,#e4b84b,#c48b22 55%,#8f5f12);box-shadow:inset 1px 1px 0 #ffe899,inset -1px -1px 0 #4a2e06,0 0 0 1px #171004,2px 3px 8px #000c;outline:none}
+.popup16.fo2-icon-menu button svg{width:24px;height:24px;stroke:#c4b68c;stroke-width:1.9;fill:none;pointer-events:none}
+.popup16.fo2-icon-menu button:hover svg,.popup16.fo2-icon-menu button.hot16 svg,.popup16.fo2-icon-menu button:focus-visible svg{stroke:#241806}
+html.fo2-cursors-native .popup16.fo2-icon-menu button[data-fo2-icon]{background-color:transparent;background-position:center;background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;box-shadow:2px 3px 8px #000b}
+html.fo2-cursors-native .popup16.fo2-icon-menu button[data-fo2-icon] svg{display:none}
+.popup16.fo2-icon-menu button .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.popup16.fo2-icon-menu button .fo2-tip{display:none;position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);padding:2px 6px;background:#14120de6;border:1px solid #8c7a52;border-radius:2px;color:#f7df94;font:normal 12px/1.15 Panel,sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;pointer-events:none;box-shadow:1px 2px 6px #000c;z-index:2}
+.popup16.fo2-icon-menu.flipped button .fo2-tip{left:auto;right:calc(100% + 6px)}
+.popup16.fo2-icon-menu button:hover .fo2-tip,.popup16.fo2-icon-menu button.hot16 .fo2-tip,.popup16.fo2-icon-menu button:focus-visible .fo2-tip{display:block}
 .bag16 .popup16.quantity{position:absolute;inset:34% auto auto 34%;width:33%;text-align:center;gap:1cqw}
 .bag16 .quantity section{display:flex;justify-content:center;gap:.5cqw}
 .bag16 .quantity button{min-width:4cqw;padding:.4cqw .7cqw}
@@ -1236,7 +1237,7 @@ html.fo2-cursors-native .bag16 .popup16.fo2-icon-menu button[data-fo2-icon] svg{
 .bag16 .ghost16{position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-50%);opacity:.9}
 .bag16.moving16,.bag16.moving16 *{cursor:grabbing!important}
 .bag16.moving16 .over16{cursor:copy!important}
-.bag16 .popup16[hidden]{display:none!important}
+.popup16[hidden]{display:none!important}
 
 
 .lootArt.pistol18{display:block;aspect-ratio:1.1;background:var(--pistol18) center / contain no-repeat!important;mix-blend-mode:normal}
@@ -1308,12 +1309,15 @@ html.fo2-cursors-native .bag16 .popup16.fo2-icon-menu button[data-fo2-icon] svg{
 }
 #deck.hud16 #points i.drain-rtl:not(.lit){animation:apDrainRtl16 240ms ease-out both}
 
-/* Classic Fallout 2 yellow aimed-shot target bullseye badge on the active action box (bottom-right, vector SVG). */
+/* Classic Fallout 2 yellow aimed-shot target bullseye badge on the active action box (bottom-right, vector SVG or native bullseye.frm). */
 #deck.hud16 #slot.aimed:after{
   content:'';display:block;position:absolute;right:3.8%;bottom:8.5%;z-index:2;
   width:2.35cqw;height:2.35cqw;pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23201808' fill-opacity='.74' stroke='%23f2c957' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='6.4' fill='none' stroke='%23f2c957' stroke-width='2.1'/%3E%3Cpath d='M16 2v6.5M16 23.5V30M2 16h6.5M23.5 16H30' stroke='%23ffe680' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23fff2b2'/%3E%3C/svg%3E") center/contain no-repeat;
   filter:drop-shadow(0 .1cqw .2cqw #000c)
+}
+html.fo2-cursors-native #deck.hud16 #slot.aimed:after{
+  background:var(--fo2-bullseye-img) center/contain no-repeat;image-rendering:pixelated
 }
 #deck.hud16 #slot.has-ammo-gauge.aimed:after{right:6.2%}
 
@@ -2734,7 +2738,8 @@ body #deck.hud16:after{transform:scaleX(-1)}
 #modal.loot22[open]{display:block}
 #modal.loot22::backdrop{background:transparent;backdrop-filter:none}
 #modal.loot22 #window{width:100%;height:100%;display:block;overflow:visible;padding:0;container-type:inline-size}
-.loot22 button{all:unset;box-sizing:border-box;cursor:pointer;touch-action:none}
+.loot22 .lootBase{position:relative;width:100%;height:100%}
+.loot22 button:not([role="menuitem"]){all:unset;box-sizing:border-box;cursor:pointer;touch-action:none}
 .loot22 button:focus-visible,.loot22 .over{outline:.23cqw solid #e2c653;outline-offset:-.22cqw}
 .loot22 .face,.loot22 .well{position:absolute;background:radial-gradient(#2c2c2b,#1a1a1a 85%);box-shadow:inset 0 .4cqw 1.3cqw #080807;border-radius:.9cqw;overflow:hidden}
 .loot22 .face{left:8.05%;top:9%;width:12.25%;height:27.3%;object-fit:contain}
@@ -2845,16 +2850,19 @@ html,body,#stage,#field,#world,#enemy,.mark,#deck,#deck *,#yardMenu16,#yardMenu1
 #monitor[data-scroll-dir="down"],#monitor[data-scroll-dir="down"] *{cursor:var(--cur-down)!important}
 
 /* Inventory, Barter & Loot hands / examine cursors (hand.frm <-> actarrow.frm) */
-.bag16 [data-loot],.loot22 .well button,.inv-panel [draggable=true],.inv-armor[draggable=true],.loot-source,.barter21-row,.barter21-row *{cursor:var(--cur-hand)}
+.bag16 [data-loot],.loot22 .well button,.inv-panel [draggable=true],.inv-armor[draggable=true],.loot-source,.barter21-row,.barter21-row *,.b21-shell [data-padd],.b21-shell [data-madd],.b21-shell [data-poff],.b21-shell [data-moff],.b21-shell [data-pcash],.b21-shell [data-mcash]{cursor:var(--cur-hand)}
 .bag16.moving16,.bag16.moving16 *,.bag16.moving16 .over16{cursor:var(--cur-grab)!important}
-.bag16.command16,.bag16.command16 *,.bag16.command16 [data-loot]{cursor:var(--cur-examine)!important}
-.bag16.hold-drag16,.bag16.hold-drag16 *{cursor:none!important}
+.bag16.command16,.bag16.command16 *,.bag16.command16 [data-loot],
+.loot22.command16,.loot22.command16 *,.loot22.command16 .well button,
+.b21-shell.command16,.b21-shell.command16 *,.b21-shell.command16 button{cursor:var(--cur-examine)!important}
+.bag16.hold-drag16,.bag16.hold-drag16 *,.loot22.hold-drag16,.loot22.hold-drag16 *,.b21-shell.hold-drag16,.b21-shell.hold-drag16 *{cursor:none!important}
 
 /* Active playfield: ONLY the Fallout 2 Red Hex, Command Arrow (#cursor16), or Crosshair (#reticle) */
 #field.pointing,#field.pointing #world,#field.pointing #enemy,#field.pointing .mark{cursor:none!important}
-#field.hex-mode.target-hover.pointing #cursor16{display:block}
 #field.hex-mode.pointing #enemy{cursor:none!important}
 #field.dragging27,#field.dragging27 *{cursor:var(--cur-grab)!important}
+/* Ground item subtle highlight when hovered in Command Arrow mode (Fallout 2 item_highlight) */
+#field.cmd-mode .drop21:hover{filter:drop-shadow(0 0 6px #ffe378cc) drop-shadow(0 0 2px #fff2a8);transform:translate(-50%,-50%) scale(1.06)}
 
 /* Action Drop-Down Bar & Modals: hide playfield DOM cursors so only the single Fallout 2 cursor shows */
 #field.menu-hover,#field.menu-hover #yardMenu16,#field.menu-hover #yardMenu16 *{cursor:var(--cur-arrow)!important}
@@ -3427,10 +3435,10 @@ dialog.metal.dialogue.talkhead2274 .th-note{
 #modal.skilldex .sdx-cancel:active .sdx-lamp{
   background:rgba(255,60,30,.28);box-shadow:0 0 8px rgba(255,45,15,.65);
 }
-#field.skill-target,#field.skill-target *{
+#field.skill-target:not([data-pan-edge]),#field.skill-target:not([data-pan-edge]) *{
   cursor:var(--cur-skill)!important
 }
-#field.skill-target.pointing,#field.skill-target.pointing *{
+#field.skill-target.pointing:not([data-pan-edge]),#field.skill-target.pointing:not([data-pan-edge]) *{
   cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2' viewBox='0 0 2 2'%3E%3Crect width='1' height='1' fill='%23ffdc39' fill-opacity='0'/%3E%3C/svg%3E") 1 1,none!important
 }
 #field.skill-target.pointing #reticle{display:block!important}
@@ -3441,8 +3449,7 @@ dialog.metal.dialogue.talkhead2274 .th-note{
 dialog.inventory.use-on-mode .inv-pack button[data-loot]:hover,
 dialog.inventory.use-on-mode .inv-select[data-loot]:not([data-loot=""]):hover{
   background:radial-gradient(ellipse,#ffe48a38,#b88c281c);
-  box-shadow:inset 0 0 0 1px #ffdc66a8;
-  cursor:pointer
+  box-shadow:inset 0 0 0 1px #ffdc66a8
 }
 .inv-use-target{color:#ffe57f;font-weight:700;letter-spacing:.03em;margin:.2em 0}
 .inv-use-hint{margin-top:.6em;padding-top:.35em;border-top:1px solid #79cf5670;color:#ffe57f;font-size:.92em}

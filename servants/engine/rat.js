@@ -234,8 +234,9 @@ const rats = (() => {
     }
   }
   function disturb(){
-    if(!localNest()||inBattle()||state.sneak||state.hp<=0||modal.open||state.ending)return false;
-    const t=getZoneHumanCombatants().find(t=>t.isRat&&!t.dead&&isInMeleeReach(t));
+    if(!localNest()||inBattle()||state.hp<=0||modal.open||state.ending)return false;
+    const t=getZoneHumanCombatants().find(r=>r.isRat&&!r.dead&&isInMeleeReach(r)&&
+      (!state.sneak||!window.fo2WithinPerception2274||window.fo2WithinPerception2274(r,player,{frontCap:4,backCap:2})));
     if(!t)return false;
     route=[];plan=null;swipe=null;maleMotion.cancelRoute();
     player.moving=false;player.step=-1;player.phase=0;

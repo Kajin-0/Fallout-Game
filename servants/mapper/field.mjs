@@ -156,8 +156,8 @@ export function field(session){
       api.door(o.id,!o.door.open)
       if(api.state.sneak&&typeof window!=='undefined'&&typeof window.skillRoll16==='function'){
         if(!window.skillRoll16('sneak',-15).ok){
-          api.state.sneak=false
-          window.renderStatus16?.()
+          if(typeof window.stopSneak2274==='function')window.stopSneak2274()
+          else{api.state.sneak=false;window.renderStatus16?.()}
           api.note(name(o)+(o.door.open?' opens.':' closes.')+' The noise breaks your Sneak.')
           return
         }
@@ -230,7 +230,10 @@ export function field(session){
       if(skill==='bash'){
         if(!canBash)return api.warn('It holds firm. Needs ST '+bashST+' (or a Crowbar for +2 ST).')
         o.door.locked=false
-        if(api.state.sneak){api.state.sneak=false;if(typeof window!=='undefined')window.renderStatus16?.()}
+        if(api.state.sneak){
+          if(typeof window!=='undefined'&&typeof window.stopSneak2274==='function')window.stopSneak2274()
+          else{api.state.sneak=false;if(typeof window!=='undefined')window.renderStatus16?.()}
+        }
         api.note('You force open '+name(o)+(crowBonus?' with your Crowbar':' by brute strength')+' — the latch cracks loudly!')
         return door(o)
       }

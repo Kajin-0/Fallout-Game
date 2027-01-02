@@ -49,6 +49,7 @@ function serve() {
   }
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.addInitScript(() => { window.__mapperFixture = true; });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -139,7 +140,8 @@ function serve() {
       const robot = { x: player.x + 40, y: player.y, isNpc: true, isRobot: true, dt: 0, dr: 0, ac: 0, hp: 50 };
       const gunMode = { id: 'pistol', weapon: 'pistol', skill: 'smallGuns', ammoType: 'ammo9mmBall', minDamage: 10, maxDamage: 10, range: 2 };
       const fireMode = { id: 'pistol', weapon: 'flamer', skill: 'bigGuns', energy: 'fire', ammoType: 'ammo9mmBall', minDamage: 10, maxDamage: 10, range: 2 };
-      const expMode = { id: 'pistol', weapon: 'rocketLauncher', skill: 'bigGuns', energy: 'explode', ammoType: 'ammo9mmBall', minDamage: 10, maxDamage: 10, range: 2 };
+      const expMode = { id: 'spear', energy: 'explode', minDamage: 10, maxDamage: 10 };
+      const rocketMode = { id: 'pistol', weapon: 'rocketLauncher', skill: 'bigGuns', energy: 'explode', ammoType: 'ammo9mmBall', minDamage: 10, maxDamage: 10, range: 2 };
       const baseGun = applyAmmoAndTraitsDamage21(gunMode, 10, 0, false, state.profile, human);
       state.perks = ['bonusRangedDmg', 'bonusRangedDmg'];
       const brdGun = applyAmmoAndTraitsDamage21(gunMode, 10, 0, false, state.profile, human);
@@ -150,6 +152,7 @@ function serve() {
       const pyroDmg = applyAmmoAndTraitsDamage21(fireMode, 10, 0, false, state.profile, human);
       state.perks = ['demolitionExpert'];
       const demoDmg = applyAmmoAndTraitsDamage21(expMode, 10, 0, false, state.profile, human);
+      const demoRocket = applyAmmoAndTraitsDamage21(rocketMode, 10, 0, false, state.profile, human);
       // Living Anatomy selection adds +10% Doctor permanently
       state.perks = [];
       const docBefore = skillVal16('doctor');
@@ -176,7 +179,7 @@ function serve() {
         brdDelta: brdGun - baseGun,
         laHumanDelta: laHuman - baseGun, laRobotDelta: laRobot - baseGun,
         docDelta: docAfter - docBefore,
-        pyroDelta: pyroDmg - 10, demoDelta: demoDmg - 10,
+        pyroDelta: pyroDmg - 10, demoDelta: demoDmg - 10, demoRocketDelta: demoRocket - 10,
         slayerCrit: slayerHit.critical, sniperCrit: sniperHit.critical,
         silentDeathFlag: !!sdHit.silentDeath, silentDeathDmg: sdHit.damage,
         evadeGuard
@@ -184,7 +187,7 @@ function serve() {
     });
     check(perksCombat.perkCount >= 45 && perksCombat.brdDelta === 4 &&
           perksCombat.laHumanDelta === 5 && perksCombat.laRobotDelta === 0 && perksCombat.docDelta === 10 &&
-          perksCombat.pyroDelta === 5 && perksCombat.demoDelta === 10 &&
+          perksCombat.pyroDelta === 5 && perksCombat.demoDelta === 10 && perksCombat.demoRocketDelta === 0 &&
           perksCombat.slayerCrit && perksCombat.sniperCrit &&
           perksCombat.silentDeathFlag && perksCombat.silentDeathDmg >= 20 &&
           perksCombat.evadeGuard === 12,

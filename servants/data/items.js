@@ -384,13 +384,13 @@ Object.assign(window.SERVANTS_ITEMS, {
   },
   whiskey: {
     name: "Cassidy's Brahmin Whiskey",
-    dose: {pid:125, group:'alcohol', duration:30, pe:-1},
+    chem: { id: 'whiskey', pid:125, tag:'WHISKEY', group:'alcohol', duration:30, pe:-1, healHp:8, risk:10, onset:180, withdraw:{pe:-1,ag:-1} },
     kind: 'Chem',
     verb: 'DRINK',
     weight: 1,
     value: 25,
     equippable: false,
-    description: 'Smooth amber wasteland whiskey poured at The Spittoon. Restores 8 HP and reduces PE by one for 30 minutes.',
+    description: 'Smooth amber wasteland whiskey poured at The Spittoon. Restores 8 HP and reduces PE by one for 30 minutes. Addiction risk 10%.'
   },
   bookScience: {
     name: 'Big Book of Science',
@@ -587,7 +587,7 @@ Object.assign(window.SERVANTS_ITEMS, {
 
   // Weapons — Small Guns, Big Guns, Energy Weapons, Melee, Unarmed & Throwing (27)
   pistol14mm: weapon('14mm pistol',4,1100,4,12,22,24,6,['ammo14mmAP'],{perk:'Accurate'}),
-  greaseGun: weapon('M3A1 "Grease Gun" SMG',7,1750,4,10,20,20,30,['ammo45'],{ap:4,burst:8,burstRange:15,burstAp:5}),
+  greaseGun: weapon('M3A1 "Grease Gun" SMG',7,1750,4,10,20,20,30,['ammo45'],{twoHanded:true,ap:4,burst:8,burstRange:15,burstAp:5}),
   tommyGun: weapon('Tommy Gun',7,1200,6,3,20,32,50,['ammo45'],{twoHanded:true,burst:10,burstRange:16}),
   hkP90c: weapon('H&K P90c',8,2500,4,12,16,30,24,['ammo','ammoAP'],{ap:4,burst:12,burstRange:25,burstAp:5}),
   hkG11: weapon('H&K G11',8,6500,5,10,20,35,50,['ammo47mm'],{twoHanded:true,burst:5,burstRange:30}),
@@ -622,7 +622,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
-    chem: { id: 'beer', pid:124, tag:'BEER', group:'alcohol', duration:30, pe:-1 },
+    chem: { id: 'beer', pid:124, tag:'BEER', group:'alcohol', duration:30, pe:-1, risk:10, onset:180, withdraw:{pe:-1,ag:-1} },
     description: 'Home-brewed beer. −1 PE for 30 minutes. Banned past Vault City’s Inner Gate.'
   },
   gammaGulpBeer: {
@@ -632,7 +632,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
-    chem: { id: 'gammaGulpBeer', pid:310, tag:'GAMMA GULP', group:'alcohol', duration:30, pe:-1, localRads:5 },
+    chem: { id: 'gammaGulpBeer', pid:310, tag:'GAMMA GULP', group:'alcohol', duration:30, pe:-1, localRads:5, risk:10, onset:180, withdraw:{pe:-1,ag:-1} },
     description: 'Gecko beer. −1 PE for 30 minutes, +5 rads. Contraband in Vault City.'
   },
   roentgenRum: {
@@ -642,7 +642,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 10,
     equippable: false,
-    chem: { id: 'roentgenRum', pid:311, tag:'ROENTGEN RUM', group:'alcohol', duration:30, pe:-2, localRads:10 },
+    chem: { id: 'roentgenRum', pid:311, tag:'ROENTGEN RUM', group:'alcohol', duration:30, pe:-2, localRads:10, risk:10, onset:180, withdraw:{pe:-1,ag:-1} },
     description: 'Gecko-distilled rum. −2 PE for 30 minutes, +10 rads.'
   },
   rotGut: {
@@ -652,7 +652,7 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 5,
     equippable: false,
-    chem: { id: 'rotGut', pid:469, tag:'ROT GUT', group:'alcohol', duration:30, pe:-2 },
+    chem: { id: 'rotGut', pid:469, tag:'ROT GUT', group:'alcohol', duration:30, pe:-2, risk:10, onset:180, withdraw:{pe:-1,ag:-1} },
     description: 'Harsh moonshine. −2 PE for 30 minutes.'
   },
   psycho: {
@@ -673,8 +673,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     weight: 0,
     value: 300,
     equippable: false,
-    chem: { id: 'radX', pid:109, tag:'RAD-X +50%', change:1440, duration:2880, radRes:50, after:{radRes:25} },
-    description: 'Radiation resistance +50 for a day, then +25 for another day.'
+    chem: { id: 'radX', pid:109, tag:'RAD-X +50%', change:1440, duration:2880, radRes:50, after:{radRes:25}, limit:4 },
+    description: 'Radiation resistance +50 for a day, then +25 for another day (stacks up to 2 doses).'
   },
   radAway: {
     name: 'RadAway',
@@ -906,9 +906,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 375,
     equippable: true,
     targetUse: true,
-    lockBonus: 20,
     elecLockBonus: 35,
-    description: 'Wattz Electronics Micromanipulator FingerLock bypass rig (+35% Lockpick on electronic security locks, +20% on standard locks).'
+    description: 'Wattz Electronics Micromanipulator FingerLock bypass rig (+35% Lockpick on electronic security locks only).'
   },
   electronicLockpickMk2: {
     name: 'Electronic Lockpick MKII',
@@ -918,9 +917,8 @@ Object.assign(window.SERVANTS_ITEMS, {
     value: 750,
     equippable: true,
     targetUse: true,
-    lockBonus: 25,
     elecLockBonus: 55,
-    description: 'Upgraded military-grade electronic bypass suite (+55% Lockpick on electronic security locks, +25% on standard locks).'
+    description: 'Upgraded military-grade electronic bypass suite (+55% Lockpick on electronic security locks only).'
   },
   crowbar: Object.assign(
     weapon('Crowbar', 5, 65, 5, 3, 10, 1, 0, [], {

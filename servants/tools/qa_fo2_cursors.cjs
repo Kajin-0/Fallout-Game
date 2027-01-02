@@ -13,7 +13,29 @@ const root = path.resolve(__dirname, '..');
 const targetHtml = process.argv[2] || path.join(root, 'index.html');
 const privateManifest = path.join(root, 'art', 'cursors-private', 'manifest.js');
 
-require('../../build22/browser.cjs')(targetHtml, out, async ({ p, ev, key, snap }) => {
+const { chromium } = require('playwright');
+const { pathToFileURL } = require('node:url');
+
+async function runBrowser(file, outDir, fn) {
+  const bin = process.env.CHROME_BIN || '';
+  const b = await chromium.launch({ executablePath: fs.existsSync(bin) ? bin : undefined, args: ['--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'] });
+  const errors = [];
+  try {
+    const p = await b.newPage({ offline: true, viewport: { width: 1280, height: 864 } });
+    await p.addInitScript(() => { window.__mapperFixture = true; });
+    p.on('pageerror', e => { console.error(String(e).slice(0, 220)); errors.push(String(e).slice(0, 200)); });
+    p.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 120)); });
+    p.on('request', r => { if (/^https?:/.test(r.url())) errors.push(r.url().slice(0, 150)); });
+    p.setDefaultTimeout(16000);
+    await p.goto(pathToFileURL(path.resolve(file)).href, { timeout: 30000 });
+    await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 18000 });
+    const ev = (f, v) => p.evaluate(f, v), key = k => p.keyboard.press(k), snap = name => p.screenshot({ path: path.join(outDir, name + '.png') });
+    await fn({ p, ev, key, snap, errors });
+    assert.deepEqual(errors, []);
+  } finally { await b.close(); }
+}
+
+runBrowser(targetHtml, out, async ({ p, ev, key, snap }) => {
   p.setDefaultTimeout(16000);
   await ev(() => { restart({ keepCharacter: false }); hide(); });
 
@@ -66,8 +88,19 @@ require('../../build22/browser.cjs')(targetHtml, out, async ({ p, ev, key, snap 
   assert.equal(edgeFlip, true, 'Command cursor flips to actarrom near right edge');
   console.log('PASS 3: Command arrow default action icon + right-edge actarrom flip');
 
-  // 4. Hold-LMB (~240ms) vertical 44x44 action menu + vertical drag-select + release execution on core target
-  await ev(() => { state.history = []; });
+  // 4. Strict Move Hex vs Command Arrow separation + Authentic Hold-LMB vertical 40x40 action menu
+  await ev(() => { setYardMode16('move', true); state.history = []; });
+  await p.mouse.move(vanceScreen[0], vanceScreen[1]);
+  const moveHoverCheck = await ev(() => ({
+    mode: yardMode16,
+    targetHover: field.classList.contains('target-hover'),
+    cmdVisible: getComputedStyle(document.getElementById('cursor16')).display !== 'none'
+  }));
+  assert.deepEqual(moveHoverCheck, { mode: 'move', targetHover: false, cmdVisible: false },
+    'Move Hex mode never morphs to Command arrow over NPCs: ' + JSON.stringify(moveHoverCheck));
+
+  // Switch back to Command Arrow mode & open Hold-LMB on Vance
+  await ev(() => { setYardMode16('command', true); state.history = []; });
   await p.mouse.move(vanceScreen[0], vanceScreen[1]);
   await p.mouse.down({ button: 'left' });
   await p.waitForFunction(() => yardMenuOpen16 === true, null, { timeout: 2000 });
@@ -77,6 +110,8 @@ require('../../build22/browser.cjs')(targetHtml, out, async ({ p, ev, key, snap 
     yardOpenClass: field.classList.contains('yard-menu-open'),
     anchorExists: !!document.querySelector('#yardMenu16 .yard-anchor16'),
     firstHot: document.querySelector('#yardMenu16 button')?.classList.contains('hot16'),
+    firstAct: document.querySelector('#yardMenu16 button')?.dataset.icon,
+    secondAct: document.querySelectorAll('#yardMenu16 button')[1]?.dataset.icon,
     btnCount: document.querySelectorAll('#yardMenu16 button').length,
     firstSize: (() => {
       const r = document.querySelector('#yardMenu16 button')?.getBoundingClientRect();
@@ -85,15 +120,54 @@ require('../../build22/browser.cjs')(targetHtml, out, async ({ p, ev, key, snap 
   }));
   assert(holdOpen.menuOpen && holdOpen.holdClass && holdOpen.yardOpenClass && holdOpen.anchorExists && holdOpen.firstHot,
     'Hold menu opened with frozen anchor & pre-highlighted top icon: ' + JSON.stringify(holdOpen));
+  assert.equal(holdOpen.firstAct, 'talk', 'Authentic FO2: primary quick-click action (Talk) is index 0 on top of Hold Menu');
+  assert.equal(holdOpen.secondAct, 'look', 'Authentic FO2: Look (binoculars) is directly below Talk');
   assert.deepEqual(holdOpen.firstSize, [40, 40], 'Action icon buttons are native 1:1 40x40 Fallout 2 tiles');
-  // Release immediately on pre-highlighted Look button -> examines Vance!
+  // Drag down 1 tile to highlight Look, then release -> examines Vance!
+  const lookY = await ev(() => {
+    const r = document.querySelectorAll('#yardMenu16 button')[1].getBoundingClientRect();
+    return r.top + r.height / 2;
+  });
+  await p.mouse.move(vanceScreen[0], lookY, { steps: 3 });
   await p.mouse.up({ button: 'left' });
   const lookRan = await ev(() => !yardMenuOpen16 && state.history.some(h => /You see:/i.test(h)));
-  assert(lookRan, 'Releasing hold-LMB executes highlighted Look action and closes menu');
-  console.log('PASS 4: core target Hold-LMB 44x44 icon menu + release execution');
+  assert(lookRan, 'Releasing hold-LMB on Look executes examine and closes menu');
+  console.log('PASS 4: strict Move separation + authentic Fallout 2 top-action Hold-LMB 40x40 menu');
+
+  // 4b. Shift XOR Always Run + Loot/Barter Hand<->Arrow toggle + Bonus Move yellow AP pips
+  const extraChecks = await ev(() => {
+    const prevRun = alwaysRun16;
+    alwaysRun16 = false;
+    const shiftRunsWhenOff = wantsRun16(false, true) === true && wantsRun16(false, false) === false;
+    alwaysRun16 = true;
+    const shiftWalksWhenOn = wantsRun16(false, true) === false && wantsRun16(false, false) === true;
+    alwaysRun16 = prevRun;
+
+    // Self Rotate in Command Hold Menu
+    const dirBefore = [player.dir, player.row];
+    rotatePlayerClockwise2274();
+    const dirAfter = [player.dir, player.row];
+    const rotated = dirBefore[0] !== dirAfter[0] || dirBefore[1] !== dirAfter[1];
+
+    // Bonus Move yellow pips
+    state.perks = ['bonusMove'];
+    startCombat(false, null);
+    state.combat.ap = 6;
+    state.combat.freeMoveAP = 2;
+    renderVitalsCE16();
+    const pips = [...document.querySelectorAll('#points i')];
+    const bonusPips = pips.filter(el => el.classList.contains('bonus')).length;
+    leaveBattle('done');
+    state.perks = [];
+
+    return { shiftRunsWhenOff, shiftWalksWhenOn, rotated, bonusPips };
+  });
+  assert(extraChecks.shiftRunsWhenOff && extraChecks.shiftWalksWhenOn && extraChecks.rotated && extraChecks.bonusPips === 2,
+    'Shift XOR Always Run, Self Rotate, and Bonus Move yellow AP pips verified: ' + JSON.stringify(extraChecks));
+  console.log('PASS 4b: Shift XOR Always Run, Self Rotate, and Bonus Move yellow AP pips');
 
   // 5. Custom-zone Hold-LMB drag-release (Bram in outerCourtyard — verifies world_scroll.js fix!)
-  await ev(() => { travelToZone('outerCourtyard', [1190, 685]); hide(); state.history = []; });
+  await ev(() => { travelToZone('outerCourtyard', [1190, 685]); hide(); setYardMode16('command', true); state.history = []; });
   const bramPt = await ev(() => {
     const el = document.querySelector('[data-zone-prop="courtyardTrader"]');
     const r = el.getBoundingClientRect();
@@ -233,6 +307,7 @@ require('../../build22/browser.cjs')(targetHtml, out, async ({ p, ev, key, snap 
     // Inventory hold-LMB 44x44 icon menu (look, use, unload, drop, cancel)
     await ev(() => {
       state.bag.pistol = 1; state.bag.shot = 2;
+      weaponState('pistol').rounds = 6;
       openInventory();
     });
     await p.waitForFunction(() => modal.open && !!document.querySelector('.bag16 [data-loot="pistol"]'));

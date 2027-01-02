@@ -190,6 +190,7 @@ function drawDialogueWorld2274(actor) {
 }
 
 function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, focus, group, resume}, content) {
+  if (!interaction && !group && state?.sneak && typeof stopSneak2274 === 'function') stopSneak2274();
   const stage = pane.querySelector('.th-stage');
   // The shell is independent of portrait availability. A broken optional
   // manifest URL must not downgrade a conversation to a system window.
@@ -1734,8 +1735,12 @@ window.radResist2274 = radResist2274;
 
 function applyRadiation2274(rawRads, source = '', s = state) {
   if (!s || !(rawRads > 0)) return 0;
+  let effectiveRaw = rawRads;
+  if ((s.bag?.rubberBoots || 0) > 0 && /goo|toxic|sludge|runoff|puddle|floor|cistern|spill/i.test(String(source || ''))) {
+    effectiveRaw = Math.floor(effectiveRaw / 2);
+  }
   const radRes = radResist2274(s);
-  const gained = rawRads - Math.floor(rawRads * radRes / 100);
+  const gained = effectiveRaw - Math.floor(effectiveRaw * radRes / 100);
   if (!gained) return 0;
   const previous = s.rads || 0;
   s.rads = previous + gained;
@@ -2100,7 +2105,7 @@ function renderStatus16() {
     pills.push('<button type="button" class="pill16 over21" data-status="fuse" title="Drop or disarm a live explosive"><i></i>LIVE FUSE</button>');
   const addictedList = Object.keys(state.chems?.addicted || {});
   if (addictedList.length) {
-    const names = addictedList.map(k => goods?.[k]?.name || k).join(', ');
+    const names = addictedList.map(k => goods?.[k]?.name || (k === 'alcohol' ? 'Alcohol' : k)).join(', ');
     pills.push('<button type="button" class="pill16 addicted21" data-status="addicted" title="Chem addiction (' + names + '). Jet requires Jet Antidote. Clinics treat other addictions."><i></i>ADDICTED</button>');
   }
   if (typeof isOverloaded21 === 'function' && isOverloaded21()) {
@@ -2108,6 +2113,9 @@ function renderStatus16() {
   }
   if (state.sneak) {
     pills.push('<button type="button" class="pill16 sneak" data-status="sneak" title="Sneak active. Click or press X to stand up."><i></i>SNEAK</button>');
+  }
+  if (typeof readLoads2274 === 'function' && readLoads2274(state, 'geigerCounter').some(m => m?.nextDrain)) {
+    pills.push('<button type="button" class="pill16 run" data-status="geiger" title="Geiger Counter active and draining battery. Click to open Inventory."><i></i>GEIGER ON</button>');
   }
   const availPk = typeof availablePerks2274 === 'function' ? availablePerks2274() : 0;
   if (((state.levelUps || 0) > 0 && (state.profile?.skillPoints || 0) > 0) || availPk > 0) {
@@ -2128,7 +2136,7 @@ function renderStatus16() {
       else if (s === 'poison' || s === 'crippled') skill16();
       else if (s === 'radiated' || s === 'level') character();
       else if (s === 'addicted') openPipBoy21('status');
-      else if (s === 'over') openInventory();
+      else if (s === 'over' || s === 'geiger') openInventory();
     };
   });
 }
@@ -2143,12 +2151,12 @@ function renderVitalsCE16() {
   const active = inBattle();
   $('#deck').classList.toggle('fighting', active);
   $('#field').classList.toggle('fighting', active);
-  $('#field').classList.toggle('enemy-turn37', active && c.turn !== 'player');
+  $('#field').classList.toggle('enemy-turn37', (active && (c.turn !== 'player' || !!c.action)) || !!gate18 || !!motion20);
   const invAp = (typeof hasPerk2274 === 'function' && hasPerk2274('quickPockets')) ? 2 : 4;
   $('#pack').title = active ? 'Inventory (I) · ' + invAp + ' AP' : 'Inventory (I)';
   for (const m of document.querySelectorAll('#markers .mark')) {
     const pid = m.dataset.zoneProp || m.dataset.id || '';
-    const isLootBox = !!(window.COMBAT_LOOT_PROPS_2274 && window.COMBAT_LOOT_PROPS_2274.has(pid)) || (state.room && pid === 'console');
+    const isLootBox = !!(window.COMBAT_LOOT_PROPS_2274 && window.COMBAT_LOOT_PROPS_2274.has(pid)) || (state.room && pid === 'console') || m.dataset.zoneDoor === '1';
     m.inert = active && !m.dataset.zoneActor && !isLootBox;
   }
   $('#actionbar').hidden = !active;
@@ -2181,19 +2189,23 @@ function renderVitalsCE16() {
   }
   $('#round').classList.toggle('hostile', c.turn !== 'player');
   const maxAPNow = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : 10;
+  const freeMove = Math.max(0, c.freeMoveAP || 0);
   const actionbar = $('#actionbar');
-  if (actionbar) actionbar.title = 'Action Points: ' + c.ap + ' / ' + maxAPNow + (c.ap > 10 ? ' (gold pips = +' + (c.ap - 10) + ' overdrive AP)' : '');
+  if (actionbar) actionbar.title = 'Action Points: ' + c.ap + ' / ' + maxAPNow + (c.ap > 10 ? ' (gold pips = +' + (c.ap - 10) + ' overdrive AP)' : '') + (freeMove > 0 ? ' (+' + freeMove + ' free move AP)' : '');
   const visibleLit = Math.max(0, Math.min(10, c.ap));
   const over10Count = Math.max(0, Math.min(10, c.ap - 10));
   if (pts) {
     pts.dataset.ap = String(c.ap);
+    pts.dataset.freeMove = String(freeMove);
     const draining = prevLitAP16 > visibleLit;
     for (let i = 0; i < pts.children.length; i++) {
       const pip = pts.children[i];
       const lit = i < visibleLit;
+      const bonus = !lit && i < Math.min(10, visibleLit + freeMove);
       const justSpent = draining && i >= visibleLit && i < prevLitAP16;
       pip.classList.toggle('lit', lit);
       pip.classList.toggle('over10', lit && i < over10Count);
+      pip.classList.toggle('bonus', bonus);
       pip.classList.remove('spend', 'short');
       if (justSpent) {
         pip.classList.remove('drain-rtl');
@@ -2471,9 +2483,9 @@ const ICONS16 = {
   cancel: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/></svg>'
 };
 const FO2_ACT_ARROW_SVG16 = `<svg viewBox="0 0 29 23">
-  <path d="M1 1 L22 9 L14.5 12.2 L27.2 20.5 L24.8 22.3 L12.2 14.1 L9 21 Z" fill="#bfa54a" stroke="#161006" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M3.2 2.8 L18.5 8.8 L13.2 11.1 L9.4 17.4 Z" fill="#f2dc82" fill-opacity=".68" stroke="none"/>
-  <path d="M15.2 12.8 L26.2 20.1 L24.5 21.5 L13.5 14.2 Z" fill="#8c2618" stroke="none"/>
+  <path d="M1 1 L22 9 L14.5 12.2 L27.2 20.5 L24.8 22.3 L12.2 14.1 L9 21 Z" fill="#a8281a" stroke="#160906" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M3.2 2.8 L18.5 8.8 L13.2 11.1 L9.4 17.4 Z" fill="#df5b3e" fill-opacity=".75" stroke="none"/>
+  <path d="M15.2 12.8 L26.2 20.1 L24.5 21.5 L13.5 14.2 Z" fill="#6b140c" stroke="none"/>
 </svg>`;
 const FO2_NATIVE_ICONS16 = new Set(['look', 'talk', 'use', 'item', 'skill', 'push', 'drop', 'unload', 'rotate', 'cancel']);
 window.FO2_ICONS16 = ICONS16;
@@ -2572,6 +2584,85 @@ function ensureYardUI16() {
   }
 }
 
+function openItemHoldMenu2274(hostEl, clientX, clientY, acts) {
+  if (!hostEl || !acts?.length) return null;
+  hostEl.querySelector('.fo2-sub-popup')?.remove();
+  const pop = document.createElement('div');
+  pop.className = 'popup16 fo2-icon-menu fo2-sub-popup';
+  const anchor = document.createElement('div');
+  anchor.className = 'yard-anchor16';
+  anchor.setAttribute('aria-hidden', 'true');
+  anchor.innerHTML = FO2_ACT_ARROW_SVG16;
+  pop.append(anchor);
+  const close = () => {
+    pop.remove();
+    hostEl.classList.remove('hold-drag16');
+    window.removeEventListener('pointermove', onMove, true);
+    window.removeEventListener('pointerup', onUp, true);
+  };
+  const btns = acts.map((a, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.className = a.cls || '';
+    const ik = a.icon || 'use';
+    b.dataset.icon = ik;
+    if (FO2_NATIVE_ICONS16.has(ik)) b.dataset.fo2Icon = ik;
+    b.setAttribute('aria-label', a.label);
+    b.title = a.label;
+    b.innerHTML = (ICONS16[ik] || ICONS16.use) + '<span class="sr-only">' + a.label + '</span><em class="fo2-tip" aria-hidden="true">' + a.label + '</em>';
+    b.onclick = e => { e.stopPropagation(); close(); a.fn(); };
+    if (idx === 0) b.classList.add('hot16');
+    pop.append(b);
+    return b;
+  });
+  hostEl.append(pop);
+  hostEl.classList.add('hold-drag16');
+  const b = hostEl.getBoundingClientRect();
+  const lx = clientX - b.left, ly = clientY - b.top;
+  const colW = pop.offsetWidth || 40, colH = pop.offsetHeight || (acts.length * 40);
+  const flipped = lx > b.width - (colW + 60);
+  pop.classList.toggle('flipped', flipped);
+  const left = Math.max(4, Math.min(b.width - colW - 4, flipped ? (lx - colW - 38) : (lx + 38)));
+  const top = Math.max(6, Math.min(b.height - colH - 6, ly));
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+  anchor.style.top = Math.max(0, Math.min(Math.max(0, colH - 30), ly - top)) + 'px';
+  const geom = {
+    topY: b.top + top,
+    rowH: colH / Math.max(1, acts.length),
+    minX: Math.min(clientX, b.left + left) - 68,
+    maxX: Math.max(clientX, b.left + left + colW) + 68
+  };
+  const pickBtn = (cx, cy) => {
+    const direct = document.elementFromPoint(cx, cy)?.closest('.fo2-sub-popup button');
+    if (direct) return direct;
+    if (cx < geom.minX || cx > geom.maxX) return null;
+    const idx = Math.max(0, Math.min(btns.length - 1, Math.floor((cy - geom.topY) / Math.max(16, geom.rowH))));
+    return btns[idx] || null;
+  };
+  const onMove = e => {
+    const hit = pickBtn(e.clientX, e.clientY);
+    btns.forEach(btn => btn.classList.toggle('hot16', btn === hit));
+  };
+  const onUp = e => {
+    const hit = pickBtn(e.clientX, e.clientY);
+    close();
+    if (hit) hit.click();
+  };
+  window.addEventListener('pointermove', onMove, true);
+  window.addEventListener('pointerup', onUp, true);
+  audio.play('tick');
+  return close;
+}
+window.openItemHoldMenu2274 = openItemHoldMenu2274;
+
+// Suppress native OS browser context menu across HUD, modals, and playfield (Fallout 2 captures all right-clicks).
+window.addEventListener('contextmenu', e => {
+  if (e.target && e.target.closest && e.target.closest('input,textarea,[contenteditable]')) return;
+  e.preventDefault();
+});
+
 function closeYardMenu16() {
   if (!yardMenuEl16) return;
   yardMenuEl16.hidden = true;
@@ -2613,7 +2704,26 @@ function cycleYardMode16() {
   }
 }
 
+function rotatePlayerClockwise2274() {
+  if (!ready || !player || player.moving || motion20 || gate18 || modal.open) return false;
+  const ring = [[1, 1], [-1, 1], [-1, 0], [-1, -1], [1, -1], [1, 0]];
+  const idx = ring.findIndex(([d, r]) => d === (player.dir || 1) && r === (player.row || 0));
+  const [nd, nr] = ring[(idx + 1 + ring.length) % ring.length];
+  player.dir = nd; player.row = nr;
+  audio.play('tick');
+  if (typeof renderScene16 === 'function') renderScene16(0);
+  return true;
+}
+window.rotatePlayerClockwise2274 = rotatePlayerClockwise2274;
+
 function examineTarget16(id) {
+  if (id === 'player') {
+    startAudio(); hint(''); audio.play('tick');
+    const nm = state.profile?.name || 'Courier';
+    const cond = examineCondition21(state.hp, state.maxHP);
+    update('You see: ' + nm + '. ' + cond + ' [HP ' + state.hp + '/' + state.maxHP + ' · AC ' + (state.ac + (state.combat?.guard || 0)) + ']');
+    return;
+  }
   if(id==='zactor:yardDog')return yardDog.examine();
   startAudio(); hint(''); audio.play('tick');
   const aware = typeof hasPerk2274 === 'function' && hasPerk2274('awareness');
@@ -2679,7 +2789,11 @@ function targetSkillAction16(id) {
 }
 
 function openUseItemMenu2274(directTarget) {
-  if (!canManage() || inBattle() || modal.open || !directTarget) return;
+  if (!canManage() || modal.open || !directTarget) return;
+  if (inBattle()) {
+    const cost = (typeof hasPerk2274 === 'function' && hasPerk2274('quickPockets')) ? 2 : 4;
+    if ((state.combat?.ap || 0) < cost) { audio.play('denied'); return warn('Not enough Action Points.'); }
+  }
   clearFieldSkill();
   startAudio(); audio.play('ui');
   inventory(null, { useOn: directTarget });
@@ -2807,7 +2921,8 @@ function lookAtSurface(item,title){
 }
 function openYardMenu16(id, clientX, clientY, propMeta = null, fromHold = false) {
   ensureYardUI16();
-  const ct = typeof resolveTargetById === 'function' ? resolveTargetById(id) : null;
+  const isSelf = id === 'player';
+  const ct = isSelf ? null : (typeof resolveTargetById === 'function' ? resolveTargetById(id) : null);
   const isZoneNpc = id.startsWith('zactor:');
   const isZoneProp = id.startsWith('zprop:');
   const cleanPropId = isZoneProp ? id.slice(6) : id;
@@ -2815,36 +2930,64 @@ function openYardMenu16(id, clientX, clientY, propMeta = null, fromHold = false)
   const isEnemy = id === 'enemy';
   const isCompTarget = !!ct && allCompanions2274().includes(ct);
   if ((isZoneNpc || id.startsWith('companion:')) && !ct) return;
-  const title = propMeta?.name || ct?.name || (id === 'walker21' ? 'Roxy' : id.startsWith('__drop:') ? (goods[state.drops?.[Number(id.slice(7))]?.id]?.name || 'Dropped item') : (NAMES16[id] || targets[id]?.name || targets[id]?.label || cleanPropId));
+  const title = isSelf ? (state.profile?.name || 'You')
+    : (propMeta?.name || ct?.name || (id === 'walker21' ? 'Roxy' : id.startsWith('__drop:') ? (goods[state.drops?.[Number(id.slice(7))]?.id]?.name || 'Dropped item') : (NAMES16[id] || targets[id]?.name || targets[id]?.label || cleanPropId)));
   const acts = [];
-  if (isZoneProp && propMeta) {
-    acts.push({ icon: 'look', label: 'Look', fn: () => { audio.play('tick'); lookAtSurface(propMeta,title); } });
-    if (!inBattle() && !propMeta.look) {
+  const tMeta = isSelf
+    ? { id: 'player', label: title, kind: 'player', actor: player }
+    : { id: isCompTarget ? 'companion' : isZoneProp ? cleanPropId : id, label: title, kind: isNPC || isCompTarget ? 'actor' : isEnemy ? 'enemy' : 'prop', actor: ct, prop: propMeta };
+  const addLook = () => {
+    if (isZoneProp && propMeta) acts.push({ icon: 'look', label: 'Look', fn: () => { audio.play('tick'); lookAtSurface(propMeta, title); } });
+    else acts.push({ icon: 'look', label: 'Look', fn: () => examineTarget16(id) });
+  };
+  const addPushIfValid = () => {
+    if ((isCompTarget || isNPC) && canPush2274(ct)) {
+      const here = ct.cell;
+      acts.push({ icon: 'push', label: 'Push', fn: () => ct.cell === here && pushActor2274(ct) });
+    }
+  };
+  const addBagAndSkill = () => {
+    if (id.startsWith('__drop:')) return;
+    acts.push({ icon: 'item', label: 'Use Item…', fn: () => openUseItemMenu2274(tMeta) });
+    acts.push({ icon: 'skill', label: 'Skilldex…', fn: () => skill16(tMeta) });
+  };
+
+  // Authentic Fallout 2 (game_mouse.cc:1079-1135): index 0 is ALWAYS the primary quick-click action!
+  // Order: [Primary (Talk / Use / Rotate)] -> [Push (if eligible)] -> [Look] -> [Use Item] -> [Use Skill] -> [Cancel]
+  if (isSelf) {
+    acts.push({ icon: 'rotate', label: 'Rotate', fn: () => rotatePlayerClockwise2274() });
+    addLook();
+    addBagAndSkill();
+  } else if (isZoneProp && propMeta) {
+    if (!propMeta.look && (!inBattle() || window.COMBAT_LOOT_PROPS_2274?.has(cleanPropId))) {
       acts.push({ icon: 'use', label: 'Use', fn: () => { if (typeof window.triggerZonePropClick === 'function') window.triggerZonePropClick(cleanPropId); else window.runZoneAction?.(propMeta.zoneId, cleanPropId, propMeta); } });
     }
-  } else {
-    acts.push({ icon: 'look', label: 'Look', fn: () => examineTarget16(id) });
-  }
-  const canAim = canAimAttack2274(handAction(state));
-  if (isEnemy) {
-    if (state.combat.foe.hp > 0) {
-      acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), state.combat.foe).name : 'Attack', fn: () => attackTarget(false, state.combat.foe) });
-      if (canAim) acts.push({ icon: 'aim', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, state.combat.foe) });
-    } else {
-      acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
-    }
+    addLook();
+    addBagAndSkill();
+  } else if (isEnemy) {
+    if (state.combat.foe.hp <= 0) acts.push({ icon: 'use', label: 'Loot', fn: () => go('enemy') });
+    addLook();
+    addBagAndSkill();
   } else if (isCompTarget) {
     if (ct.dead) {
-      if (!inBattle()) acts.push({icon:'use',label:'Loot',fn:()=>lootCompanion2274(ct)});
+      acts.push({ icon: 'use', label: 'Loot', fn: () => lootCompanion2274(ct) });
+      addLook();
     } else if (!inBattle() && !ct.hostile && companionsPresentHere2274().includes(ct)) {
-      acts.push({icon:'talk',label:'Combat Control',fn:()=>openCompanionControl2274(hide,ct)});
-      acts.push({icon:'use',label:'Trade Gear',fn:()=>openAllyTrade2274(hide,ct)});
+      acts.push({ icon: 'talk', label: 'Combat Control', fn: () => window.approachCompanion2274 ? window.approachCompanion2274(ct, () => openCompanionControl2274(hide, ct)) : openCompanionControl2274(hide, ct) });
+      addPushIfValid();
+      addLook();
+      acts.push({ icon: 'use', label: 'Trade Gear', fn: () => window.approachCompanion2274 ? window.approachCompanion2274(ct, () => openAllyTrade2274(hide, ct)) : openAllyTrade2274(hide, ct) });
+    } else {
+      addPushIfValid();
+      addLook();
     }
+    addBagAndSkill();
   } else if (isNPC && ct) {
-    if((ct.isDog||ct.isRat||ct.isWild)&&ct.dead){ /* Look only. */ }
-    else if (ct.dead) {
+    if ((ct.isDog || ct.isRat || ct.isWild) && ct.dead) {
+      addLook();
+      addBagAndSkill();
+    } else if (ct.dead) {
       acts.push({ icon: 'use', label: 'Loot', fn: () => go(id) });
-      // Fallout 2: if other bodies are stacked right underneath/beside this corpse, offer direct access in the Hold-Click menu too
       const stacked = Object.values(state.npcCombat || {}).filter(o =>
         o !== ct && o.dead && !o.isDog && !o.isRat && !o.isWild && o.zoneId === window.ACTIVE_ZONE_ID &&
         Math.hypot(o.x - ct.x, o.y - ct.y) <= 110
@@ -2853,28 +2996,20 @@ function openYardMenu16(id, clientX, clientY, propMeta = null, fromHold = false)
         const oid = o.zoneId === 'processingGate' && ['keeper', 'cook', 'fitter', 'clerk', 'walker21'].includes(o.id) ? o.id : ('zactor:' + o.id);
         acts.push({ icon: 'use', label: 'Loot ' + o.name, fn: () => go(oid) });
       }
+      addLook();
+      addBagAndSkill();
     } else {
-      if (!ct.isWild && !ct.isRat && !inBattle() && !ct.hostile) acts.push({ icon: ct.isDog?'use':'talk', label: ct.isDog?'Approach':'Talk', fn: () => { if (yardMode16 === 'attack') setYardMode16('move', true); go(id); } });
-      if (hasWeaponOrFist20()) {
-        acts.push({ icon: 'attack', label: armed18() ? mode18(handAction(state), ct).name : 'Attack', fn: () => attackTarget(false, ct) });
-        if (canAim) acts.push({ icon: 'aim', label: firearm18() ? 'Aimed Shot' : 'Aimed Attack', fn: () => attackTarget(true, ct) });
+      if (!ct.isWild && !ct.isRat && !inBattle() && !ct.hostile) {
+        acts.push({ icon: ct.isDog ? 'use' : 'talk', label: ct.isDog ? 'Approach' : 'Talk', fn: () => go(id) });
       }
-      if (!ct.isWild && !ct.isRat && !ct.isDog && ct.skin !== 'Radscorpion' && !inBattle() && !ct.hostile) {
-        acts.push({ icon: 'skill', label: 'Steal', fn: () => approachSkill('steal',id,{actor:ct}) });
-      }
+      addPushIfValid();
+      addLook();
+      addBagAndSkill();
     }
-  } else if (!isZoneProp) {
+  } else {
     acts.push({ icon: 'use', label: id === 'dose' ? 'Check' : id.startsWith('__drop:') ? 'Pick up' : (id === 'hatch' || id === 'cache') ? 'Open' : 'Use', fn: () => go(id) });
-  }
-  // Authentic Fallout 2: Hold-Click Action Menu exposes Backpack (Use Item) and Skilldex on EVERY interactive target!
-  if (!inBattle() && !id.startsWith('__drop:')) {
-    const tMeta = { id: isCompTarget ? 'companion' : isZoneProp ? cleanPropId : id, label: title, kind: isNPC || isCompTarget ? 'actor' : isEnemy ? 'enemy' : 'prop', actor: ct, prop: propMeta };
-    if (!ct?.dead) acts.push({ icon: 'item', label: 'Use Item…', fn: () => openUseItemMenu2274(tMeta) });
-    acts.push({ icon: 'skill', label: 'Skilldex…', fn: () => skill16(tMeta) });
-  }
-  if ((isCompTarget || isNPC) && canPush2274(ct)) {
-    const here=ct.cell;
-    acts.push({ icon: 'push', label: 'Push', fn: () => ct.cell===here && pushActor2274(ct) });
+    addLook();
+    addBagAndSkill();
   }
   acts.push({ icon: 'cancel', label: 'Cancel', cls: 'cancel16', fn: () => {} });
 
@@ -2965,22 +3100,23 @@ function highlightHoldMenu16(clientX, clientY) {
 }
 
 function defaultTargetIcon16(resolvedId, tgt, zoneHover) {
+  if (yardMode16 !== 'command') return '';
+  if (resolvedId === 'player') return 'rotate';
   if (resolvedId) {
     if (tgt) {
-      if (tgt.isRat || tgt.isWild) return (tgt.dead || (tgt.skin === 'Brahmin' && !tgt.hostile)) ? 'look' : (yardMode16 === 'command' ? 'look' : 'attack');
+      if (tgt.isRat || tgt.isWild || tgt.isFoe) return (tgt.hp <= 0 || tgt.dead) ? (tgt.isFoe ? 'use' : 'look') : 'look';
       if (tgt.isDog) return tgt.dead ? 'look' : 'use';
       if (tgt.hp <= 0 || tgt.dead) return 'use';
-      if (tgt.isFoe) return yardMode16 === 'command' ? 'look' : 'attack';
-      if (tgt.hostile) return yardMode16 === 'command' ? 'look' : 'attack';
+      if (tgt.hostile || inBattle()) return 'look';
       return 'talk';
     }
     return 'use';
   }
   if (zoneHover) {
     const up = String(zoneHover).toUpperCase();
-    if (up === 'LOOK' || up === 'EXAMINE') return 'look';
-    if (up === 'TALK') return 'talk';
-    if (up === 'ATTACK') return yardMode16 === 'command' ? 'look' : 'attack';
+    if (up === 'LOOK' || up === 'EXAMINE' || up === 'ATTACK') return 'look';
+    if (up === 'TALK') return inBattle() ? 'look' : 'talk';
+    if (up === 'PUSH') return 'push';
     return 'use';
   }
   return '';
@@ -3025,14 +3161,18 @@ function updateCursorVisual16(e, hit) {
   const itemAct = window.selectedFieldItem2274?.();
   const skillTargetOn = !!(skillAct || itemAct);
   reticle.dataset.tone = skillTargetOn ? 'neutral' : reticleTone2274(tgt, hoverCompanion);
-  field.classList.toggle('target-hover', yardMode16 === 'move' && !!(resolvedId || zoneHover));
+  field.classList.remove('target-hover');
   let actIcon = '';
-  if (yardMode16 === 'command' || (yardMode16 === 'move' && (resolvedId || zoneHover))) {
-    if (resolvedId) {
+  if (yardMode16 === 'command') {
+    if (resolvedId === 'player') {
+      badge.textContent = 'ROTATE';
+    } else if (resolvedId) {
       if (tgt) {
-        badge.textContent = tgt.isRat||tgt.isWild?(tgt.dead||tgt.skin==='Brahmin'&&!tgt.hostile?'LOOK':'ATTACK'):tgt.isDog?'LOOK':(tgt.hp <= 0 || tgt.dead) ? 'LOOT' :
-          tgt.isFoe ? (yardMode16 === 'command' ? 'EXAMINE' : 'ATTACK') :
-          tgt.hostile ? 'ATTACK' : 'TALK';
+        badge.textContent = (tgt.isRat || tgt.isWild || tgt.isFoe)
+          ? ((tgt.hp <= 0 || tgt.dead) && tgt.isFoe ? 'LOOT' : 'LOOK')
+          : tgt.isDog ? 'LOOK'
+          : (tgt.hp <= 0 || tgt.dead) ? 'LOOT'
+          : (tgt.hostile || inBattle()) ? 'EXAMINE' : 'TALK';
       } else {
         badge.textContent = resolvedId === 'dose' ? 'CHECK' : resolvedId.startsWith('__drop:') ? 'PICK UP' : 'USE';
       }
@@ -3078,10 +3218,11 @@ function updateCursorVisual16(e, hit) {
         const approach = typeof weaponApproachPath2274 === 'function' ? weaponApproachPath2274(m, tgt) : (m.range <= m.maxRange ? [] : null);
         const moveAP = approach ? attackMoveAP2274(approach.length) : 99;
         const total = moveAP + m.ap;
-        const pct = aimChance(bodyPart, tgt);
+        const shotOrigin = approach && approach.length ? approach[approach.length - 1] : player;
+        const pct = aimChance(bodyPart, tgt, shotOrigin);
         const loaded = !magazineCapacity18(goods[m.weapon].weapon) || m.shots > 0 && weaponState().rounds >= m.shots;
         const ok = approach !== null && (!inBattle() || total <= c.ap) && loaded && !armLocked(m.weapon) &&
-          !window.traceChannel?.(player, tgt, m.thrust ? 'interact' : 'shot');
+          !window.traceChannel?.(shotOrigin, tgt, m.thrust ? 'interact' : 'shot');
         if (inBattle()) previewAP16(approach !== null ? total : 99);
         out.dataset.blocked = ok ? '0' : '1';
         out.textContent = ok ? (m.aimed ? 'AIM ' : '') + pct + '%' : 'X';
@@ -3194,7 +3335,7 @@ function patientAllowed2274(t){
 }
 function patientItem2274(id,t,slot=null){
   const item=goods[id];
-  if(!item?.heal||!patientAllowed2274(t)||t!==state&&!withinReach(t)||inBattle())return warn('No suitable patient in reach.');
+  if(!item?.heal||!patientAllowed2274(t)||t!==state&&!withinReach(t))return warn('No suitable patient in reach.');
   if(t.hp>=t.maxHP&&id!=='super')return warn('Already at full health.');
   const use=slot!=null&&state.hands[slot]===id?slot:loose16(state,id)>0?null:state.hands.indexOf(id);
   if(use===-1||!takeCopies2274(state,id,1,use))return warn('No supplies left.');
@@ -3387,9 +3528,11 @@ function useSpeechKeeper16() {
 }
 
 // === 9. Unified Fallout 2 Yard Input Controller ===
-function wantsRun16(explicitRun) {
-  const rawRun = state.sneak ? explicitRun : !!(explicitRun || alwaysRun16);
-  if (explicitRun && isOverloaded21()) update('You are overloaded.');
+function wantsRun16(explicitRun = false, shiftHeld = false) {
+  const rawRun = state.sneak
+    ? !!(explicitRun || (shiftHeld && !alwaysRun16))
+    : (explicitRun ? true : (shiftHeld ? !alwaysRun16 : alwaysRun16));
+  if ((explicitRun || shiftHeld) && rawRun && isOverloaded21()) update('You are overloaded.');
   const wantRun = rawRun && !isOverloaded21() && !isLimbCrippled2274('leg');
   if (wantRun && state.sneak && !(typeof hasPerk2274 === 'function' && hasPerk2274('silentRunning'))) {
     stopSneak2274();
@@ -3416,10 +3559,12 @@ function wireYardControls16() {
     if (!ready || modal.open || gate18) return;
     if (e.target.closest('#yardMenu16')) return;
     if (yardMenuOpen16) { closeYardMenu16(); return; }
-    if (e.button !== 0 || e.target.closest('button:not(#enemy)')) return;
+    if (e.button !== 0 || (e.target.closest('button:not(#enemy)') && yardMode16 !== 'move')) return;
     const hit = locate(e);
+    const armedSkill = !!(selectedSkill() || window.selectedFieldItem2274?.());
     swipe = { x: e.clientX, y: e.clientY, pan, cameraY22, drag: false, hit, held: false, shift: e.shiftKey };
-    if (hit.id) {
+    // Authentic Fallout 2 (game_mouse.cc:1076): Hold-Click Action Menu ONLY opens in Command Arrow mode!
+    if (yardMode16 === 'command' && !armedSkill && hit.id) {
       clearTimeout(yardHold16);
       yardHold16 = setTimeout(() => {
         if (!swipe || swipe.drag) return;
@@ -3444,15 +3589,17 @@ function wireYardControls16() {
     }
     if(swipe&&!swipe.held){
       const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
-      if(swipe.drag||Math.hypot(dx,dy)>6){
-        clearTimeout(yardHold16);swipe.drag=true;field.classList.add('dragging27');
-        pan=swipe.pan+dx;
-        cameraY22=swipe.cameraY22-dy/sceneScale;
-        fit();hint('');clearSight();pointer=null;return;
+      const holdingCmdTarget = yardMode16 === 'command' && !!swipe.hit?.id;
+      const dragThresh = holdingCmdTarget ? 18 : 6;
+      if(swipe.drag||Math.hypot(dx,dy)>dragThresh){
+        clearTimeout(yardHold16);
+        if (!holdingCmdTarget) {
+          swipe.drag=true;field.classList.add('dragging27');
+          pan=swipe.pan+dx;
+          cameraY22=swipe.cameraY22-dy/sceneScale;
+          fit();hint('');clearSight();pointer=null;return;
+        }
       }
-    }
-    if (swipe && !swipe.held && Math.hypot(e.clientX - swipe.x, e.clientY - swipe.y) > 8) {
-      clearTimeout(yardHold16);
     }
     if (e.pointerType === 'touch') { pointer = null; hint(''); return; }
     const prevCell = pointer;
@@ -3512,35 +3659,46 @@ function wireYardControls16() {
     if(down.drag){
       field.classList.remove('dragging27');suppressEnemyClick16=true;setTimeout(()=>{suppressEnemyClick16=false},0);return;
     }
-    if (e.target.closest('button:not(#enemy)') || e.target.closest('#yardMenu16')) return;
+    if (e.target.closest('#yardMenu16') || (e.target.closest('button:not(#enemy)') && yardMode16 !== 'move')) return;
     const hit = locate(e);
     if (hit.outside) return;
     window.cancelCrossing2274?.();
     const nowMs = performance.now();
     const dbl = (nowMs - lastClick16.t < 360) && Math.hypot(e.clientX - lastClick16.x, e.clientY - lastClick16.y) < 34;
     lastClick16 = { t: nowMs, x: e.clientX, y: e.clientY };
-    const explicitRun = !!(dbl || e.shiftKey || down.shift);
-    const wantRun = wantsRun16(explicitRun);
+    const wantRun = wantsRun16(dbl, !!(e.shiftKey || down.shift));
     const mine=skillMineAt(e);
     if(mine)return tryFieldSkill('mine',{trap:mine});
-    if (hit.id) {
+    const armedSkillOrItem = !!(selectedSkill() || window.selectedFieldItem2274?.());
+    if (armedSkillOrItem && hit.id) {
       if (hit.id === 'enemy') { suppressEnemyClick16 = true; setTimeout(() => { suppressEnemyClick16 = false; }, 0); }
-      if(tryFieldSkill(hit.id))return;
+      if (tryFieldSkill(hit.id)) return;
+    }
+    if (yardMode16 !== 'move' && hit.id) {
+      if (hit.id === 'enemy') { suppressEnemyClick16 = true; setTimeout(() => { suppressEnemyClick16 = false; }, 0); }
       player.running = wantRun;
       if (yardMode16 === 'attack') {
         const tgt = resolveTargetById(hit.id);
         if (tgt && tgt.hp > 0 && !tgt.dead) attackTarget(false, tgt);
+        else if (hit.id === 'cache' && !state.story?.lockerUnlocked) applyFieldItem2274(handAction(state), 'cache');
         else warn('Choose a living target to attack.');
       } else if (yardMode16 === 'command') {
-        if (hit.id === 'enemy' && foeAlive() && !inBattle()) examineTarget16('enemy');
-        else go(hit.id);
-      } else {
-        go(hit.id);
+        if (hit.id === 'player') { rotatePlayerClockwise2274(); return; }
+        const tgt = resolveTargetById(hit.id);
+        // Authentic Fallout 2 (game_mouse.cc:973-1009): Command Arrow NEVER attacks hostiles or opens talk in combat!
+        if (tgt && (tgt.hp > 0 && !tgt.dead) && (tgt.isFoe || tgt.hostile || tgt.isRat || tgt.isWild || inBattle())) {
+          examineTarget16(hit.id);
+        } else if (tgt && allCompanions2274().includes(tgt)) {
+          if (tgt.dead) lootCompanion2274(tgt);
+          else if (window.approachCompanion2274) window.approachCompanion2274(tgt, () => openCompanionControl2274(hide, tgt));
+          else openCompanionControl2274(hide, tgt);
+        } else {
+          go(hit.id);
+        }
       }
       return;
     }
-    const armedSkillGround = selectedSkill() || window.selectedFieldItem2274?.();
-    if (armedSkillGround) {
+    if (armedSkillOrItem) {
       const box = field.getBoundingClientRect();
       const wx = (e.clientX - box.left - offsetX) / sceneScale;
       const wy = (e.clientY - box.top - offsetY) / sceneScale;
@@ -3554,13 +3712,15 @@ function wireYardControls16() {
     if (yardMode16 !== 'move') {
       return; // Authentic Fallout 1 & 2: clicking empty ground only walks in Move (red hex) mode, not in Command pointer or Attack crosshair mode.
     }
+    if (hit.id === 'enemy') { suppressEnemyClick16 = true; setTimeout(() => { suppressEnemyClick16 = false; }, 0); }
     const box = field.getBoundingClientRect();
     const wx = (e.clientX - box.left - offsetX) / sceneScale;
     const wy = (e.clientY - box.top - offsetY) / sceneScale;
     const clickedExit = typeof window.exitAtPoint2274 === 'function' ? window.exitAtPoint2274({ x: wx, y: wy }) : null;
     const exitCell = clickedExit && typeof window.nearestExitCell2274 === 'function' ? window.nearestExitCell2274(clickedExit, { x: wx, y: wy }) : null;
     if (clickedExit && !exitCell) return warn('No clear route to that crossing.');
-    const targetCell = exitCell || hit.cell || hit.closestCell;
+    const fallbackCell = state.room ? indoors(wx, wy) : (window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.mapper?.cellAt?.(wx, wy) || nearest(wx, wy));
+    const targetCell = exitCell || hit.cell || hit.closestCell || fallbackCell;
     if (targetCell) {
       player.running = wantRun;
       pointer = hit.cell || targetCell;
@@ -3912,7 +4072,8 @@ function awardXP21(amount, reason = '', {exact=false}={}) {
     // character_editor.cc caps unspent training at each level. Leave any
     // excess already awarded under an older save's rules available to spend.
     const held = state.profile?.skillPoints ?? 0;
-    const gainPts = Math.min(Math.max(0, 99 - held), 5 + 2 * (state.profile?.intelligence ?? 5) + eduBonus + traitSkillMod);
+    const natIn = typeof naturalStat2274 === 'function' ? naturalStat2274('intelligence') : (state.profile?.intelligence ?? 5);
+    const gainPts = Math.min(Math.max(0, 99 - held), 5 + 2 * natIn + eduBonus + traitSkillMod);
     const offer = newLevel % (hasTrait21('skilled') ? 4 : 3) === 0;
     state.levelUps = (state.levelUps || 0) + 1;
     state.xpEarned = totalXP - CharacterStats.xpForLevel(newLevel);
@@ -3925,7 +4086,8 @@ function awardXP21(amount, reason = '', {exact=false}={}) {
       ...(offer ? { pendingPerks: Math.max(1, availablePerks2274()) } : {})
     };
     const lifeBonus = (typeof perkRank2274 === 'function' ? perkRank2274('lifegiver') : 0) * 4;
-    const hpBonus = Math.floor((state.profile?.endurance ?? 5) / 2) + 2 + lifeBonus;
+    const natEn = typeof naturalStat2274 === 'function' ? naturalStat2274('endurance') : (state.profile?.endurance ?? 5);
+    const hpBonus = Math.floor(natEn / 2) + 2 + lifeBonus;
     state.maxHP += hpBonus;
     state.hp = Math.min(state.maxHP, state.hp + hpBonus);
     if (typeof advanceCompanions2274 === 'function') advanceCompanions2274(newLevel);
@@ -3987,8 +4149,8 @@ function rangedChance21(mode, part, profile, penaltyMap, target = null, trace = 
     size: tgt?.sizeBonus ?? (tgt?.multiHex || tgt?.skin === 'Radscorpion' || tgt?.isFoe ? 15 : 0),
     aim: penaltyMap[part] || 0, prone: tgt?.prone || tgt?.ko,
     light: targetLight2274(tgt,w), blind: isLimbCrippled2274('eye'),
-    cover: mode.thrust ? 0 : window.coverAC2274(player,tgt),
-    bodies: mode.thrust ? 0 : crittersInLineOfFire21(tgt), mine: true
+    cover: mode.thrust ? 0 : window.coverAC2274(mode.originCell || player, tgt),
+    bodies: mode.thrust ? 0 : crittersInLineOfFire21(tgt, mode.originCell || player), mine: true
   };
   return attackOdds2274(stats,trace);
 }
@@ -4105,8 +4267,8 @@ function applyAmmoAndTraitsDamage21(mode, rawDamage, baseDT, bypass, profile, ta
   const dmgType = mode.energy || 'normal';
   const perkFlatBonus = mode._flatBonusApplied ? 0 :
     (dmgType === 'fire' && typeof hasPerk2274 === 'function' && hasPerk2274('pyromaniac', state) ? 5 : 0) +
-    ((dmgType === 'explode' || dmgType === 'explosive') && typeof hasPerk2274 === 'function' && hasPerk2274('demolitionExpert', state) ? 10 : 0) +
-    (typeof hasPerk2274 === 'function' && hasPerk2274('livingAnatomy', state) && !isMechanicalTarget2274(target) && !target?.isAlien && target?.skin !== 'Alien' ? 5 : 0);
+    ((dmgType === 'explode' || dmgType === 'explosive') && mode.id !== 'pistol' && !mode.throwing && typeof hasPerk2274 === 'function' && hasPerk2274('demolitionExpert', state) ? 10 : 0) +
+    (typeof hasPerk2274 === 'function' && hasPerk2274('livingAnatomy', state) && !isMechanicalTarget2274(target) && !(typeof criticalFamily2274 === 'function' && criticalFamily2274(target) === 16) && !target?.isAlien && target?.skin !== 'Alien' ? 5 : 0);
   const def = dmgType === 'normal'
     ? { dt: baseDT, dr: target===state||target?.isNpc||target?.dr!=null ? (target.dr ?? 10) : 20 }
     : defenseForType2274(target, dmgType, baseDT, target===state||target?.isNpc||target?.dr!=null ? (target.dr ?? 10) : 20);
@@ -4700,6 +4862,12 @@ function canRest21() {
     const path = findPath(player.cell, state.combat.foe.cell);
     if (path.length && path.length <= 5) return { ok: false, why: 'You cannot rest with a hostile radscorpion nearby.' };
   }
+  if (typeof getZoneHumanCombatants === 'function') {
+    const threat = getZoneHumanCombatants().find(t => !t.dead && t.hp > 0 && !(t.ko > 0) &&
+      (t.hostile || t.isWild || t.isRat || t.skin === 'Radscorpion' || t.faction === 'creature') &&
+      typeof localRange === 'function' && localRange(t, player) <= 8);
+    if (threat) return { ok: false, why: 'You cannot rest with hostiles or wild creatures nearby.' };
+  }
   return { ok: true };
 }
 
@@ -5005,6 +5173,7 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
       : 'Click items to place on the barter table (4+ stacks & Money open quantity selector; Shift-click for all, right-click to inspect).';
   let scrollState = { p: 0, m: 0 };
   let panelMode = 'barter'; // 'barter' | 'inspect'
+  let barterCmd = false;
   let qtyPrompt = null; // { mode:'add'|'rem', side:0|1, key:string, max:number, value:number }
   const QTY_PROMPT_THRESHOLD = 4;
 
@@ -5157,7 +5326,10 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     const complete = planGoods2274(state, partner, pOffer, mOffer, pCaps, mCaps);
     if (!complete) {
       audio.play('denied');
-      hoverLog = 'Check the offered quantities and both carrying limits.';
+      const activeGeiger = pOffer.geigerCounter > 0 && readLoads2274(state, 'geigerCounter').some(m => m?.nextDrain);
+      hoverLog = activeGeiger
+        ? 'Switch off your active Geiger Counter in Inventory before trading it.'
+        : 'Check the offered quantities and both carrying limits.';
       render();
       return;
     }
@@ -5505,56 +5677,102 @@ function openBarter21(merchantId = 'keeper', backFn = hide, opts = {}) {
     const logEl = pane.querySelector('.b21-log-line');
     const setLog = txt => { hoverLog = txt; if (logEl) logEl.textContent = txt; };
 
+    const shell = pane.querySelector('.b21-shell');
+    if (shell) {
+      shell.classList.toggle('command16', barterCmd);
+      shell.oncontextmenu = e => {
+        e.preventDefault();
+        barterCmd = !barterCmd;
+        shell.classList.toggle('command16', barterCmd);
+        audio.play('tick');
+        setLog(barterCmd ? 'Command cursor — click to examine or hold on an item for actions. Right-click for Hand.' : 'Hand cursor — click or drag items to trade.');
+      };
+    }
+
+    const wireBarterItem = (b, k, side, onHandClick, dragPayload) => {
+      let holdTimer = null, didHold = false;
+      b.onpointerdown = e => {
+        if (e.button !== 0 || !barterCmd || qtyPrompt) return;
+        didHold = false;
+        clearTimeout(holdTimer);
+        const cx = e.clientX, cy = e.clientY;
+        holdTimer = setTimeout(() => {
+          didHold = true;
+          const acts = [{ icon: 'look', label: 'Examine', fn: () => { setLog(goods[k].name + ' · Wt ' + (goods[k].weight ?? 0) + ' lb · ' + (goods[k].description || '')); audio.play('tick'); } }];
+          if (side === 0 && magazineCapacity18(goods[k]?.weapon) && weaponState(k).rounds > 0) {
+            acts.push({ icon: 'unload', label: 'Unload', fn: () => { if (unload18(k)) { audio.play(weaponSfx2274(k).reload); render(); } else audio.play('denied'); } });
+          }
+          if (side === 0 && !boundItem(k) && (!state.room || activeGrid().length > 0)) {
+            acts.push({ icon: 'drop', label: 'Drop', fn: () => { if (dropItem21(k, 1, -1)) { audio.play('drop'); render(); } else audio.play('denied'); } });
+          }
+          acts.push({ icon: 'cancel', label: 'Cancel', cls: 'cancel16', fn: () => {} });
+          openItemHoldMenu2274(shell, cx, cy, acts);
+        }, 240);
+      };
+      b.onpointerup = b.onpointerleave = b.onpointercancel = () => { clearTimeout(holdTimer); };
+      b.onclick = e => {
+        if (didHold) { didHold = false; return; }
+        if (barterCmd) {
+          setLog(goods[k].name + ' · Wt ' + (goods[k].weight ?? 0) + ' lb · ' + (goods[k].description || ''));
+          audio.play('tick');
+          return;
+        }
+        onHandClick(e);
+      };
+      b.onpointerenter = () => setLog(goods[k].name + ' · Wt ' + (goods[k].weight ?? 0) + ' lb · ' + (goods[k].description || ''));
+      if (dragPayload) b.ondragstart = e => { if (barterCmd) { e.preventDefault(); return; } e.dataTransfer?.setData('text/plain', dragPayload); };
+    };
+
     // Wire inventory click / hover / right-click / drag
     pane.querySelectorAll('[data-padd]').forEach(b => {
       const k = b.dataset.padd;
-      b.onclick = e => stageItemAction(0, k, pAvail(k), { shiftKey: e.shiftKey });
-      b.onpointerenter = () => setLog(goods[k].name + ' · Wt ' + (goods[k].weight ?? 0) + ' lb · ' + (goods[k].description || ''));
-      b.oncontextmenu = e => { e.preventDefault(); setLog(goods[k].name + ' · ' + (goods[k].description || '')); audio.play('tick'); };
-      b.ondragstart = e => { e.dataTransfer?.setData('text/plain', 'p:' + k); };
+      wireBarterItem(b, k, 0, e => stageItemAction(0, k, pAvail(k), { shiftKey: e.shiftKey }), 'p:' + k);
     });
     pane.querySelectorAll('[data-pinv]').forEach(b => {
       const k = b.dataset.pinv;
-      b.onclick = () => { audio.play('denied'); setLog(goods[k].name + ' cannot be sold to merchants.'); };
-      b.onpointerenter = () => setLog(goods[k].name + ' · Personal · ' + (goods[k].description || ''));
-      b.oncontextmenu = e => { e.preventDefault(); setLog(goods[k].name + ' · ' + (goods[k].description || '')); audio.play('tick'); };
+      wireBarterItem(b, k, 0, () => { audio.play('denied'); setLog(goods[k].name + ' cannot be sold to merchants.'); }, null);
     });
     pane.querySelectorAll('[data-madd]').forEach(b => {
       const k = b.dataset.madd;
-      b.onclick = e => stageItemAction(1, k, mAvail(k), { shiftKey: e.shiftKey });
-      b.onpointerenter = () => setLog(goods[k].name + ' · Wt ' + (goods[k].weight ?? 0) + ' lb · ' + (goods[k].description || ''));
-      b.oncontextmenu = e => { e.preventDefault(); setLog(goods[k].name + ' · ' + (goods[k].description || '')); audio.play('tick'); };
-      b.ondragstart = e => { e.dataTransfer?.setData('text/plain', 'm:' + k); };
+      wireBarterItem(b, k, 1, e => stageItemAction(1, k, mAvail(k), { shiftKey: e.shiftKey }), 'm:' + k);
     });
     const pcash = pane.querySelector('[data-pcash]');
     if (pcash) {
-      pcash.onclick = e => stageItemAction(0, 'caps', pCapsAvail, { shiftKey: e.shiftKey, forcePicker: true });
-      pcash.ondragstart = e => { e.dataTransfer?.setData('text/plain', 'p:caps'); };
+      pcash.onclick = e => {
+        if (barterCmd) { setLog('Currency · ' + fmtDollar(pCapsAvail) + ' available.'); audio.play('tick'); return; }
+        stageItemAction(0, 'caps', pCapsAvail, { shiftKey: e.shiftKey, forcePicker: true });
+      };
+      pcash.ondragstart = e => { if (barterCmd) { e.preventDefault(); return; } e.dataTransfer?.setData('text/plain', 'p:caps'); };
     }
     const mcash = pane.querySelector('[data-mcash]');
     if (mcash) {
-      mcash.onclick = e => stageItemAction(1, 'caps', mCapsAvail, { shiftKey: e.shiftKey, forcePicker: true });
-      mcash.ondragstart = e => { e.dataTransfer?.setData('text/plain', 'm:caps'); };
+      mcash.onclick = e => {
+        if (barterCmd) { setLog((isAlly ? 'Ally' : 'Merchant') + ' currency · ' + fmtDollar(mCapsAvail) + ' available.'); audio.play('tick'); return; }
+        stageItemAction(1, 'caps', mCapsAvail, { shiftKey: e.shiftKey, forcePicker: true });
+      };
+      mcash.ondragstart = e => { if (barterCmd) { e.preventDefault(); return; } e.dataTransfer?.setData('text/plain', 'm:caps'); };
     }
     pane.querySelectorAll('[data-prem]').forEach(b => {
       const k = b.dataset.prem;
-      b.onclick = e => unstageItemAction(0, k, pOffer[k] || 0, { shiftKey: e.shiftKey });
-      b.oncontextmenu = e => { e.preventDefault(); remOffer(0, k, true); };
+      b.onclick = e => {
+        if (barterCmd) { setLog(goods[k].name + ' · ' + (goods[k].description || '')); audio.play('tick'); return; }
+        unstageItemAction(0, k, pOffer[k] || 0, { shiftKey: e.shiftKey });
+      };
     });
     pane.querySelectorAll('[data-mrem]').forEach(b => {
       const k = b.dataset.mrem;
-      b.onclick = e => unstageItemAction(1, k, mOffer[k] || 0, { shiftKey: e.shiftKey });
-      b.oncontextmenu = e => { e.preventDefault(); remOffer(1, k, true); };
+      b.onclick = e => {
+        if (barterCmd) { setLog(goods[k].name + ' · ' + (goods[k].description || '')); audio.play('tick'); return; }
+        unstageItemAction(1, k, mOffer[k] || 0, { shiftKey: e.shiftKey });
+      };
     });
     const pc = pane.querySelector('[data-pcaps]');
     if (pc) {
-      pc.onclick = e => unstageItemAction(0, 'caps', pCaps, { shiftKey: e.shiftKey });
-      pc.oncontextmenu = e => { e.preventDefault(); remOffer(0, 'caps', true); };
+      pc.onclick = e => { if (!barterCmd) unstageItemAction(0, 'caps', pCaps, { shiftKey: e.shiftKey }); };
     }
     const mc = pane.querySelector('[data-mcaps]');
     if (mc) {
-      mc.onclick = e => unstageItemAction(1, 'caps', mCaps, { shiftKey: e.shiftKey });
-      mc.oncontextmenu = e => { e.preventDefault(); remOffer(1, 'caps', true); };
+      mc.onclick = e => { if (!barterCmd) unstageItemAction(1, 'caps', mCaps, { shiftKey: e.shiftKey }); };
     }
 
     // Wire Quantity Picker popup controls when open
@@ -5725,7 +5943,12 @@ function dropItem21(id, qty = 1, fromSlot = -1) {
     return false;
   }
   const loads = takeCopies2274(state, id, qty, fromSlot);
-  if (!loads) return false;
+  if (!loads) {
+    if (id === 'geigerCounter' && readLoads2274(state, 'geigerCounter').some(m => m?.nextDrain)) {
+      warn('Switch off the active Geiger Counter before dropping it.');
+    }
+    return false;
+  }
   if (!state.drops) state.drops = [];
   const off = (state.drops.length % 4) * 14 - 18;
   state.drops.push({ id, qty, loads, zoneId: window.ACTIVE_ZONE_ID, x: Math.round(player.x + off), y: Math.round(player.y + 8), cellIdx: activeGrid().indexOf(player.cell) });
@@ -5784,6 +6007,8 @@ function pickupDrop21(index) {
     if (moveCost + 2 > state.combat.ap) return warn('Need ' + (moveCost + 2) + ' AP to reach and pick that up.');
     return navigate(path[path.length - 1], '__drop:' + index);
   }
+  window.cancelCrossing2274?.();
+  if (typeof maleMotion !== 'undefined' && maleMotion.beginStep) maleMotion.beginStep();
   route = path;
   plan = '__drop:' + index;
   player.moving = true;
@@ -6555,6 +6780,11 @@ const PERKS2274 = [
     icon: 'art/vaultboy/endurance.webp', artIdx: 31,
     effectShort: '+15% permanent Radiation Res. per rank',
     desc: 'Better shielding habits and constitution add +15% permanent Radiation Resistance per rank.' },
+  { id: 'flowerChild',     name: 'Flower Child',       maxRank: 1, minLevel: 3, reqText: 'EN 5',
+    req: s => naturalStat2274('endurance',s) >= 5,
+    icon: 'art/vaultboy/endurance.webp', artIdx: 31,
+    effectShort: 'Half chem addiction chance & withdrawal time',
+    desc: 'With this Perk, you are half as likely to get addicted to chems, and suffer half the withdrawal time of a normal person.' },
   { id: 'snakeater',       name: 'Snakeater',          maxRank: 2, minLevel: 6, reqText: 'EN 3',
     req: s => effectiveStat2274('endurance',s) >= 3,
     icon: 'art/vaultboy/medical.webp', artIdx: 29,
@@ -7195,6 +7425,7 @@ function chemCatalogIds2274() {
   return Object.keys(goods).filter(id=>doseSpec2274(id));
 }
 function doseSpec2274(id) {
+  if (id === 'alcohol') return { id: 'alcohol', name: 'Alcohol', withdraw: { pe: -1, ag: -1 } };
   const item=goods[id];
   return item?.chem || item?.dose;
 }
@@ -7366,7 +7597,7 @@ function effectiveMaxAP2274(s = state) {
   const base = ag !== null ? (5 + Math.floor(ag / 2)) : (typeof Rules === 'object' ? Rules.maxAP : 10);
   const perkAP = typeof perkRank2274 === 'function' ? perkRank2274('actionBoy', s) : 0;
   const bruiserPen = hasTrait21('bruiser', s?.profile) ? 2 : 0;
-  return Math.max(2, Math.min(14, base + perkAP + chemMod2274('ap', s) - bruiserPen));
+  return Math.max(2, Math.min(99, base + perkAP + chemMod2274('ap', s) - bruiserPen));
 }
 function tickChems2274() {
   const ch=state?.chems;
@@ -7412,10 +7643,11 @@ function activeChemSummary2274(s=state) {
     if (goods[id] && !ch.doses?.some(d=>d.id===id) && end>s.clockMin)
       active.push(goods[id].name+' ('+remaining(end*600)+')');
   for (const id of Object.keys(ch.addicted||{})) {
-    if (!goods[id]||!ch.addicted[id]) continue;
+    const addName = goods[id]?.name || (id === 'alcohol' ? 'Alcohol' : null);
+    if (!addName||!ch.addicted[id]) continue;
     const event=s.events2274?.find(e=>e.kind==='withdrawal'&&e.owner==='@player'&&e.data.item===id);
     const label=ch.withdrawal?.[id]==='waiting'?'onset':'withdrawal';
-    addicted.push(goods[id].name+' ('+label+(event?' · '+remaining(event.due):'')+')');
+    addicted.push(addName+' ('+label+(event?' · '+remaining(event.due):'')+')');
   }
   return {active,addicted};
 }
@@ -7498,15 +7730,21 @@ function useChem2274(id,rng=Math.random) {
   if (!state.bag[id]) delete state.bag[id];
   syncHand();
   const dose=takeDose2274(id,state,state,rng);
+  let healedHp = 0;
+  if (spec.healHp && state.hp > 0 && state.hp < state.maxHP) {
+    healedHp = Math.min(state.maxHP - state.hp, spec.healHp);
+    state.hp += healedHp;
+  }
   if (dose.effective && id === 'jet' && inBattle() && state.combat?.turn === 'player')
     state.combat.ap = Math.min(effectiveMaxAP2274(), state.combat.ap + 2);
   audio.play(item.verb === 'DRINK' ? 'pickup' : 'stimpak');
-  const tag=spec.tag||(id==='jet'?'JET +2 AP!':item.name.toUpperCase()+'!');
-  spawnFloat16(player, dose.effective?tag:'TOLERANCE', 'heal');
+  const tag=healedHp>0?('+'+healedHp+' HP'):(spec.tag||(id==='jet'?'JET +2 AP!':item.name.toUpperCase()+'!'));
+  spawnFloat16(player, dose.effective||healedHp>0?tag:'TOLERANCE', 'heal');
   renderVitals(); renderSlot(); renderStatus16();
   if (!fromPack) hide();
-  const effect=dose.effective?doseText2274(spec)+' for '+dose.next/600+' min.':'No further effect from this dose.';
-  update((item.verb==='DRINK'?'Drank ':'Used ')+item.name+' · '+effect+(dose.hooked?' You feel dependent on '+item.name+'!':''));
+  const healStr=healedHp>0?('+'+healedHp+' HP, '):'';
+  const effect=dose.effective?healStr+doseText2274(spec)+' for '+dose.next/600+' min.':'No further effect from this dose.';
+  update((item.verb==='DRINK'?'Drank ':'Used ')+item.name+' · '+effect+(dose.hooked?' You feel dependent on '+(spec.group==='alcohol'?'Alcohol':item.name)+'!':''));
   return true;
 }
 function cureAddiction2274() {

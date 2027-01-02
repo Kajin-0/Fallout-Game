@@ -353,8 +353,8 @@ export function applyCourtyardWitness(z,m,u,key,who=player){
   state.story.courtyardTheft??={}
   state.story.courtyardTheft[key]=true
   if(state.sneak){
-    state.sneak=false
-    if(typeof renderStatus16==='function')renderStatus16()
+    if(typeof stopSneak2274==='function')stopSneak2274()
+    else{state.sneak=false;if(typeof renderStatus16==='function')renderStatus16()}
   }
   if(typeof spawnFloat16==='function')spawnFloat16(witness,custody.bark||'Hey! Thief!','bark')
   if(typeof modNpcReaction2274==='function')modNpcReaction2274(witness,custody.official?-25:-20)

@@ -1221,15 +1221,21 @@ function useDevice2274(id,slot){
 // item.cc miscItemTrickleEventProcess. Consume elapsed periods even on
 // a large time jump. The last charge lasts until the following tick.
 function tickGeiger2274(s,now){
+ let depleted=false;
  const drain=m=>{
   if(!m?.nextDrain||m.nextDrain>now)return;
   const due=1+Math.floor((now-m.nextDrain)/3000);
-  if(due>m.charges)delete m.nextDrain;
+  if(due>m.charges){delete m.nextDrain;depleted=true;}
   else m.nextDrain+=due*3000;
   m.charges=Math.max(0,m.charges-due);
+  if(m.charges<=0&&m.nextDrain){delete m.nextDrain;depleted=true;}
  };
  drain(s.weapons.geigerCounter);
  s.extraLoads?.geigerCounter?.forEach(drain);
+ if(depleted){
+  if(s===state&&typeof update==='function')update('Geiger Counter battery depleted.');
+  if(s===state&&typeof renderStatus16==='function')renderStatus16();
+ }
 }
 function migrateLoads2274(s){
  if(!s?.bag||s.loadVersion)return;
@@ -1500,7 +1506,7 @@ function attackMoveAP2274(steps){
  const cost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?4:1);
  return Math.max(0,steps*cost-(state.combat.freeMoveAP||0));
 }
-function mode18(id=handAction(state),target=activeTarget()){
+function mode18(id=handAction(state),target=activeTarget(),originCell=null){
  const w=goods[id].weapon,mag=weaponState(id),fast=hasTrait21('fastShot');
  const allowed=modes18(id);
  const sel=allowed.includes(mag.gunMode)?mag.gunMode:allowed[0];
@@ -1510,7 +1516,7 @@ function mode18(id=handAction(state),target=activeTarget()){
  const thrust=!w.capacity&&!throwing,burst=!!w.burst&&sel===3;
  const swing=thrust&&(secondary?w.secondary:goods[id].verb)==='SWING';
  const name=reload?'Reload':burst?'Burst':throwing?'Throw':swing?'Swing':thrust?'Thrust':aimed?'Aim':'Shoot';
- const bonusRof=w.capacity&&typeof hasPerk2274==='function'&&hasPerk2274('bonusRof')?1:0;
+ const bonusRof=(w.capacity||throwing)&&typeof hasPerk2274==='function'&&hasPerk2274('bonusRof')?1:0;
  const bonusHth=thrust&&typeof hasPerk2274==='function'&&hasPerk2274('bonusHth')?1:0;
  const baseAp=secondary?w.secondaryAp:w.throwOnly||w.throwFirst?(w.ap??5):thrust?(w.ap??4):throwing?(w.throwAp??6):burst&&!w.burstOnly?(w.burstAp??6):(w.ap??5);
  const effSt=typeof effectiveStat2274==='function'?effectiveStat2274('strength'):(state.profile.strength??5);
@@ -1523,7 +1529,8 @@ function mode18(id=handAction(state),target=activeTarget()){
   aoe:w.aoe||0,energy:w.energy||null,
   skill:throwing?'throwing':w.skill,ammoType:mag.ammoType,penetrating:w.perk==='Penetrate',
   shots:burst?Math.min(mag.rounds,w.burst):magazineCapacity18(w)&&mag.rounds>0?1:0,
-  minDamage:w.min+modMin,maxDamage:w.max+bonus+modMax,critical:modCrit,range:range18(target),maxRange};
+  minDamage:w.min+modMin,maxDamage:w.max+bonus+modMax,critical:modCrit,
+  range:originCell?cellRangeToTarget2274(originCell,target):range18(target),maxRange,...(originCell?{originCell}:{})};
 }
 // CE combat.cc _combat_check_bad_shot uses the weapon prototype's 0x0200 flag.
 function armLocked(id,actor=state){
@@ -1638,7 +1645,8 @@ function fire18(forceAim,explicitTarget){
   }
   commitWeaponStrike2274(id,part,f,owner);
  }
- if(mode.aimed)showAim(mode,netMoveCost,commit,f);else commit(f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild&&f.skin!=='Radscorpion'?'torso':'body');
+ const shotOrigin=approach.length?approach[approach.length-1]:player;
+ if(mode.aimed)showAim(mode,netMoveCost,commit,f,shotOrigin);else commit(f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild&&f.skin!=='Radscorpion'?'torso':'body');
 }
 const high18=[325,326,327,328,329,328,327,326,325],low18=[325,326,330,331,330,332,325];
 const shot26={
@@ -3101,7 +3109,7 @@ const Rules = (() => {
     // Authentic Fallout 2: Heavy Handed raises max Melee Damage by +4 BEFORE critical multiplier
     const heavyMelee = !isRangedAtk && hasTrait21('heavyHanded', profile);
     const maxDmg = mode.maxDamage + (heavyMelee ? 4 : 0);
-    const baseDT = tgt?.isNpc ? (tgt.dt ?? 0) : foe.threshold;
+    const baseDT = tgt?.dt ?? (tgt?.isNpc ? 0 : foe.threshold);
     let damage=0;
     for(let i=0;i<(result.hits??1);i++){
       const raw=mode.minDamage-1+die(rng,Math.max(1,maxDmg-mode.minDamage+1));
@@ -3169,7 +3177,10 @@ const Rules = (() => {
     resolveLanes2274(lanes,result,rng);
     if(!result.hit)return result;
     const small=attacker?.isRat||attacker?.young;
-    const [low,high]=w?[w.min,w.max]:attacker?.isWild?(window.sheetCast?.profile(attacker.skin)?.damage??roadFauna.damage(attacker)):small?[1,3]:[3,7];
+    const [baseLow,baseHigh]=w?[w.min,w.max]:attacker?.isWild?(window.sheetCast?.profile(attacker.skin)?.damage??roadFauna.damage(attacker)):small?[1,3]:[3,7];
+    const npcSt=attacker?.strength??attacker?.stats?.strength??5;
+    const meleeStAdd=(w&&!w.capacity)?Math.max(1,npcSt-5):(!w&&!attacker?.isWild&&!small?Math.max(0,npcSt-5):0);
+    const low=baseLow,high=baseHigh+meleeStAdd;
     const shots=result.hits??1;
     const energy=w?.energy||(attacker?.isWild&&window.sheetCast?.profile(attacker.skin)?.energy);
     const typedDef = (energy && typeof defenseForType2274 === 'function' && (defense === state || defense?.isNpc || defense?.isFoe || defense?.armor || defense?.resist))
@@ -4211,8 +4222,8 @@ function witnessImpact(targets,source,loud,shielded=null){
 }
 function canBreakContact(){
   const awake=getLivingHostiles().filter(t=>!t.ko);
-  return awake.length>0&&awake.every(t=>t.isNpc&&(t.faction!=='creature'||window.mapperSession?.sides)&&
-    (localRange(t,player)>10||localRange(t,player)>3&&!seesIncident(t,player,10)));
+  return awake.length>0&&awake.every(t=>
+    localRange(t,player)>10||localRange(t,player)>3&&!seesIncident(t,player,10));
 }
 function resumeWatch(){
   if(inBattle()||modal.open||state.hp<=0)return false;
@@ -4235,7 +4246,7 @@ function resumeWatch(){
   // Authentic Fallout 2 perception radius (fallout2-ce combat_ai.cc isWithinPerception: facing cone + PE + LOS + Sneak)
   const patrol=living.filter(t=>{
     const opts=t.isRat?{frontCap:4,backCap:2}:t.skin==='Radscorpion'?{frontCap:8,backCap:3}:
-      t.watch?{frontCap:t.faction==='vcSecurity'?11:8,backCap:4}:{frontCap:t.faction==='vcSecurity'?14:10,backCap:5};
+      t.watch?{frontCap:t.faction==='vcSecurity'?10:8,backCap:4}:{frontCap:t.faction==='vcSecurity'?14:10,backCap:5};
     return window.fo2WithinPerception2274?window.fo2WithinPerception2274(t,player,opts):seesIncident(t,player,opts.frontCap);
   });
   if(!patrol.length)return false;
@@ -4592,16 +4603,17 @@ function spend(cost){
   c.ap-=cost;renderVitals();return true;
 }
 function unarmed(id){return id==='punch'||id==='kick'}
-function currentMode(id=handAction(state),target=activeTarget()){
-  if(goods[id]?.weapon)return mode18(id,target);
+function currentMode(id=handAction(state),target=activeTarget(),originCell=null){
+  if(goods[id]?.weapon)return mode18(id,target,originCell);
   const list=Unarmed.modes(id,state.profile);
   return list[state.combat.modes[id==='kick'?1:0]]||list[0];
 }
 function labelOf(id){return unarmed(id)?currentMode(id).name:goods[id].name}
-function aimChance(part,target=activeTarget()){
-  if(target&&armed18()&&window.traceWall(player,target))return 0;
+function aimChance(part,target=activeTarget(),originCell=null){
+  const from=originCell||player;
+  if(target&&armed18()&&window.traceWall(from,target))return 0;
   const id=handAction(state);
-  return Rules.chance(currentMode(id,target),part,state.profile,target);
+  return Rules.chance(currentMode(id,target,originCell),part,state.profile,target);
 }
 function accessiblePath(from,to){
   const foe=state.combat?.foe;
@@ -4769,7 +4781,8 @@ function startCombat(detected=false,initialTarget=null,observing=false,initiator
   const openingPair=[attacker,defender].filter(Boolean).map(combatId2274).filter(Boolean);
   const order=sequenceOrder2274(combatRows2274([attacker,defender]),openingPair);
   const pSeq=playerSequence16();
-  Object.assign(c,{active:true,round:1,turn:'enemy',guard:0,ap:0,freeMoveAP:0,enemyAP:0,
+  const maxAPNow = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : Rules.maxAP;
+  Object.assign(c,{active:true,round:1,turn:'enemy',guard:order[0]!=='@player'?maxAPNow:0,ap:0,freeMoveAP:0,enemyAP:0,
     actorOrder:order,remaining:order.slice(),acted:[],initiative:pSeq,openingPair,damageBy:{},victims:[],
     enemyQueue:[],activeEnemy:null,opening:false,blasts:[],attacks:0,attackMode:false});
   if(order[0]!=='@player'){
@@ -4780,8 +4793,11 @@ function startCombat(detected=false,initialTarget=null,observing=false,initiator
     return true;
   }
   c.acted.push(c.remaining.shift());
-  const maxAPNow = typeof effectiveMaxAP2274 === 'function' ? effectiveMaxAP2274() : Rules.maxAP;
   Object.assign(c,{active:true,round:1,turn:'player',guard:0,ap:maxAPNow,freeMoveAP:(typeof perkRank2274==='function'?perkRank2274('bonusMove')*2:0),enemyQueue:[],activeEnemy:null,blasts:[],attackMode:hasWeaponOrFist20()});
+  if(state.playerProne){
+    const standAp=standCost2274(c.ap,hasPerk2274('quickRecovery'));
+    c.ap=Math.max(0,c.ap-standAp);state.playerProne=false;
+  }
   setYardMode16(c.attackMode?'attack':'move',true);
   frameDuel();positionFoe();audio.play('engage');syncMusicZone16();
   if(observing)update('Crossfire. Space to watch a round or Enter to break off.');
@@ -4828,12 +4844,24 @@ function leaveBattle(line){
   for(const t of allCompanions2274()){t.guard=0;if(!t.hostile)delete t.holdFire;}
   if(wasActive)for(const t of [...getZoneHumanCombatants(),yardDog.here()]){
     if(t)t.guard=0;
+    if(t&&!t.dead&&t.hp>0&&t.weapon){
+      const w=goods[t.weapon]?.weapon,cap=magazineCapacity18(w);
+      if(cap&&(t.rounds||0)<cap&&t.loot){
+        const ammoId=t.fieldAmmo&&t.loot[t.fieldAmmo]>0?t.fieldAmmo:w.ammo?.find(k=>t.loot[k]>0);
+        if(ammoId){
+          const need=cap-(t.rounds||0),take=Math.min(need,t.loot[ammoId]);
+          t.rounds=(t.rounds||0)+take;t.fieldAmmo=ammoId;
+          t.loot[ammoId]-=take;if(t.loot[ammoId]<=0)delete t.loot[ammoId];
+        }
+      }
+    }
     if(t?.isRat&&!window.mapperSession?.sides){
       t.hostile=!t.dead;
       t.watch=!t.dead;
     }
     if(t?.reported===1&&!t.dead&&!t.hostile)t.escapedIncident=true;
   }
+  if(wasActive){state.playerProne=false;state.playerKO=false;state.playerStun=0;state.loseTurn=false;}
   if(c.foe)delete c.foe.fallT;
   delete c.death;delete c.faceDown;
   Object.assign(c,{active:false,action:null,queue:null,pendingLoot:null,target:null,enemyQueue:[],activeEnemy:null,turn:'free',ap:0,freeMoveAP:0,guard:0,checkpoint:null,attackMode:false});
@@ -4905,8 +4933,8 @@ function targetStatus(target=null){
   const awareTag=aware?(' · '+f.hp+'/'+(f.maxHP||f.hp)+' HP'+(f.weapon&&goods[f.weapon]?' · '+goods[f.weapon].name:'')+' · AC '+(f.ac??8)+(f.ko>0?' · KO':'')):'';
   if(!inBattle()&&!atkCursor){
     if(f.skin==='Brahmin'&&!f.hostile)return nm+awareTag+' · Look.';
-    if(f.isRat||f.isWild)return nm+awareTag+' · Click to attack.';
-    if(f.isFoe)return 'Radscorpion'+awareTag+' · Click to attack.';
+    if(f.isRat||f.isWild)return nm+awareTag+' · Look.';
+    if(f.isFoe)return 'Radscorpion'+awareTag+' · Look.';
     return f.hostile?(nm+awareTag+' · Hostile'):('Talk to '+nm+awareTag);
   }
   if(inBattle()&&c.turn!=='player')return nm+' · '+f.hp+' HP';
@@ -4922,7 +4950,8 @@ function targetStatus(target=null){
       if(wall)return nm+awareTag+' · 0% · '+wall.name+' · '+m.ap+' AP';
     }
     const part=f.isNpc&&!f.isDog&&!f.isRat&&!f.isWild&&f.skin!=='Radscorpion'?'torso':'body';
-    if(approach.length)return nm+awareTag+' · '+m.name+' '+aimChance(part,f)+'% · '+attackMoveAP2274(approach.length)+' move + '+m.ap+' AP';
+    const shotOrigin=approach.length?approach[approach.length-1]:player;
+    if(approach.length)return nm+awareTag+' · '+m.name+' '+aimChance(part,f,shotOrigin)+'% · '+attackMoveAP2274(approach.length)+' move + '+m.ap+' AP';
     return nm+awareTag+' · '+m.name+' '+aimChance(part,f)+'% · '+m.ap+' AP'+(window.mapperSession?.tactics?.warning(m,f)||'');
   }
   if(!unarmed(id))return 'Swap items or free a hand in INV.';
@@ -4934,7 +4963,9 @@ function aimAttack(){
   if(!canManage()||modal.open)return;
   const id=handAction(state);
   if(armed18()){
-    const mag=weaponState(id),modes=modes18(id);
+    const mag=weaponState(id),cap=magazineCapacity18(goods[id]?.weapon);
+    const filtered=modes18(id).filter(m=>m!==2||!(cap>0&&mag.rounds>=cap));
+    const modes=filtered.length?filtered:modes18(id);
     mag.gunMode=modes[(Math.max(0,modes.indexOf(mag.gunMode))+1)%modes.length];
     startAudio();audio.play('tick');renderSlot();
     if(tracked)hint(tracked,true);
@@ -5717,38 +5748,55 @@ function syncCompanionMarker2274(){
       btn.style.pointerEvents='auto';
       btn.style.width='82px';btn.style.height='152px';
       btn.style.marginLeft='-41px';btn.style.marginTop='-140px';
-      let holdTimer=null,heldMenu=false;
+      let holdTimer=null,heldMenu=false,holdOrigin=null;
       const getCur=()=>key==='1'?state?.companion:(state?.party||[]).find(c=>c&&c.id===key);
       btn.onpointerdown=e=>{
-        if(e.button!==0||modal.open||gate18||inBattle()&&!canPush2274(getCur()))return;
-        heldMenu=false;
+        if(e.button!==0||modal.open||gate18)return;
+        const armedSkill=!!(selectedSkill()||window.selectedFieldItem2274?.());
+        if(yardMode16==='move'&&!armedSkill)return;
+        e.stopPropagation();
+        heldMenu=false;holdOrigin={x:e.clientX,y:e.clientY};
         clearTimeout(holdTimer);
+        if(yardMode16!=='command'||armedSkill)return;
         const cx=e.clientX,cy=e.clientY;
         holdTimer=setTimeout(()=>{
           const cur=getCur();
-          if(!cur||modal.open||inBattle()&&!canPush2274(cur))return;
+          if(!cur||modal.open)return;
           heldMenu=true;
-          openYardMenu16('companion:'+cur.id,cx,cy);
-        },340);
+          openYardMenu16('companion:'+cur.id,cx,cy,null,true);
+          window.armHoldMenuRelease2274?.(cx,cy,'companion:'+cur.id);
+        },240);
       };
-      btn.onpointerup=btn.onpointercancel=btn.onpointerleave=()=>{clearTimeout(holdTimer);};
+      btn.onpointermove=e=>{
+        if(holdOrigin&&!heldMenu&&Math.hypot(e.clientX-holdOrigin.x,e.clientY-holdOrigin.y)>14){
+          clearTimeout(holdTimer);holdOrigin=null;
+        }
+      };
+      btn.onpointerup=btn.onpointercancel=btn.onpointerleave=()=>{clearTimeout(holdTimer);holdOrigin=null;};
       btn.onclick=e=>{
+        const armedSkill=!!(selectedSkill()||window.selectedFieldItem2274?.());
+        if(yardMode16==='move'&&!armedSkill)return;
         e.stopPropagation();btn.blur();
         if(heldMenu){heldMenu=false;return;}
         const cur=getCur();
         if(!cur)return;
-        if(cur.dead)return lootCompanion2274(cur);
         if(tryFieldSkill('companion',{actor:cur}))return;
-        if(!inBattle()&&!modal.open)openCompanionControl2274(hide,cur);
+        if(yardMode16==='attack'){
+          if(cur.hp>0&&!cur.dead)return attackTarget(false,cur);
+          return warn('Choose a living target to attack.');
+        }
+        if(cur.dead)return lootCompanion2274(cur);
+        if(inBattle())return examineTarget16('companion:'+cur.id);
+        if(!modal.open)approachCompanion2274(cur,()=>openCompanionControl2274(hide,cur));
       };
       btn.onmouseenter=()=>{
         const cur=getCur();
-        window._hoverZoneBadge=inBattle()?'PUSH':cur?.dead?'LOOT':'TALK';
+        window._hoverZoneBadge=yardMode16!=='command'?'':inBattle()?(canPush2274(cur)?'PUSH':'LOOK'):cur?.dead?'LOOT':'TALK';
         const line=$('#hint');
         if(line&&!modal.open){
-          line.textContent=inBattle() ? cur.name+' · Hold to Push' : cur?.dead
+          line.textContent=inBattle() ? (cur.name+' · '+(canPush2274(cur)?'Hold to Push / Use Item':'Hold to Examine / Use Item')) : cur?.dead
             ?(cur.name+' (Deceased) · Click to search remains')
-            :((cur?.name||'Companion')+' · '+(cur?.hp||0)+'/'+(cur?.maxHP||0)+' HP · Click for Combat Control · Hold to Push/Menu');
+            :((cur?.name||'Companion')+' · '+(cur?.hp||0)+'/'+(cur?.maxHP||0)+' HP · Click for Combat Control · Hold for Menu');
           line.hidden=false;const old=$('#oldline');if(old)old.hidden=true;
         }
       };
@@ -6168,7 +6216,7 @@ function resolveCompanionFire(cp,target,recover=false,shotsUsed=1,ammoType=null,
     window.actorTakes?.noteReply?.(window.mapperSession?.tactics?.reply(cp)||partyShot(cp),target,shotsUsed);
   const priorHP=target.hp;
 
-  const res=Rules.npcAttack(cp,target.ac??8,target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType,burst}:null);
+  const res=Rules.npcAttack(cp,(target.ac??8)+(target.guard||0),target,Math.random,isRanged?{shots:Math.max(1,shotsUsed),ammoType,burst}:null);
   if(res.fumble){update(resolveFailure2274({shots:shotsUsed},cp,target,res,wId));return false;}
   landStrays2274(partyVolley||{},cp,res);
   if(wId==='rocketLauncher'&&!recover){
@@ -6325,11 +6373,16 @@ function runSingleCompanionTurn2274(cp){
   }
   const ranged=!!w?.capacity;
   const burstCost=w?.burstOnly?w.ap:w?.burstAp??6;
-  const burst=!!w?.burst&&cp.burstPref!=='never'&&hexDist<=(w.burstRange??w.range)&&c.enemyAP>=burstCost;
+  let burst=!!w?.burst&&cp.burstPref!=='never'&&hexDist<=(w.burstRange??w.range)&&c.enemyAP>=burstCost;
+  const isLaneUnsafe=b=>ranged&&(w.aoe||cp.burstPref!=='always')&&
+    (team?team.unsafe(cp,target,b):districtLaneUnsafe2274(cp,target,b)||!!w.aoe&&riskyLane2274(cp,target,w,b,team));
+  let unsafe=isLaneUnsafe(burst);
+  if(burst&&unsafe&&!w.burstOnly){
+    const singleUnsafe=isLaneUnsafe(false);
+    if(!singleUnsafe){burst=false;unsafe=false;}
+  }
   const cost=burst?burstCost:w?.ap??(ranged?5:w?4:3);
   const reach=burst?w.burstRange??w.range:w?.range??1;
-  const unsafe=ranged&&(w.aoe||cp.burstPref!=='always')&&
-    (team?team.unsafe(cp,target,burst):districtLaneUnsafe2274(cp,target,burst)||!!w.aoe&&riskyLane2274(cp,target,w,burst,team));
   const blocked=window.traceChannel(cp,target,ranged?'shot':'interact');
   if((!w?.burstOnly||burst)&&!blocked&&!unsafe&&hexDist<=reach){
     if(c.enemyAP<cost)return false;
@@ -6469,6 +6522,8 @@ function observeTarget2274(e,t){
   const range=localRange(e,t);
   if((t!==player&&(t.dead||t.downed||t.hp<=0))||range>p.distance||e.blind&&range>1||
     window.traceChannel(e,t,'sight'))return false;
+  if(t===player&&state.sneak&&typeof window.fo2WithinPerception2274==='function'&&
+    !window.fo2WithinPerception2274(e,player,{frontCap:p.distance,backCap:Math.max(2,Math.floor(p.distance/3))}))return false;
   e.investigate={x:t.x,y:t.y,round:c.round,who:combatId2274(t)};
   return true;
 }
@@ -7003,7 +7058,7 @@ function injuryStatus2274(target,mask){
     }else notes.push('knocked down');
   }
   if(mask&F.turn){
-    if(own&&state.combat.turn==='player')state.combat.ap=0;
+    if(own&&state.combat.turn==='player'){state.combat.ap=0;state.combat.freeMoveAP=0;}
     else if(state.combat.activeEnemy===body)state.combat.enemyAP=0;
     else body.loseTurn=true;
     notes.push('turn lost');
@@ -7113,17 +7168,32 @@ function resolveFailure2274(a,source,original,hit,id){
       localRange(source,t)<=range&&!window.traceChannel(source,t,w?.capacity?'shot':'interact')):[source];
     const victim=available.length===1?available[0]:available.length?available[Math.floor(Math.random()*available.length)]:null;
     if(victim){
-      const count=(mask&F.explode)?1:a.mode?.shots||a.shots||1;
-      const damage=secondaryDamage2274(source,victim,id,a.mode?.ammoType||mag?.ammoType||mag?.fieldAmmo,count);
-      secondaryImpact2274(a,source,victim,damage,victim===source?'BACKFIRE':'STRAY');
-      line+=' '+(victim===player?'You take':(victim.name||'The creature')+' takes')+' '+damage+' damage.';
+      if(a.mode?.throwing&&w?.aoe&&!w.cone&&(mask&F.random)){
+        line+=areaAttack2274(a,source,rocketCell(victim),id,victim,a.mode?.ammoType||mag?.ammoType);
+      }else{
+        const count=(mask&F.explode)?1:a.mode?.shots||a.shots||1;
+        const damage=secondaryDamage2274(source,victim,id,a.mode?.ammoType||mag?.ammoType||mag?.fieldAmmo,count);
+        secondaryImpact2274(a,source,victim,damage,victim===source?'BACKFIRE':'STRAY');
+        line+=' '+(victim===player?'You take':(victim.name||'The creature')+' takes')+' '+damage+' damage.';
+      }
     }
   }
   if((mask&(F.destroy|F.explode))||((mask&F.dud)&&a.mode?.throwing)){
     if(dropCombatWeapon(source,id,true))line+=' '+goods[id].name+' destroyed.';
+  }else if(a.mode?.throwing&&(mask&(F.random|F.hitSelf|F.turn))&&!(mask&F.drop)&&!a.thrown&&own&&state.bag[id]>0){
+    takeCopies2274(state,id,1,state.active);
+    a.thrown=true;
   }
   line+=injuryStatus2274(source,mask);
-  if((mask&F.down)&&own)state.combat.ap=0;
+  if((mask&F.down)&&own){
+    const standAp=typeof standCost2274==='function'?standCost2274(state.combat.ap,hasPerk2274('quickRecovery')):2;
+    if(state.combat.ap>=standAp&&standAp>0&&!state.playerKO&&!(mask&F.turn)){
+      state.combat.ap-=standAp;state.playerProne=false;
+      line+=' You scramble back up (−'+standAp+' AP).';
+    }else{
+      state.combat.ap=0;state.combat.freeMoveAP=0;
+    }
+  }
   if(own)renderSlot();
   return line;
 }
@@ -7648,13 +7718,13 @@ function battleTick(dt,walkDt=dt){
     f.fallenDone=true;
     if(!hasEngagedHostile()){leaveBattle('Radscorpion down. Search the remains.');return;}
     c.action=null;
-    if(c.turn==='enemy')enemyAction();else if(!c.ap)endTurn();else renderSlot();
+    if(c.turn==='enemy')enemyAction();else if(!c.ap&&!(c.freeMoveAP>0))endTurn();else renderSlot();
     return;
   }
   if(a.kind==='npcFall'){
     if(!hasEngagedHostile()&&!window.mapperSession?.sides?.queue().length){leaveBattle((a.target?.name||'Target')+' defeated.');return;}
     c.action=null;
-    if(c.turn==='enemy')enemyAction();else if(!c.ap)endTurn();else renderSlot();
+    if(c.turn==='enemy')enemyAction();else if(!c.ap&&!(c.freeMoveAP>0))endTurn();else renderSlot();
     return;
   }
   if(a.kind==='down'){
@@ -7694,7 +7764,7 @@ function battleTick(dt,walkDt=dt){
     }else enemyAction();
   }
   else if(a.kind==='scuttle')positionFoe();
-  else if(!c.ap)endTurn();
+  else if(!c.ap&&!(c.freeMoveAP>0))endTurn();
   else renderSlot();
 }
 
@@ -8462,50 +8532,14 @@ function paintRoute(){
   if(yardMode16!=='move'||field.classList.contains('attack-mode')||field.classList.contains('skill-target'))return;
   const active=c.active&&c.turn==='player'&&!c.action&&!player.moving;
   const onPlayerFoot=pt=>!pt||(!player.moving&&(pt===player.cell||Math.hypot(pt.x-player.x,pt.y-player.y)<28));
-  if(active&&tracked){
-    const ht=resolveTargetById(tracked);
-    const tp=ht&&ht.hp>0&&!ht.dead?(armed18()?(weaponApproachPath2274(mode18(handAction(state),ht),ht)||[]):(meleePathToTarget(ht)||[])):[];
-    if(!tp.length)return;
-    ctx.save();ctx.fillStyle=hexRed;ctx.strokeStyle=hexEdge;ctx.lineWidth=1.6;
-    for(const cell of tp.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
-    const end=tp.at(-1),stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?4:1),cost=Math.max(0,tp.length*stepCost-(c.freeMoveAP||0)),over=cost>c.ap;
-    if(!onPlayerFoot(end))drawHex(end,'active');
-    const shown=over?(c.ap>=stepCost?Math.floor(c.ap/stepCost)*stepCost:'×'):cost;
-    ctx.font='bold 24px CRT';ctx.textAlign='center';ctx.fillStyle=shown==='×'?'#ff895c':'#dbffa9';ctx.lineWidth=4;
-    ctx.strokeText(shown,end.x,end.y+8);ctx.fillText(shown,end.x,end.y+8);
-    ctx.restore();
-    return;
-  }
-  if(tracked||!field.classList.contains('pointing'))return;
+  if(!field.classList.contains('pointing'))return;
   // Let roofCursor() draw the single live hex on top of an opaque closed roof so we never double-draw.
   if(worldMouse16&&typeof window.isOverClosedRoof2274==='function'&&window.isOverClosedRoof2274(worldMouse16))return;
   // Authentic Fallout 1 & 2: the red hex ALWAYS tracks the live mouse freely (both when idle AND while walking/running) — never locks to a destination!
   const live=pointer||worldMouse16;
   if(!live||onPlayerFoot(live))return;
-  ctx.save();ctx.fillStyle=hexRed;ctx.strokeStyle=hexEdge;ctx.lineWidth=1.6;
-  if(active){
-    const near=pointer||(worldMouse16?(state.room?indoors(worldMouse16.x,worldMouse16.y):nearest(worldMouse16.x,worldMouse16.y)):null);
-    const bp=near&&near!==player.cell?accessiblePath(player.cell,near):[];
-    for(const cell of bp.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
-    drawHex(live,'active');
-    const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?4:1),cost=Math.max(0,bp.length*stepCost-(c.freeMoveAP||0)),over=cost>c.ap;
-    const label=near===player.cell?'':(bp.length?(over?(c.ap>=stepCost?String(Math.floor(c.ap/stepCost)*stepCost):'×'):String(cost)):'×');
-    if(label){
-      ctx.font='bold 24px CRT';ctx.textAlign='center';ctx.fillStyle=label==='×'?'#ff895c':'#dbffa9';ctx.lineWidth=4;ctx.strokeStyle=hexEdge;
-      ctx.strokeText(label,live.x,live.y+8);ctx.fillText(label,live.x,live.y+8);
-    }
-  }else{
-    if(gridOn&&pointer&&pointer!==player.cell&&!player.moving){
-      const bp=accessiblePath(player.cell,pointer);
-      for(const cell of bp.slice(0,-1)){ctx.beginPath();ctx.arc(cell.x,cell.y,3.3,0,6.29);ctx.fill();ctx.stroke()}
-    }
-    drawHex(live,'active');
-    if(!c.active&&(shiftPeek16||alwaysRun16)){
-      ctx.font='bold 16px Panel';ctx.textAlign='center';ctx.fillStyle='#ffe28a';ctx.lineWidth=3.5;ctx.strokeStyle='#181005';
-      ctx.strokeText('RUN',live.x,live.y+6);ctx.fillText('RUN',live.x,live.y+6);
-    }
-  }
-  ctx.restore();
+  // Single authoritative hex draw (drawHex draws AP cost / red X cleanly in both combat & out-of-combat blocked tiles)
+  drawHex(live,'active');
 }
 
 // Shared camera pivot. Keep the root fixed through toe-off and heel strike.
@@ -8919,7 +8953,7 @@ function setPanEdge27(hx,vy){if(!hx&&!vy){delete field.dataset.panEdge;delete fi
 function stopPan26(){edge26=null;keys26.clear();prevPan26=0;delete field.dataset.panEdge;delete field.dataset.panBlocked}
 function panAllowed26(){
  return ready&&!document.hidden&&!modal.open&&!gate18&&!motion20&&!yardMenuOpen16&&
-  !swipe&&!state.ending&&(!inBattle()||!state.combat.action||state.combat.turn==='player');
+  !swipe&&!state.ending;
 }
 function panBy26(dx,dy){
  const x=offsetX,y=offsetY;
@@ -9052,6 +9086,10 @@ function navigate(cell,id='',exit){
     if(typeof id==='string'&&id.startsWith('npcloot:')){
       const t=state.npcCombat?.[id.slice(8)];
       if(t?.dead)return queueCombatLoot2274(cell,()=>openNpcCorpseLoot(t),152,true);
+    }
+    if(typeof id==='string'&&id.startsWith('__drop:')){
+      const idx=Number(id.slice(7));
+      return queueCombatLoot2274(cell,()=>pickupDrop21(idx),152,false);
     }
     if(id)return warn('Finish combat to interact.');
     if(exit&&player.cell===cell){
@@ -9257,6 +9295,12 @@ function locate(e){
   if(x<0||y<0||x>(window.WORLD_W||1672)||y>(window.WORLD_H||941))return {outside:true};
   if(!state.room&&window.ACTIVE_ZONE_ID==='processingGate'&&e.target.closest('#enemy'))return {id:'enemy'};
   if(yardMode16!=='attack'){const _di=hitDrop21(x,y);if(_di>=0)return {id:'__drop:'+_di};}
+  // Hit-test present companions so Attack Crosshair & Command Arrow work cleanly on party members
+  if(typeof companionsPresentHere2274==='function'){
+    for(const cp of companionsPresentHere2274()){
+      if(Math.abs(x-cp.x)<=44&&y>=cp.y-armorSize*0.95&&y<=cp.y+14)return {id:'companion:'+cp.id,actor:cp};
+    }
+  }
   if(!state.room&&window.ACTIVE_ZONE_ID!=='processingGate'){
     const z=window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID];
     const dog=yardDog.bounds();
@@ -9320,6 +9364,10 @@ function locate(e){
     if(state.room?!fittings[id]:state.story?.workStreet)continue;
     const t=targets[id], [a,b,c,d]=t.box;
     if((x>a&&x<c&&y>b&&y<d)||(gridOn&&Math.hypot(x-t.x,y-t.y)<36))return {id};
+  }
+  // Authentic Fallout 2 (game_mouse.cc:979): Command Arrow & armed skills can hover/click/hold gDude (Rotate / Look / Use Item / Skill)
+  if((yardMode16==='command'||selectedSkill()||window.selectedFieldItem2274?.())&&player&&Math.abs(x-player.x)<=40&&y>=player.y-armorSize*1.05&&y<=player.y+18){
+    return {id:'player'};
   }
   const cell=state.room?indoors(x,y):nearest(x,y);
   return {cell:dist(cell.x-x,cell.y-y)<130?cell:null,closestCell:cell};
@@ -9408,18 +9456,31 @@ function drawHex(p,style='active'){
     const width=2.5/limit(sceneScale,.55,1.25);
     ctx.lineWidth=width*2;ctx.strokeStyle=hexEdge;ctx.stroke();
     ctx.lineWidth=width;ctx.strokeStyle=hexRed;ctx.stroke();
-    // Authentic Fallout 2 (game_mouse.cc:805-833): show movement AP cost (or red X) inside the red hex during combat
-    if(style==='active'&&inBattle()&&state.combat.turn==='player'&&!state.combat.action&&!player.moving&&yardMode16==='move'){
-      const path=accessiblePath(player.cell,p);
-      const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?4:1);
-      const reqAP=path.length?Math.max(0,path.length*stepCost-(state.combat.freeMoveAP||0)):99;
-      const canReach=path.length>0&&reqAP<=state.combat.ap;
-      const txt=canReach?String(reqAP):'X';
-      const fs=Math.max(14,Math.round(18/limit(sceneScale,.65,1.25)));
-      ctx.font='700 '+fs+'px Panel,monospace';
-      ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.lineWidth=3.5;ctx.strokeStyle='#000';ctx.strokeText(txt,p.x,p.y);
-      ctx.fillStyle=canReach?'#ffe84a':'#ff3029';ctx.fillText(txt,p.x,p.y);
+    // Authentic Fallout 2 (game_mouse.cc:805-833): show movement AP cost (or red X on blocked/over-AP hexes) both in and out of combat
+    if(style==='active'&&yardMode16==='move'&&!player.moving){
+      const near=p&&p.near?p:(p?(state.room?indoors(p.x,p.y):nearest(p.x,p.y)):null);
+      const isOverClosedRoof=typeof window.isOverClosedRoof2274==='function'&&window.isOverClosedRoof2274(p);
+      const distOk=near&&Math.hypot(near.x-p.x,near.y-p.y)<120;
+      const path=near&&distOk&&!isOverClosedRoof?(near===player.cell?[]:accessiblePath(player.cell,near)):[];
+      if(inBattle()&&state.combat.turn==='player'&&!state.combat.action){
+        const stepCost=typeof moveStepCost2274==='function'?moveStepCost2274():(state.crippled==='leg'?4:1);
+        const reqAP=path.length?Math.max(0,path.length*stepCost-(state.combat.freeMoveAP||0)):99;
+        const canReach=path.length>0&&reqAP<=state.combat.ap;
+        const txt=near===player.cell?'':(canReach?String(reqAP):'X');
+        if(txt){
+          const fs=Math.max(14,Math.round(18/limit(sceneScale,.65,1.25)));
+          ctx.font='700 '+fs+'px Panel,monospace';
+          ctx.textAlign='center';ctx.textBaseline='middle';
+          ctx.lineWidth=3.5;ctx.strokeStyle='#000';ctx.strokeText(txt,p.x,p.y);
+          ctx.fillStyle=canReach?'#ffe84a':'#ff3029';ctx.fillText(txt,p.x,p.y);
+        }
+      }else if(!inBattle()&&near!==player.cell&&(!distOk||isOverClosedRoof||!path.length)){
+        const fs=Math.max(14,Math.round(18/limit(sceneScale,.65,1.25)));
+        ctx.font='700 '+fs+'px Panel,monospace';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.lineWidth=3.5;ctx.strokeStyle='#000';ctx.strokeText('X',p.x,p.y);
+        ctx.fillStyle='#ff3029';ctx.fillText('X',p.x,p.y);
+      }
     }
   }
   ctx.restore();
@@ -9773,9 +9834,29 @@ function renderSlot(){
    $('#slot').setAttribute('aria-label',(m.aimed?'Aimed ':'')+hudMode+' '+info.name+details);
  }
 }
+function approachCompanion2274(cp, cb){
+ if(!cp||!cb)return;
+ if(dist(player.x-cp.x,player.y-cp.y)<=220){
+  player.dir=Math.sign(cp.x-player.x)||player.dir;
+  return cb();
+ }
+ const dest=nearest(cp.x,cp.y);
+ if(!dest)return cb();
+ const p=accessiblePath(player.cell,dest);
+ if(!p.length){
+  const alt=closePath(player.cell,dest);
+  if(!alt?.length)return warn('No clear path to '+cp.name+'.');
+  return navigate(alt.at(-1),{skillUse:cb});
+ }
+ navigate(p.length>1?p[p.length-2]:dest,{skillUse:cb});
+}
+window.approachCompanion2274=approachCompanion2274;
+
 function cycleItem(){
  if(!ready||modal.open||!canManage())return;
  startAudio();const was=maleMotion.held();cycle(state);
+ if(yardMode16==='attack')setYardMode16('move',true);
+ clearFieldSkill();
  transition18(state.ac+(state.combat.guard||0),was,false);audio.play('tick');
 }
 function useActive(){
@@ -9836,8 +9917,15 @@ function useItem(id){
  }
  if(id==='radio'){
    audio.play('talk');
-   const msg=!state.searched?'“Spare wrench is in the drums on the southeast side. There’s a bottle in there too. You can keep it.”':!state.tag?'“Check the green screen inside the pump house.”':!state.primed?'“Have the keeper’s key? Use that wrench on the red wheel. Steam will cut right through a glove.”':!state.reserve?'“Two small valves together will bring up the rain line. Try two and four.”':'“Station Seven, we’ve got pressure in both lines. Waiting for your dispatch.”';
-   show('Channel 7   /   Maintenance','Field radio',msg,[['Sign off.',hide,'gold']],'<div class="itemHero">'+icon('radio')+'</div>');
+   const zId=window.ACTIVE_ZONE_ID||'processingGate';
+   const msg=zId==='vcPerimeterRidge'
+     ?'“…Navarro Relay 04 carrier dead… automated ping repeats on band four… no mainland reply since 2253…”'
+     :zId==='maintenanceTunnels'||zId==='vcOverflowCistern'
+     ?'“Static and conduit hum. Faint Vault City Gate dispatch bleeds through the pipework: ‘Night shift, hold perimeter sectors 3 and 4.’”'
+     :state.story?.lotSold||state.story?.freed
+     ?'“Vault City Gate Dispatch: ‘Outer Courtyard traffic steady. Gecko power feed nominal. Caravan inspection line clear at South Gate.’”'
+     :'“Vault City Gate Dispatch: ‘Processing Yard tally due before sunset. Report any unescorted bonded laborers past the yellow line to Sergeant Stark.’”';
+   show('Vault City Dispatch   /   Band 4','Field radio',msg,[['Sign off.',hide,'gold']],'<div class="itemHero">'+icon('radio')+'</div>');
  }
 }
 function inspectCache(){return openCacheLoot21()}
@@ -9903,7 +9991,8 @@ function chooseFieldSkill(id){
   update(label+' — choose a target. Right-click or Esc cancels.');
 }
 function chooseFieldItem2274(itemId){
-  if(inBattle()||!canManage()||!goods[itemId]||!(state.bag?.[itemId]>0))return;
+  if(!canManage()||!goods[itemId]||!(state.bag?.[itemId]>0))return;
+  if(inBattle()&&(state.combat?.ap||0)<2)return warn('Not enough Action Points.');
   hide();closeYardMenu16();setYardMode16('move',true);
   fieldSkill=null;
   fieldItem2274={id:itemId,owner:state,zone:ACTIVE_ZONE_ID};
@@ -9921,7 +10010,7 @@ function selectedSkill(){
   return fieldSkill?.id;
 }
 function selectedFieldItem2274(){
-  if(fieldItem2274&&(fieldItem2274.owner!==state||fieldItem2274.zone!==ACTIVE_ZONE_ID||inBattle()||!(state.bag?.[fieldItem2274.id]>0)))clearFieldSkill();
+  if(fieldItem2274&&(fieldItem2274.owner!==state||fieldItem2274.zone!==ACTIVE_ZONE_ID||!(state.bag?.[fieldItem2274.id]>0)))clearFieldSkill();
   return fieldItem2274?.id;
 }
 window.selectedFieldItem2274=selectedFieldItem2274;
@@ -9939,12 +10028,15 @@ function tryFieldSkill(id,meta=null){
   return true;
 }
 function approachItem2274(itemId,id,meta=null){
-  if(inBattle()||modal.open||!canManage()||!(state.bag?.[itemId]>0))return;
+  if(modal.open||!canManage()||!(state.bag?.[itemId]>0))return;
   const owner=state,zone=ACTIVE_ZONE_ID,room=state.room;
   if(meta?.zoneId&&meta.zoneId!==zone)return;
   const key=String(id||'').replace(/^(zactor:|zprop:)/,'');
-  if(key==='player'||key==='ground')return window.applyFieldItem2274?.(itemId,key,meta);
-  const actor=meta?.actor||(key==='companion'?companionPresentHere():key==='enemy'?state.combat.foe:
+  if(key==='player'||key==='ground'){
+    if(inBattle()&&!spend(2))return;
+    return window.applyFieldItem2274?.(itemId,key,meta);
+  }
+  const actor=meta?.actor||(key==='companion'?companionPresentHere():key.startsWith('companion:')?allCompanions2274().find(c=>c.id===key.slice(10)):key==='enemy'?state.combat.foe:
     key==='yardDog'?state.dog:resolveStealTarget22(key));
   const prop=meta?.prop||SERVANTS_ZONES[zone]?.zoneProps?.[key]||targets[key]||meta;
   const subject=actor||prop;
@@ -9969,21 +10061,23 @@ function approachItem2274(itemId,id,meta=null){
       if(fallback)fixed=fallback;
     }
   }
-  const valid=()=>state===owner&&zone===ACTIVE_ZONE_ID&&room===state.room&&!inBattle()&&
+  const valid=()=>state===owner&&zone===ACTIVE_ZONE_ID&&room===state.room&&
     (state.bag?.[itemId]>0)&&(!actor||!actor.zoneId||actor.zoneId===zone)&&
     (fixed?player.cell===fixed:withinReach(subject));
   const perform=()=>{
     if(!valid())return warn('Target out of reach.');
+    if(inBattle()&&!spend(2))return;
     const view=toward(subject.x-player.x,subject.y-player.y);
     player.dir=view<3?1:-1;player.row=view<3?view-1:4-view;
     playMotion37('use',()=>{},()=>{
-      if(!valid()||modal.open)return warn('Target out of reach.');
+      if(state!==owner||zone!==ACTIVE_ZONE_ID||modal.open)return;
       window.applyFieldItem2274?.(itemId,key,{...meta,actor,prop});
-    },{allowRoom:true});
+    },{allowBattle:true,allowRoom:true});
   };
   if(valid())return perform();
   const dest=fixed||reachSpot||nearSpots().find(p=>accessiblePath(player.cell,p).length);
   if(!dest||!accessiblePath(player.cell,dest).length)return warn('No clear approach.');
+  if(inBattle())return queueCombatLoot2274(dest,perform,160,false);
   navigate(dest,{skillUse:perform});
 }
 window.approachItem2274=approachItem2274;
@@ -10140,7 +10234,7 @@ function skill16(directTarget=null){
     button.setAttribute('aria-keyshortcuts',String(i+1));
   });
   const info=pane.querySelector('small');
-  const note=directTarget?.label||(combat?'Combat · Sneak 2 AP · Med 4 AP':'');
+  const note=directTarget?.label||(combat?'Combat · Sneak 0 AP · Active skills unavailable':'');
   info.textContent=note;
   info.hidden=!note;
   const tools=pane.querySelector('.body');
@@ -10288,7 +10382,8 @@ function inventory(selection,opts=null){
     }else if(item){
      desc=item.kind==='Armor'?'(Not worn)':item.heal?'Restore '+(item.healMin?item.healMin+'–':'')+item.heal+' HP':item.chem?'Chem ('+(item.verb||'USE')+')':item.kind;
     }else{
-     desc='Dmg: '+m.minDamage+'–'+m.maxDamage+' &nbsp;Rng: 1';
+     const heavyAdd=hasTrait21('heavyHanded',state.profile)?4:0;
+     desc='Dmg: '+m.minDamage+'–'+(m.maxDamage+heavyAdd)+' &nbsp;Rng: 1';
     }
     return '<hr><div class="equip16">'+(id?name(id)+(amount16(state,i)>1?' ×'+amount16(state,i):''):m.name)+'<div>'+desc+'</div></div>';
   }).join('');
@@ -10309,9 +10404,9 @@ function inventory(selection,opts=null){
   else if(isSelfItem(item))list.push(action('Use on self',()=>self(src),'','use'));
   else if(magazineCapacity18(item.weapon)){
     const slot=copyOf(src),loaded=weaponState(id,slot).rounds>0;
-    if(loaded||reserve18(id,slot)){
-      list.push(action(loaded?'Unload':'Load',()=>{
-        if(!unload18(id,slot)&&!load18(null,id,slot))return audio.play('denied');
+    if(loaded){
+      list.push(action('Unload',()=>{
+        if(!unload18(id,slot))return audio.play('denied');
         commit(weaponSfx2274(id).reload);
       },'','unload'));
     }
@@ -10576,10 +10671,12 @@ function inventory(selection,opts=null){
   if(!command&&goods[src.dataset.loot]?.weapon)window.actorTakes?.prepare(playerSkin(),src.dataset.loot);
   gesture={src,pointer:e.pointerId,x:e.clientX,y:e.clientY};
   root.setPointerCapture(e.pointerId);
-  const holdMs=command?240:300;
-  gesture.timer=setTimeout(()=>{
-   if(!gesture||!modal.open||!root.isConnected||gesture.ghost)return;gesture.menu=true;ignore=true;root.setPointerCapture(e.pointerId);options(src,e);
-  },holdMs);
+  // Authentic Fallout 2 (inventory.cc:678-682): Hold-Click Action Menu ONLY opens in Arrow (command) mode; Hand mode drags only!
+  if(command){
+    gesture.timer=setTimeout(()=>{
+     if(!gesture||!modal.open||!root.isConnected||gesture.ghost)return;gesture.menu=true;ignore=true;root.setPointerCapture(e.pointerId);options(src,e);
+    },240);
+  }
  };
  root.onpointermove=e=>{
   if(useTarget||!gesture)return;
@@ -10612,7 +10709,6 @@ function inventory(selection,opts=null){
  root.onlostpointercapture=e=>{if(gesture&&gesture.pointer===e.pointerId&&!root.hasPointerCapture(e.pointerId))endGesture()};
  root.oncontextmenu=e=>{
   e.preventDefault();endGesture();if(closePopup)return closePopup();
-  if(useTarget)return exitPack();
   command=!command;root.classList.toggle('command16',command);
   mark(null);audio.play('tick');const src=e.target.closest('[data-loot]');
   if(command&&src?.dataset.loot)details(src);
@@ -11151,7 +11247,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
  modal.className=takeOnly?'loot22 field-stock':'loot22';modal.setAttribute('aria-label',(steal?'Steal from ':'Search ')+name);
  const close=()=>{
   if(closed)return;
-  closed=true;pane.onkeydown=null;modal.removeAttribute('aria-label');
+  closed=true;pane.onkeydown=null;pane.oncontextmenu=null;modal.classList.remove('command16');modal.removeAttribute('aria-label');
   if(isLockerSound)audio.play('lockerClose');
   hide();renderVitals();renderSlot();
   const xp=steal&&pocketReward2274(moves,caught,skillVal16('steal'));
@@ -11174,7 +11270,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   if(closed||qty||receipt||steal||nearby.list.length<2)return;
   const next=nearby.list[(nearby.index+delta+nearby.list.length)%nearby.list.length];
   if(!next)return;
-  closed=true;pane.onkeydown=null;
+  closed=true;pane.onkeydown=null;pane.oncontextmenu=null;modal.classList.remove('command16');
   loot22(next.id,next.name,next.stock,false,next.wallet,{cycleFree:true,anchor:nearby.anchor});
  };
  if(base.querySelector('.cycPrev'))base.querySelector('.cycPrev').onclick=()=>cycleTarget(-1);
@@ -11237,6 +11333,19 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   notice.append(line,document.createElement('br'),text);
  }
  const start=()=>tell(takeOnly?'Click or drag from the right to take items.':steal?'Bulky items and repeated attempts draw attention. Arm a charge before planting it.':nearby.list.length>1?'Drag or click items. Use ◀ / ▶ or Tab to cycle nearby bodies & containers.':'Drag between columns or click an item.');
+ let lootCmd=false;
+ const toggleLootCmd=e=>{
+  e.preventDefault();
+  e.stopPropagation();
+  if(qty||receipt)return;
+  lootCmd=!lootCmd;
+  modal.classList.toggle('command16',lootCmd);
+  base.classList.toggle('command16',lootCmd);
+  audio.play('tick');
+  redraw();
+  tell(lootCmd?'Command cursor — click to examine or hold on an item for actions. Right-click for Hand.':'Hand cursor — click or drag items to transfer.');
+ };
+ pane.oncontextmenu=toggleLootCmd;
  function redraw(){
   for(const s of [0,1]){
    const items=list(s),col=panels[s],max=Math.max(0,items.length-6);
@@ -11245,7 +11354,7 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
     const n=count(s,k);
     const label=labelText(catalog[k].name);
     const pic=k==='caps'?'<span class="lootArt money24" aria-hidden="true"></span>':tokens.has(k)?'':icon(k);
-    return '<button type="button" draggable="'+(!takeOnly||s===1)+'" data-side="'+s+'" data-loot="'+k+'" aria-label="'+(s?'Take ':steal?'Plant ':takeOnly?'In pack ':'Store ')+label+' ×'+n+'">'+(pic||'<span class="stock-label">'+label+'</span>')+(n>1||storage?'<b>×'+n+'</b>':'')+'</button>';
+    return '<button type="button" draggable="'+(!lootCmd&&(!takeOnly||s===1))+'" data-side="'+s+'" data-loot="'+k+'" aria-label="'+(s?'Take ':steal?'Plant ':takeOnly?'In pack ':'Store ')+label+' ×'+n+'">'+(pic||'<span class="stock-label">'+label+'</span>')+(n>1||storage?'<b>×'+n+'</b>':'')+'</button>';
    }).join('')||'<span class="empty">Empty</span>';
    for(const btn of base.querySelectorAll('.scroll[data-side="'+s+'"]')){
     const step=+btn.dataset.step;
@@ -11258,14 +11367,40 @@ function loot22(id,name,stock,steal=false,wallet=stock,opts=null){
   const items=[...base.querySelectorAll('[data-loot]')];
   for(const b of items){
    const s=+b.dataset.side,k=b.dataset.loot;
-   b.onclick=takeOnly&&!s?()=>tell(catalog[k].name+' ×'+count(s,k)):()=>request(s,k);
+   b.onclick=()=>{
+    if(b._didHold){b._didHold=false;return;}
+    if(lootCmd){tell(catalog[k].name+' · '+catalog[k].description);audio.play('tick');return;}
+    if(takeOnly&&!s)tell(catalog[k].name+' ×'+count(s,k));
+    else request(s,k);
+   };
    b.onpointerenter=b.onfocus=()=>{focus=s;tell(catalog[k].name+' · '+count(s,k)+' · '+stackWeight(k,count(s,k),s?null:state)+' lb')};
   }
-  wireItemDrag(takeOnly?items.filter(b=>b.dataset.side==='1'):items,panels,(b,t)=>t!==panels[+b.dataset.side],b=>request(+b.dataset.side,b.dataset.loot));
-  for(const b of items)b.oncontextmenu=e=>{
-   e.preventDefault();const k=b.dataset.loot;
-   tell(catalog[k].name+' · '+catalog[k].description);
-  };
+  wireItemDrag(takeOnly?items.filter(b=>b.dataset.side==='1'):items,panels,(b,t)=>!lootCmd&&t!==panels[+b.dataset.side],b=>request(+b.dataset.side,b.dataset.loot));
+  for(const b of items){
+   const s=+b.dataset.side,k=b.dataset.loot;
+   let holdTimer=null;
+   b.addEventListener('pointerdown',e=>{
+    if(e.button!==0||!lootCmd||qty||receipt)return;
+    b._didHold=false;clearTimeout(holdTimer);
+    const cx=e.clientX,cy=e.clientY;
+    holdTimer=setTimeout(()=>{
+     b._didHold=true;
+     const acts=[{icon:'look',label:'Examine',fn:()=>{tell(catalog[k].name+' · '+catalog[k].description);audio.play('tick');}}];
+     if(!s&&magazineCapacity18(goods[k]?.weapon)&&weaponState(k).rounds>0){
+      acts.push({icon:'unload',label:'Unload',fn:()=>{if(unload18(k)){audio.play(weaponSfx2274(k).reload);redraw();}else audio.play('denied');}});
+     }
+     if(!s&&k!=='caps'&&k!=='key'&&k!=='tag'&&k!=='bondReceipt'&&(!state.room||activeGrid().length>0)){
+      acts.push({icon:'drop',label:'Drop',fn:()=>{if(dropItem21(k,1,-1)){audio.play('drop');redraw();}else audio.play('denied');}});
+     }
+     acts.push({icon:'cancel',label:'Cancel',cls:'cancel16',fn:()=>{}});
+     window.openItemHoldMenu2274?.(base,cx,cy,acts);
+    },240);
+   });
+   const cancelHold=()=>clearTimeout(holdTimer);
+   b.addEventListener('pointerup',cancelHold);
+   b.addEventListener('pointerleave',cancelHold);
+   b.addEventListener('pointercancel',cancelHold);
+  }
  }
  function scroll(s,n){if(qty||receipt)return;focus=s;page[s]+=n;redraw()}
  function valid(s,k,n){
@@ -11648,14 +11783,15 @@ function aimSites2274(target){
     const i=criticalSite2274[key];return [key,...at[i],names[i]];
   });
 }
-function showAim(mode,moveAP,select,explicitTarget=null){
+function showAim(mode,moveAP,select,explicitTarget=null,originCell=null){
   const target=explicitTarget||activeTarget()||state.combat.foe;
+  const from=originCell||player;
   const isHuman=criticalFamily2274(target)<5;
   const locs=aimSites2274(target);
   const {ap}=state.combat,total=moveAP+mode.ap,short=total>ap;
   const options=locs.map(([id,,,customLabel],i)=>{
-    const chance=aimChance(id,target),label=customLabel||(id[0].toUpperCase()+id.slice(1));
-    const blocked=mode.weapon&&!mode.thrust&&window.traceWall(player,target);
+    const chance=aimChance(id,target,originCell),label=customLabel||(id[0].toUpperCase()+id.slice(1));
+    const blocked=mode.weapon&&!mode.thrust&&window.traceWall(from,target);
     const rate=chance>0||blocked?chance+'%':'--';
     return `<button type="button" data-part="${id}" aria-label="${label} ${rate}"
       aria-keyshortcuts="${i+1}" ${(chance>0||blocked)&&!short?'':'disabled'}>
