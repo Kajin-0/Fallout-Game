@@ -228,3 +228,16 @@ open ground remains outside the historical band. No performance runs.
 For focused placement checks run
 `node --test servants/tools/loc03/reserve.test.mjs servants/tools/loc02/interiors/pen.test.mjs`.
 Keep private kit, saved projects and detailed evidence outside Git.
+
+## R02 · Working frontages
+
+Freeze a0f730ca and the 60 saved R01 requests. REDDOWN 0, NEWR2 0 and
+MODMAIN 0 are physical precedents for detached fiction. Preserve native
+scale and open through routes. In the R01 low, lower-middle and high
+Blackpit samples, paving accounts for 1811/3129, 1862/3317 and 1918/3896
+deep-open cells. The exterior is much larger than the three-base Redding
+sample and the natural contact rate is already higher. Investigate the
+connection between the shop, the walk and the service yard. Compare
+equivalent player views, exterior erosion, material and contact counts,
+legibility and access. Hold the existing functional signatures and use
+one registered comparison with no timing runs.
