@@ -201,3 +201,7 @@ node "$R/day.mjs" "$D/night-watch/project.json" > "$D/night-watch/day.json"
 ## P57–63 · Protected redevelopment
 
 The [Mapper and agent tutorial](revision/README.md) covers the supported stages, three-draft comparison, exact request keys, rebase and conflict rules, diagnostics and recovery. Start from the same resident brief. Use the shared entry `reviseLocation` or `locations.mjs revise`. The [worked example](revision/example.mjs) checks an edited saloon and its occupants while rebuilding the west.
+
+## P64–72 · Field studies
+
+Use the [nine-site guide](benchmarks/README.md) for the same requests in Mapper and Node, primary routes, blocked-state checks and the frozen qualification. The [field orders](benchmarks/BRIEFS.md) define the references, highest-cost alternatives and comparison measures.

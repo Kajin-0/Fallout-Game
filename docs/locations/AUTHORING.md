@@ -39,9 +39,11 @@ If the library is unavailable, unset `P10_MANIFEST` and start with `build terrai
 
 Start the **source** server from the repository root. Use Node 22+, Git and a POSIX host. The installed editor alone lacks the generator sources. Keep the existing private kit and game files in their reviewed installation. Serving F5 requires the matching private game assets too.
 
+The earlier RE02 kit above reproduces the authoring inputs. Its companion game predates the current actor interface. Set `PLAY_KIT` to the kit inside a verified compatible private M01 installation before using F5. Check that its kit manifest matches the one you generated against. The P72 runs used identical kit files across installations.
+
 ```sh
-(cd "$KIT/.." && sha256sum --quiet -c SHA256SUMS)
-python3 servants/mapper/serve.py --kit "$KIT" --editor --builder --installed-game --library "$P10_MANIFEST"
+(cd "$PLAY_KIT/.." && sha256sum --quiet -c SHA256SUMS)
+python3 servants/mapper/serve.py --kit "$PLAY_KIT" --editor --builder --installed-game --library "$P10_MANIFEST"
 ```
 
 With --installed-game the game entry, private files and aliases come from the verified release beside the kit. Mapper, engine core, modules, world scroll, dialogs and items come from the current source. Omit that flag in a complete source staging. Nothing is installed or updated by the server.
@@ -80,6 +82,12 @@ For an integrated example choose **Blackpit · four districts**, **Buildings and
 ### Rebuild an occupied block
 
 For a detached Blackpit study, use **Compare three seeds** in Location Builder. Select a proposal, review its streets, lighting, site scores and collision, then apply. Choose **Revise this town** to protect a lot or change just one district. Click a piece or find a door by ID to see the placement evidence. Keep the exported project together with its location metadata and any private diagnoses. The [protected redevelopment tutorial](../../servants/tools/loc02/revision/README.md) gives the stage and command matrix, rollback rules, and an executable example. It follows the same 271101 town through the west-block rebuild at 632101.
+
+### Play a complete field study
+
+Choose **Field studies** in Location Builder, or use the staffed mine for Blackpit. The [field guide](../../servants/tools/loc02/benchmarks/README.md) lists the nine recipes and their trips. Start with Dusthaven 271001 for water, shade and trade, or The Hollows 271401 for two routes through the same block. Compare three seeds, read the cost and hard conflicts, then apply the exact choice. Save, reopen and run F5. The primary is identified by seed. Ranking can put another choice first.
+
+With `--installed-game`, check the base game as well as the kit. Current engine modules need a matching installed actor bank with `maleMotion.classPose`. A startup error about that function means the release predates the matching animation code. Use a verified compatible release and keep earlier inputs unchanged.
 
 ### Agent example
 

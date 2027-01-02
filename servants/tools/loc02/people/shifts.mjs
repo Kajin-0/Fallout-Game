@@ -19,20 +19,20 @@ const rolls={
 }
 const women=new Set('Hilda Lucia Nadine Octavia Etta Gladys Alene Melinda Odelia Noreen Rosalinda Bridget Adell Constance Daisy Roxanna Darcy Jillian'.split(' '))
 
-export function identify(job,rng){
-  const name=rolls[job.lot]?.[job.order]
+export function identify(job,rng,entry){
+  const name=entry?.name??rolls[job.lot]?.[job.order]
   assert(name,'Missing approved roster entry for '+job.id)
   const patrol=job.role==='watch'
   const trade=['trade','food'].includes(job.service)
   const manual=['bench','delivery','receiving','yard'].includes(job.role)
   // Assign a registered floor key to every sleeping worker. The legacy
   // skirt and vest walks have no matching rest phase on the installed bank.
-  const options=women.has(name)?patrol?['LongHairJacket']:['Vault13Female','LongHairJacket']:
+  const options=(entry?.female??women.has(name))?patrol?['LongHairJacket']:['Vault13Female','LongHairJacket']:
     patrol?['Metal','Leather']:manual?['Peasant','PrimitiveMale','Jacket']:['Jacket','Peasant']
   const skin=options[rng.get('outfit/'+job.id)%options.length]
-  const faction=patrol||job.lot==='sheriff'?'watch':
+  const faction=entry?.faction||(patrol||job.lot==='sheriff'?'watch':
     ['cut','scales','repair'].includes(job.lot)?'union':
-    ['saloon','store','caravan'].includes(job.lot)?'factors':'residents'
+    ['saloon','store','caravan'].includes(job.lot)?'factors':'residents')
   const workPlan={post:job.post,bed:job.bed.id,...(job.service&&job.service!=='relief'&&{service:job.service})}
   return {id:job.id,name,role:job.title,skin,ai:patrol?'guard':trade?'merchant':'idle',faction,workPlan,
     examine:job.title+' at '+job.lot+'.'}
@@ -44,7 +44,9 @@ export function schedule(job,stagger){
     shifts.push({at:minute,kind,...(cell&&{cell}),...(line&&{line})})
   }
   const {bed,position,meal,role,round,service}=job
-  if(role==='watch'){
+  // A watch desk inside a guard post has a fixed public side. Only the
+  // outdoor watch has surveyed patrol stops.
+  if(role==='watch'&&job.patrol){
     if(service==='relief'){
       at(360,'sleep',bed.cell)
       at(1020,'meal',meal)

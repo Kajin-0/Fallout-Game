@@ -41,10 +41,11 @@ function louvers(g,batch){
 
 // Each landing has a regular stair even when the car is in service.
 // A protected floor checks the same condition on both forms of access.
-export function service(ctx,spec,definition=sections){
+export function service(ctx,spec,definition=sections,facility=false){
   const {seed}=spec,rng=streams(seed,'station/'),batch=ctx.batch()
   const plan={seed,origin:[46+rng.get('u')%7,46+rng.get('v')%6],
     a:[12+rng.get('width')%3,0],b:[0,-13-rng.get('depth')%2],bank:true}
+  if(facility)plan.gallery=true
   const levels=definition.map(([id,title,family],i)=>excavate(ctx.reg,batch,plan,i+1,id,title,family))
   for(let i=1;i<levels.length;i++){
     const a=levels[i-1],b=levels[i]
@@ -69,11 +70,13 @@ export function service(ctx,spec,definition=sections){
       stack:{blind:['gauge'],bend:['case']},
       reserve:{blind:['gauge',{note:'The last reading is still on the meter. The line remains sealed.'}],bend:['panel']}
     }
+    if(facility&&g.rooms.stores)actions[g.m.id].stores=['case']
     installations(g,batch,actions[g.m.id])
     inspectLevel(g)
   }
-  const generation='loc02/v2.6'
-  const root=X.create('loc02-station-'+seed,'Service test · '+seed,levels[0].m)
+  const generation=facility?'loc02/v2.8':'loc02/v2.6'
+  const title=facility?'Station Twelve':'Service test'
+  const root=X.create('loc02-station-'+seed,title+' · '+seed,levels[0].m)
   root.maps=levels.map(g=>g.m)
   root.location={version:2,generation,spec}
   root.hero.hour=spec.time==='night'?22:10

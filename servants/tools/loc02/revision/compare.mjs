@@ -1,10 +1,12 @@
+import {fieldStudy} from '../benchmarks/build.mjs'
 import {construction} from './construction.mjs'
 
 // Costs are a preference, after hard checks. Both terms are walked hex
 // steps. A low mean cannot bury an unusually long last delivery.
 export function preference(x){
-  const routes=x.manifest.checks.flatMap(m=>Object.values(m.access))
-  const steps=routes.flatMap(r=>[r.into,r.delivery])
+  const {checks,stationWalks}=x.manifest
+  const steps=checks?checks.flatMap(m=>Object.values(m.access).flatMap(r=>[r.into,r.delivery])):stationWalks
+  if(!steps?.length||steps.some(n=>!Number.isInteger(n)||n<0))throw Error('Missing measured approaches.')
   const mean=steps.reduce((sum,v)=>sum+v,0)/steps.length
   const longest=Math.max(...steps)
   return {mean:+mean.toFixed(2),longest,samples:steps.length,cost:+((mean+longest)/2).toFixed(3)}
@@ -21,7 +23,8 @@ export function compare(ctx,spec){
   for(let i=0;i<3;i++){
     const seed=spec.seed+i
     try{
-      const result=construction(ctx,{...spec,seed})
+      const build=spec.recipe==='town/mine'?construction:fieldStudy
+      const result=build(ctx,{...spec,seed})
       const soft=preference(result)
       rows.push({seed,hard:[],soft,sha256:result.sha256})
       accepted.push({seed,soft,result})

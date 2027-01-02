@@ -58,15 +58,29 @@ export function checkJoins(m,reg,unit){
 
 // Verify closed components on the actual destination without assuming an
 // order of building installation, door travel or interior accessibility.
-export function wholeFloor(m,reg,units,pens=[],breaches=[]){
+export function wholeFloor(m,reg,units,pens=[],breaches=[],compound){
   const sc=W.compilePlay(m,reg)
   const {labels,sizes}=partition(sc),streetLabel=labels.get(sc.start)
   const seen=new Set([streetLabel]),filled=new Set(),doors=[],stations=[],hardware=[]
   const at=h=>sc.byHex.get(String(h))
   const mouths=new Set(m.objects.filter(o=>o.door).map(o=>String(pair(W.hexAt(m,o)))))
+  // The compound is another connected *exterior* with a controlled
+  // mouth. Opening the public street doors cannot grant access to it.
+  let enclosure
+  if(compound){
+    const {gate,unit}=compound
+    const leaf=sc.ids.get(gate.id)?.o
+    enclosure=labels.get(at(gate.bed))
+    assert(leaf?.door?.locked&&leaf.lock?.scripted&&leaf.lock.key===gate.lock&&
+      !at(gate.mouth)&&enclosure!=null&&enclosure!==streetLabel&&
+      units.includes(unit)&&unit.links.every(g=>g.access!=='delivery'),'Invalid controlled yard')
+    assert.deepEqual(new Set(sides(sc,labels,leaf).keys()),new Set([enclosure,streetLabel]))
+    assert.throws(()=>W.changeDoor(sc,gate.id,true),/Locked/)
+  }
   for(const u of units){
     const {id,d,origin,visits,links,fittings}=u
-    const joins=checkJoins(m,reg,u),district=new Map([[street,streetLabel]])
+    const outside=compound?.unit===u?enclosure:streetLabel
+    const joins=checkJoins(m,reg,u),district=new Map([[street,outside]])
     const cover=new Set(m.objects.filter(o=>reg.get(o.proto).layer==='roof'&&o.group===id).map(o=>W.address(m,o)))
     assert.equal(cover.size,d.area,'Roof overlap or gap')
     for(const [y,row]of d.rows.entries())for(const [x,r]of row.entries()){
@@ -118,6 +132,10 @@ export function wholeFloor(m,reg,units,pens=[],breaches=[]){
     hardware.push({id,...joins})
   }
   const rooms=seen.size-1
+  if(compound){
+    assert(!seen.has(enclosure),'Leaking secure yard')
+    seen.add(enclosure)
+  }
   for(const p of pens){
     const label=labels.get(at(p.bed))
     assert(label!==undefined&&!seen.has(label),'Open or invalid stock pen')
@@ -138,8 +156,17 @@ export function wholeFloor(m,reg,units,pens=[],breaches=[]){
     for(const f of u.fittings)assert(has(staff,all,f.face),'Isolated work side')
     for(const v of u.visits){
       assert(has(staff,all,v.work),'Locked out of '+v.id)
-      assert.equal(has(guest,publicArea,v.work),!v.restricted,'Wrong access level '+v.id)
+      assert.equal(has(guest,publicArea,v.work),!v.restricted&&compound?.unit!==u,'Wrong access level '+v.id)
     }
+  }
+  if(compound){
+    const {gate,unit}=compound
+    const yard=staff.byHex.get(String(gate.bed))
+    const mouth=staff.byHex.get(String(gate.mouth))
+    const reach=W.paths(staff.start,{occupied:new Set([mouth])}).cost
+    assert(yard&&mouth&&all.has(yard)&&!reach.has(yard)&&
+      !has(guest,publicArea,gate.bed)&&unit.visits.every(v=>!reach.has(staff.byHex.get(String(v.work)))),
+      'Entering around the checkpoint')
   }
   for(const p of doors){
     const c=staff.byHex.get(String(p.mouth))

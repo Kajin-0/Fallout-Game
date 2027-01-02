@@ -62,12 +62,12 @@ function shoulder(frame,form,near){
   assert.fail('No unclaimed boarding plot for '+form.id+' in '+w.id)
 }
 
-export function addBeds({layout,library,built,formOf},crew){
+export function addBeds({layout,library,built,formOf},crew,permanent=['tenement','home']){
   // Count beds which survive the late settlement. In particular the
   // breached shed and the clinic ward cannot satisfy ordinary housing.
-  const fixed=layout.plots.filter(p=>['tenement','home'].includes(p.form.type))
+  const fixed=layout.plots.filter(p=>permanent.includes(p.form.type))
   const reserved=fixed.reduce((n,p)=>n+built.get(p.id).unit.d.bays
-    .filter(b=>['bunks','bedroom','guest'].includes(b.role))
+    .filter(b=>['bunks','bedroom','guest','bedding'].includes(b.role))
     .reduce((n,b)=>n+b.station.parts.filter(k=>k==='BED5'||k==='BED6').length,0),0)
   const needed=crew.length-reserved
   const number=Math.ceil(needed/7)
