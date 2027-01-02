@@ -324,7 +324,7 @@ function mountDialogue2274(name, choices, {thId, thMedia, npcText, interaction, 
 // Carry conversation history only through an actual synchronous reply.
 const dedicatedPanels2274 = new Set([
   'system','record','charselect2274','effects','ending','defeatPanel','closing06',
-  'pip21','barter21','save21','traits22','perks22','skilldex','loot-inspect',
+  'pip21','barter21','save21','options2274','prefs2274','traits22','perks22','skilldex','loot-inspect',
   'targeting','compare','wardrobe','timer2274'
 ]);
 let replyHistory2274 = null;
@@ -726,25 +726,143 @@ function difficultyMenu2274() {
     ['Back.',menu,'gold']
   ],'','system',menu);
 }
-function menu(){
-  show('Servants of the Gate   /   Vault City (2274)','Field menu','',[
-    ['Resume.',hide,'gold'],
-    [document.fullscreenElement?'Exit fullscreen (F)':'Fullscreen (F)',()=>{hide();fullscreen22()}],
-    ['Save game.',()=>openSaveLoad21('save',menu)],
-    ['Load game.',()=>openSaveLoad21('load',menu)],
-    ['Character sheet.',()=>character(menu)],
-    ['New Character / Character Selection.',()=>openCharSelect2274({isBoot:false,backFn:menu})],
-    [alwaysRun16?'Always Run · On':'Always Run · Off',()=>{alwaysRun16=localOption2274('alwaysRun',!alwaysRun16);renderStatus16();menu()}],
-    [window.classicHUD32?'Floating damage · Off (Classic)':'Floating damage · On',()=>{window.classicHUD32=localOption2274('classicHUD',!window.classicHUD32);floats16=[];menu()}],
-    [wantSound?'Mute audio.':'Enable audio.',()=>{toggleSound();menu()}],
-    ['Music tracks.',()=>musicBank16.openMusic(audio,menu)],
-    ['Sound effects.',()=>audio.openEffects(menu)],
-    ['Difficulty.',difficultyMenu2274],
-    ['Controls help (F1).',()=>{hide();toggleHelp21(true)}],
-    ['Restart Act I.',()=>show('Servants of the Gate','Restart Act I?','Keep your character, level, skills and perks. Start at full health with the original gear. Quests and the world reset. Saved games stay intact.',[['Restart.',restart,'gold'],['Cancel.',menu]],'','system',menu)]],
-  '<p>Right-click to cycle Move / Command / Attack cursors. Hold on targets for the Fallout 2 Action Menu. Double-click or Shift to run (blocked if Overloaded). Drag in INV to equip or load. Hold a loaded weapon and select Unload to switch ammunition. Trade with Bram in the Outer Courtyard.</p>'+
-  '<div class="keys">B · Swap &nbsp; A · Combat &nbsp; U · Use<br>Space · End turn &nbsp; D · Cycle attack &nbsp; R · Reload<br>I · Inventory &nbsp; C · Character<br>G · Grid &nbsp; S · Skilldex &nbsp; X · Sneak &nbsp; Home · Center<br>Enter · End combat<br>P / L · Pip-Boy &nbsp; F6/F7 · Save/Load &nbsp; F1 · Help &nbsp; M · Sound</div><p class="sub" id="track" role="status"></p>','system');
+function openPreferences2274(backFn = menu) {
+  const gameLabels = ['Easy', 'Normal', 'Hard'];
+  const combatLabels = ['Wimpy', 'Normal', 'Rough'];
+  const gd = state.gameDifficulty ?? 1;
+  const cd = state.combatDifficulty ?? 1;
+  const trackLabel = !wantSound ? 'Sound off'
+    : (musicBank16.activeLabel(audio) || audio.trackReady)
+      ? (musicBank16.activeLabel(audio) || 'Gold Slouch (Redding)')
+      : audio.music ? 'Tuning receiver…' : 'Station ambience';
+  const html = `
+    <div class="pf2274-shell">
+      <div class="pf2274-head">GAME PREFERENCES</div>
+      <div class="pf2274-grid">
+        <div class="pf2274-col">
+          <div class="pf2274-card">
+            <div class="pf2274-lbl"><span>Game Difficulty</span><small>${gameLabels[gd]}</small></div>
+            <div class="pf2274-seg">${gameLabels.map((l, i) => `<button type="button" data-pfgd="${i}" class="${gd === i ? 'on' : ''}">${l}</button>`).join('')}</div>
+          </div>
+          <div class="pf2274-card">
+            <div class="pf2274-lbl"><span>Combat Difficulty</span><small>${combatLabels[cd]}</small></div>
+            <div class="pf2274-seg">${combatLabels.map((l, i) => `<button type="button" data-pfcd="${i}" class="${cd === i ? 'on' : ''}">${l}</button>`).join('')}</div>
+          </div>
+          <div class="pf2274-card">
+            <div class="pf2274-lbl"><span>Running</span><small>${alwaysRun16 ? 'Always' : 'Normal'}</small></div>
+            <div class="pf2274-seg">
+              <button type="button" data-pfrun="0" class="${!alwaysRun16 ? 'on' : ''}">Normal</button>
+              <button type="button" data-pfrun="1" class="${alwaysRun16 ? 'on' : ''}">Always</button>
+            </div>
+          </div>
+          <div class="pf2274-card">
+            <div class="pf2274-lbl"><span>Floating Damage</span><small>${window.classicHUD32 ? 'Off (Classic)' : 'On'}</small></div>
+            <div class="pf2274-seg">
+              <button type="button" data-pffloat="0" class="${!window.classicHUD32 ? 'on' : ''}">On</button>
+              <button type="button" data-pffloat="1" class="${window.classicHUD32 ? 'on' : ''}">Off (Classic)</button>
+            </div>
+          </div>
+          <div class="pf2274-card">
+            <div class="pf2274-lbl"><span>Display Mode</span><small>${document.fullscreenElement ? 'Fullscreen' : 'Windowed'}</small></div>
+            <div class="pf2274-acts">
+              <button type="button" class="pf2274-act" data-pfact="fullscreen">${document.fullscreenElement ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}</button>
+              <button type="button" class="pf2274-act" data-pfact="help">Controls Help (F1)</button>
+            </div>
+          </div>
+        </div>
+        <div class="pf2274-col">
+          <div class="pf2274-card">
+            <div class="pf2274-lbl"><span>Master Audio</span><small id="track">${trackLabel}</small></div>
+            <div class="pf2274-seg">
+              <button type="button" data-pfsnd="1" class="${wantSound ? 'on' : ''}">On</button>
+              <button type="button" data-pfsnd="0" class="${!wantSound ? 'on' : ''}">Muted</button>
+            </div>
+          </div>
+          <div class="pf2274-card">
+            <div class="pf2274-lbl"><span>Audio Banks</span><small>Fallout 2 Stems</small></div>
+            <div class="pf2274-acts">
+              <button type="button" class="pf2274-act" data-pfact="music">Music Tracks</button>
+              <button type="button" class="pf2274-act" data-pfact="sfx">Sound Effects</button>
+            </div>
+          </div>
+          <div class="pf2274-card">
+            <div class="pf2274-lbl"><span>Character</span><small>${state.profile?.name || 'Courier'}</small></div>
+            <div class="pf2274-acts">
+              <button type="button" class="pf2274-act" data-pfact="sheet">Character Sheet</button>
+              <button type="button" class="pf2274-act" data-pfact="newchar">New Character</button>
+            </div>
+          </div>
+          <div class="pf2274-keys">B · Swap &nbsp; A · Combat &nbsp; U · Use &nbsp; R · Reload<br>Space · End Turn &nbsp; Enter · End Combat &nbsp; D · Attack Mode<br>I · Inventory &nbsp; C · Character &nbsp; P/L · Pip-Boy &nbsp; S · Skilldex<br>G · Grid &nbsp; X · Sneak &nbsp; F4/F5 · Save/Load &nbsp; F6/F7 · Quick</div>
+        </div>
+      </div>
+      <div class="pf2274-foot">
+        <button type="button" class="pf2274-plaque" data-pfact="default"><span class="dot" aria-hidden="true"></span><span>DEFAULT</span></button>
+        <button type="button" class="pf2274-plaque" data-pfact="done"><span class="dot" aria-hidden="true"></span><span>DONE</span></button>
+      </div>
+    </div>`;
+  show('Options · Preferences', 'Game Preferences', '', [], html, 'prefs2274', () => backFn ? backFn() : hide());
+  pane.querySelectorAll('[data-pfgd]').forEach(b => b.onclick = () => {
+    state.gameDifficulty = Number(b.dataset.pfgd); audio.play('tick'); openPreferences2274(backFn);
+  });
+  pane.querySelectorAll('[data-pfcd]').forEach(b => b.onclick = () => {
+    state.combatDifficulty = Number(b.dataset.pfcd); audio.play('tick'); openPreferences2274(backFn);
+  });
+  pane.querySelectorAll('[data-pfrun]').forEach(b => b.onclick = () => {
+    alwaysRun16 = localOption2274('alwaysRun', b.dataset.pfrun === '1');
+    renderStatus16(); audio.play('tick'); openPreferences2274(backFn);
+  });
+  pane.querySelectorAll('[data-pffloat]').forEach(b => b.onclick = () => {
+    window.classicHUD32 = localOption2274('classicHUD', b.dataset.pffloat === '1');
+    floats16 = []; audio.play('tick'); openPreferences2274(backFn);
+  });
+  pane.querySelectorAll('[data-pfsnd]').forEach(b => b.onclick = () => {
+    const want = b.dataset.pfsnd === '1';
+    if (want !== wantSound) toggleSound();
+    openPreferences2274(backFn);
+  });
+  pane.querySelector('[data-pfact="fullscreen"]')?.addEventListener('click', () => { hide(); fullscreen22(); });
+  pane.querySelector('[data-pfact="help"]')?.addEventListener('click', () => { hide(); toggleHelp21(true); });
+  pane.querySelector('[data-pfact="music"]')?.addEventListener('click', () => { audio.play('ui'); musicBank16.openMusic(audio, () => openPreferences2274(backFn)); });
+  pane.querySelector('[data-pfact="sfx"]')?.addEventListener('click', () => { audio.play('ui'); audio.openEffects(() => openPreferences2274(backFn)); });
+  pane.querySelector('[data-pfact="sheet"]')?.addEventListener('click', () => { audio.play('ui'); character(() => openPreferences2274(backFn)); });
+  pane.querySelector('[data-pfact="newchar"]')?.addEventListener('click', () => { audio.play('ui'); openCharSelect2274({ isBoot: false, backFn: () => openPreferences2274(backFn) }); });
+  pane.querySelector('[data-pfact="default"]')?.addEventListener('click', () => {
+    state.gameDifficulty = 1; state.combatDifficulty = 1;
+    alwaysRun16 = localOption2274('alwaysRun', false);
+    window.classicHUD32 = localOption2274('classicHUD', false);
+    renderStatus16(); audio.play('ui'); openPreferences2274(backFn);
+  });
+  pane.querySelector('[data-pfact="done"]')?.addEventListener('click', () => { audio.play('ui'); backFn ? backFn() : hide(); });
   syncTrack();
+}
+function menu(){
+  const plateHtml =
+    '<div class="op2274-plate">' +
+      '<button type="button" class="op2274-slab" data-op="save" title="Save Game (S)">SAVE GAME</button>' +
+      '<button type="button" class="op2274-slab" data-op="load" title="Load Game (L)">LOAD GAME</button>' +
+      '<button type="button" class="op2274-slab" data-op="prefs" title="Game Preferences (P)">PREFERENCES</button>' +
+      '<button type="button" class="op2274-slab" data-op="restart" title="Restart Act I or New Character (E)">RESTART ACT</button>' +
+      '<button type="button" class="op2274-slab" data-op="done" title="Return to Game (Esc / D)">DONE</button>' +
+    '</div>';
+  show('Servants of the Gate   /   Vault City (2274)','Options','',[
+    ['Difficulty.',difficultyMenu2274],
+    [alwaysRun16?'Always Run · On':'Always Run · Off',()=>{alwaysRun16=localOption2274('alwaysRun',!alwaysRun16);renderStatus16();menu()}],
+    [window.classicHUD32?'Floating damage · Off':'Floating damage · On',()=>{window.classicHUD32=localOption2274('classicHUD',!window.classicHUD32);floats16=[];menu()}]
+  ],plateHtml,'options2274');
+  modal.dataset.plate='ui_options_plate';
+  pane.querySelector('[data-op="save"]')?.addEventListener('click',()=>{audio.play('ui');openSaveLoad21('save',menu)});
+  pane.querySelector('[data-op="load"]')?.addEventListener('click',()=>{audio.play('ui');openSaveLoad21('load',menu)});
+  pane.querySelector('[data-op="prefs"]')?.addEventListener('click',()=>{audio.play('ui');openPreferences2274(menu)});
+  pane.querySelector('[data-op="restart"]')?.addEventListener('click',()=>{
+    audio.play('ui');
+    show('Servants of the Gate','Restart Act I?','Keep your character, level, skills and perks. Start at full health with the original gear. Quests and the world reset. Saved games stay intact.',[
+      ['Restart Act I.',restart,'gold'],
+      ['New Character / Selection.',()=>openCharSelect2274({isBoot:false,backFn:menu})],
+      ['Cancel.',menu]
+    ],'','system',menu);
+  });
+  pane.querySelector('[data-op="done"]')?.addEventListener('click',()=>{audio.play('ui');hide()});
+  if(modal.contains(document.activeElement))document.activeElement.blur();
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!modal.classList.contains('bootlock2274'))leave()});
 // The native close event is queued. A new map bark may have started since hide().
@@ -796,6 +914,16 @@ window.addEventListener('keydown',e=>{
    if((k==='p'||k==='l'||k==='z')&&modal.classList.contains('pip21')){e.preventDefault();leave();return;}
    if(k==='s'&&pane.querySelector('[data-scan]')){e.preventDefault();pane.querySelector('[data-scan]').click();return;}
    if(k==='s'&&modal.classList.contains('skilldex')){e.preventDefault();audio.play('tick');leave();return;}
+   if(modal.classList.contains('options2274')){
+     const opMap={s:'save',l:'load',p:'prefs',e:'restart',d:'done',o:'done',enter:'done'};
+     if(opMap[k]){e.preventDefault();pane.querySelector('[data-op="'+opMap[k]+'"]')?.click();return;}
+     return;
+   }
+   if(modal.classList.contains('prefs2274')){
+     if(k==='enter'){e.preventDefault();pane.querySelector('[data-pfact="done"]')?.click();}
+     return;
+   }
+   if(modal.classList.contains('save21'))return;
    if(k==='r'&&modal.classList.contains('talkhead2274')){e.preventDefault();modal.querySelector('.th-review')?.click();return;}
    if(modal.classList.contains('loot22'))return;
    if(modal.classList.contains('inventory')){const bag=$('.bag16');if(bag&&!bag.contains(e.target))bag.onkeydown(e);return;}
@@ -5698,19 +5826,20 @@ function pushWalker21(target) {
   return true;
 }
 
-// === 9. Classic Fallout 2 Save / Load Slots + F6 Quick Save / F7 Quick Load ===
+// === 9. Classic Fallout 2 Save / Load Slots (10 slots) + F6 Quick Save / F7 Quick Load ===
 const SAVE_PREFIX21 = 'lastdraw21.slot.';
-const SAVE_SLOTS21 = 6;
+const SAVE_SLOTS21 = 10;
+let saveLoadCursor2274 = 0;
 
 function captureThumb21() {
   try {
     const cv = document.createElement('canvas');
-    cv.width = 160; cv.height = 90;
+    cv.width = 224; cv.height = 133;
     const g = cv.getContext('2d');
     const bg = $('#plate');
-    if (bg) g.drawImage(bg, 0, 0, 160, 90);
-    if (canvas) g.drawImage(canvas, 0, 0, 160, 90);
-    return cv.toDataURL('image/jpeg', 0.62);
+    if (bg) g.drawImage(bg, 0, 0, 224, 133);
+    if (canvas) g.drawImage(canvas, 0, 0, 224, 133);
+    return cv.toDataURL('image/jpeg', 0.72);
   } catch { return ''; }
 }
 
@@ -6004,29 +6133,242 @@ function loadSlot21(slotIdx = 0) {
   return true;
 }
 
+function formatSaveClock2274(rec) {
+  const mins = rec?.state?.clockMin;
+  if (Number.isFinite(mins)) {
+    const clk = formatClock21(mins);
+    return String(clk.day).padStart(2, '0') + ' ' + clk.monthAbbr + ' ' + clk.year + '   ' + clk.hhmm;
+  }
+  return rec?.dateStr || '';
+}
+
 function openSaveLoad21(mode = 'save', backFn = menu) {
   if (!ready || gate18 || motion20) return;
   startAudio(); audio.play('ui');
-  const rows = [];
-  for (let i = 0; i < SAVE_SLOTS21; i++) {
-    const rec = readSlot21(i);
-    const title = i === 0 ? 'Slot 0 · Quick Save (F6 / F7)' : 'Slot ' + i;
-    const thumb = rec?.currentCast && rec.thumb ? `<img class="save21-thumb" src="${rec.thumb}" alt="${title}">` : `<div class="save21-thumb">${rec ? 'SAVED' : 'EMPTY'}</div>`;
-    const meta = rec
-      ? `<strong>${title} — ${rec.area}</strong><small>${rec.dateStr} · Lvl ${rec.level} · HP ${rec.hp}/${rec.maxHP}</small><small>${rec.savedAt}</small>`
-      : `<strong>${title}</strong><small>Empty slot</small>`;
-    rows.push(`<div class="save21-slot">${thumb}<div class="save21-meta">${meta}</div><div class="save21-btns">
-      ${mode === 'save' ? `<button type="button" data-sv="${i}">Save</button>` : `<button type="button" data-ld="${i}" ${rec ? '' : 'disabled'}>Load</button>`}
-      ${rec ? `<button type="button" data-del="${i}">Clear</button>` : ''}
-    </div></div>`);
+  const isSave = mode === 'save';
+  const liveSnap = isSave ? captureThumb21() : '';
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const readAll = () => Array.from({ length: SAVE_SLOTS21 }, (_, i) => readSlot21(i));
+  let records = readAll();
+  let cursor = Math.max(0, Math.min(SAVE_SLOTS21 - 1, saveLoadCursor2274));
+  // In Load mode, if current cursor is empty, jump cleanly to the first occupied slot
+  if (!isSave && !records[cursor]) {
+    const firstUsed = records.findIndex(Boolean);
+    if (firstUsed >= 0) cursor = firstUsed;
   }
-  show(mode === 'save' ? 'Save Game' : 'Load Game', mode === 'save' ? 'Select a slot to save' : 'Select a slot to load', '', [
-    [mode === 'save' ? 'Switch to Load.' : 'Switch to Save.', () => openSaveLoad21(mode === 'save' ? 'load' : 'save', backFn)],
-    ['Back.', () => backFn ? backFn() : hide(), 'gold']
-  ], '<div class="save21-list">' + rows.join('') + '</div>', 'save21');
-  pane.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => { saveSlot21(Number(b.dataset.sv)); openSaveLoad21('save', backFn); });
-  pane.querySelectorAll('[data-ld]').forEach(b => b.onclick = () => loadSlot21(Number(b.dataset.ld)));
-  pane.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { localStorage.removeItem(SAVE_PREFIX21 + b.dataset.del); localStorage.removeItem(SAVE_PREFIX21 + b.dataset.del + '.previous'); audio.play('tick'); openSaveLoad21(mode, backFn); });
+  const slotPrefix = isSave ? 'SAVE GAME' : 'LOAD GAME';
+  const titleText = isSave ? 'SAVE GAME' : 'LOAD GAME';
+  const rowsHtml = records.map((rec, i) => {
+    const num = String(i + 1).padStart(2, '0');
+    const desc = rec ? esc(rec.label || rec.area || 'Saved Game') : '- EMPTY -';
+    const qtag = i === 0 ? '<span class="sl-qtag">F6/F7</span>' : '';
+    return `<button type="button" class="save21-slot${rec ? '' : ' empty'}${i === cursor ? ' sel' : ''}" data-slot="${i}" role="option" aria-selected="${i === cursor}">` +
+      `<span class="sl-hdr"><span>[   ${slotPrefix} ${num}:   ]</span>${qtag}</span>` +
+      `<span class="sl-desc">${desc}</span>` +
+    `</button>`;
+  }).join('');
+  const html =
+    `<div class="sl2274-shell" data-mode="${mode}">` +
+      `<div class="sl2274-title">${titleText}</div>` +
+      `<button type="button" class="sl2274-arrow sl2274-up" data-slnav="-1" title="Previous slot (Up Arrow)" aria-label="Previous save slot"></button>` +
+      `<button type="button" class="sl2274-arrow sl2274-dn" data-slnav="1" title="Next slot (Down Arrow)" aria-label="Next save slot"></button>` +
+      `<div class="sl2274-slots" role="listbox" aria-label="${titleText} slots">${rowsHtml}</div>` +
+      `<div class="sl2274-preview" aria-label="Save slot preview"></div>` +
+      `<div class="sl2274-info" aria-live="polite"></div>` +
+      `<button type="button" class="sl2274-hwbtn sl2274-done" data-slact="done" title="${isSave ? 'Save to selected slot (Enter)' : 'Load selected slot (Enter)'}"><span class="sl2274-led" aria-hidden="true"></span><span>DONE</span></button>` +
+      `<button type="button" class="sl2274-hwbtn sl2274-cancel" data-slact="cancel" title="Cancel (Esc)"><span class="sl2274-led" aria-hidden="true"></span><span>CANCEL</span></button>` +
+      `<button type="button" class="sl2274-util sl2274-switch" data-slact="switch" title="Switch between Save and Load">${isSave ? 'LOAD GAME' : 'SAVE GAME'}</button>` +
+      `<button type="button" class="sl2274-util sl2274-del" data-slact="delete" title="Clear selected save slot (Del)">DELETE</button>` +
+    `</div>`;
+  show(isSave ? 'Save Game' : 'Load Game', titleText, '', [], html, 'save21');
+  modal.dataset.plate = 'ui_saveload_plate';
+  const shell = pane.querySelector('.sl2274-shell');
+  const slotEls = [...shell.querySelectorAll('.save21-slot')];
+  const prevEl = shell.querySelector('.sl2274-preview');
+  const infoEl = shell.querySelector('.sl2274-info');
+  const doneBtn = shell.querySelector('[data-slact="done"]');
+  const delBtn = shell.querySelector('[data-slact="delete"]');
+  let promptEl = null;
+
+  const closePrompt = () => {
+    if (promptEl) { promptEl.remove(); promptEl = null; }
+  };
+
+  const renderSelected = () => {
+    saveLoadCursor2274 = cursor;
+    slotEls.forEach((el, i) => {
+      const sel = i === cursor;
+      el.classList.toggle('sel', sel);
+      el.setAttribute('aria-selected', sel ? 'true' : 'false');
+    });
+    const rec = records[cursor];
+    if (rec?.currentCast && rec.thumb) {
+      prevEl.innerHTML = `<div class="sl2274-photo-wrap"><img class="sl2274-photo" src="${rec.thumb}" alt="Slot ${cursor + 1} preview"></div>`;
+    } else if (isSave && liveSnap) {
+      prevEl.innerHTML = `<div class="sl2274-photo-wrap"><img class="sl2274-photo" src="${liveSnap}" alt="Current view"><span class="sl2274-live-badge">LIVE</span></div>`;
+    } else {
+      prevEl.innerHTML = `<div class="sl2274-cover" aria-label="Empty slot cover"><span>13</span></div>`;
+    }
+    if (rec) {
+      const charName = esc(rec.state?.profile?.name || 'Courier');
+      const lvl = esc('Level ' + (rec.level || 1));
+      const clkLine = esc(formatSaveClock2274(rec));
+      const areaLine = esc(rec.area || 'Vault City');
+      const subLine = esc('HP ' + rec.hp + '/' + rec.maxHP + (rec.savedAt ? ' · ' + rec.savedAt : ''));
+      infoEl.innerHTML = `<div class="sl-inf-top"><strong>${charName}</strong><span class="sl-lvl">${lvl}</span></div><span class="sl-clk">${clkLine}</span><span>${areaLine}</span><small>${subLine}</small>`;
+    } else {
+      infoEl.innerHTML = `<span>Empty.</span>`;
+    }
+    if (doneBtn) doneBtn.disabled = !isSave && !rec;
+    if (delBtn) delBtn.disabled = !rec;
+  };
+
+  const showConfirmPrompt = (heading, copy, yesLabel, onYes) => {
+    closePrompt();
+    const wrap = document.createElement('div');
+    wrap.className = 'sl2274-prompt-bg';
+    wrap.innerHTML =
+      `<div class="sl2274-prompt" role="alertdialog" aria-modal="true">` +
+        `<h3>${esc(heading)}</h3>` +
+        `<p>${esc(copy)}</p>` +
+        `<div class="sl2274-pbtns">` +
+          `<button type="button" class="sl2274-pbtn" data-pbtn="yes"><span class="dot" aria-hidden="true"></span><span>${esc(yesLabel)}</span></button>` +
+          `<button type="button" class="sl2274-pbtn" data-pbtn="no"><span class="dot" aria-hidden="true"></span><span>NO</span></button>` +
+        `</div>` +
+      `</div>`;
+    shell.appendChild(wrap);
+    promptEl = wrap;
+    wrap.querySelector('[data-pbtn="yes"]').onclick = () => { audio.play('ui'); closePrompt(); onYes(); };
+    wrap.querySelector('[data-pbtn="no"]').onclick = () => { audio.play('ui'); closePrompt(); };
+    wrap.querySelector('[data-pbtn="yes"]').focus();
+  };
+
+  const showDescriptionPrompt = () => {
+    closePrompt();
+    const existing = records[cursor];
+    const defaultDesc = existing?.label || (cursor === 0 ? 'Quick Save' : (window.SERVANTS_ZONES?.[window.ACTIVE_ZONE_ID]?.title || 'Vault City'));
+    const wrap = document.createElement('div');
+    wrap.className = 'sl2274-prompt-bg';
+    wrap.innerHTML =
+      `<div class="sl2274-prompt" role="dialog" aria-modal="true" aria-label="Save description">` +
+        `<h3>DESCRIPTION</h3>` +
+        `<input type="text" class="sl2274-input" maxlength="30" spellcheck="false" autocomplete="off" aria-label="Save description">` +
+        `<div class="sl2274-pbtns">` +
+          `<button type="button" class="sl2274-pbtn" data-pbtn="done"><span class="dot" aria-hidden="true"></span><span>DONE</span></button>` +
+          `<button type="button" class="sl2274-pbtn" data-pbtn="cancel"><span class="dot" aria-hidden="true"></span><span>CANCEL</span></button>` +
+        `</div>` +
+      `</div>`;
+    shell.appendChild(wrap);
+    promptEl = wrap;
+    const inp = wrap.querySelector('.sl2274-input');
+    inp.value = String(defaultDesc).slice(0, 30);
+    const submitSave = () => {
+      const label = inp.value.trim() || String(defaultDesc).slice(0, 30);
+      closePrompt();
+      if (saveSlot21(cursor, label)) {
+        window.removeEventListener('keydown', onKey, true);
+        hide();
+      }
+    };
+    wrap.querySelector('[data-pbtn="done"]').onclick = () => { audio.play('ui'); submitSave(); };
+    wrap.querySelector('[data-pbtn="cancel"]').onclick = () => { audio.play('ui'); closePrompt(); };
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); audio.play('ui'); submitSave(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); audio.play('ui'); closePrompt(); }
+    });
+    inp.focus();
+    inp.select();
+  };
+
+  const commitSlot = () => {
+    const rec = records[cursor];
+    if (isSave) {
+      if (!stableTurn2274(true)) {
+        audio.play('denied');
+        warn('Finish the exchange before saving.');
+        return;
+      }
+      if (rec) {
+        showConfirmPrompt('SAVE GAME', 'Save game already exists, overwrite?', 'YES', showDescriptionPrompt);
+      } else {
+        showDescriptionPrompt();
+      }
+    } else {
+      if (!rec) { audio.play('denied'); return; }
+      window.removeEventListener('keydown', onKey, true);
+      loadSlot21(cursor);
+    }
+  };
+
+  const requestDelete = () => {
+    const rec = records[cursor];
+    if (!rec) return;
+    showConfirmPrompt('DELETE SAVE', 'Erase saved game in Slot ' + String(cursor + 1).padStart(2, '0') + '?', 'YES', () => {
+      localStorage.removeItem(SAVE_PREFIX21 + cursor);
+      localStorage.removeItem(SAVE_PREFIX21 + cursor + '.previous');
+      audio.play('tick');
+      window.removeEventListener('keydown', onKey, true);
+      openSaveLoad21(mode, backFn);
+    });
+  };
+
+  const moveCursor = delta => {
+    const next = Math.max(0, Math.min(SAVE_SLOTS21 - 1, cursor + delta));
+    if (next === cursor) return;
+    cursor = next;
+    audio.play('tick');
+    renderSelected();
+  };
+
+  const exitPanel = () => {
+    window.removeEventListener('keydown', onKey, true);
+    audio.play('ui');
+    if (backFn) backFn(); else hide();
+  };
+
+  slotEls.forEach((el, i) => {
+    el.addEventListener('click', () => {
+      if (cursor !== i) { cursor = i; audio.play('tick'); renderSelected(); }
+    });
+    el.addEventListener('dblclick', () => {
+      cursor = i; renderSelected(); commitSlot();
+    });
+  });
+  shell.querySelector('[data-slnav="-1"]')?.addEventListener('click', () => moveCursor(-1));
+  shell.querySelector('[data-slnav="1"]')?.addEventListener('click', () => moveCursor(1));
+  shell.querySelector('.sl2274-slots')?.addEventListener('wheel', e => {
+    if (promptEl) return;
+    e.preventDefault();
+    moveCursor(e.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
+  doneBtn?.addEventListener('click', () => { audio.play('ui'); commitSlot(); });
+  shell.querySelector('[data-slact="cancel"]')?.addEventListener('click', exitPanel);
+  shell.querySelector('[data-slact="switch"]')?.addEventListener('click', () => {
+    window.removeEventListener('keydown', onKey, true);
+    openSaveLoad21(isSave ? 'load' : 'save', backFn);
+  });
+  delBtn?.addEventListener('click', () => { audio.play('ui'); requestDelete(); });
+
+  const onKey = e => {
+    if (!modal.open || !shell.isConnected) { window.removeEventListener('keydown', onKey, true); return; }
+    if (promptEl) {
+      if (e.target && e.target.tagName === 'INPUT') return;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); audio.play('ui'); closePrompt(); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); promptEl.querySelector('[data-pbtn="yes"],[data-pbtn="done"]')?.click(); }
+      return;
+    }
+    if (e.key === 'ArrowUp') { e.preventDefault(); moveCursor(-1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); moveCursor(1); }
+    else if (e.key === 'Home') { e.preventDefault(); if (cursor !== 0) { cursor = 0; audio.play('tick'); renderSelected(); } }
+    else if (e.key === 'End') { e.preventDefault(); if (cursor !== SAVE_SLOTS21 - 1) { cursor = SAVE_SLOTS21 - 1; audio.play('tick'); renderSelected(); } }
+    else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); commitSlot(); }
+    else if (e.key === 'Delete') { e.preventDefault(); requestDelete(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); exitPanel(); }
+  };
+  window.addEventListener('keydown', onKey, true);
+  onExit = exitPanel;
+  if (modal.contains(document.activeElement)) document.activeElement.blur();
+  renderSelected();
 }
 
 // === 10. Character Sheet Traits Inspection (Authentic Fallout 2: traits are locked after Character Creation) ===

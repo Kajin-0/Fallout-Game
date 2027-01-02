@@ -2319,26 +2319,356 @@ dialog.barter21 #window,dialog.barter21 .body{width:100%;height:100%;padding:0;m
 .b21-qbtn:hover{background:linear-gradient(180deg,#665d45,#3d3728);border-color:#d1b97e;color:#fff7d6}
 .b21-qbtn:active{border-style:inset;transform:translateY(.08cqw)}
 
-/* === 6. Save / Load Slots === */
-dialog.save21{max-width:min(94vw,700px);width:min(94vw,700px)}
-.save21-list{display:flex;flex-direction:column;gap:7px;max-height:390px;overflow-y:auto}
+/* === 6a. Authentic Fallout 2 Plate-Backed Options Menu (720x960 ui_options_plate.webp) === */
+dialog.metal.options2274{
+  width:min(90vw,336px);max-width:none;max-height:94dvh;
+  padding:0;margin:auto;overflow:hidden;border:0;border-radius:4px;
+  background:#1c1913;box-shadow:0 24px 68px #000e,0 0 0 2px #090806;color:#d9cc8c
+}
+dialog.metal.options2274::before,dialog.metal.options2274::after{content:none;display:none}
+dialog.metal.options2274 .cap{display:none}
+dialog.metal.options2274 #window{width:100%;padding:0;margin:0;display:flex;flex-direction:column;overflow:hidden}
+dialog.metal.options2274 .body{width:100%;padding:0;margin:0;overflow:hidden;display:block}
+.op2274-plate{
+  position:relative;width:100%;aspect-ratio:3/4;isolation:isolate;
+  container-type:inline-size;overflow:hidden;user-select:none;
+  background:#232018 var(--optionsPlate, url("../art/ui_options_plate.webp")) center / 100% 100% no-repeat
+}
+.op2274-slab{
+  position:absolute;left:10.28%;width:78.75%;height:11.56%;margin:0;padding:0;border:0;border-radius:.9cqw;
+  background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  color:#d9c878;font:700 8.2cqw/1 Panel,sans-serif;letter-spacing:.11em;text-transform:uppercase;
+  text-shadow:0 .55cqw .9cqw #000,0 -.25cqw 0 rgba(255,244,185,.14);
+  transition:color .08s ease,box-shadow .1s ease,transform .06s ease,background .1s ease
+}
+.op2274-slab[data-op="save"]{top:9.38%}
+.op2274-slab[data-op="load"]{top:26.46%}
+.op2274-slab[data-op="prefs"]{top:43.54%}
+.op2274-slab[data-op="restart"]{top:60.62%}
+.op2274-slab[data-op="done"]{top:77.71%}
+.op2274-slab:hover{
+  color:#fff2a8;background:rgba(255,224,116,.07);
+  box-shadow:inset 0 0 2.2cqw rgba(255,220,104,.24);
+  text-shadow:0 0 1.4cqw rgba(255,220,96,.48),0 .55cqw .9cqw #000
+}
+.op2274-slab:active{
+  color:#c4b264;background:rgba(0,0,0,.28);
+  box-shadow:inset 0 1.1cqw 2.4cqw rgba(0,0,0,.78);transform:translateY(.4cqw)
+}
+.op2274-slab:focus-visible{outline:.7cqw solid #ffe578;outline-offset:.35cqw}
+.op2274-slab:focus:not(:focus-visible){outline:none}
+/* Sleek riveted gunmetal quick-toggle strip mounted flush beneath the Options plate */
+dialog.metal.options2274 .choices{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  padding:8px 10px 9px;margin:0;
+  background:linear-gradient(180deg,#26241b 0%,#1a1812 100%);
+  border-top:2px solid #0b0a08;box-shadow:inset 0 1px 0 rgba(180,168,120,.2)
+}
+dialog.metal.options2274 .choices button{
+  margin:0;padding:5px 4px;min-height:28px;border:1px solid #4d4631;border-radius:3px;
+  background:linear-gradient(180deg,#302d22,#1f1d16);color:#cfc289;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  font:700 10.5px/1.15 Panel,sans-serif;letter-spacing:.04em;text-transform:uppercase;
+  box-shadow:inset 0 1px 0 rgba(255,238,170,.12),0 1px 2px #000a
+}
+dialog.metal.options2274 .choices button .number{display:none}
+dialog.metal.options2274 .choices button:hover{
+  background:linear-gradient(180deg,#3e3929,#282419);border-color:#bba662;color:#fff0a4
+}
+dialog.metal.options2274 .choices button:active{transform:translateY(1px);box-shadow:inset 0 1px 3px #000c}
+
+/* === 6b. Authentic Fallout 2 Game Preferences Console (PREFSCRN.FRM-styled) === */
+dialog.metal.prefs2274{
+  width:min(94vw,760px);max-width:none;max-height:92dvh;
+  padding:0;margin:auto;overflow:hidden;border:2px solid #4b4530;border-radius:4px;
+  background:linear-gradient(180deg,#373626 0%,#28271c 52%,#1f1e15 100%);
+  box-shadow:0 24px 68px #000e,0 0 0 2px #0a0907,inset 0 1px 0 rgba(220,206,144,.22);
+  color:#d9cc8c
+}
+dialog.metal.prefs2274::before,dialog.metal.prefs2274::after{content:none;display:none}
+dialog.metal.prefs2274 .cap,dialog.metal.prefs2274 .choices{display:none}
+dialog.metal.prefs2274 #window,dialog.metal.prefs2274 .body{width:100%;padding:0;margin:0;display:block;overflow:hidden}
+.pf2274-shell{
+  padding:16px 18px 14px;display:flex;flex-direction:column;gap:12px;user-select:none;
+  background:
+    radial-gradient(circle at 14px 14px,#6d6854 0 4px,#1b1a14 5px,transparent 6px),
+    radial-gradient(circle at calc(100% - 14px) 14px,#6d6854 0 4px,#1b1a14 5px,transparent 6px),
+    radial-gradient(circle at 14px calc(100% - 14px),#6d6854 0 4px,#1b1a14 5px,transparent 6px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#6d6854 0 4px,#1b1a14 5px,transparent 6px),
+    linear-gradient(180deg,#343324 0%,#242318 100%)
+}
+.pf2274-head{
+  text-align:center;color:#dccb76;font:700 22px/1 Panel,sans-serif;letter-spacing:.14em;
+  text-transform:uppercase;text-shadow:0 2px 3px #000;padding-bottom:6px;
+  border-bottom:2px solid #16150f;box-shadow:0 1px 0 rgba(180,168,112,.18)
+}
+.pf2274-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pf2274-col{display:flex;flex-direction:column;gap:8px}
+.pf2274-card{
+  background:linear-gradient(180deg,#2c2b1f 0%,#212017 100%);
+  border:1.5px solid #4a4531;border-radius:4px;padding:8px 10px;
+  box-shadow:inset 0 1px 0 rgba(215,200,136,.14),0 2px 4px #0009
+}
+.pf2274-lbl{
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;
+  color:#d9c878;font:700 12px/1 Panel,sans-serif;letter-spacing:.09em;text-transform:uppercase;
+  text-shadow:0 1px 2px #000
+}
+.pf2274-lbl small{color:#7ee656;font:normal 11px/1 CRT,monospace;letter-spacing:.02em;text-transform:none}
+.pf2274-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
+.pf2274-seg button,.pf2274-act{
+  margin:0;padding:6px 8px;border:1px solid #4e4733;border-radius:3px;cursor:pointer;
+  background:linear-gradient(180deg,#242219,#171610);color:#a99f79;
+  font:700 11.5px/1.1 Panel,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+  transition:border-color .1s ease,color .1s ease,background .1s ease
+}
+.pf2274-seg button:hover,.pf2274-act:hover{border-color:#bba660;color:#f5e59d}
+.pf2274-seg button.on{
+  background:linear-gradient(180deg,#3d3621,#252113);border-color:#d4bc64;color:#ffed94;
+  box-shadow:inset 0 0 8px rgba(255,214,96,.22),0 0 5px rgba(255,204,76,.22)
+}
+.pf2274-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.pf2274-keys{
+  background:#0a1109;border:1.5px solid #46412f;border-radius:3px;padding:7px 9px;
+  color:#6be64c;font:normal 11px/1.45 CRT,monospace;box-shadow:inset 0 2px 6px #000d
+}
+.pf2274-foot{
+  display:flex;justify-content:center;gap:14px;padding-top:4px;
+  border-top:2px solid #16150f;box-shadow:inset 0 1px 0 rgba(180,168,112,.14)
+}
+.pf2274-plaque{
+  position:relative;display:inline-flex;align-items:center;gap:9px;
+  padding:7px 18px 7px 12px;border:1.5px solid #59523c;border-radius:3px;cursor:pointer;
+  background:linear-gradient(180deg,#444031 0%,#2d2a20 55%,#1f1d16 100%);
+  color:#e2d284;font:700 14px/1 Panel,sans-serif;letter-spacing:.1em;text-transform:uppercase;
+  text-shadow:0 1px 2px #000;box-shadow:inset 0 1px 0 rgba(255,240,180,.2),0 2px 5px #000b
+}
+.pf2274-plaque .dot{
+  width:13px;height:13px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 36% 32%,#ff9b7d,#cc1f14 55%,#5a0705 100%);
+  border:1px solid #1a0906;box-shadow:inset 0 1px 2px rgba(255,230,200,.45),0 0 3px rgba(220,32,18,.4)
+}
+.pf2274-plaque:hover{border-color:#c8b268;color:#fff2a8}
+.pf2274-plaque:hover .dot{
+  background:radial-gradient(circle at 36% 32%,#ffe8cc,#ff4024 55%,#960e08 100%);
+  box-shadow:0 0 9px rgba(255,78,38,.85)
+}
+.pf2274-plaque:active{transform:translateY(1px)}
+@media (max-width:640px){.pf2274-grid{grid-template-columns:1fr}}
+
+/* === 6c. Authentic Fallout 2 Plate-Backed Save / Load Console (1152x864 ui_saveload_plate.webp) === */
+dialog.metal.save21{
+  width:min(95vw,820px,calc(90dvh * 4 / 3));
+  max-width:none;max-height:none;height:auto;aspect-ratio:4/3;
+  padding:0;margin:auto;overflow:hidden;border:0;border-radius:4px;
+  background:#1c1913;box-shadow:0 24px 68px #000e,0 0 0 2px #090806;color:#44e636
+}
+dialog.metal.save21::before,dialog.metal.save21::after{content:none;display:none}
+dialog.metal.save21 .cap,dialog.metal.save21 .choices{display:none}
+dialog.metal.save21 #window,dialog.metal.save21 .body{width:100%;height:100%;padding:0;margin:0;overflow:hidden;display:block}
+.sl2274-shell{
+  position:relative;width:100%;height:100%;isolation:isolate;
+  container-type:inline-size;overflow:hidden;user-select:none;
+  background:#222017 var(--saveLoadPlate, url("../art/ui_saveload_plate.webp")) center / 100% 100% no-repeat
+}
+.sl2274-shell button:focus-visible{outline:.3cqw solid #ffe578;outline-offset:.15cqw}
+.sl2274-shell button:focus:not(:focus-visible){outline:none}
+
+/* Top-left stenciled title on the upper steel clamp bar (SAVE GAME / LOAD GAME) */
+.sl2274-title{
+  position:absolute;left:4.6%;top:4.1%;width:42.2%;height:5.5%;
+  display:flex;align-items:center;padding-left:1.1cqw;box-sizing:border-box;
+  color:#d9c878;font:700 2.55cqw/1 Panel,sans-serif;letter-spacing:.11em;text-transform:uppercase;
+  text-shadow:0 .22cqw .35cqw #000,0 -.12cqw 0 rgba(255,244,184,.16);pointer-events:none
+}
+
+/* Stacked Up/Down metallic scroll arrow buttons tucked inside left steel pipe */
+.sl2274-arrow{
+  position:absolute;left:5.15%;width:2.2%;height:2.9%;margin:0;padding:0;border:0;border-radius:.3cqw;
+  background:transparent;cursor:pointer;transition:box-shadow .1s ease,transform .06s ease
+}
+.sl2274-up{top:12.05%}
+.sl2274-dn{top:15.1%}
+.sl2274-arrow:hover{box-shadow:inset 0 0 .9cqw rgba(255,224,116,.5),0 0 .6cqw rgba(255,214,96,.5)}
+.sl2274-arrow:active{transform:translateY(.12cqw);box-shadow:inset 0 .2cqw .6cqw #000d}
+
+/* Left 10-slot CRT list (exact Fallout 2 loadsave.cc _ShowSlotList format) */
+.sl2274-slots{
+  position:absolute;left:7.75%;top:10.5%;width:37.35%;height:82.9%;
+  display:grid;grid-template-rows:repeat(10,minmax(0,1fr));gap:.15cqw;
+  padding:1.05cqw 1.15cqw;box-sizing:border-box;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 45%,rgba(12,30,10,.26),rgba(2,6,2,.12))
+}
 .save21-slot{
-  display:grid;grid-template-columns:116px 1fr auto;gap:10px;align-items:center;
-  padding:7px 9px;background:#181611;border:1.5px solid #594d38;border-radius:4px;color:#e5d8b2
+  display:flex;flex-direction:column;justify-content:center;gap:.22cqw;
+  padding:.18cqw .6cqw;margin:0;border:0;border-radius:.25cqw;background:transparent;
+  text-align:left;cursor:pointer;overflow:hidden;
+  color:#3ce02e;font:normal 1.48cqw/1.12 CRT,'Courier New',monospace;
+  text-shadow:0 0 .35cqw rgba(60,224,46,.32);transition:background .08s ease,color .08s ease
 }
-.save21-thumb{
-  width:116px;height:66px;object-fit:cover;border:1px solid #6e5f43;border-radius:2px;
-  background:#0b120a;display:grid;place-items:center;color:#5c8550;font:normal 11px CRT,monospace
+.save21-slot:hover{background:rgba(82,190,64,.09)}
+.save21-slot.sel{
+  color:#f5eb7b;background:rgba(245,235,123,.09);
+  text-shadow:0 0 .45cqw rgba(245,235,123,.48)
 }
-.save21-meta strong{display:block;color:#ffe292;font:normal 14px/1.2 Panel,sans-serif;letter-spacing:.05em}
-.save21-meta small{display:block;color:#9de874;font:normal 12px/1.35 CRT,monospace;margin-top:2px}
-.save21-btns{display:flex;gap:5px}
-.save21-btns button{
-  padding:5px 9px;background:#2a261c;border:1px solid #7c6b49;border-radius:3px;
-  color:#f0dfb0;font:normal 13px/1.1 Panel,sans-serif;cursor:pointer
+.save21-slot .sl-hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:.5cqw;
+  white-space:nowrap;overflow:hidden;font-weight:700;letter-spacing:.03em
 }
-.save21-btns button:hover:not(:disabled){background:#3a4a24;border-color:#93e866;color:#d6ffab}
-.save21-btns button:disabled{opacity:.4;cursor:not-allowed}
+.save21-slot .sl-qtag{
+  font-size:1.05cqw;padding:.08cqw .36cqw;border-radius:.2cqw;
+  border:.1cqw solid currentColor;opacity:.75;letter-spacing:.05em
+}
+.save21-slot .sl-desc{
+  padding-left:.85cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  opacity:.95;font-size:1.42cqw
+}
+.save21-slot.empty .sl-desc{padding-left:2.4cqw;opacity:.76}
+
+/* Top-right snapshot preview frame + torn-edge photo / embossed Vault 13 cover plate */
+.sl2274-preview{
+  position:absolute;left:56.55%;top:11.75%;width:35.9%;height:28.7%;
+  padding:.65cqw;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;background:#070806
+}
+.sl2274-photo-wrap{
+  position:relative;width:100%;height:100%;padding:.28cqw;box-sizing:border-box;
+  background:#b8b19c;
+  box-shadow:0 .35cqw .9cqw rgba(0,0,0,.85),inset 0 0 .35cqw rgba(40,34,22,.6);
+  clip-path:polygon(
+    0% 1.5%,4% 0%,11% 1.2%,19% 0%,28% 1%,37% 0%,49% 1.1%,61% 0%,73% 1.2%,84% 0%,93% 1%,100% 0.5%,
+    99.2% 16%,100% 34%,99.1% 52%,100% 71%,99.3% 88%,100% 99%,
+    92% 100%,81% 98.8%,69% 100%,57% 99%,44% 100%,31% 98.9%,18% 100%,7% 99.1%,0% 100%,
+    0.8% 84%,0% 66%,0.9% 46%,0% 25%
+  )
+}
+.sl2274-photo{width:100%;height:100%;object-fit:cover;display:block;filter:contrast(1.04) saturate(.94)}
+.sl2274-live-badge{
+  position:absolute;right:.75cqw;bottom:.65cqw;padding:.2cqw .55cqw;border-radius:.22cqw;
+  background:rgba(10,14,9,.78);border:.12cqw solid #6ec952;color:#b8ff8e;
+  font:700 1.05cqw/1 Panel,sans-serif;letter-spacing:.08em;text-transform:uppercase
+}
+/* Authentic Fallout 2 LSCOVER.FRM embossed steel "13" cover for empty LOAD slots */
+.sl2274-cover{
+  width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;
+  background:
+    radial-gradient(ellipse at 35% 30%,rgba(92,98,64,.26),transparent 65%),
+    linear-gradient(155deg,#3b3a29 0%,#29291d 52%,#1c1c14 100%);
+  border:.22cqw solid #474431;box-shadow:inset 0 .3cqw .9cqw rgba(0,0,0,.7),inset 0 -.2cqw .6cqw rgba(160,154,104,.16)
+}
+.sl2274-cover span{
+  font:900 17cqw/.85 Panel,Impact,sans-serif;letter-spacing:-.04em;color:#27271b;
+  text-shadow:-.26cqw -.26cqw .12cqw rgba(0,0,0,.88),.24cqw .24cqw .16cqw rgba(154,148,100,.44);
+  user-select:none
+}
+
+/* Middle-right slanted green-phosphor Info Box CRT (_DrawInfoBox) */
+.sl2274-info{
+  position:absolute;left:60.9%;top:51.5%;width:27.4%;height:11.6%;
+  padding:.62cqw .95cqw;box-sizing:border-box;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:center;gap:.24cqw;
+  color:#46e838;font:normal 1.36cqw/1.18 CRT,'Courier New',monospace;
+  text-shadow:0 0 .35cqw rgba(70,232,56,.38);
+  background:radial-gradient(ellipse at 50% 45%,rgba(16,42,14,.28),rgba(4,10,4,.15));
+  pointer-events:none
+}
+.sl2274-info .sl-inf-top{display:flex;justify-content:space-between;align-items:baseline;gap:.6cqw}
+.sl2274-info strong{color:#88ff70;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl2274-info .sl-lvl{color:#76e862;font-size:1.22cqw;flex:none}
+.sl2274-info .sl-clk{white-space:pre}
+.sl2274-info span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl2274-info small{color:#35ba2c;font-size:1.12cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Riveted DONE and CANCEL steel plaques with backlit crimson glass domes */
+.sl2274-hwbtn{
+  position:absolute;top:71.7%;width:15.2%;height:5.6%;margin:0;padding:0 0 0 4.4cqw;
+  border:0;border-radius:.35cqw;background:transparent;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+  color:#dccb76;font:700 2.05cqw/1 Panel,sans-serif;letter-spacing:.1em;text-transform:uppercase;
+  text-shadow:0 .18cqw .32cqw #000;transition:color .1s ease,box-shadow .1s ease,transform .06s ease
+}
+.sl2274-done{left:59.3%}
+.sl2274-cancel{left:75.7%}
+.sl2274-led{
+  position:absolute;left:18.0%;top:55.5%;width:2.6cqw;height:2.6cqw;border-radius:50%;
+  transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(circle at 38% 34%,rgba(255,190,160,.18),rgba(145,18,10,.06) 62%,transparent 76%);
+  transition:box-shadow .1s ease,background .1s ease,transform .06s ease
+}
+.sl2274-hwbtn:hover:not(:disabled){color:#fff3ad;box-shadow:inset 0 0 .9cqw rgba(255,224,126,.16)}
+.sl2274-hwbtn:hover:not(:disabled) .sl2274-led{
+  background:radial-gradient(circle at 38% 34%,rgba(255,236,192,.8),rgba(255,64,30,.58) 55%,transparent 78%);
+  box-shadow:0 0 1.25cqw rgba(255,82,40,.9)
+}
+.sl2274-hwbtn:active:not(:disabled){transform:translateY(.12cqw)}
+.sl2274-hwbtn:disabled{opacity:.42;cursor:not-allowed}
+
+/* Subtle lower-right recessed utility switches flanking the Vault-Tec emblem */
+.sl2274-util{
+  position:absolute;bottom:4.6%;padding:.48cqw .95cqw;margin:0;
+  border:.14cqw solid #4d4732;border-radius:.32cqw;cursor:pointer;
+  background:linear-gradient(180deg,#2c291f,#1b1913);color:#bdb27e;
+  font:700 1.22cqw/1 Panel,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  text-shadow:0 .12cqw .2cqw #000;box-shadow:inset 0 .12cqw 0 rgba(255,238,175,.14),0 .2cqw .4cqw #000b
+}
+.sl2274-util:hover:not(:disabled){border-color:#c2ad64;color:#fff0a4}
+.sl2274-util:disabled{opacity:.32;cursor:not-allowed}
+.sl2274-switch{left:52.4%}
+.sl2274-del{right:3.2%}
+
+/* Authentic Fallout 2 LSGBOX.FRM Description Prompt & Overwrite Confirmation overlay */
+.sl2274-prompt-bg{
+  position:absolute;inset:0;z-index:10;background:rgba(4,5,3,.62);
+  display:flex;align-items:center;justify-content:center;padding:4cqw;box-sizing:border-box
+}
+.sl2274-prompt{
+  width:52cqw;max-width:92%;padding:1.9cqw 2.4cqw 2.1cqw;box-sizing:border-box;
+  border:.28cqw solid #565039;border-radius:.45cqw;
+  background:
+    radial-gradient(circle at 1.4cqw 1.4cqw,#746f58 0 .55cqw,#181711 .68cqw,transparent .78cqw),
+    radial-gradient(circle at calc(100% - 1.4cqw) 1.4cqw,#746f58 0 .55cqw,#181711 .68cqw,transparent .78cqw),
+    radial-gradient(circle at 1.4cqw calc(100% - 1.4cqw),#746f58 0 .55cqw,#181711 .68cqw,transparent .78cqw),
+    radial-gradient(circle at calc(100% - 1.4cqw) calc(100% - 1.4cqw),#746f58 0 .55cqw,#181711 .68cqw,transparent .78cqw),
+    linear-gradient(180deg,#393728 0%,#26251a 55%,#1d1c14 100%);
+  box-shadow:0 1.4cqw 3.8cqw #000e,0 0 0 .2cqw #0a0906,inset 0 .18cqw 0 rgba(225,212,150,.22);
+  display:flex;flex-direction:column;align-items:center;gap:1.5cqw
+}
+.sl2274-prompt h3{
+  margin:0;color:#e0cf7c;font:700 2.35cqw/1.15 Panel,sans-serif;letter-spacing:.12em;
+  text-transform:uppercase;text-align:center;text-shadow:0 .2cqw .32cqw #000
+}
+.sl2274-prompt p{
+  margin:0;color:#e5d89e;font:normal 1.75cqw/1.35 Panel,sans-serif;text-align:center;
+  text-shadow:0 .16cqw .24cqw #000
+}
+.sl2274-input{
+  width:92%;padding:.85cqw 1.1cqw;box-sizing:border-box;
+  background:#061105;border:.22cqw solid #706646;border-radius:.22cqw;
+  box-shadow:inset 0 .25cqw .7cqw #000e;
+  color:#4cf23c;font:700 1.95cqw/1.1 CRT,'Courier New',monospace;letter-spacing:.03em;
+  caret-color:#6bff5c;outline:none
+}
+.sl2274-input:focus{border-color:#c6b46b;box-shadow:inset 0 .25cqw .7cqw #000e,0 0 .7cqw rgba(90,235,70,.3)}
+.sl2274-pbtns{display:flex;justify-content:center;gap:2.6cqw;width:100%}
+.sl2274-pbtn{
+  position:relative;display:inline-flex;align-items:center;gap:1.05cqw;
+  padding:.78cqw 2.4cqw .78cqw 1.45cqw;min-width:16.5cqw;justify-content:center;
+  border:.18cqw solid #5a533c;border-radius:.32cqw;cursor:pointer;
+  background:linear-gradient(180deg,#444030 0%,#2b281e 55%,#1e1c15 100%);
+  color:#e2d282;font:700 1.95cqw/1 Panel,sans-serif;letter-spacing:.1em;text-transform:uppercase;
+  text-shadow:0 .16cqw .28cqw #000;box-shadow:inset 0 .14cqw 0 rgba(255,240,180,.2),0 .25cqw .55cqw #000b
+}
+.sl2274-pbtn .dot{
+  width:1.65cqw;height:1.65cqw;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 36% 32%,#ff9b7d,#cc1f14 55%,#5a0705 100%);
+  border:.12cqw solid #1a0906;box-shadow:inset 0 .1cqw .2cqw rgba(255,230,200,.45)
+}
+.sl2274-pbtn:hover{border-color:#d0ba6e;color:#fff4b0}
+.sl2274-pbtn:hover .dot{
+  background:radial-gradient(circle at 36% 32%,#ffe8cc,#ff4024 55%,#960e08 100%);
+  box-shadow:0 0 1cqw rgba(255,78,38,.9)
+}
+.sl2274-pbtn:active{transform:translateY(.12cqw)}
 
 /* === 7. Character Sheet Traits Picker === */
 .traits21-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
