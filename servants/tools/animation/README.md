@@ -356,3 +356,30 @@ Reinstall into an empty directory, verify the complete inventory, then
 check cold selections, contacts and release ticks on both SFX installs.
 The calibrated bank and cumulative installer stay private. These offline
 helpers do not select a runtime actor or load a new weapon overlay.
+
+### Armed wrist and load review for VF04-R03
+
+Keep the approved female body, detached hair, weight revision, free motion
+and Punch control fixed. Compare the installed R02 and trial pages against
+the same original directional cues and signed anchors. Work in one joint
+chain across headings. Evaluate knuckle direction and the palm plane in
+the posed hand frame. A wrist joint rotation of zero can leave the visible
+hand bent. Use the private bind markers with `female_posture.palm_axes`
+and `wrist`. Review both hands around every change of grip. Use
+`hand_phase` as an initial cue and inspect the actual fingers and thumb.
+
+Measure load with `lateral` against each of the pelvis and sternum axes.
+Also retain the heading-relative component to distinguish translation from
+a chest turn. Measure the socket and barrel separately. Check opposing
+hands, shaft, sleeves, hair, boot support and original endpoint errors on
+the full procedural replay. Inspect native rotation steps with
+`angular_steps` and review loops separately from observed selector cuts.
+Intermediate surface probes estimate risk between keys.
+
+Rebuild from the private signed observations, pose and finger controls,
+approved input ledgers and class meshes. Verify decoded layers and pose,
+hair, body, prop and hand hashes on independent replay. Stage only the
+selected pages with `female_posture.register` and rerun
+`female_fit.verify_armed`. Verify the two installations, cumulative restore,
+cold selection and runtime event traces. The public helpers run offline.
+No inventory routing or shared item geometry changes are required.

@@ -30,3 +30,21 @@ class Frames(unittest.TestCase):
         np.testing.assert_allclose(wrist(np.eye(3), f), np.zeros((3, 3)))
         with self.assertRaises(ValueError):
             wrist(np.eye(3), f * 1.1)
+
+    def test_contact_overrides_action(self):
+        from female_posture import hand_phase
+        contacts = [False, True, True, False, False]
+        self.assertEqual([hand_phase(contacts, i, 'Throw', True) for i in range(5)],
+                         ['regrip', 'support', 'support', 'release', 'counterbalance'])
+        self.assertEqual(hand_phase(contacts, 2, 'Throw', False), 'primary')
+        self.assertEqual(hand_phase([False, False, True], 0, 'Raise', True), 'guard')
+
+    def test_native_boundaries(self):
+        from female_posture import angular_steps
+        from scipy.spatial.transform import Rotation
+        a = Rotation.from_euler('z', [[178], [-179], [-179]], degrees=True).as_matrix()
+        np.testing.assert_allclose(angular_steps(a)[:, 2], [3, 0], atol=1e-8)
+        np.testing.assert_allclose(angular_steps(a, True)[:, 2], [3, 0, -3], atol=1e-8)
+        self.assertEqual(angular_steps(a[:1]).shape, (0, 3))
+        with self.assertRaises(ValueError):
+            angular_steps(-a)

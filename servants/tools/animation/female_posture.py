@@ -53,3 +53,35 @@ def register(previous, original, record, pages, replay, delta):
     require('/issue-vf04-r02-' in item['src'], 'Unexpected source namespace')
     item['src'] = item['src'].replace('/issue-vf04-r02-', '/issue-vf04-r03-')
     return item, path
+
+
+def hand_phase(held, index, action, supporting):
+    """Classify the tracked hand using actual contacts and adjacent poses."""
+    if not 0 <= index < len(held):
+        raise ValueError("Missing pose")
+    if held[index]:
+        return 'support' if supporting else 'primary'
+    if index + 1 < len(held) and held[index + 1]:
+        return 'regrip'
+    if index and held[index - 1]:
+        return 'release'
+    if action in ('Dodge', 'Burst', 'Single', 'Flame', 'Launch', 'Raise', 'Lower'):
+        return 'guard'
+    if action in ('Walk', 'Slash', 'Thrust', 'Throw', 'Swing'):
+        return 'counterbalance'
+    return 'relaxed'
+
+
+def angular_steps(rotations, loop=False):
+    """World rotation vectors in degrees per displayed step, including optional wrap."""
+    from scipy.spatial.transform import Rotation
+    a = np.asarray(rotations, float)
+    if (a.ndim != 3 or a.shape[1:] != (3, 3) or not len(a) or
+            not np.allclose(a.swapaxes(1, 2) @ a, np.eye(3), atol=1e-7, rtol=0)
+            or (np.linalg.det(a) < 0).any()):
+        raise ValueError("Expected proper rotations")
+    if loop:
+        a = np.concatenate([a, a[:1]])
+    if len(a) == 1:
+        return np.empty((0, 3))
+    return Rotation.from_matrix(a[1:] @ a[:-1].swapaxes(1, 2)).as_rotvec(degrees=True)
