@@ -81,6 +81,12 @@ For an integrated example choose **Blackpit · four districts**, **Buildings and
 
 For a detached Blackpit study, use **Compare three seeds** in Location Builder. Select a proposal, review its streets, lighting, site scores and collision, then apply. Choose **Revise this town** to protect a lot or change just one district. Click a piece or find a door by ID to see the placement evidence. Keep the exported project together with its location metadata and any private diagnoses. The [protected redevelopment tutorial](../../servants/tools/loc02/revision/README.md) gives the stage and command matrix, rollback rules, and an executable example. It follows the same 271101 town through the west-block rebuild at 632101.
 
+### Play a complete field study
+
+Choose **Field studies** in Location Builder, or use the staffed mine for Blackpit. The [field guide](../../servants/tools/loc02/benchmarks/README.md) lists the nine recipes and their trips. Start with Dusthaven 271001 for water, shade and trade, or The Hollows 271401 for two routes through the same block. Compare three seeds, read the cost and hard conflicts, then apply the exact choice. Save, reopen and run F5. The primary is identified by seed. Ranking can put another choice first.
+
+With `--installed-game`, check the base game as well as the kit. Current engine modules need a matching installed actor bank with `maleMotion.classPose`. A startup error about that function means the release predates the matching animation code. Use a verified compatible release and keep earlier inputs unchanged.
+
 ### Agent example
 
 ```sh
