@@ -217,6 +217,9 @@ function registeredCast(data){
   return {pose:k,x:v.x,y:v.y};
  }
  function shelter(t,action){
+  // A rejected step can already have advanced the queue to another
+  // actor or a wait. Only a retained movement owns a run overlay.
+  if(action&&(!action.from||!action.to||action.attacker&&action.attacker!==t))return;
   if(t.roadDog||fitted.has(t.skin)){
    if(action){
     retreats.add(action);
